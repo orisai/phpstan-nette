@@ -1,0 +1,207 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\LatteForms;
+
+use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use function array_values;
+use function dirname;
+use function natsort;
+use function sprintf;
+use function strpos;
+use function strtr;
+
+/**
+ * An existence check of a form's child in a template is reported once where the child always or never exists for every
+ * renderer, never where it may not. {form} of several renderers gives a form of no known fields, which nothing judges.
+ */
+final class TemplateExistenceChecksSpawnTest extends BaseTestCase
+{
+
+	private const TEMPLATE = <<<'LATTE'
+{form form}
+{if isset($form['send'])}a{/if}
+{var $button = $form['send'] ?? null}
+{ifset $form['send']}a{/ifset}
+<p n:ifset="$form['send']">a</p>
+{/form}
+{if isset($control['form']['send'])}a{/if}
+{ifset $control['form']['send']}a{/ifset}
+{var $local = $control['form']}
+{if isset($local['send'])}a{/if}
+{form form}
+{ifset $form['send']}
+<p n:ifset="$form['send']">a</p>
+{/ifset}
+{/form}
+LATTE;
+
+	private ScratchProject $project;
+
+	protected function setUp(): void
+	{
+		parent::setUp();
+		$this->project = ScratchProject::create('template-existence-checks');
+	}
+
+	protected function tearDown(): void
+	{
+		$this->project->cleanup();
+		parent::tearDown();
+	}
+
+	/**
+	 * @return iterable<string, array{array<string, string>, list<string>}>
+	 */
+	public static function dataForms(): iterable
+	{
+		$always = [
+			self::finding(2, 'in isset()', 'always'),
+			self::finding(3, 'on left side of ??', 'always'),
+			self::finding(4, 'in isset()', 'always'),
+			self::finding(5, 'in isset()', 'always'),
+			self::finding(7, 'in isset()', 'always'),
+			self::finding(8, 'in isset()', 'always'),
+			self::finding(10, 'in isset()', 'always'),
+			self::finding(12, 'in isset()', 'always'),
+			self::finding(13, 'in isset()', 'always'),
+		];
+
+		yield 'a field of the one renderer' => [['Widget' => "\$form->addSubmit('send');"], $always];
+
+		yield 'a field added on some paths' => [
+			['Widget' => "if (rand(0, 1) === 1) {\n\$form->addSubmit('send');\n}"],
+			["13 isset.offset Offset 'send' on AppForm in isset() always exists and is not nullable."],
+		];
+
+		yield 'a field of every renderer' => [
+			['Widget' => "\$form->addSubmit('send');", 'Second' => "\$form->addSubmit('send');\n\$form->addText('b');"],
+			[
+				"10 isset.offset Offset 'send' on AppForm in isset() always exists and is not nullable.",
+				"13 isset.offset Offset 'send' on Nette\\Application\\UI\\Form in isset() always exists and is not nullable.",
+			],
+		];
+
+		yield 'a field one renderer lacks' => [
+			['Widget' => "\$form->addSubmit('send');", 'Second' => "\$form->addText('b');"],
+			["13 isset.offset Offset 'send' on Nette\\Application\\UI\\Form in isset() always exists and is not nullable."],
+		];
+	}
+
+	/**
+	 * @param array<string, string> $renderers
+	 * @param list<string> $expected
+	 *
+	 * @dataProvider dataForms
+	 */
+	public function testTheChecksOfATemplate(array $renderers, array $expected): void
+	{
+		$this->project->write(
+			'src/AppForm.php',
+			"<?php declare(strict_types = 1);\n\nclass AppForm extends Nette\\Application\\UI\\Form\n{\n\n}\n",
+		);
+		foreach ($renderers as $class => $body) {
+			$this->project->write('src/' . $class . '.php', strtr(<<<'PHP'
+<?php declare(strict_types = 1);
+
+final class CLASS_NAME extends Nette\Application\UI\Control
+{
+
+	public function formatTemplateClass(): string
+	{
+		return Nette\Bridges\ApplicationLatte\DefaultTemplate::class;
+	}
+
+	protected function createComponentForm(): AppForm
+	{
+		$form = new AppForm();
+		BODY
+
+		return $form;
+	}
+
+	public function render(): void
+	{
+		$template = $this->getTemplate();
+		$template->setFile(__DIR__ . '/widget.latte');
+		$template->render();
+	}
+
+}
+
+PHP, ['CLASS_NAME' => $class, 'BODY' => $body]));
+		}
+
+		$this->project->write('src/widget.latte', self::TEMPLATE . "\n");
+		self::assertSame($expected, $this->findings());
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function findings(): array
+	{
+		$this->project->write('src/autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP);
+		$result = $this->project->analyse(
+			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+				'projectType' => 'closed',
+				'fileExtensions' => ['php', 'latte'],
+				'bootstrapFiles' => [
+					dirname(__DIR__, 3) . '/tests/autoload.php',
+					$this->project->path('src/autoload.php'),
+				],
+				'excludePaths' => [$this->project->path('src/autoload.php')],
+				'orisai' => [
+					'nette' => [
+						'latte' => [
+							'enabled' => true,
+							'discovery' => [
+								'enabled' => true,
+								'storePath' => $this->project->path('discovery'),
+							],
+						],
+					],
+				],
+			],
+			['src'],
+		);
+		self::assertSame([], $result['errors'], $result['stderr']);
+
+		$findings = [];
+		foreach ($result['messages'] as $message) {
+			if (strpos($message['file'], '.latte') !== false) {
+				$findings[] = sprintf(
+					'%d %s %s',
+					$message['line'],
+					(string) $message['identifier'],
+					$message['message'],
+				);
+			}
+		}
+
+		natsort($findings);
+
+		return array_values($findings);
+	}
+
+	private static function finding(int $line, string $spelling, string $answer): string
+	{
+		return sprintf(
+			"%d orisai.nette.component.constantExistenceCheck Form component 'send' %s %s exists.",
+			$line,
+			$spelling,
+			$answer,
+		);
+	}
+
+}

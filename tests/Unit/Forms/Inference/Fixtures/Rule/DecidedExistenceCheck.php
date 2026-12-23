@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule;
 use Nette\Application\UI\Control;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
+use function rand;
 
 final class DecidedExistenceCheck extends Control
 {
@@ -41,6 +42,20 @@ final class DecidedExistenceCheck extends Control
 		$forms = ['f' => $form];
 		$nested = isset($forms['f']['a']);
 		$form['a'] ??= $form['gone'];
+	}
+
+	/** PHPStan's own: the condition around the check answers it, the form alone does not */
+	public function guarded(): void
+	{
+		$form = new AppForm();
+		if (rand(0, 1) === 1) {
+			$form->addText('some');
+		}
+
+		if (isset($form['some'])) {
+			$again = isset($form['some']);
+			$coalesce = $form['some'] ?? null;
+		}
 	}
 
 	/** Reported by neither: a row may exist */

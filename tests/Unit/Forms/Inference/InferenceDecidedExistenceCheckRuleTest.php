@@ -31,13 +31,15 @@ final class InferenceDecidedExistenceCheckRuleTest extends InferenceRuleTest
 	public function testACheckIsReportedOnce(): void
 	{
 		$this->analyse([__DIR__ . '/Fixtures/Rule/DecidedExistenceCheck.php'], [
-			["Form component 'a' on left side of ?? always exists.", 25],
-			["Form component 'a' in isset() always exists.", 26],
-			["Form component 'a' in isset() always exists.", 39],
-			["Offset 'a' on array{a: int} in isset() always exists and is not nullable.", 39],
-			["Offset 'a' on array{a: int} on left side of ?? always exists and is not nullable.", 40],
-			['Offset \'a\' on ' . AppForm::class . ' in isset() always exists and is not nullable.', 42],
-			['Offset \'a\' on ' . AppForm::class . ' on left side of ??= always exists and is not nullable.', 43],
+			["Form component 'a' on left side of ?? always exists.", 26],
+			["Form component 'a' in isset() always exists.", 27],
+			["Form component 'a' in isset() always exists.", 40],
+			["Offset 'a' on array{a: int} in isset() always exists and is not nullable.", 40],
+			["Offset 'a' on array{a: int} on left side of ?? always exists and is not nullable.", 41],
+			['Offset \'a\' on ' . AppForm::class . ' in isset() always exists and is not nullable.', 43],
+			['Offset \'a\' on ' . AppForm::class . ' on left side of ??= always exists and is not nullable.', 44],
+			['Offset \'some\' on ' . AppForm::class . ' in isset() always exists and is not nullable.', 56],
+			['Offset \'some\' on ' . AppForm::class . ' on left side of ?? always exists and is not nullable.', 57],
 		]);
 	}
 

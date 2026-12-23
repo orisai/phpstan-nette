@@ -143,22 +143,26 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 	}
 
 	/**
-	 * Whether the rule decides the check's whole chain, a possible answer included, so that PHPStan's is not needed.
+	 * Whether the rule decides the check's whole chain, so that PHPStan's finding is not needed: a possible answer
+	 * decides too, but where only a child added on some paths makes it one, which the code around the check may guard.
 	 *
 	 * @param Scope&DependencyTracker $scope
 	 */
 	public function decides(ArrayDimFetch $check, Scope $scope): bool
 	{
-		return $this->enabled
-			&& $check->dim !== null
-			&& $this->judged($check->var, $check->dim, null, $scope) !== null;
+		$judged = $this->enabled && $check->dim !== null
+			? $this->judged($check->var, $check->dim, null, $scope)
+			: null;
+
+		return $judged !== null && !$judged[2];
 	}
 
 	/**
 	 * @param Scope&DependencyTracker $scope
 	 * @param Expr|null $check the expression checking, null where only whether every hop can be judged matters
-	 * @return array{string, Certainty::HAPPENS|Certainty::MAYBE|Certainty::NEVER}|null the name of the innermost hop
-	 *   never held, else of the outermost one; null where a hop cannot be judged
+	 * @return array{string, Certainty::HAPPENS|Certainty::MAYBE|Certainty::NEVER, bool}|null the name of the innermost
+	 *   hop never held, else of the outermost one, and whether the answer is possible only because a child is added on
+	 *   some paths; null where a hop cannot be judged
 	 */
 	private function judged(Expr $receiver, Expr $offset, ?Expr $check, Scope $scope): ?array
 	{
@@ -173,6 +177,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 		$known = $this->hop->isOfForm($receiver, $scope);
 		// PHPStan answers a node of the check's left side with null already removed, a copy of it with its own type.
 		$held = $scope->getType(clone $inner)->isNull()->no();
+		$added = true;
 		foreach (array_reverse($hops) as $index => [$from, $dim]) {
 			$hop = $this->hop->presence($from, $dim, $scope);
 			if ($hop === null) {
@@ -183,11 +188,11 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 
 			[$name, $presence, $removable] = $hop;
 			if ($presence === Certainty::NEVER) {
-				return [$name, Certainty::NEVER];
+				return [$name, Certainty::NEVER, false];
 			}
 
+			$added = $added && $presence === Certainty::HAPPENS;
 			$held = $held
-				&& $presence === Certainty::HAPPENS
 				&& !(($index < count($hops) - 1 || $check instanceof Coalesce) && $this->hop->isReadOverridden(
 					$from,
 					$scope,
@@ -195,7 +200,9 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 				&& !($removable && $check !== null && $this->maybeRemoved($from, $name, $check, $scope));
 		}
 
-		return $known && $name !== null ? [$name, $held ? Certainty::HAPPENS : Certainty::MAYBE] : null;
+		return $known && $name !== null
+			? [$name, $held && $added ? Certainty::HAPPENS : Certainty::MAYBE, $held && !$added]
+			: null;
 	}
 
 	/**

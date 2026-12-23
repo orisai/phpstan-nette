@@ -481,7 +481,9 @@ callback's add as a possible path), and it reads the form's annotations and cata
 - **An override of `offsetGet()` makes "always" possible** wherever the check runs it: `??` on its last offset, and
   every offset before the last. `isset($form['x'])` runs only `offsetExists()` on the last one and stays certain.
 - **PHPStan's own finding of the same check is dropped** (`FormExistenceCheckIgnoreExtension`: `isset.offset`,
-  `nullCoalesce.offset` on a bound form) wherever the rule decides the chain, a possible answer included. It asks the
+  `nullCoalesce.offset` on a bound form) wherever the rule decides the chain, a possible answer included, but where only
+  a child added on some paths makes it possible: there PHPStan reads the condition around the check
+  (`{ifset $form['x']}` with `n:ifset="$form['x']"` inside it), and its finding stays. It asks the
   container for the rule only at such a finding: PHPStan creates every `IgnoreErrorExtension` on each run, a warm one
   and the stubs' validation before `bootstrapFiles` included, where the rule would parse the catalogs. `??=` and
   `empty()` are left to PHPStan. In a trait PHPStan reports a check constant in every using class once more at the end of
