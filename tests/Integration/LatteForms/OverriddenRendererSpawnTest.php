@@ -211,6 +211,32 @@ PHP,
 		self::assertSame($expected, $this->findings($class, $override, self::TEMPLATE, 'closed'));
 	}
 
+	public function testAChildTheConstructorMayAdd(): void
+	{
+		$constructor = <<<'PHP'
+
+	public function __construct(string $name)
+	{
+		$this->addComponent(new Grid(), $name);
+	}
+
+PHP;
+		$template = "{\$control['some']->getName()}\n{\$control['some']['below']->getName()}";
+
+		$possible = "1 orisai.nette.component.possiblyNoSuchComponent Component 'some' may not exist on PlainWidget.";
+		$below = str_replace('1 ', '2 ', $possible);
+		self::assertSame([$possible, $below], $this->findings('PlainWidget', $constructor, $template, 'closed'));
+		self::assertSame(
+			[
+				self::through(1, 'some', 'WideWidget', 'WideWidget'),
+				$possible,
+				self::through(2, 'some', 'WideWidget', 'WideWidget'),
+				$below,
+			],
+			$this->findings('WideWidget', $constructor . self::OVERRIDE, $template, 'closed'),
+		);
+	}
+
 	public function testOneOfTwoRenderersOverrides(): void
 	{
 		$rendering = str_replace("self::class . '.latte'", "'WideWidget.latte'", self::RENDERING);

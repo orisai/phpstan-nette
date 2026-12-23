@@ -4045,22 +4045,6 @@
 			"at": "src/LatteComponent/TemplateComponentExistenceRule.php:186-186"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\LatteComponent\\TemplateComponentExistenceRule::processNode#b66f83d930",
-			"class": "missing-test",
-			"reason": "a template read of a path whose outer child is not held on every path, outside a form; needs a template spawn scenario",
-			"effort": "M",
-			"priority": 2,
-			"at": "src/LatteComponent/TemplateComponentExistenceRule.php:163-169"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\LatteComponent\\TemplateComponentExistenceRule::processNode#fd934fa562",
-			"class": "missing-test",
-			"reason": "a template read of a child added only by a pending fact of another file; needs a template spawn scenario",
-			"effort": "M",
-			"priority": 2,
-			"at": "src/LatteComponent/TemplateComponentExistenceRule.php:227-241"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\LatteComponent\\TemplateExistenceVerdict::error#4ca8099d7a",
 			"class": "missing-test",
 			"reason": "a template read of a child added on some paths only, with no other reason; needs a template spawn scenario",

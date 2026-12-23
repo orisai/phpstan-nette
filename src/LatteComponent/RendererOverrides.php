@@ -87,7 +87,7 @@ final class RendererOverrides implements OverrideSource
 			}
 		}
 
-		return null;
+		return null; // @codeCoverageIgnore the compiled class declares the method its scope is in
 	}
 
 	/**

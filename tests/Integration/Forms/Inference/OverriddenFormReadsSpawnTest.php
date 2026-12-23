@@ -222,6 +222,111 @@ PHP);
 		], self::findings($result['messages']));
 	}
 
+	public function testTheReadsTheAddsOfOtherFilesDecide(): void
+	{
+		$controls = '<?php declare(strict_types = 1);';
+		foreach (['Plain' => '', 'Wide' => <<<'PHP'
+	/** @param mixed $name */
+	public function offsetGet($name): Nette\ComponentModel\IComponent
+	{
+		return parent::getComponent((string) $name, false) ?? new Nette\Application\UI\Form();
+	}
+PHP] as $class => $override) {
+			$controls .= "\n\nfinal class $class extends Nette\\Application\\UI\\Control\n{\n" . $override . <<<'PHP'
+
+	protected function createComponentForm(): Nette\Application\UI\Form
+	{
+		$form = new Nette\Application\UI\Form();
+		$form->addText('a');
+
+		return $form;
+	}
+
+	public function reads(): void
+	{
+		$this['form']['wired']->getName();
+		$this['form']['nope']->getName();
+		try {
+			$this['form']['wired']->getName();
+			$this['form']['nope']->getName();
+		} catch (Throwable $e) {
+			return;
+		}
+	}
+
+}
+PHP;
+		}
+
+		$this->project->write('src/Controls.php', $controls . "\n");
+		$this->project->write('src/Wiring.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Wiring
+{
+
+	public function wire(Plain $plain, Wide $wide): void
+	{
+		$plain->getComponent('form')->addText('wired');
+		$wide->getComponent('form')->addText('wired');
+	}
+
+}
+
+PHP);
+		$this->project->write('src/Reader.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Reader
+{
+
+	public function read(Plain $plain, Wide $wide): void
+	{
+		$plain['form']['wired']->getName();
+		$wide['form']['wired']->getName();
+		$wide['form']['nope']->getName();
+		$wide['form']['a']->getName();
+		$form = $wide['form'];
+		$form['wired']->getName();
+		$wide->getComponent('form')['wired']->getName();
+		try {
+			$wide['form']['wired']->getName();
+		} catch (Throwable $e) {
+			return;
+		}
+	}
+
+}
+
+PHP);
+
+		$result = $this->project->analyse(
+			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+				'projectType' => 'open',
+				'bootstrapFiles' => [dirname(__DIR__, 4) . '/tests/autoload.php'],
+				'scanDirectories' => ['src'],
+			],
+			['src'],
+		);
+		self::assertSame([], $result['errors'], $result['stderr']);
+
+		$given = ' of Nette\\Application\\UI\\Form is read from a component given by Wide::offsetGet(), which overrides the'
+			. " component model's: the read is not checked.";
+		self::assertSame([
+			"Controls.php:16 orisai.nette.component.possiblyNoSuchComponent Form component 'wired' may not exist.",
+			"Controls.php:17 orisai.nette.component.noSuchComponent Form component 'nope' does not exist.",
+			"Controls.php:20 orisai.nette.component.noSuchComponent Form component 'nope' does not exist.",
+			"Controls.php:45 orisai.nette.component.childReadOpaque Component 'wired'" . $given,
+			"Controls.php:46 orisai.nette.component.childReadOpaque Component 'nope'" . $given,
+			"Controls.php:49 orisai.nette.component.childReadOpaque Component 'nope'" . $given,
+			"Reader.php:8 orisai.nette.component.possiblyNoSuchComponent Form component 'wired' may not exist.",
+			"Reader.php:9 orisai.nette.component.childReadOpaque Component 'wired'" . $given,
+			"Reader.php:10 orisai.nette.component.childReadOpaque Component 'nope'" . $given,
+			"Reader.php:13 orisai.nette.component.childReadOpaque Component 'wired'" . $given,
+			"Reader.php:14 orisai.nette.component.possiblyNoSuchComponent Form component 'wired' may not exist.",
+		], self::findings($result['messages']));
+	}
+
 	/**
 	 * @param list<array{file: string, line: int, message: string, identifier: string|null}> $messages
 	 * @return list<string>
