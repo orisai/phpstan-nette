@@ -23,6 +23,7 @@ use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use function array_diff;
+use function array_fill_keys;
 use function array_keys;
 use function array_merge;
 use function array_slice;
@@ -154,6 +155,7 @@ final class LatteFormsRule implements Rule
 
 		$rowKeys = self::rowKeyLines($node);
 		$checked = self::checkedForms($node);
+		$this->judge = $this->judge->withValues(self::values($node));
 		$missing = [];
 		foreach ($node->get(MissingFormCollector::class) as $perFile) {
 			foreach ($perFile as [$template, $line, $name, $renderers]) {
@@ -170,7 +172,11 @@ final class LatteFormsRule implements Rule
 				$opened = $opening['opened'];
 				if ($site !== null && !($checked[$relPath][$site->getLine()][(string) $site->getFormName()] ?? false)) {
 					foreach ($opened->getForms() as $form) {
-						if ($form->getTemplate() !== $relPath || $form->getContainerPath() !== []) {
+						if (
+							$form->getTemplate() !== $relPath
+							|| $form->getContainerPath() !== []
+							|| $form->getValueLine() !== null
+						) {
 							continue;
 						}
 
@@ -268,21 +274,22 @@ final class LatteFormsRule implements Rule
 		$why = [];
 		$known = false;
 		$unnamed = [];
+		$valued = [];
 		$roots = [];
 		foreach ($opened->getForms() as $form) {
 			$opening = $form->getTemplate();
 			$name = $form->getFormName();
-			$unresolved = array_diff(
-				$this->pairing->unresolvedRenderers($opening, $name, $form->isOfPossibleRenderers()),
-				$missing,
-			);
-			if ($this->pairing->formsFor($opening, $name, $form->isOfPossibleRenderers()) !== []) {
+			[, $forms, $unresolved] = $this->judge->resolve($form);
+			$unresolved = array_diff($unresolved, $missing);
+			if ($forms !== []) {
 				$known = true;
+			} elseif ($form->getValueLine() !== null) {
+				$valued[$opening] = true;
 			} elseif ($unresolved !== []) {
 				$unnamed[$name] = array_merge($unnamed[$name] ?? [], $unresolved);
 			}
 
-			if ($this->reaching !== null) {
+			if ($this->reaching !== null && $form->getValueLine() === null) {
 				foreach ($this->reaching->rootsWithoutRenderer($opening, $scope) as $root) {
 					$roots[$root] = true;
 				}
@@ -297,7 +304,15 @@ final class LatteFormsRule implements Rule
 			);
 		}
 
-		foreach ($opened->getUnknown() as $reason => $templates) {
+		$unknowns = $opened->getUnknown();
+		$dynamic = array_keys($valued + array_fill_keys($unknowns[OpenedForms::DYNAMIC_NAME] ?? [], true));
+		if ($dynamic !== []) {
+			sort($dynamic, SORT_STRING);
+			$unknowns[OpenedForms::DYNAMIC_NAME] = $dynamic;
+			ksort($unknowns);
+		}
+
+		foreach ($unknowns as $reason => $templates) {
 			foreach ($templates as $unknown) {
 				if ($reason !== OpenedForms::NO_RENDERER) {
 					$why[] = $site !== null && $reason === OpenedForms::DYNAMIC_NAME
@@ -764,12 +779,62 @@ final class LatteFormsRule implements Rule
 	{
 		$checked = [];
 		foreach ($node->get(FormOpeningCollector::class) as $perFile) {
-			foreach ($perFile as [$relPath, $line, $name, $isChecked]) {
+			foreach ($perFile as [$relPath, $line, $name, $isChecked, $shapes]) {
+				if ($shapes !== null) {
+					continue;
+				}
+
 				$checked[$relPath][$line][$name] = ($checked[$relPath][$line][$name] ?? true) && $isChecked;
 			}
 		}
 
 		return $checked;
+	}
+
+	/**
+	 * The forms the values of `{form $form}` are, where every form the value may be has a shape; those of one class are
+	 * one form.
+	 *
+	 * @return array<string, array<int, array{string, list<ResolvedForm>}>>
+	 */
+	private static function values(CollectedDataNode $node): array
+	{
+		$joined = [];
+		$names = [];
+		$unknown = [];
+		foreach ($node->get(FormOpeningCollector::class) as $perFile) {
+			foreach ($perFile as [$relPath, $line, $name, , $shapes]) {
+				if ($shapes === []) {
+					$unknown[$relPath][$line] = true;
+				}
+
+				foreach ($shapes ?? [] as [$class, $written]) {
+					$shape = FormOpeningCollector::readShape($written);
+					$names[$relPath][$line] = $name;
+					$other = $joined[$relPath][$line][$class] ?? null;
+					$joined[$relPath][$line][$class] = $other === null ? $shape : $other->joinBranch($shape);
+				}
+			}
+		}
+
+		$values = [];
+		foreach ($joined as $relPath => $lines) {
+			foreach ($lines as $line => $shapes) {
+				if (isset($unknown[$relPath][$line])) {
+					continue;
+				}
+
+				$forms = [];
+				ksort($shapes, SORT_STRING);
+				foreach ($shapes as $class => $shape) {
+					$forms[] = new ResolvedForm($class, $names[$relPath][$line], $shape);
+				}
+
+				$values[$relPath][$line] = [$names[$relPath][$line], $forms];
+			}
+		}
+
+		return $values;
 	}
 
 	/**

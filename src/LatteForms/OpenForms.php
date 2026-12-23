@@ -106,7 +106,11 @@ final class OpenForms
 		$opened = new OpenedForms();
 		$name = $site->getFormName();
 		if ($name === null) {
-			$opened->addUnknown(OpenedForms::DYNAMIC_NAME, $template);
+			if ($site->isScope() || !$this->isOnlyValueAt($template, $site->getLine())) {
+				$opened->addUnknown(OpenedForms::DYNAMIC_NAME, $template);
+			} else {
+				$opened->add(OpenedForm::ofValue($template, $site->getLine()));
+			}
 
 			return $opened;
 		}
@@ -134,6 +138,17 @@ final class OpenForms
 		}
 
 		return $opened;
+	}
+
+	/** What a value is, is known per line. */
+	private function isOnlyValueAt(string $template, int $line): bool
+	{
+		$values = 0;
+		foreach ($this->collector->sitesFor($template) as $site) {
+			$values += $site->getFormName() === null && $site->getLine() === $line ? 1 : 0;
+		}
+
+		return $values === 1;
 	}
 
 	/**

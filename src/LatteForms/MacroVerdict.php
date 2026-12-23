@@ -127,9 +127,16 @@ final class MacroVerdict
 	 *
 	 * @param list<ResolvedForm> $forms
 	 * @param list<string> $unresolved
+	 * @param bool $atEnd whether the end of the run judges what only the adds of other code decide
 	 * @return list<array{self::POSSIBLY_ABSENT, Evidence}|array{self::POSSIBLY_MISMATCH, Evidence, Mismatch}>
 	 */
-	public function possibly(array $forms, array $unresolved, ControlReference $reference, bool $rowsProven): array
+	public function possibly(
+		array $forms,
+		array $unresolved,
+		ControlReference $reference,
+		bool $rowsProven,
+		bool $atEnd = true
+	): array
 	{
 		$name = $reference->getName();
 		if ($name === null || $reference->isGuarded() || $forms === []) {
@@ -162,7 +169,7 @@ final class MacroVerdict
 		$renderers = self::sorted($renderers);
 
 		$absent = [];
-		if ($unresolved !== [] || AbsenceJoin::of($forms, $containerPath, $name, $rowsProven) === null) {
+		if ($unresolved !== [] || !$atEnd || AbsenceJoin::of($forms, $containerPath, $name, $rowsProven) === null) {
 			$evidence = self::evidence($walks, $unresolved, []);
 			if (
 				$evidence !== null

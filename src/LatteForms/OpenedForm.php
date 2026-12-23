@@ -33,6 +33,8 @@ final class OpenedForm
 
 	private bool $ofPossibleRenderers;
 
+	private ?int $valueLine;
+
 	/**
 	 * @param list<string> $containerPath
 	 * @param list<array{string, int, string}> $dynamicNames template, line and name pattern of each tag naming a container dynamically
@@ -45,7 +47,8 @@ final class OpenedForm
 		array $dynamicNames = [],
 		array $guards = [],
 		bool $possible = false,
-		bool $ofPossibleRenderers = false
+		bool $ofPossibleRenderers = false,
+		?int $valueLine = null
 	)
 	{
 		$this->template = $template;
@@ -55,11 +58,20 @@ final class OpenedForm
 		$this->guards = $guards;
 		$this->possible = $possible;
 		$this->ofPossibleRenderers = $ofPossibleRenderers;
+		$this->valueLine = $valueLine;
 	}
 
 	public static function ofPossibleRenderers(string $template, string $formName): self
 	{
 		return new self($template, $formName, [], [], [], true, true);
+	}
+
+	/**
+	 * The form the value of a `{form $form}` on the line is.
+	 */
+	public static function ofValue(string $template, int $line): self
+	{
+		return new self($template, '', [], [], [], false, false, $line);
 	}
 
 	/**
@@ -80,6 +92,7 @@ final class OpenedForm
 			$this->guards,
 			true,
 			$this->ofPossibleRenderers,
+			$this->valueLine,
 		);
 	}
 
@@ -89,6 +102,25 @@ final class OpenedForm
 	public function isOfPossibleRenderers(): bool
 	{
 		return $this->ofPossibleRenderers;
+	}
+
+	/**
+	 * The line of the `{form $form}`, null for a form opened by its name.
+	 */
+	public function getValueLine(): ?int
+	{
+		return $this->valueLine;
+	}
+
+	/**
+	 * @param string $formName the value as the template writes it
+	 */
+	public function named(string $formName): self
+	{
+		$named = clone $this;
+		$named->formName = $formName;
+
+		return $named;
 	}
 
 	public function getTemplate(): string
@@ -136,6 +168,7 @@ final class OpenedForm
 			[...$this->guards, ...$outlet->getGuards()],
 			$this->possible,
 			$this->ofPossibleRenderers,
+			$this->valueLine,
 		);
 	}
 
@@ -152,6 +185,7 @@ final class OpenedForm
 			$this->guards,
 			$this->possible,
 			$this->ofPossibleRenderers,
+			$this->valueLine,
 		);
 	}
 
@@ -177,7 +211,13 @@ final class OpenedForm
 	 */
 	public function path(): string
 	{
-		return implode("\0", [$this->formName, ...$this->containerPath]);
+		return implode(
+			"\0",
+			[
+				$this->valueLine === null ? $this->formName : $this->template . "\0" . $this->valueLine,
+				...$this->containerPath,
+			],
+		);
 	}
 
 	public function identity(): string
@@ -190,6 +230,7 @@ final class OpenedForm
 			$this->guards,
 			$this->possible,
 			$this->ofPossibleRenderers,
+			$this->valueLine,
 		]);
 	}
 

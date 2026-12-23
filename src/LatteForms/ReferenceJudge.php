@@ -40,10 +40,49 @@ final class ReferenceJudge
 
 	private MacroVerdict $verdict;
 
+	/** @var array<string, array<int, array{string, list<ResolvedForm>}>> */
+	private array $values = [];
+
 	public function __construct(FormPairing $pairing, MacroVerdict $verdict)
 	{
 		$this->pairing = $pairing;
 		$this->verdict = $verdict;
+	}
+
+	/**
+	 * @param array<string, array<int, array{string, list<ResolvedForm>}>> $values template => line => the value of the `{form $form}` there and the forms it may be
+	 */
+	public function withValues(array $values): self
+	{
+		$judge = clone $this;
+		$judge->values = $values;
+
+		return $judge;
+	}
+
+	/**
+	 * What the form is: for one opened by its name, on each renderer.
+	 *
+	 * @return array{OpenedForm, list<ResolvedForm>, list<string>} the form as findings name it, what it resolves to, and the renderers it is not resolved on
+	 */
+	public function resolve(OpenedForm $form): array
+	{
+		$line = $form->getValueLine();
+		if ($line !== null) {
+			$value = $this->values[$form->getTemplate()][$line] ?? null;
+
+			return $value === null ? [$form, [], []] : [$form->named($value[0]), $value[1], []];
+		}
+
+		return [
+			$form,
+			$this->pairing->formsFor($form->getTemplate(), $form->getFormName(), $form->isOfPossibleRenderers()),
+			$this->pairing->unresolvedRenderers(
+				$form->getTemplate(),
+				$form->getFormName(),
+				$form->isOfPossibleRenderers(),
+			),
+		];
 	}
 
 	/**
@@ -98,6 +137,7 @@ final class ReferenceJudge
 					$group['unresolved'],
 					$group['reference'],
 					$group['rowsProven'],
+					$group['form']->getValueLine() === null,
 				) as $possibly
 			) {
 				$outcome = self::outcome(self::POSSIBLY, $group, $possibly[1]['renderers']);
@@ -229,11 +269,7 @@ final class ReferenceJudge
 	{
 		$groups = [];
 		foreach ($opened->getForms() as $form) {
-			$forms = $this->pairing->formsFor(
-				$form->getTemplate(),
-				$form->getFormName(),
-				$form->isOfPossibleRenderers(),
-			);
+			[$form, $forms, $unresolved] = $this->resolve($form);
 			if ($forms === []) {
 				continue;
 			}
@@ -243,11 +279,6 @@ final class ReferenceJudge
 				. ($resolved->isGuarded() ? "\0guarded" : '')
 				. ($form->isPossible() ? "\0possible" : '');
 			$rowsProven = $rowKeyLines === null || self::rowsProven($template, $form, $reference, $rowKeyLines);
-			$unresolved = $this->pairing->unresolvedRenderers(
-				$form->getTemplate(),
-				$form->getFormName(),
-				$form->isOfPossibleRenderers(),
-			);
 			if (!isset($groups[$path])) {
 				$groups[$path] = [
 					'form' => $form,
@@ -314,7 +345,8 @@ final class ReferenceJudge
 			return $outcome;
 		}
 
-		$absence = AbsenceJoin::of(
+		// No object of the component tree is known of a value, so nothing decides at the end of the run.
+		$absence = $group['form']->getValueLine() !== null ? null : AbsenceJoin::of(
 			$group['forms'],
 			$group['reference']->getContainerPath(),
 			$name,

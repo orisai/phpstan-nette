@@ -2,9 +2,14 @@
 
 namespace OriPhpstan\Nette\LatteForms;
 
+use LogicException;
 use Nette\Forms\Form;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shape\UnknownReason;
+use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
+use OriPhpstan\Nette\Latte\Postprocess\Eliminator\FormsMacroEliminator;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use PhpParser\Node;
@@ -21,23 +26,35 @@ use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\Scope;
 use PHPStan\Collectors\Collector;
+use PHPStan\Node\Printer\ExprPrinter;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\Type;
+use PHPStan\Type\UnionType;
+use function base64_decode;
+use function base64_encode;
+use function in_array;
 use function ltrim;
+use function serialize;
+use function unserialize;
 
 /**
- * Collects per line of a form opened by its name whether the template checked the component to be a form around it.
+ * Collects per line of an opened form what the end of the run needs of the scope: of one opened by its name whether the
+ * template checked the component to be a form around it, of one given by a value the shapes the value's type carries.
  *
- * @implements Collector<StaticCall, array{string, int, string, bool}>
+ * @implements Collector<StaticCall, array{string, int, string, bool, list<array{string, string}>|null}>
  */
 final class FormOpeningCollector implements Collector
 {
 
 	private LatteUniverse $universe;
 
+	private ExprPrinter $printer;
+
 	private bool $enabled;
 
-	public function __construct(ConfigurationGuard $guard, LatteUniverse $universe)
+	public function __construct(ConfigurationGuard $guard, LatteUniverse $universe, ExprPrinter $printer)
 	{
+		$this->printer = $printer;
 		$this->universe = $universe;
 		$this->enabled = $guard->isBridgeEnabled() && $guard->isLatteDiscoveryEnabled();
 	}
@@ -49,7 +66,7 @@ final class FormOpeningCollector implements Collector
 
 	/**
 	 * @param StaticCall $node
-	 * @return array{string, int, string, bool}|null
+	 * @return array{string, int, string, bool, list<array{string, string}>|null}|null template, line, name or value, whether checked, and the shapes of a value, empty where not known
 	 */
 	public function processNode(Node $node, Scope $scope): ?array
 	{
@@ -58,25 +75,79 @@ final class FormOpeningCollector implements Collector
 			|| !$node->class instanceof Name
 			|| ltrim($node->class->toString(), '\\') !== Helpers::class
 			|| !$node->name instanceof Identifier
-			|| $node->name->toString() !== 'form'
+			|| !in_array($node->name->toString(), ['form', 'formObject'], true)
 			|| !TemplatePath::is($scope->getFile())
 		) {
 			return null;
 		}
 
 		$name = $node->getArgs()[0]->value ?? null;
-		if (!$name instanceof String_) {
-			return null;
+		if ($name === null) {
+			return null; // @codeCoverageIgnore the eliminator gives each call the form
 		}
 
 		$line = $node->getStartLine();
+		if ($node->name->toString() === 'formObject') {
+			return [
+				$this->universe->relativePath($scope->getFile()),
+				$line > 0 ? $line : $name->getStartLine(),
+				$this->printer->printExpr($name),
+				false,
+				$node->hasAttribute(FormsMacroEliminator::SCOPE_ATTRIBUTE) ? [] : self::shapes($scope->getType($name)),
+			];
+		}
+
+		if (!$name instanceof String_) {
+			return null; // @codeCoverageIgnore as above, by its name
+		}
 
 		return [
 			$this->universe->relativePath($scope->getFile()),
 			$line > 0 ? $line : $name->getStartLine(),
 			$name->value,
 			self::isChecked(new String_($name->value), $scope),
+			null,
 		];
+	}
+
+	/**
+	 * @param string $written as of shapes()
+	 */
+	public static function readShape(string $written): FormShape
+	{
+		$shape = unserialize((string) base64_decode($written, true));
+		if (!$shape instanceof FormShape) {
+			throw new LogicException(
+				'The collected shape of a form cannot be read.',
+			); // @codeCoverageIgnore written by shapes()
+		}
+
+		return $shape;
+	}
+
+	/**
+	 * The class and the shape of each form the value may be. Without the instance a read is on, names only code outside
+	 * the building method adds open the shape.
+	 *
+	 * @return list<array{string, string}> empty where one has no shape
+	 */
+	private static function shapes(Type $type): array
+	{
+		$shapes = [];
+		foreach ($type instanceof UnionType ? $type->getTypes() : [$type] as $form) {
+			if (!$form instanceof FormShapeType || !(new ObjectType(Form::class))->isSuperTypeOf($form)->yes()) {
+				return [];
+			}
+
+			$shape = $form->getFormShape();
+			if ($shape->getOutsideNames() !== []) {
+				$shape = $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED);
+			}
+
+			$shapes[] = [$form->getClassName(), base64_encode(serialize($shape))];
+		}
+
+		return $shapes;
 	}
 
 	/** In a presenter's template `$presenter` is `$control`. */
