@@ -282,6 +282,35 @@ LATTE, 'closed'),
 		);
 	}
 
+	public function testAFormOnOneOfTwoRenderersOnly(): void
+	{
+		$this->write(
+			'GridlessWidget',
+			"final class GridlessWidget extends Nette\\Application\\UI\\Control\n{\n" . str_replace(
+				["self::class . '.latte'", "createComponentGrid(): Grid\n\t{\n\t\treturn new Grid();"],
+				[
+					"'WideWidget.latte'",
+					"createComponentGrid(): Nette\\Application\\UI\\Form\n\t{\n\t\treturn new Nette\\Application\\UI\\Form();",
+				],
+				self::RENDERING,
+			) . "\n}",
+		);
+		$template = "{form grid}\n{input nope}\n{/form}";
+
+		$control = "2 orisai.nette.latteForms.unknownControl Control 'nope' does not exist on form 'grid' (GridlessWidget).";
+		self::assertSame(
+			[
+				"1 orisai.nette.latteForms.possiblyUnknownForm Component 'grid' may not be a form (GridlessWidget, WideWidget).",
+				$control,
+			],
+			$this->findings('WideWidget', '', $template, 'closed'),
+		);
+		self::assertSame(
+			[self::through(1, 'grid', 'WideWidget', 'WideWidget'), $control],
+			$this->findings('WideWidget', self::OVERRIDE, $template, 'closed'),
+		);
+	}
+
 	/**
 	 * @return iterable<string, array{bool, string, list<string>}>
 	 */

@@ -428,24 +428,39 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 	}
 
 	/**
-	 * A renderer that declares no such component proves nothing, so it cancels the claim the non-form renderer makes.
+	 * A renderer that declares no such component, or one the analyser cannot prove is a form, proves nothing, so the
+	 * claim the non-form renderer makes is possible only.
 	 */
-	public function testARendererThatResolvesNothingBlocksTheUnknownFormReport(): void
+	public function testARendererThatResolvesNothingLeavesTheUnknownFormReportPossible(): void
 	{
-		self::assertSame(
-			["Form 'simpleForm' is not known: the names in it are not checked."],
-			$this->messages($this->reported(
-				[self::ABSENT => [NonFormRenderer::class, BareRenderer::class]],
-				[self::ABSENT],
-			)),
-		);
+		foreach ([BareRenderer::class, NotAFormRenderer::class] as $unresolved) {
+			$opaque = LatteFormsRule::OPAQUE_IDENTIFIER . " Form 'simpleForm' is not known: the names in it are not checked."
+				. " | What the component 'simpleForm' of " . $unresolved . ' is, is not known.';
+			self::assertSame(
+				[
+					LatteFormsRule::POSSIBLY_UNKNOWN_FORM_IDENTIFIER . " Component 'simpleForm' may not be a form ("
+					. self::sortedList(NonFormRenderer::class, $unresolved) . ').'
+					. ' | It is not a form on ' . NonFormRenderer::class . '. What it is on ' . $unresolved . ' is not known.',
+					$opaque,
+				],
+				$this->described($this->reported(
+					[self::ABSENT => [NonFormRenderer::class, $unresolved]],
+					[self::ABSENT],
+				)),
+			);
+			self::assertSame(
+				[$opaque],
+				$this->described($this->reported([self::ABSENT => [$unresolved]], [self::ABSENT])),
+				'without a renderer proving it no form nothing is claimed',
+			);
+		}
 	}
 
 	/**
-	 * A form resolving on one renderer is a form: the non-form sibling contributes nothing, and the controls are
-	 * checked against the resolved form.
+	 * A form on one renderer and no form on another fails in the template of the other: possibly no form, and the
+	 * controls are checked against the form.
 	 */
-	public function testOneResolvedFormSilencesTheUnknownFormAndTheControlsAreStillChecked(): void
+	public function testAFormOnOneRendererOnlyIsPossiblyNoFormAndTheControlsAreStillChecked(): void
 	{
 		$errors = $this->reported(
 			[self::ABSENT => [NonFormRenderer::class, ClosedRenderer::class]],
@@ -453,9 +468,16 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 
 		self::assertSame(
-			["Control 'nope' does not exist on form 'simpleForm' (" . ClosedRenderer::class . ').'],
-			$this->messages($errors),
+			[
+				LatteFormsRule::POSSIBLY_UNKNOWN_FORM_IDENTIFIER . " Component 'simpleForm' may not be a form ("
+				. ClosedRenderer::class . ', ' . NonFormRenderer::class . ').'
+				. ' | It is not a form on ' . NonFormRenderer::class . '. It is a form on ' . ClosedRenderer::class . '.',
+				LatteFormsRule::UNKNOWN_CONTROL_IDENTIFIER . " Control 'nope' does not exist on form 'simpleForm' ("
+				. ClosedRenderer::class . ').',
+			],
+			$this->described($errors),
 		);
+		self::assertSame([1, 3], $this->lines($errors));
 	}
 
 	/**
