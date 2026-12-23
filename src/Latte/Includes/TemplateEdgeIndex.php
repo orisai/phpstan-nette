@@ -568,7 +568,6 @@ final class TemplateEdgeIndex
 		$templates = null;
 		$possible = [];
 		foreach ($this->outgoing as $rel => $sites) {
-			$rel = (string) $rel;
 			foreach ($sites as $site) {
 				if ($site->getPatterns() === []) {
 					continue;

@@ -82,7 +82,7 @@ final class ConstantVariable
 	private static function firstWritten(string $source, string $quoted): string
 	{
 		preg_match(sprintf(self::WRITTEN, $quoted), $source, $match);
-		$tag = (string) $match[0];
+		$tag = $match[0];
 		$start = (int) strpos($source, $tag);
 
 		return substr($source, $start + (int) strpos($tag, '$'));

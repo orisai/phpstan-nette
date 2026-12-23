@@ -90,9 +90,6 @@ final class FormsMacroEliminator extends EliminatorVisitor
 
 	private const METHOD_RENDER = ['renderFormBegin', 'renderFormEnd'];
 
-	/** Node attribute of the call a `{form scope x}` is compiled to, which may read a container of the open form. */
-	public const SCOPE_ATTRIBUTE = 'latte.formScope';
-
 	private const PROVIDER_BEGIN = 'begin';
 
 	private const PROVIDER_END = 'end';
@@ -372,7 +369,7 @@ final class FormsMacroEliminator extends EliminatorVisitor
 
 		$call = $this->helperCall($method, $name, $source);
 		if ($source instanceof Ternary && $source->else instanceof Ternary) {
-			$call->setAttribute(self::SCOPE_ATTRIBUTE, true);
+			$call->setAttribute(Helpers::FORM_SCOPE_ATTRIBUTE, true);
 		}
 
 		return new Assign($formVar, $call);

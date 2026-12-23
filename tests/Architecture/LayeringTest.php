@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Architecture;
 
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
+use OriPhpstan\Nette\Forms\Graph\RegisteringMethodName;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
@@ -22,6 +23,7 @@ use OriPhpstan\Nette\Latte\Forms\ExistenceGuard;
 use OriPhpstan\Nette\Latte\Forms\FormOutlet;
 use OriPhpstan\Nette\Latte\Forms\FormRegion;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
+use OriPhpstan\Nette\Latte\Forms\MissingFormCollector;
 use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\ReachingRenderers;
@@ -413,6 +415,7 @@ final class LayeringTest
 				Selector::classname(LatteAnalyzedFileMarkerCollector::class),
 				Selector::classname(LatteUniverse::class),
 				Selector::classname(LatteVersionAdapterAccessor::class),
+				Selector::classname(MissingFormCollector::class),
 				Selector::classname(ReachingRenderers::class),
 				Selector::classname(ScriptUnit::class),
 				Selector::classname(TemplateEdgeIndex::class),
@@ -435,6 +438,7 @@ final class LayeringTest
 				Selector::classname(FormShapeType::class),
 				Selector::classname(FormShapes::class),
 				Selector::classname(FormShapeCache::class),
+				Selector::classname(RegisteringMethodName::class),
 				Selector::classname(ReplicatorShape::class),
 				Selector::classname(ReturnShapeSupport::class),
 				Selector::classname(ShapePath::class),
@@ -481,6 +485,7 @@ final class LayeringTest
 				Selector::classname(Helpers::class),
 				Selector::classname(LatteProvenanceTipRule::class),
 				Selector::classname(LatteUniverse::class),
+				Selector::classname(MissingFormCollector::class),
 				Selector::classname(TemplateEdgeIndex::class),
 				Selector::classname(TemplatePath::class),
 			)

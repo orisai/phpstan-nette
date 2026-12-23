@@ -22,7 +22,7 @@ use function strtolower;
 /**
  * Collects the names a template itself adds to a container, by an add method or an offset.
  *
- * @template-covariant TNode of Assign|MethodCall
+ * @template TNode of Assign|MethodCall
  * @implements Collector<TNode, array{string, list<string>|null}>
  */
 final class TemplateAddCollector implements Collector

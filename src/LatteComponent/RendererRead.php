@@ -3,7 +3,6 @@
 namespace OriPhpstan\Nette\LatteComponent;
 
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
-use OriPhpstan\Nette\Latte\Postprocess\Eliminator\FormsMacroEliminator;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -129,7 +128,7 @@ final class RendererRead
 			|| ltrim($call->class->toString(), '\\') !== Helpers::class
 			|| !$call->name instanceof Identifier
 			|| !in_array($call->name->toString(), ['component', self::FORM_HELPER], true)
-			|| $call->hasAttribute(FormsMacroEliminator::SCOPE_ATTRIBUTE)
+			|| $call->hasAttribute(Helpers::FORM_SCOPE_ATTRIBUTE)
 			|| count($call->args) !== 1
 			|| !$call->args[0] instanceof Arg
 			|| $call->args[0]->unpack

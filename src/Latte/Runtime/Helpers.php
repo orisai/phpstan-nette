@@ -18,6 +18,9 @@ use Stringable;
 final class Helpers
 {
 
+	/** Node attribute of the call a `{form scope x}` is compiled to, which may read a container of the open form. */
+	public const FORM_SCOPE_ATTRIBUTE = 'latte.formScope';
+
 	private function __construct()
 	{
 	}

@@ -9,7 +9,6 @@ use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
-use OriPhpstan\Nette\Latte\Postprocess\Eliminator\FormsMacroEliminator;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use PhpParser\Node;
@@ -93,7 +92,7 @@ final class FormOpeningCollector implements Collector
 				$line > 0 ? $line : $name->getStartLine(),
 				$this->printer->printExpr($name),
 				false,
-				$node->hasAttribute(FormsMacroEliminator::SCOPE_ATTRIBUTE) ? [] : self::shapes($scope->getType($name)),
+				$node->hasAttribute(Helpers::FORM_SCOPE_ATTRIBUTE) ? [] : self::shapes($scope->getType($name)),
 			];
 		}
 

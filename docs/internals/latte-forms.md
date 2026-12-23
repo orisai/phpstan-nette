@@ -88,7 +88,7 @@ would delete correct markup.
   `possiblyNoSuchComponent` ([component.md](component.md#reads-in-templates)). The renderers it is reported on
   (`Latte\Forms\MissingFormCollector`) count as known for `formOpaque`; a read it does not report (guarded, in a `{try}`)
   stays `formOpaque`. nette/forms 3.3's `{form scope X}` may read a container of an outer form: the eliminator marks its
-  call (`FormsMacroEliminator::SCOPE_ATTRIBUTE`), and it stays `formOpaque`.
+  call (`Helpers::FORM_SCOPE_ATTRIBUTE`), and it stays `formOpaque`.
 - **A check that the component is a form** (`$control['x'] instanceof Form`, of `$presenter` or `getComponent()` too)
   silences `unknownForm` and `possiblyUnknownForm` of the `{form x}` it stands around: `FormOpeningCollector` reads it
   from the scope of the compiled call. `{ifset}` proves the component, not that it is a form, and silences neither. The
@@ -462,9 +462,10 @@ protection: a renamed field turns a present reference absent, an `addText('x')` 
   the `LayeringTest` phpat rules allow exactly: Latte `DiscoveryStore`, `ScriptUnit`, `LatteAnalysisCache`,
   `LatteUniverse`, `LatteAnalyzedFileMarkerCollector`, `LatteVersionAdapterAccessor` (the adapter's
   `ExtractedFacts`), `TemplateEdgeIndex`, `TemplateNeighbourhood`, `ReachingRenderers`, `IncludeTarget`, `FormSite`,
-  `FormRegion`, `FormOutlet`, `ExistenceGuard`, `ControlReference`, `ComponentNameSyntax`, the eliminator's call target
+  `FormRegion`, `FormOutlet`, `MissingFormCollector`, `ExistenceGuard`, `ControlReference`, `ComponentNameSyntax`, the eliminator's call target
   `Runtime\Helpers`, `TemplatePath`; Forms `FormShapes`, `FormShapeCache`, `FormShape`, `UnknownReason`
-  (`LOST_FIELD_UNKNOWN_REASONS`), `FormShapeType`, `FormReplicatorType`, `FormShapeProjector`, `ReturnShapeSupport`, and
+  (`LOST_FIELD_UNKNOWN_REASONS`), `FormShapeType`, `FormReplicatorType`, `FormShapeProjector`, `ReturnShapeSupport`,
+  `RegisteringMethodName`, and
   for rows `ReplicatorShape` and `ShapePath`; Components `Certainty`, `ComponentPath`. Keep it that way: it keeps both
   areas independently extractable. A new reach is a new extension point, added to the rule deliberately.
 - **Cache salt**: the bridge salts its own `LatteAnalysisCache` entries (`LatteFormsCodeVersion`, the digest of every
