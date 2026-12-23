@@ -24,6 +24,7 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\If_;
+use function array_intersect_key;
 use function array_slice;
 use function assert;
 use function count;
@@ -389,13 +390,16 @@ final class UiMacroEliminator extends EliminatorVisitor
 	 */
 	private function buildComponentStmts(Expr $nameExpr, MethodCall $renderCall): array
 	{
+		$lines = array_intersect_key($nameExpr->getAttributes(), ['startLine' => true, 'endLine' => true]);
 		$result = [
 			new Expression(
 				new StaticCall(
 					new FullyQualified(self::HELPERS_CLASS),
 					new Identifier('component'),
-					[new Arg($nameExpr)],
+					[new Arg($nameExpr, false, false, $lines)],
+					$lines,
 				),
+				$lines,
 			),
 		];
 

@@ -4,6 +4,8 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Postprocess\Eliminator;
 
 use OriPhpstan\Nette\Latte\Postprocess\Eliminator\UiMacroEliminator;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\NodeFinder;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\EliminatorRun;
 
@@ -112,6 +114,26 @@ PHP);
         }
         $ʟ_tmp->renderPart();
 PHP), self::eliminate(ShapeFamily::LATTE_2, $php));
+	}
+
+	/** A finding on the component of a {control} needs the line of the tag. */
+	public function testTheComponentCallKeepsTheLinesOfItsArgument(): void
+	{
+		$stmts = EliminatorRun::eliminate(
+			EliminatorRun::template(<<<'PHP'
+		$_tmp = $this->global->uiControl->getComponent("menu");
+		if ($_tmp instanceof Nette\Application\UI\Renderable) $_tmp->redrawControl(null, false);
+		$_tmp->render();
+PHP),
+			new UiMacroEliminator(EliminatorRun::family(ShapeFamily::LATTE_2)),
+		);
+
+		$calls = (new NodeFinder())->findInstanceOf($stmts, StaticCall::class);
+		self::assertCount(1, $calls);
+		self::assertSame(
+			[9, 9],
+			[$calls[0]->getStartLine(), $calls[0]->getArgs()[0]->getStartLine()],
+		);
 	}
 
 	/**
