@@ -39,9 +39,9 @@ final class Helpers
 	}
 
 	/**
-	 * @param object|string $nameOrObject
+	 * @param object|string $name
 	 */
-	public static function component($nameOrObject): void
+	public static function component($name): void
 	{
 		throw new LogicException('never executed');
 	}

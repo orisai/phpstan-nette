@@ -2,12 +2,16 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Latte;
 
+use Composer\InstalledVersions;
+use Generator;
 use Nette\Utils\FileSystem;
 use Nette\Utils\Finder;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use function array_map;
 use function array_unique;
 use function array_values;
 use function basename;
@@ -15,8 +19,11 @@ use function count;
 use function dirname;
 use function in_array;
 use function preg_match;
+use function preg_replace;
+use function range;
 use function sort;
 use function strlen;
+use function strncmp;
 use function substr;
 
 /**
@@ -26,7 +33,12 @@ use function substr;
 final class TemplateWordingSpawnTest extends BaseTestCase
 {
 
+	use VersionGroupGate;
+
 	private const COMPILED_NAME = '~Latte(?:Tpl|Edge)_|\blatte(?:Main|Prepare)|\bblock[A-Z0-9_]\w*\(|\$prop_\d|ʟ_~';
+
+	/** A helper the compiled code calls, of this library or of Latte. */
+	private const HELPER_NAME = '~Latte\\\\Runtime\\\\\w*(?:Helpers|Filters)|Latte\\\\Essential\\\\(?:Filters|Nodes)|CacheMacro~';
 
 	/** The findings quoting what the template itself writes, also where that is a compiled name. */
 	private const QUOTING = ['orisai.nette.latte.internalAccess', 'orisai.nette.latte.parseError'];
@@ -149,6 +161,173 @@ final class TemplateWordingSpawnTest extends BaseTestCase
 		);
 	}
 
+	/**
+	 * @param list<string> $expected
+	 *
+	 * @dataProvider provideCalls
+	 */
+	public function testACallIsNamedByWhatItIsWrittenAs(string $type, string $template, array $expected): void
+	{
+		$this->project->write('src/a.latte', "{varType $type \$n}\n" . $template);
+
+		self::assertSame(
+			$expected,
+			$this->analyse(['argument.type', 'argument.unknown', 'argument.templateType', 'arguments.count']),
+		);
+	}
+
+	/**
+	 * @return Generator<string, array{string, string, list<string>}>
+	 */
+	public function provideCalls(): Generator
+	{
+		$name = static fn (int $line, string $title): string => $line
+			. ' argument.type Parameter #1 $name of ' . $title . ' expects int|object|string, string|null given.';
+		$form = static fn (int $line, string $title): string => $line
+			. ' argument.type Parameter #1 $form of ' . $title . ' expects Nette\Forms\Form, string|null given.';
+
+		yield 'a form' => [
+			'string|null',
+			"{form \$n}{/form}\n{formContext \$n}{/formContext}\n<form n:name=\"\$n\"></form>\n",
+			[$form(2, '{form}'), $form(3, '{formContext}'), $form(4, 'n:name')],
+		];
+
+		yield 'a control by a tag' => [
+			'string|null',
+			"{form f}\n{input \$n}\n{input \$n class => a}\n{input \$n:}\n{inputError \$n}\n{/form}\n",
+			[
+				$name(3, '{input}'),
+				$name(4, '{input}'),
+				$name(5, '{input}'),
+				$name(6, '{inputError}'),
+			],
+		];
+
+		yield 'a control by an attribute' => [
+			'string|null',
+			"{form f}\n<input n:name=\"\$n\">\n<input n:name=\"\$n:a\" class=\"a\">\n"
+				. "<select n:name=\"\$n\"></select>\n<textarea n:name=\"\$n\"></textarea>\n"
+				. "<button n:name=\"\$n\">a</button>\n<label n:name=\"\$n\"></label>\n"
+				. "<label n:name=\"\$n:a\">a</label>\n{/form}\n",
+			array_map(static fn (int $line): string => $name($line, 'n:name'), range(3, 9)),
+		];
+
+		yield 'the tags of one line' => [
+			'string|null',
+			"{form f}\n{label \$n /}{label \$n}a{/label}{label \$n:a /}{input \$n}<input n:name=\"\$n\">{inputError \$n}\n{/form}\n",
+			[$name(3, 'n:name'), $name(3, '{inputError}'), $name(3, '{input}'), $name(3, '{label}'), $name(3, '{label}'), $name(3, '{label}')],
+		];
+
+		yield 'a container' => [
+			'string|null',
+			"{form f}\n{formContainer \$n}{/formContainer}\n<b n:formContainer=\"\$n\"></b>\n{/form}\n",
+			[$name(3, '{formContainer}'), $name(4, 'n:formContainer')],
+		];
+
+		yield 'a component and a link' => [
+			'string|null',
+			"{control \$n}\n{link \$n}\n<a n:href=\"\$n\"></a>\n{plink \$n}\n{=isModuleCurrent(\$n)}\n"
+				. "{=isLinkCurrent('a', b: 1)}\n",
+			[
+				'2 argument.type Parameter #1 $name of {control} expects object|string, string|null given.',
+				'3 argument.type Parameter #1 $destination of {link} expects string, string|null given.',
+				'4 argument.type Parameter #1 $destination of n:href expects string, string|null given.',
+				'5 argument.type Parameter #1 $destination of {plink} expects string, string|null given.',
+				'6 argument.type Parameter #1 $module of function isModuleCurrent expects string, string|null given.',
+				'7 argument.unknown Unknown parameter $b in call to function isLinkCurrent.',
+			],
+		];
+
+		yield 'classes' => [
+			'array<int, string>',
+			"<b n:class=\"\$n\"></b>\n",
+			[
+				'2 argument.type Parameter #1 $classes of n:class expects array<int|string, bool|string|null>, '
+					. 'array<int, array<int, string>> given.',
+			],
+		];
+
+		yield 'a template and a block' => [
+			'string|null',
+			"{include \$n}\n{sandbox \$n}\n{ifset block \$n}a{/ifset}\n",
+			[
+				'2 argument.type Parameter #1 $name of {include} expects string, string|null given.',
+				'3 argument.type Parameter #1 $name of {sandbox} expects string, string|null given.',
+				'4 argument.type Parameter #1 $name of {ifset} expects string, string|null given.',
+			],
+		];
+
+		yield 'a filter' => [
+			'mixed',
+			"{='a'|truncate: 1, 'b', 3}\n{='a'|slice}\n{='a'|repeat: 'b'}\n{='a'|bytes: 'b'}\n",
+			[
+				'2 arguments.count |truncate invoked with 4 parameters, 2-3 required.',
+				'3 arguments.count |slice invoked with 1 parameter, 2-4 required.',
+				'4 argument.type Parameter $count of |repeat expects int, string given.',
+				'5 argument.type Parameter #1 $bytes of |bytes expects float, string given.',
+				'5 argument.type Parameter #2 $precision of |bytes expects int, string given.',
+			],
+		];
+	}
+
+	/**
+	 * @group latte3
+	 */
+	public function testAFilterWithTypesAndNamedArguments(): void
+	{
+		$this->project->write(
+			'src/a.latte',
+			"{varType mixed \$n}\n{='a'|truncate: 'b'}\n{='a'|date: 'b', nope: 1}\n{\$n|limit: 1}\n{=clamp(1)}\n",
+		);
+
+		self::assertSame(
+			[
+				'2 argument.type Parameter #2 $length of |truncate expects int, string given.',
+				'3 argument.unknown Unknown parameter $nope in call to |date.',
+				'4 argument.templateType Unable to resolve the template type TValue in call to |limit',
+				'4 argument.type Parameter #1 $value of |limit expects iterable|string, mixed given.',
+				'5 arguments.count Function clamp invoked with 1 parameter, 3 required.',
+			],
+			$this->analyse(['argument.type', 'argument.unknown', 'argument.templateType', 'arguments.count']),
+		);
+	}
+
+	/**
+	 * @group latte2
+	 */
+	public function testALabelWhichLatteCompilesWithoutItsLine(): void
+	{
+		$this->project->write(
+			'src/a.latte',
+			"{varType string|null \$n}\n{form f}\n<b n:label=\"\$n\">a</b>\n{/form}\n",
+		);
+
+		$findings = $this->analyse(['argument.type']);
+		self::assertCount(1, $findings);
+		self::assertStringContainsString('Parameter #1 $name of n:label expects', $findings[0]);
+	}
+
+	/** A helper of Latte the author calls is named as written. */
+	public function testAHelperTheTemplateCallsItself(): void
+	{
+		$class = strncmp((string) InstalledVersions::getVersion('latte/latte'), '2', 1) === 0
+			? 'Latte\Runtime\Filters'
+			: 'Latte\Essential\Filters';
+		$this->project->write('src/a.latte', "{=\\$class::upper([1])}\n");
+
+		self::assertSame(
+			["1 Parameter #1 \$s of static method $class::upper()"],
+			array_map(
+				static fn (string $finding): string => (string) preg_replace(
+					'~ argument\.type (.+\(\)).*~',
+					' $1',
+					$finding,
+				),
+				$this->analyse(['argument.type']),
+			),
+		);
+	}
+
 	public function testNoFindingOfAnyFixtureNamesTheCompiledCode(): void
 	{
 		$tests = dirname(__DIR__, 2);
@@ -169,7 +348,7 @@ final class TemplateWordingSpawnTest extends BaseTestCase
 			$text = $message['message'] . ' '
 				. $this->project->tipOf($message['file'], $message['line'], $message['message']);
 			if (
-				preg_match(self::COMPILED_NAME, $text) === 1
+				(preg_match(self::COMPILED_NAME, $text) === 1 || preg_match(self::HELPER_NAME, $text) === 1)
 				&& !in_array($message['identifier'], self::QUOTING, true)
 			) {
 				$leaks[] = $message['identifier'] . ' ' . $text;

@@ -54,7 +54,7 @@ LATTE);
 		}
 
 		self::assertSame(
-			['5 argument.type Parameter #1 $s of static method Latte\Essential\Filters::upper() expects string|Stringable|null, int<2, max> given.'],
+			['5 argument.type Parameter #1 $s of |upper expects string|Stringable|null, int<2, max> given.'],
 			$findings,
 		);
 	}

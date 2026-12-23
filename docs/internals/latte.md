@@ -1415,11 +1415,21 @@ guide; the rules:
 - Dropped as never about the template: a finding of another rule naming a compiler variable (`$ʟ_*`, which Latte refuses
   in a template), and `property.onlyRead`, `property.tooWideBool` and `property.unusedType` on a stand-in property, which
   gets the declaration's value only while the variable is assigned elsewhere.
+- A call of a runtime helper, of this library or of Latte, is named by what it is compiled from (`HelperWording`), read
+  from the node the finding is on: a filter `|name` and a function `function name` as called, from the rewriter's
+  provenance attributes; a control reference by the tag `FormTagMarker` reads from what is called on it (`attributes()`
+  is `n:name`); any other tag by the tags of the line, the attribute where the line has none of them (`{link}`,
+  `n:href`). `{include}`, `{sandbox}` and `{ifset}` stand for the template's methods only where the line has the tag, a
+  helper of Latte the author calls keeps its name. The position is left out where the call passes the content type
+  first. A new helper taking a written value gets a title there; `HelperWordingTest` lists those that have none.
+- Dropped as never about the template: the arguments of `{cache}`'s macro class, and `*.internalClass` of the class of
+  a filter, of the iterator and of a node without a line.
 - Messages hold no hash and no path, so they are the same on every machine and after a move of the template.
 - `ignoreErrors` entries match the reworded text; findings of rules on `CollectedDataNode` are not reworded, as they are
   reported outside the template's scope.
 
-`TemplateWordingSpawnTest` checks each kind and that no finding of any template of the test suite has a compiled name.
+`TemplateWordingSpawnTest` checks each kind and that no finding of any template of the test suite has a compiled name
+or the name of a helper.
 
 A message is the claim alone, naming what it is about (`Variable $x might not be defined.`, `Latte filter 'foo' might
 not exist.`); why — which way assigns or registers it, a registration only after the render, the opening of a set, the

@@ -379,8 +379,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   errors on the template's lines (`latte.enabled`); compile errors (compiled code the analysed PHP version does not
   parse among them, e.g. `|>` below PHP 8.5, without hiding the other templates' findings), unknown tags, deprecations
   and `$this` access to the compiled class reported; messages name what the template writes (`File has parameter $x …`,
-  `Block row has parameter $item …`, `Variable $x …`) instead of the compiled class and its methods, so baseline entries
-  naming `LatteTpl_*` no longer match: regenerate them
+  `Block row has parameter $item …`, `Variable $x …`, `Parameter #1 $name of {input} expects …`, `… of n:class …`,
+  `… of |truncate …`) instead of the compiled class, its methods and the helpers it calls, so baseline entries naming
+  `LatteTpl_*`, `Runtime\Helpers` or `Latte\Essential\Filters` no longer match: regenerate them
 - Latte: `{templateType}`, `{varType}`, `{parameters}` and typed `{define}` declarations type a template, with checks
   of their consistency (`latte.templateTypeRequired`, `latte.allowNarrowingOverride`,
   `latte.reportWrongPhpDocTypeInVarType`, `latte.reportAnyTypeWideningInVarType`); the main body of a template

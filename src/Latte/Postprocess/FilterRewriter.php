@@ -55,18 +55,16 @@ final class FilterRewriter extends NodeVisitorAbstract
 	public const FILTER_PROVENANCE_ATTRIBUTE = 'latte.filterProvenance';
 
 	/**
-	 * Node attribute of every function call replacement, which keeps LatteProvenanceTipRule from tipping it by the
-	 * macro line map.
+	 * Node attribute carrying the function name as called onto the node a function call is rewritten to, which keeps
+	 * LatteProvenanceTipRule from tipping it by the macro line map.
 	 */
-	public const FUNCTION_NO_TIP_ATTRIBUTE = 'latte.functionNoTip';
+	public const FUNCTION_PROVENANCE_ATTRIBUTE = 'latte.functionProvenance';
 
 	/**
 	 * The renderers registering the callable a call checks, on each call made for a name the renderers reaching the
-	 * template register with different callables; a function's call carries its name too.
+	 * template register with different callables.
 	 */
 	public const VARIANT_RENDERERS_ATTRIBUTE = 'latte.variantRenderers';
-
-	public const VARIANT_FUNCTION_ATTRIBUTE = 'latte.variantFunction';
 
 	public const POSSIBLY_UNKNOWN_FILTER = 'orisai.nette.latte.possiblyUnknownFilter';
 
@@ -220,7 +218,7 @@ final class FilterRewriter extends NodeVisitorAbstract
 					$node->args,
 					['startLine' => $node->getStartLine(), 'endLine' => $node->getStartLine()],
 				);
-				$call->setAttribute(self::FUNCTION_NO_TIP_ATTRIBUTE, true);
+				$call->setAttribute(self::FUNCTION_PROVENANCE_ATTRIBUTE, $literalName);
 
 				return $call;
 			}
@@ -459,7 +457,7 @@ final class FilterRewriter extends NodeVisitorAbstract
 			);
 
 			if ($kind === 'function') {
-				$unknownCall->setAttribute(self::FUNCTION_NO_TIP_ATTRIBUTE, true);
+				$unknownCall->setAttribute(self::FUNCTION_PROVENANCE_ATTRIBUTE, $name);
 			}
 
 			return $unknownCall;
@@ -497,8 +495,8 @@ final class FilterRewriter extends NodeVisitorAbstract
 		if ($stub !== null) {
 			$call = new FuncCall(self::stubAt($stub, $line), $finalArgs, $attributes);
 			$call->setAttribute(
-				$kind === 'filter' ? self::FILTER_PROVENANCE_ATTRIBUTE : self::FUNCTION_NO_TIP_ATTRIBUTE,
-				$kind === 'filter' ? $name : true,
+				$kind === 'filter' ? self::FILTER_PROVENANCE_ATTRIBUTE : self::FUNCTION_PROVENANCE_ATTRIBUTE,
+				$name,
 			);
 
 			return $call;
@@ -512,7 +510,7 @@ final class FilterRewriter extends NodeVisitorAbstract
 		if ($kind === 'filter') {
 			$call->setAttribute(self::FILTER_PROVENANCE_ATTRIBUTE, $name);
 		} else {
-			$call->setAttribute(self::FUNCTION_NO_TIP_ATTRIBUTE, true);
+			$call->setAttribute(self::FUNCTION_PROVENANCE_ATTRIBUTE, $name);
 		}
 
 		return $call;
@@ -571,8 +569,7 @@ final class FilterRewriter extends NodeVisitorAbstract
 			if ($kind === 'filter') {
 				$call->setAttribute(self::FILTER_PROVENANCE_ATTRIBUTE, $name);
 			} else {
-				$call->setAttribute(self::FUNCTION_NO_TIP_ATTRIBUTE, true);
-				$call->setAttribute(self::VARIANT_FUNCTION_ATTRIBUTE, $name);
+				$call->setAttribute(self::FUNCTION_PROVENANCE_ATTRIBUTE, $name);
 			}
 
 			$call->setAttribute(self::VARIANT_RENDERERS_ATTRIBUTE, $renderers);

@@ -2,7 +2,6 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Latte;
 
-use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
@@ -90,12 +89,10 @@ LATTE);
 
 		sort($findings);
 		self::assertSame([
-			'page.latte:14 argument.type Parameter #1 $name of static method ' . Helpers::class
-				. '::formField() expects int|object|string, mixed given.',
+			'page.latte:14 argument.type Parameter #1 $name of {input} expects int|object|string, mixed given.',
 			'page.latte:16 foreach.nonIterable Argument of an invalid type mixed supplied for foreach, only iterables are '
 				. 'supported.',
-			'page.latte:18 argument.type Parameter #1 $classes of static method ' . Helpers::class
-				. '::classes() expects array<int|string, bool|string|null>, array<int, mixed> given.',
+			'page.latte:18 argument.type Parameter #1 $classes of n:class expects array<int|string, bool|string|null>, array<int, mixed> given.',
 		], $findings);
 	}
 

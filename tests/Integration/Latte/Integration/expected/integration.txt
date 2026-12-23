@@ -32,7 +32,7 @@ tests/Integration/Latte/Integration/Fixtures/errors.latte:16:Undefined variable:
 tests/Integration/Latte/Integration/Fixtures/errors.latte:2:Mid-file {varType} for $items must sit directly above an assignment to $items, not above an output tag.
 tests/Integration/Latte/Integration/Fixtures/errors.latte:4:Parameter #1 (mixed) of echo cannot be converted to string.
 tests/Integration/Latte/Integration/Fixtures/errors.latte:4:Undefined variable: $undefinedVariable
-tests/Integration/Latte/Integration/Fixtures/errors.latte:6:Parameter #2 $length of static method Latte\Runtime\Filters::padLeft() expects int, string given.
+tests/Integration/Latte/Integration/Fixtures/errors.latte:6:Parameter #2 $length of |padLeft expects int, string given.
 tests/Integration/Latte/Integration/Fixtures/errors.latte:8:Variable $mismatched (int) does not accept string.
 tests/Integration/Latte/Integration/Fixtures/filter-slice.latte:4:Dumped type: (int|string)
 tests/Integration/Latte/Integration/Fixtures/internal-access.latte:13:Access to Latte runtime internal $this->getReferringTemplate() from template code.

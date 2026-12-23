@@ -260,28 +260,31 @@ final class FilterRewriterTest extends BaseTestCase
 	}
 
 	/**
-	 * A resolved function call carries the no-tip marker the provenance tip rule checks, never the filter provenance
+	 * A resolved function call carries the function's name the provenance tip rule checks, never the filter provenance
 	 * attribute.
 	 */
-	public function testResolvedFunctionCallCarriesTheNoTipMarkerNeverTheFilterProvenanceAttribute(): void
+	public function testResolvedFunctionCallCarriesTheFunctionNameNeverTheFilterProvenanceAttribute(): void
 	{
 		$call = $this->rewriteGlobalFnCall('clamp', 7);
 
 		self::assertNull($call->getAttribute(FilterRewriter::FILTER_PROVENANCE_ATTRIBUTE));
-		self::assertTrue($call->getAttribute(FilterRewriter::FUNCTION_NO_TIP_ATTRIBUTE));
+		self::assertSame('clamp', $call->getAttribute(FilterRewriter::FUNCTION_PROVENANCE_ATTRIBUTE));
 		self::assertSame(7, $call->getStartLine());
 	}
 
-	public function testUnknownFunctionFallbackAlsoCarriesTheNoTipMarker(): void
+	public function testUnknownFunctionFallbackAlsoCarriesTheFunctionName(): void
 	{
 		$call = $this->rewriteGlobalFnCall('definitelyNotAFunction', 9);
 
 		self::assertNull($call->getAttribute(FilterRewriter::FILTER_PROVENANCE_ATTRIBUTE));
-		self::assertTrue($call->getAttribute(FilterRewriter::FUNCTION_NO_TIP_ATTRIBUTE));
+		self::assertSame(
+			'definitelyNotAFunction',
+			$call->getAttribute(FilterRewriter::FUNCTION_PROVENANCE_ATTRIBUTE),
+		);
 		self::assertSame(9, $call->getStartLine());
 	}
 
-	public function testFilterCallNeverCarriesTheFunctionNoTipMarker(): void
+	public function testFilterCallNeverCarriesTheFunctionName(): void
 	{
 		$expression = $this->filtersAccessorExpression('webalize', 1);
 
@@ -291,7 +294,7 @@ final class FilterRewriterTest extends BaseTestCase
 			self::functionTable(),
 		);
 
-		self::assertNull($expression->expr->getAttribute(FilterRewriter::FUNCTION_NO_TIP_ATTRIBUTE));
+		self::assertNull($expression->expr->getAttribute(FilterRewriter::FUNCTION_PROVENANCE_ATTRIBUTE));
 	}
 
 	/**
