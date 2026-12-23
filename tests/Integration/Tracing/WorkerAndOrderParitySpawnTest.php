@@ -100,7 +100,7 @@ final class WorkerAndOrderParitySpawnTest extends BaseTestCase
 			$process = new Process(
 				[
 					PHP_BINARY,
-					$root . '/vendor/bin/phpstan',
+					$root . '/' . VendorDirectory::name() . '/bin/phpstan',
 					'analyse',
 					'-c',
 					$log->getConfigPath(),
