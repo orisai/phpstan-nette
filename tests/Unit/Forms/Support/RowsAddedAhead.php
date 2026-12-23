@@ -9,7 +9,7 @@ use Nette\Forms\Container;
  *
  * @orisai-nette-form-replicator 0
  */
-final class RowsAddedAhead extends Container
+class RowsAddedAhead extends Container
 {
 
 	/** @var callable(Container): void */
