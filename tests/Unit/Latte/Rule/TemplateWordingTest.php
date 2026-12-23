@@ -5,11 +5,14 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Rule;
 use Generator;
 use OriPhpstan\Nette\Latte\Rule\TemplateWording;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Rule\Fixtures\Wording\LatteTpl_wording_1a2b3c4d;
 use Tests\OriPhpstan\Nette\Unit\Latte\Rule\Fixtures\Wording\LatteTpl_wording_older_1a2b3c4d;
 
 final class TemplateWordingTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	/**
 	 * @dataProvider provideTexts

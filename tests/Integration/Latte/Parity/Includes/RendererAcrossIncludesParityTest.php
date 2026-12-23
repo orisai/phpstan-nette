@@ -10,10 +10,10 @@ use Nette\Application\UI\Control;
 use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 use Nette\Bridges\ApplicationLatte\LatteFactory;
 use Nette\Bridges\ApplicationLatte\TemplateFactory;
-use Nette\Bridges\ApplicationLatte\UIExtension;
 use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Includes\Fixtures\LinkingControl;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use Tests\OriPhpstan\Nette\Toolkit\Latte3\UiLatteFactory;
 use function assert;
 use function trim;
 
@@ -79,11 +79,10 @@ final class RendererAcrossIncludesParityTest extends BaseTestCase
 
 			public function create(?Control $control = null): Engine
 			{
-				$engine = new Engine();
+				$engine = InstalledVersionsGuard::latteMajor() === 3
+					? (new UiLatteFactory())->create($control)
+					: new Engine();
 				$engine->setLoader(new StringLoader($this->templates));
-				if (InstalledVersionsGuard::latteMajor() === 3) {
-					$engine->addExtension(new UIExtension($control));
-				}
 
 				$policy = SecurityPolicy::createSafePolicy();
 				$policy->allowTags(['link', '=']);
