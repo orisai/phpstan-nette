@@ -126,6 +126,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				'resolving: the asks in progress of a resolution, empty between asks; fromMixed: a mark of the PHPStan walk of one file',
 			),
 			'Component/Tree/HandlerSenders.php' => ['paths' => self::INPUT_ONLY],
+			'Component/Tree/OverriddenReads.php' => ['methods' => self::INPUT_ONLY],
 			'Forms/Component/AnalysedPaths.php' => ['memo' => self::INPUT_ONLY],
 			'Forms/Component/ComponentAccessTypeResolver.php' => ['resolving' => self::IN_PROGRESS],
 			'Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php' => ['declaredReturnTypeNames' => self::INPUT_ONLY],

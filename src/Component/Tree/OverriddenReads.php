@@ -3,7 +3,6 @@
 namespace OriPhpstan\Nette\Component\Tree;
 
 use Nette\ComponentModel\IComponent;
-use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ChildRead;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
@@ -69,17 +68,6 @@ final class OverriddenReads
 		$this->sources = $sources;
 		$this->tracer = $tracer;
 		$this->children = $children;
-	}
-
-	/**
-	 * The override (`Class::offsetGet()`) by which an object of the class gives a child read by an offset, null for the
-	 * component model's own.
-	 */
-	public static function methodOf(ClassReflection $class): ?string
-	{
-		return AttachmentTransitions::overriddenRead($class, 'offsetGet') === null
-			? null
-			: $class->getNativeMethod('offsetGet')->getDeclaringClass()->getName() . '::offsetGet()';
 	}
 
 	/**
@@ -258,7 +246,7 @@ final class OverriddenReads
 		foreach (self::runsOffsetGet($read) ? self::classesOf($read, $scope) : [] as $class) {
 			$name = $class->getName();
 			if (!array_key_exists($name, $this->methods)) {
-				$this->methods[$name] = self::methodOf($class);
+				$this->methods[$name] = OffsetGetOverride::of($class);
 			}
 
 			if ($this->methods[$name] !== null) {

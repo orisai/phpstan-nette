@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\LatteComponent;
 
-use OriPhpstan\Nette\Component\Tree\OverriddenReads;
+use OriPhpstan\Nette\Component\Tree\OffsetGetOverride;
 use OriPhpstan\Nette\Component\Tree\OverrideSource;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
@@ -63,7 +63,7 @@ final class RendererOverrides implements OverrideSource
 		$renderers = $this->renderersReadBy($read, $scope);
 		foreach ($renderers as $class) {
 			$method = $this->reflectionProvider->hasClass($class)
-				? OverriddenReads::methodOf($this->reflectionProvider->getClass($class))
+				? OffsetGetOverride::of($this->reflectionProvider->getClass($class))
 				: null;
 			if ($method !== null) {
 				return [$method];
