@@ -10,6 +10,7 @@ use Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures\ParitySubmittedForm
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Type\ChoiceKeysAsNetteReadsThem;
 use function array_keys;
+use function in_array;
 use function sprintf;
 use function var_export;
 
@@ -28,17 +29,19 @@ final class ChoiceKeysRuntimeParityTest extends PHPStanTestCase
 		$types = self::getContainer()->getByType(TypeStringResolver::class);
 		$expected = ChoiceKeysAsNetteReadsThem::TYPES;
 		$read = [];
-		foreach (self::SUBMITTED as $submitted) {
-			foreach ($this->validValues($submitted) as $name => $value) {
-				self::assertArrayHasKey($name, $expected);
-				self::assertTrue(
-					$types->resolve($expected[$name])
-						->isSuperTypeOf(ConstantTypeHelper::getTypeFromValue($value))
-						->yes(),
-					sprintf('%s reads %s', $name, var_export($value, true)),
-				);
-				if ($value !== null && $value !== []) {
-					$read[$name][] = $value;
+		foreach ([false, true] as $replaced) {
+			foreach (self::SUBMITTED as $submitted) {
+				foreach ($this->validValues($submitted, $replaced) as $name => $value) {
+					self::assertArrayHasKey($name, $expected);
+					self::assertTrue(
+						$types->resolve($expected[$name])
+							->isSuperTypeOf(ConstantTypeHelper::getTypeFromValue($value))
+							->yes(),
+						sprintf('%s reads %s', $name, var_export($value, true)),
+					);
+					if ($value !== null && $value !== [] && !in_array($value, $read[$name] ?? [], true)) {
+						$read[$name][] = $value;
+					}
 				}
 			}
 		}
@@ -61,11 +64,11 @@ final class ChoiceKeysRuntimeParityTest extends PHPStanTestCase
 	/**
 	 * @return array<string, mixed>
 	 */
-	private function validValues(string $submitted): array
+	private function validValues(string $submitted, bool $replaced): array
 	{
 		$names = array_keys(ChoiceKeysAsNetteReadsThem::TYPES);
-		$form = new ParitySubmittedForm($this->httpData($names, $submitted));
-		(new ChoiceKeysAsNetteReadsThem())->build($form);
+		$form = new ParitySubmittedForm($this->httpData($names, $submitted, $replaced));
+		(new ChoiceKeysAsNetteReadsThem())->build($form, $replaced);
 		$form->validate();
 		$values = [];
 		foreach ($names as $name) {
@@ -82,10 +85,10 @@ final class ChoiceKeysRuntimeParityTest extends PHPStanTestCase
 	 * @param list<string> $names
 	 * @return array<string, string|list<string>>
 	 */
-	private function httpData(array $names, string $submitted): array
+	private function httpData(array $names, string $submitted, bool $replaced): array
 	{
 		$form = new ParitySubmittedForm([]);
-		(new ChoiceKeysAsNetteReadsThem())->build($form);
+		(new ChoiceKeysAsNetteReadsThem())->build($form, $replaced);
 		$data = [];
 		foreach ($names as $name) {
 			$data[$name] = $form[$name] instanceof MultiChoiceControl ? [$submitted] : $submitted;

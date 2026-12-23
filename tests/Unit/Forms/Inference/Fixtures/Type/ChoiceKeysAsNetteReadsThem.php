@@ -53,7 +53,7 @@ final class ChoiceKeysAsNetteReadsThem
 	/** @var array<int|string, string> */
 	private array $property = [5 => 'Five', 'a' => 'A'];
 
-	public function build(Form $form): void
+	public function build(Form $form, bool $replaced): void
 	{
 		// @phpstan-ignore array.invalidKey
 		$form->addSelect('emptyKey', null, [null => null] + $this->numbered())->setRequired();
@@ -81,13 +81,13 @@ final class ChoiceKeysAsNetteReadsThem
 		$form->addSelect('setInAHelper', null, ['old' => 'Old'])->setRequired();
 		$this->fill($form);
 		$paths = $form->addSelect('setOnSomePaths', null, [1 => 'One'])->setRequired();
-		if (rand(0, 1) === 1) {
+		if ($replaced) {
 			$paths->setItems(['n' => 'New']);
 		}
 
 		$one = $form->addSelect('setOnOneOfTwo', null, [1 => 'One'])->setRequired();
 		$other = $form->addSelect('setOnTheOther', null, [2 => 'Two'])->setRequired();
-		$either = rand(0, 1) === 1 ? $one : $other;
+		$either = $replaced ? $one : $other;
 		$either->setItems(['n' => 'New']);
 		$form->addMultiSelect('multi', null, ['' => 'None'] + $this->numbered())->setRequired();
 		$form->addMultiSelect('multiOptional', null, $this->numbered());
@@ -97,7 +97,7 @@ final class ChoiceKeysAsNetteReadsThem
 	public function read(): void
 	{
 		$form = new AppForm();
-		$this->build($form);
+		$this->build($form, rand(0, 1) === 1);
 		$form->onSuccess[] = static function (AppForm $form): void {
 			$values = $form->getValues('array');
 			assertType(self::TYPES['emptyKey'], $values['emptyKey']);
