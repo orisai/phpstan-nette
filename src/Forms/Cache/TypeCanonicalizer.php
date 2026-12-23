@@ -43,7 +43,8 @@ final class TypeCanonicalizer
 				$slot->getUnvalidatedExtra() === null ? null : self::canonicalize($slot->getUnvalidatedExtra()),
 			);
 			$slots[$name] = $rebuilt->withControlClasses($slot->getControlClasses())
-				->withScopedOutBySet($slot->getScopedOutBy());
+				->withScopedOutBySet($slot->getScopedOutBy())
+				->withEmptyFilled($slot->isEmptyFilled());
 		}
 
 		$containers = [];

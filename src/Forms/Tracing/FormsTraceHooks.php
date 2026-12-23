@@ -18,6 +18,7 @@ use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Cache\ExpressionDependencies;
 use OriPhpstan\Nette\Forms\Catalog\BuiltInModifiers;
 use OriPhpstan\Nette\Forms\Catalog\ChoiceKeys;
+use OriPhpstan\Nette\Forms\Catalog\ChoiceModel;
 use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
@@ -403,7 +404,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	/**
 	 * The keys of items the trace does not read as a literal, by their type.
 	 */
-	private function itemKeys(Expr $items, bool $useKeys, Frame $frame): ?Type
+	private function itemKeys(Expr $items, bool $useKeys, string $control, Frame $frame): ?Type
 	{
 		if ($items instanceof Array_ || $items instanceof ClassConstFetch) {
 			return null;
@@ -411,7 +412,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 
 		$type = $this->written($items, $frame);
 
-		return $type === null ? null : ChoiceKeys::ofItems($type, $useKeys);
+		return $type === null ? null : ChoiceKeys::ofItems($type, $useKeys, ChoiceModel::groupsItems($control));
 	}
 
 	/**
@@ -1149,7 +1150,18 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 
 		$exact = count($targets) === 1;
 		foreach ($targets as $id => $depth) {
-			$record = $this->modified(self::recordOf($domain, $id), $method, $call, $depth, $exact, $frame, $state);
+			$record = $this->modified(
+				self::recordOf($domain, $id),
+				$id === ValueId::ENTRY
+					? $frame->getEntryClass()->getName()
+					: (ValueId::isAllocation($id) ? ValueId::allocatedClass($id) : ''),
+				$method,
+				$call,
+				$depth,
+				$exact,
+				$frame,
+				$state,
+			);
 			$domain = $domain->withRecord($id, $record);
 			if (in_array($method, ['setdefaults', 'setvalues'], true)) {
 				$domain = $this->writtenValues($domain, $id, $call->getArgs()[0]->value ?? null, $frame);
@@ -1216,7 +1228,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 				$factory,
 				$items,
 				$frame->getLexicalClass()->getName(),
-				$items === null ? null : $this->itemKeys($items, true, $frame),
+				$items === null ? null : $this->itemKeys($items, true, $class, $frame),
 			);
 			$omitted = $reflection !== null && $reflection->is(Button::class)
 				? self::buttonOmitsItself()
@@ -1316,10 +1328,12 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	}
 
 	/**
+	 * @param string $class the class of the object called, '' where it is not known
 	 * @param MethodCall|NullsafeMethodCall $call
 	 */
 	private function modified(
 		FieldRecord $record,
+		string $class,
 		string $method,
 		$call,
 		int $depth,
@@ -1372,7 +1386,8 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 					$lexical === null ? null : $first,
 					$byKeys,
 					$lexical === null ? '' : $lexical->getName(),
-					$first === null || $lexical === null ? null : $this->itemKeys($first, $byKeys, $frame),
+					$first === null || $lexical === null ? null : $this->itemKeys($first, $byKeys, $class, $frame),
+					$exact,
 				);
 			case 'checkdefaultvalue':
 				return $record->withUnchecked($this->switched($first, $frame, $exact, true));

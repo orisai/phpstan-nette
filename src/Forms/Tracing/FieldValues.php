@@ -7,6 +7,7 @@ use Nette\Http\FileUpload;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Catalog\ChoiceItemKeyResolver;
 use OriPhpstan\Nette\Forms\Catalog\ChoiceKeys;
+use OriPhpstan\Nette\Forms\Catalog\ChoiceModel;
 use OriPhpstan\Nette\Forms\Catalog\ControlAcceptedTypeResolver;
 use OriPhpstan\Nette\Forms\Catalog\ControlValueResolution;
 use OriPhpstan\Nette\Forms\Catalog\NetteEffectiveControlValueTypeResolver;
@@ -21,6 +22,7 @@ use PHPStan\Type\BooleanType;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\FloatType;
 use PHPStan\Type\IntegerType;
+use PHPStan\Type\NeverType;
 use PHPStan\Type\NullType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
@@ -359,6 +361,7 @@ final class FieldValues
 				$lexical !== '' && $this->reflectionProvider->hasClass($lexical)
 					? $this->reflectionProvider->getClass($lexical)
 					: null,
+				ChoiceModel::groupsItems((string) $controlClass),
 			) ?? ($typed === null ? null : ChoiceKeys::within($typed, $model->getKeyDomain()));
 			if ($known === null) {
 				$keys = [];
@@ -369,7 +372,9 @@ final class FieldValues
 			$keys[] = $known;
 		}
 
-		return $resolution->withValueType($model->getReadType($keys === [] ? null : TypeCombinator::union(...$keys)));
+		$known = $keys === [] ? null : TypeCombinator::union(...$keys);
+
+		return $resolution->withValueType($model->getReadType($known instanceof NeverType ? null : $known));
 	}
 
 	private function cast(ControlValueResolution $resolution, RuleCastType $cast): ControlValueResolution
@@ -453,13 +458,19 @@ final class FieldValues
 		}
 
 		$allowed = TypeCombinator::union(...$values);
+		$element = $value->isList()->yes() ? $value->getIterableValueType() : TypeCombinator::removeNull($value);
+		$met = TypeCombinator::intersect($element, $allowed);
+		if ($met instanceof NeverType) {
+			return $resolution;
+		}
+
 		if ($value->isList()->yes()) {
 			$narrowed = TypeCombinator::intersect(
-				new ArrayType(new IntegerType(), TypeCombinator::intersect($value->getIterableValueType(), $allowed)),
+				new ArrayType(new IntegerType(), $met),
 				new AccessoryArrayListType(),
 			);
 		} else {
-			$parts = [TypeCombinator::intersect(TypeCombinator::removeNull($value), $allowed)];
+			$parts = [$met];
 			if (!$value->isNull()->no()) {
 				$parts[] = new NullType();
 			}

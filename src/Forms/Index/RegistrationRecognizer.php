@@ -159,6 +159,20 @@ final class RegistrationRecognizer
 				continue;
 			}
 
+			if (strtolower($name) === 'setitems') {
+				foreach ($this->itemsHolders($call->var, $aliases) as $holder) {
+					$facts[] = $this->mutationFact(
+						$className,
+						$holder,
+						null,
+						$methodName,
+						RegistrationFact::VIA_ITEMS,
+					);
+				}
+
+				continue;
+			}
+
 			if (!self::isMutatingMethod($name)) {
 				continue;
 			}
@@ -189,6 +203,44 @@ final class RegistrationRecognizer
 		}
 
 		return $facts;
+	}
+
+	/**
+	 * The components of `$this` a control with new items is read through, by literal names.
+	 *
+	 * @param array<string, array<string, array{scope: string, owner: string, name: string}>> $aliases
+	 * @return list<array{scope: string, owner: string, name: string}>
+	 */
+	private function itemsHolders(Expr $control, array $aliases): array
+	{
+		$holders = [];
+		$access = $this->literalAccess($control);
+		while ($access !== null) {
+			$holder = $access['receiver'];
+			if ($holder instanceof Variable && is_string($holder->name)) {
+				foreach ($aliases[$holder->name] ?? [] as $aliased) {
+					$holders[] = $aliased;
+				}
+
+				break;
+			}
+
+			$chain = $this->componentAccessChain($holder);
+			if ($chain !== null) {
+				$holders[] = $chain;
+			}
+
+			$access = $this->literalAccess($holder);
+		}
+
+		$known = [];
+		foreach ($holders as $holder) {
+			if ($holder['scope'] !== RegistrationFact::OWNER_UNKNOWN) {
+				$known[] = $holder;
+			}
+		}
+
+		return $known;
 	}
 
 	/**

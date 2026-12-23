@@ -24,12 +24,14 @@ final class ChoiceKeys
 	}
 
 	/**
-	 * The keys of an items argument, those inside its groups included.
+	 * The keys of an items argument.
 	 *
 	 * @param bool $useKeys false where the values are the keys
+	 * @param bool|null $groups whether an array among the items is a group of items (a select box) or an item (a radio
+	 *   or a checkbox list), null where the control is not known
 	 * @return Type|null null where the type of the items does not tell
 	 */
-	public static function ofItems(Type $items, bool $useKeys): ?Type
+	public static function ofItems(Type $items, bool $useKeys, ?bool $groups): ?Type
 	{
 		if (!$items->isArray()->yes()) {
 			return null;
@@ -37,13 +39,23 @@ final class ChoiceKeys
 
 		$arrays = $items->getConstantArrays();
 		if ($arrays === []) {
-			return self::ofItem($items->getIterableKeyType(), $items->getIterableValueType(), $useKeys);
+			return self::ofItem($items->getIterableKeyType(), $items->getIterableValueType(), $useKeys, $groups);
 		}
 
 		$keys = [];
 		foreach ($arrays as $array) {
+			$items = [];
 			foreach ($array->getKeyTypes() as $i => $key) {
-				$known = self::ofItem($key, $array->getValueTypes()[$i], $useKeys);
+				$items[] = [$key, $array->getValueTypes()[$i]];
+			}
+
+			$others = $array->getUnsealedTypes();
+			if ($others !== null && !$array->isUnsealed()->no()) {
+				$items[] = $others;
+			}
+
+			foreach ($items as [$key, $value]) {
+				$known = self::ofItem($key, $value, $useKeys, $groups);
 				if ($known === null) {
 					return null;
 				}
@@ -55,21 +67,45 @@ final class ChoiceKeys
 		return $keys === [] ? null : TypeCombinator::union(...$keys);
 	}
 
-	private static function ofItem(Type $key, Type $value, bool $useKeys): ?Type
+	private static function ofItem(Type $key, Type $value, bool $useKeys, ?bool $groups): ?Type
 	{
-		if ($value->isArray()->yes()) {
-			return self::ofItems($value, $useKeys);
+		if ($groups !== false || !$useKeys) {
+			if ($groups === true && $value->isArray()->yes()) {
+				return self::ofItems($value, $useKeys, $groups);
+			}
+
+			if (!$value->isArray()->no()) {
+				return null;
+			}
 		}
 
 		if (!$useKeys) {
-			$key = $value->isString()->yes() || $value->isInteger()->yes() ? $value->toArrayKey() : new MixedType();
-		} elseif (!$value->isArray()->no()) {
-			return null;
+			$key = self::keyOf($value) ?? new MixedType();
 		}
 
 		return $key instanceof MixedType || $key instanceof BenevolentUnionType || $key instanceof NeverType
 			? null
 			: $key;
+	}
+
+	/**
+	 * The array key a value becomes; a string that is not known may be a decimal one, which becomes an int.
+	 *
+	 * @return Type|null null for a value of another type
+	 */
+	private static function keyOf(Type $value): ?Type
+	{
+		if ($value->isInteger()->yes()) {
+			return $value;
+		}
+
+		if (!$value->isString()->yes()) {
+			return null;
+		}
+
+		return $value->getConstantStrings() === [] && !$value->isNumericString()->no()
+			? TypeCombinator::union($value->toArrayKey(), new IntegerType())
+			: $value->toArrayKey();
 	}
 
 	/**

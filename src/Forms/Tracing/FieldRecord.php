@@ -274,14 +274,16 @@ final class FieldRecord
 
 	/**
 	 * @param Type|null $itemKeys the keys of the items by their type, null where it does not tell
+	 * @param bool $exact whether the call is on this object for certain
 	 */
-	public function withItems(?Expr $items, bool $useKeys, string $lexicalClass, ?Type $itemKeys): self
+	public function withItems(?Expr $items, bool $useKeys, string $lexicalClass, ?Type $itemKeys, bool $exact): self
 	{
 		$copy = clone $this;
 		if ($items === null) {
 			$copy->itemsUnknown = true;
 		} else {
-			$copy->items = [self::itemsKey($items, $itemKeys) => [$items, $useKeys, $lexicalClass, $itemKeys]];
+			$given = [self::itemsKey($items, $itemKeys) => [$items, $useKeys, $lexicalClass, $itemKeys]];
+			$copy->items = $exact ? $given : $given + $this->items;
 		}
 
 		return $copy;

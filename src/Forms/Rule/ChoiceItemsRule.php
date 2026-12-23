@@ -6,6 +6,7 @@ use Nette\Forms\Controls\ChoiceControl;
 use Nette\Forms\Controls\MultiChoiceControl;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Catalog\ChoiceKeys;
+use OriPhpstan\Nette\Forms\Catalog\ChoiceModel;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -66,12 +67,13 @@ final class ChoiceItemsRule implements Rule
 		$classes = $control->getObjectClassNames();
 		$choice = count($classes) === 1 ? $this->catalog->choiceModelForClass($classes[0]) : null;
 		$type = $scope->getType($items);
-		$keys = $choice === null ? null : ChoiceKeys::ofItems($type, $useKeys);
+		$groups = $choice === null ? null : ChoiceModel::groupsItems($classes[0]);
+		$keys = $choice === null ? null : ChoiceKeys::ofItems($type, $useKeys, $groups);
 		if ($choice === null || $keys === null) {
 			return [];
 		}
 
-		$certain = $this->certainKey($type, $useKeys, $choice->getKeyDomain());
+		$certain = $this->certainKey($type, $useKeys, $groups === true, $choice->getKeyDomain());
 		if ($certain !== null) {
 			return [$this->error($classes[0], $certain, $choice->getKeyDomain(), $node, true)];
 		}
@@ -84,14 +86,14 @@ final class ChoiceItemsRule implements Rule
 	/**
 	 * A key the items certainly have and the class does not take.
 	 */
-	private function certainKey(Type $items, bool $useKeys, Type $domain): ?Type
+	private function certainKey(Type $items, bool $useKeys, bool $groups, Type $domain): ?Type
 	{
 		$arrays = $items->getConstantArrays();
 		if ($arrays === []) {
-			$keys = ChoiceKeys::ofItems($items, $useKeys);
+			$keys = ChoiceKeys::ofItems($items, $useKeys, $groups);
 
 			return $keys !== null && $items->isIterableAtLeastOnce()->yes()
-				&& !$items->getIterableValueType()->isArray()->yes()
+				&& (!$groups || !$items->getIterableValueType()->isArray()->yes())
 				&& ChoiceKeys::isKey($domain, $keys)->no()
 				? $keys
 				: null;
@@ -107,8 +109,8 @@ final class ChoiceItemsRule implements Rule
 				continue;
 			}
 
-			if ($value->isArray()->yes()) {
-				$found = $this->certainKey($value, $useKeys, $domain);
+			if ($groups && $value->isArray()->yes()) {
+				$found = $this->certainKey($value, $useKeys, $groups, $domain);
 			} else {
 				$itemKey = $useKeys ? $key : $value->toArrayKey();
 				$found = ChoiceKeys::isKey($domain, $itemKey)->no() ? $itemKey : null;

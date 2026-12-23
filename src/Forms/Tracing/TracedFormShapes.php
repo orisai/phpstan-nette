@@ -2223,8 +2223,14 @@ final class TracedFormShapes implements FormShapes
 		$laters = null;
 		$handedLaters = null;
 		$handed = [];
+		$adding = [];
 		foreach ($this->index->componentMutationSites($name) as $entry) {
 			$fact = $entry['fact'];
+			if ($fact->isItemsMutation()) {
+				continue;
+			}
+
+			$adding[$fact->getMutatingClass() . '::' . strtolower($fact->getMutatingMethod())] = true;
 			if (!$fact->isDirectMutation() && $fact->getMutatedComponent() === $name) {
 				$handed[$fact->getMutatingClass() . '::' . strtolower($fact->getMutatingMethod())] = true;
 			}
@@ -2235,8 +2241,9 @@ final class TracedFormShapes implements FormShapes
 			$files[] = $entry['file'];
 			$mutating = $fact->getMutatingClass();
 			$methodName = $fact->getMutatingMethod();
+			$adds = isset($adding[$mutating . '::' . strtolower($methodName)]);
 			if (!$this->reflectionProvider->hasClass($mutating)) {
-				$open = true;
+				$open = $open || $adds;
 
 				continue;
 			}
@@ -2270,7 +2277,7 @@ final class TracedFormShapes implements FormShapes
 
 			$seen[$methodKey] = true;
 			if ($method->isAbstract() || $method->isStatic()) {
-				$open = true;
+				$open = $open || $adds;
 
 				continue;
 			}
@@ -2309,7 +2316,7 @@ final class TracedFormShapes implements FormShapes
 					if (ValueId::isAllocation($id) && $this->isA(ValueId::allocatedClass($id), Container::class)) {
 						$forms[$id] = true;
 					} else {
-						$open = true;
+						$open = $open || $adds;
 					}
 				}
 
@@ -2326,7 +2333,7 @@ final class TracedFormShapes implements FormShapes
 			}
 
 			if (!$holders) {
-				$open = true;
+				$open = $open || $adds;
 			}
 		}
 

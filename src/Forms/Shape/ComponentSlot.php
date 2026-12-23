@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Forms\Shape;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use PHPStan\Type\Accessory\AccessoryNonEmptyStringType;
 use PHPStan\Type\Accessory\NonEmptyArrayType;
+use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
@@ -15,6 +16,8 @@ use function array_unique;
 use function array_values;
 use function count;
 use function ltrim;
+use function strncmp;
+use function strpos;
 
 final class ComponentSlot
 {
@@ -48,6 +51,8 @@ final class ComponentSlot
 
 	private ?self $beforeScopes = null;
 
+	private bool $emptyFilled;
+
 	/** @param list<string> $contributingNodeIds */
 	public function __construct(
 		string $name,
@@ -74,6 +79,7 @@ final class ComponentSlot
 		$this->typeOpaque = $typeOpaque;
 		$this->omission = $omission;
 		$this->unvalidatedExtra = $unvalidatedExtra;
+		$this->emptyFilled = $acceptedSetSpec !== null && strncmp($acceptedSetSpec, 'choice', 6) === 0;
 	}
 
 	public function getName(): string
@@ -184,8 +190,8 @@ final class ComponentSlot
 	}
 
 	/**
-	 * The value type once the field passed its required validation: isFilled() rejects null, '' and [], so a required
-	 * value is non-null, non-empty-string or non-empty list.
+	 * The value type once the field passed its required validation: isFilled() rejects null and [], and '' but of a
+	 * single choice, where it is an item's key.
 	 */
 	public function getFilledValueType(): Type
 	{
@@ -195,7 +201,7 @@ final class ComponentSlot
 
 		$parts = [];
 		foreach (self::members(TypeCombinator::removeNull($this->valueType)) as $part) {
-			if ($part->isString()->yes()) {
+			if ($part->isString()->yes() && !$this->emptyFilled) {
 				$parts[] = TypeCombinator::intersect($part, new AccessoryNonEmptyStringType());
 			} elseif ($part->isArray()->yes()) {
 				$parts[] = TypeCombinator::intersect($part, new NonEmptyArrayType());
@@ -204,7 +210,44 @@ final class ComponentSlot
 			}
 		}
 
-		return TypeCombinator::union(...$parts);
+		$filled = TypeCombinator::union(...$parts);
+
+		return $filled instanceof NeverType ? $this->valueType : $filled;
+	}
+
+	/**
+	 * Whether Nette takes '' for a filled value of the control: the key of an item of a single choice.
+	 */
+	public function isEmptyFilled(): bool
+	{
+		return $this->emptyFilled;
+	}
+
+	public function withEmptyFilled(bool $emptyFilled): self
+	{
+		$copy = clone $this;
+		$copy->emptyFilled = $emptyFilled;
+
+		return $copy;
+	}
+
+	/**
+	 * The slot of a choice control whose items code outside the builder may have set too: its value is a key of either.
+	 */
+	public function withItemsOf(self $later): self
+	{
+		if (
+			$this->acceptedSetSpec === null
+			|| strpos($this->acceptedSetSpec, 'choice') === false
+			|| $later->acceptedSetSpec !== $this->acceptedSetSpec
+		) {
+			return $this;
+		}
+
+		$copy = clone $this;
+		$copy->valueType = TypeCombinator::union($this->valueType, $later->valueType);
+
+		return $copy;
 	}
 
 	/** @return list<Type> */
@@ -325,6 +368,7 @@ final class ComponentSlot
 			? null
 			: array_values(array_unique(array_merge($this->controlClasses, $other->controlClasses)));
 		$result->scopedOutBy = $this->scopedOutBy + $other->scopedOutBy;
+		$result->emptyFilled = $this->emptyFilled || $other->emptyFilled;
 
 		return $result;
 	}

@@ -357,6 +357,13 @@ final class FormShape
 			}
 		}
 
+		$slots = $this->slots;
+		foreach ($slots as $name => $slot) {
+			if (isset($later->slots[$name])) {
+				$slots[$name] = $slot->withItemsOf($later->slots[$name]);
+			}
+		}
+
 		$marked = $this->outside;
 		foreach ($added->slots + $added->containers + $added->replicators + $added->componentTypes as $name => $_) {
 			if ($outside || isset($later->outside[$name])) {
@@ -366,7 +373,7 @@ final class FormShape
 
 		return new self(
 			$this->className,
-			$this->slots + $added->slots,
+			$slots + $added->slots,
 			$containers + $added->containers,
 			$this->replicators + $added->replicators,
 			$this->unknown->merge($later->unknown),

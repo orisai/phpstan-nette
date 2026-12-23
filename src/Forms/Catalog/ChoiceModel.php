@@ -2,10 +2,13 @@
 
 namespace OriPhpstan\Nette\Forms\Catalog;
 
+use Nette\Forms\Controls\MultiSelectBox;
+use Nette\Forms\Controls\SelectBox;
 use PHPStan\Type\Accessory\AccessoryArrayListType;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\NullType;
+use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 
@@ -23,6 +26,25 @@ final class ChoiceModel
 		$this->multi = $multi;
 		$this->keyDomain = $keyDomain;
 		$this->extra = $extra;
+	}
+
+	/**
+	 * Whether an array among the items of the control is a group of items, as nette/forms' select boxes read it.
+	 *
+	 * @return bool|null null where the class does not tell
+	 */
+	public static function groupsItems(string $class): ?bool
+	{
+		if ($class === '') {
+			return null;
+		}
+
+		$control = new ObjectType($class);
+		$is = (new ObjectType(SelectBox::class))->isSuperTypeOf($control)->result->or(
+			(new ObjectType(MultiSelectBox::class))->isSuperTypeOf($control)->result,
+		);
+
+		return $is->maybe() ? null : $is->yes();
 	}
 
 	public function isMulti(): bool

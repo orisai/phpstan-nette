@@ -39,6 +39,11 @@ final class RegistrationFact
 
 	public const VIA_INDIRECT = 'indirect';
 
+	/**
+	 * A setItems() of a choice control held under the access: it changes the keys of the control and adds nothing.
+	 */
+	public const VIA_ITEMS = 'items';
+
 	private string $kind;
 
 	/** @var array<string, mixed> */
@@ -163,6 +168,22 @@ final class RegistrationFact
 	public function getMutatingMethod(): string
 	{
 		return $this->stringField('mutatingMethod');
+	}
+
+	/**
+	 * @return self::VIA_*
+	 */
+	public function getVia(): string
+	{
+		/** @var self::VIA_* $via */
+		$via = $this->stringField('via');
+
+		return $via;
+	}
+
+	public function isItemsMutation(): bool
+	{
+		return $this->getVia() === self::VIA_ITEMS;
 	}
 
 	public function isDirectMutation(): bool

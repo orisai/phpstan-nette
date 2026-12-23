@@ -19,11 +19,10 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use function count;
 use function get_class;
-use function is_int;
 
 /**
  * Resolves, scope-free, a choice control's items argument (a literal array or a class constant) to the union of its
- * item keys.
+ * item keys, as PHP keys an array (a decimal string is an int).
  */
 final class ChoiceItemKeyResolver
 {
@@ -39,36 +38,30 @@ final class ChoiceItemKeyResolver
 	}
 
 	/**
+	 * @param bool|null $groups whether an array among the items is a group, as in ChoiceKeys::ofItems()
 	 * @return Type|null null when the items are not provably a closed, non-empty set of int/string literal keys
 	 */
-	public function resolveKeyUnion(Expr $items, bool $useKeys, ?ClassReflection $classReflection): ?Type
+	public function resolveKeyUnion(
+		Expr $items,
+		bool $useKeys,
+		?ClassReflection $classReflection,
+		?bool $groups = null
+	): ?Type
 	{
-		$keys = $this->resolveKeys($items, $useKeys, $classReflection);
-		if ($keys === null || $keys === []) {
-			return null;
-		}
-
-		return TypeCombinator::union(...$keys);
-	}
-
-	/** @return list<ConstantIntegerType|ConstantStringType>|null */
-	private function resolveKeys(Expr $items, bool $useKeys, ?ClassReflection $classReflection): ?array
-	{
-		if ($items instanceof Array_) {
-			return $this->keysFromArrayNode($items, $useKeys);
-		}
-
 		if ($items instanceof ClassConstFetch) {
-			return $this->keysFromConst($items, $useKeys, $classReflection);
+			$type = $this->constType($items, $classReflection);
+
+			return $type === null ? null : ChoiceKeys::ofItems($type, $useKeys, $groups);
 		}
 
-		return null;
+		$keys = $items instanceof Array_ ? $this->keysFromArrayNode($items, $useKeys) : null;
+
+		return $keys === null || $keys === [] ? null : TypeCombinator::union(...$keys);
 	}
 
-	/** @return list<ConstantIntegerType|ConstantStringType>|null */
+	/** @return list<Type>|null */
 	private function keysFromArrayNode(Array_ $node, bool $useKeys): ?array
 	{
-		/** @var list<ConstantIntegerType|ConstantStringType> $keys */
 		$keys = [];
 		$allExplicitKeys = true;
 		$allImplicitKeys = true;
@@ -83,7 +76,7 @@ final class ChoiceItemKeyResolver
 			}
 
 			if (!$useKeys) {
-				$valueLiteral = $this->scalarKeyFromNode($item->value, true);
+				$valueLiteral = $this->scalarKeyFromNode($item->value);
 				if ($valueLiteral === null) {
 					return null;
 				}
@@ -100,7 +93,7 @@ final class ChoiceItemKeyResolver
 			}
 
 			$allImplicitKeys = false;
-			$keyLiteral = $this->scalarKeyFromNode($item->key, false);
+			$keyLiteral = $this->scalarKeyFromNode($item->key);
 			if ($keyLiteral === null) {
 				return null;
 			}
@@ -134,28 +127,22 @@ final class ChoiceItemKeyResolver
 		return $keys;
 	}
 
-	/**
-	 * @return ConstantIntegerType|ConstantStringType|null
-	 */
-	private function scalarKeyFromNode(Expr $node, bool $castIntToString)
+	private function scalarKeyFromNode(Expr $node): ?Type
 	{
 		if ($node instanceof String_) {
-			return new ConstantStringType($node->value);
+			return (new ConstantStringType($node->value))->toArrayKey();
 		}
 
 		// A class-name compare, not instanceof: PHPStan resolves Int_ against its own bundled parser typing.
 		if (get_class($node) === Int_::class) {
 			/** @var Int_ $node */
-			return $castIntToString
-				? new ConstantStringType((string) $node->value)
-				: new ConstantIntegerType($node->value);
+			return new ConstantIntegerType($node->value);
 		}
 
 		return null;
 	}
 
-	/** @return list<ConstantIntegerType|ConstantStringType>|null */
-	private function keysFromConst(ClassConstFetch $fetch, bool $useKeys, ?ClassReflection $classReflection): ?array
+	private function constType(ClassConstFetch $fetch, ?ClassReflection $classReflection): ?Type
 	{
 		if (
 			$this->reflectionProvider === null
@@ -187,48 +174,7 @@ final class ChoiceItemKeyResolver
 			(new ExpressionDependencies($this->reflectionProvider, $this->recorder))->recordConstant($constant);
 		}
 
-		$valueType = $constant->getValueType();
-		$constantArrays = $valueType->getConstantArrays();
-		if (count($constantArrays) !== 1) {
-			return null;
-		}
-
-		$source = $useKeys
-			? $constantArrays[0]->getKeyTypes()
-			: $constantArrays[0]->getValueTypes();
-
-		/** @var list<ConstantIntegerType|ConstantStringType> $keys */
-		$keys = [];
-		foreach ($source as $member) {
-			$literal = $this->literalFromType($member, !$useKeys);
-			if ($literal === null) {
-				return null;
-			}
-
-			$keys[] = $literal;
-		}
-
-		return $keys;
-	}
-
-	/**
-	 * @return ConstantIntegerType|ConstantStringType|null
-	 */
-	private function literalFromType(Type $type, bool $castIntToString)
-	{
-		$strings = $type->getConstantStrings();
-		if (count($strings) === 1) {
-			return $strings[0];
-		}
-
-		$scalars = $type->getConstantScalarValues();
-		if (count($scalars) === 1 && is_int($scalars[0])) {
-			return $castIntToString
-				? new ConstantStringType((string) $scalars[0])
-				: new ConstantIntegerType($scalars[0]);
-		}
-
-		return null;
+		return $constant->getValueType();
 	}
 
 }
