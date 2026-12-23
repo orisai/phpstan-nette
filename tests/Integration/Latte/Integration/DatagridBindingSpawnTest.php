@@ -266,6 +266,34 @@ PHP;
 		self::assertSame($warm, $this->normalized($this->scenario->cold()->getErrorText()));
 	}
 
+	public function testTheFormTagsOfAFilterAreNotJudged(): void
+	{
+		$this->writePhp('GridPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class GridPresenter extends \Nette\Application\UI\Presenter
+{
+
+	protected function createComponentGrid(): GRID
+	{
+		$grid = new GRID();
+		$grid->addFilterText('name', 'Name')->setTemplate(__DIR__ . '/filter.latte');
+
+		return $grid;
+	}
+
+}
+
+PHP);
+		$this->scenario->write('filter.latte', "{input nmae}\n");
+
+		self::assertStringContainsString(
+			'filter.latte:1 :: orisai.nette.latteForms.formOpaque :: The form these tags outside a {form} are rendered in'
+				. ' is not known: their names are not checked.',
+			$this->errors(),
+		);
+	}
+
 	public function testTheGridsTemplatesOutsideTheProjectRootGiveNoEdges(): void
 	{
 		$project = ScratchProject::create('datagrid-outside-root');

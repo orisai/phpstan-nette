@@ -4,6 +4,8 @@ namespace OriPhpstan\Nette\Latte\Version\Latte3;
 
 use Latte\Compiler\Node;
 use Latte\Compiler\NodeTraverser;
+use Latte\Essential\Nodes\BlockNode;
+use Latte\Essential\Nodes\DefineNode;
 use OriPhpstan\Nette\Latte\Includes\TemplateFacts;
 use OriPhpstan\Nette\Latte\Version\ExtractedFacts;
 
@@ -28,9 +30,18 @@ final class NodeFactsExtractor
 
 		$stream = new TemplateEventStream($recorder);
 		$forms = new NodeFormSiteCollector($recorder);
+		/** @var array{block: list<string>, define: list<string>} $attributeBlocks */
+		$attributeBlocks = ['block' => [], 'define' => []];
 		(new NodeTraverser())->traverse(
 			$node,
-			static function (Node $child) use ($stream, $forms): void {
+			static function (Node $child) use ($stream, $forms, $recorder, &$attributeBlocks): void {
+				$block = $child instanceof BlockNode || $child instanceof DefineNode ? $child->block : null;
+				$record = $block === null ? null : $recorder->recordFor($child);
+				$name = $block === null ? null : NodeReader::blockName($block);
+				if ($name !== null && $record !== null && $record->isAttribute()) {
+					$attributeBlocks[$child instanceof DefineNode ? 'define' : 'block'][] = $name;
+				}
+
 				$stream->enter($child);
 				$forms->enter($child);
 			},
@@ -43,7 +54,7 @@ final class NodeFactsExtractor
 
 		return ExtractedFacts::eager(
 			(new EventDeclarationScanner())->scan($events, $parsed->getDeclarations(), $source),
-			(new EventFactExtractor())->extract($events, $source, $relativePath),
+			(new EventFactExtractor())->extract($events, $source, $relativePath, $attributeBlocks),
 			$forms->sites(),
 			$forms->regions(),
 		);

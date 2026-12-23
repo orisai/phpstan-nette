@@ -62,6 +62,7 @@ final class TemplateFactExtractor
 		$blockDeclaredVarLines = [];
 		$lineMacros = [];
 		$layoutMode = null;
+		$attributeBlocks = ['block' => [], 'define' => []];
 
 		// 1-indexed column of the next token, counted over every token, so updated before the type check below.
 		$column = 1;
@@ -75,6 +76,13 @@ final class TemplateFactExtractor
 			$column = $lastNewlineOffset === false
 				? $column + strlen($token->text)
 				: strlen($token->text) - $lastNewlineOffset;
+
+			if ($token->type === Token::HTML_ATTRIBUTE_BEGIN && isset(MacroPairing::BLOCK_ATTRIBUTES[$token->name])) {
+				$name = DeclarationScanner::blockName($token->value);
+				if ($name !== '' && !DeclarationScanner::isDynamicName($name)) {
+					$attributeBlocks[MacroPairing::BLOCK_ATTRIBUTES[$token->name]][] = $name;
+				}
+			}
 
 			// n:attribute pairs emit no MACRO_TAG tokens, so tags inside <div n:if> count as top-level.
 			if ($token->type !== Token::MACRO_TAG) {
@@ -144,8 +152,8 @@ final class TemplateFactExtractor
 
 		return new TemplateFacts(
 			$includeSites,
-			$blockNames,
-			$defineNames,
+			[...$blockNames, ...$attributeBlocks['block']],
+			[...$defineNames, ...$attributeBlocks['define']],
 			$topLevelVars,
 			$topLevelDefaults,
 			$blockDeclaredVars,

@@ -24,8 +24,14 @@ final class EventFactExtractor
 
 	/**
 	 * @param list<TemplateEvent> $events
+	 * @param array{block: list<string>, define: list<string>} $attributeBlocks the names n:block and n:define give
 	 */
-	public function extract(array $events, string $source, string $projectRelativePath): TemplateFacts
+	public function extract(
+		array $events,
+		string $source,
+		string $projectRelativePath,
+		array $attributeBlocks
+	): TemplateFacts
 	{
 		$includeSites = [];
 		$blockNames = [];
@@ -116,8 +122,8 @@ final class EventFactExtractor
 
 		return new TemplateFacts(
 			$includeSites,
-			$blockNames,
-			$defineNames,
+			[...$blockNames, ...$attributeBlocks['block']],
+			[...$defineNames, ...$attributeBlocks['define']],
 			$topLevelVars,
 			$topLevelDefaults,
 			$blockDeclaredVars,

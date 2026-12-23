@@ -25,9 +25,8 @@ use function strtolower;
 use function trim;
 
 /**
- * Reads every {form}/{formContext}/<form n:name> scope of a Latte 2 template and every control reference in it
- * with its {formContainer} path, and what is named outside each; nothing is resolved, a name that is not a literal is
- * null.
+ * Reads the {form}/{formContext}/<form n:name> scopes of a Latte 2 template and the control references in and outside
+ * them with their {formContainer} path; nothing is resolved, a name that is not a literal is null.
  */
 final class FormSiteScanner
 {
@@ -59,13 +58,6 @@ final class FormSiteScanner
 	private const MACRO_BLOCK = 'block';
 
 	private const MACRO_DEFINE = 'define';
-
-	private const BLOCK_ATTRIBUTES = [
-		MacroPairing::N_ATTRIBUTE_PREFIX . 'block' => self::MACRO_BLOCK,
-		MacroPairing::N_ATTRIBUTE_PREFIX . 'inner-block' => self::MACRO_BLOCK,
-		MacroPairing::N_ATTRIBUTE_PREFIX . 'define' => self::MACRO_DEFINE,
-		MacroPairing::N_ATTRIBUTE_PREFIX . 'inner-define' => self::MACRO_DEFINE,
-	];
 
 	/**
 	 * The closer of a {form}/{formContainer} scope, its closing macro tag or {/}; an n:name/n:formContainer scope
@@ -208,7 +200,7 @@ final class FormSiteScanner
 			return;
 		}
 
-		$block = self::BLOCK_ATTRIBUTES[$token->name] ?? null;
+		$block = MacroPairing::BLOCK_ATTRIBUTES[$token->name] ?? null;
 		if ($block !== null) {
 			$this->openBlock($block, $token->value, $token->line, self::CLOSER_HTML, 0, $collected, $frames);
 

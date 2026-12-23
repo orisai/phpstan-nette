@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Integration\LatteForms;
 use Generator;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function basename;
 use function dirname;
@@ -228,6 +229,52 @@ final class FormsAcrossIncludesSpawnTest extends BaseTestCase
 			['_part:2 ' . self::opaque('panel.latte is rendered with no form open.')],
 		];
 
+		yield 'blocks and a define written as attributes' => [
+			[
+				'panel' => "<div n:block=\"a\">{input gone1}</div>\n<div n:inner-block=\"b\">{input gone2}</div>\n"
+					. "<div n:define=\"c\">{input gone3}</div>\n{form edit}{include a}{include b}{include c}{/form}",
+			],
+			[
+				'panel:1 ' . self::opaque('panel.latte is rendered with no form open.', self::ALSO_UNKNOWN),
+				'panel:1 ' . self::unknown('gone1', 'edit'),
+				'panel:2 ' . self::opaque('panel.latte is rendered with no form open.', self::ALSO_UNKNOWN),
+				'panel:2 ' . self::unknown('gone2', 'edit'),
+				'panel:3 ' . self::unknown('gone3', 'edit'),
+			],
+		];
+
+		if (InstalledVersionsGuard::latteMajor() === 3) {
+			yield 'a container of an expression around the include' => [
+				[
+					'panel' => "{form edit}{formContainer 1 + 1}{include '_part.latte'}{block a}{input gone}{/block}{/formContainer}"
+						. '{/form}',
+					'_part' => '{input gone}',
+				],
+				['_part:1 ' . self::opaque('The form or a container open in panel.latte is not named by a constant.')],
+			];
+		}
+
+		yield 'a container named by a value around the include' => [
+			[
+				'panel' => "{varType string \$name}\n{form edit}{formContainer \$name}{include '_part.latte'}{/formContainer}{/form}",
+				'_part' => "\n{input gone}{input \$name}{input address, a => 1}",
+			],
+			[
+				'_part:2 formOpaque The form container is not named by a constant: the names in it are not checked.'
+					. ' | Name the container by a constant, or a row of a replicator by its key, to check them.',
+			],
+		];
+
+		yield 'a define called by an expression' => [
+			['panel' => "{form edit}{include ('fi' . 'eld')}{/form}\n{define field}{input name}{input address}{/define}"],
+			[
+				'panel:1 orisai.nette.latte.dynamicInclude Include target cannot be determined statically.',
+				'panel:2 method.notFound Call to an undefined method Nette\Forms\Container::getControl().',
+				"panel:2 possiblyContainerAsControl Component 'address' on form 'edit' may be a container, not a control (Panel)."
+					. ' | The block is rendered by a tag whose target is not a constant.',
+			],
+		];
+
 		yield 'a component of the renderer that is not known' => [
 			['panel' => "{form nope}{input name}{/form}\n{form nope}{/form}"],
 			["panel:1 formOpaque Form 'nope' is not known: the names in it are not checked."
@@ -380,6 +427,38 @@ PHP);
 			[
 				"_part:1 possiblyUnknownControl Control 'gone' may not exist on form 'edit' (Box, Panel)."
 					. ' | It is missing on the form of Panel. The form of Box is not resolved.',
+			],
+			$this->analyse(),
+		);
+	}
+
+	public function testATemplateOutsideTheAnalysedPathsHandsTheFormOn(): void
+	{
+		$this->control('Panel', self::forms());
+		$this->project->write('lib/frame.latte', "{form edit}{include '../src/_part.latte'}{/form}\n");
+		$this->templates(['panel' => "{include '../lib/frame.latte'}", '_part' => '{input gone}']);
+
+		self::assertSame(['_part:1 ' . self::unknown('gone', 'edit')], $this->analyse());
+	}
+
+	public function testAScopeOutsideAFormIsAContainerOfTheFormOpenThere(): void
+	{
+		if (!InstalledVersionsGuard::satisfies('nette/forms', '>=3.3')) {
+			self::markTestSkipped('{form scope} exists since nette/forms 3.3.');
+		}
+
+		$this->control('Panel', self::forms());
+		$this->templates([
+			'panel' => "{form edit}{include '_part.latte'}{/form}\n{form scope edit}{input gone1}{/form}\n"
+				. '{block a}{form scope other}{input gone2}{/form}{/block}',
+			'_part' => '{form scope address}{input street}{input name}{/form}',
+		]);
+
+		self::assertSame(
+			[
+				'_part:1 ' . self::unknown('address.name', 'edit'),
+				'panel:2 ' . self::unknown('gone1', 'edit'),
+				'panel:3 ' . self::unknown('gone2', 'other'),
 			],
 			$this->analyse(),
 		);
@@ -566,6 +645,7 @@ PHP);
 				'ignoreErrors' => [
 					['identifiers' => ['return.unusedType', 'orisai.nette.latte.orphanTemplate', 'orisai.nette.latte.includeCycle']],
 					['identifier' => 'missingType.generics', 'reportUnmatched' => false],
+					['identifier' => 'echo.nonString', 'reportUnmatched' => false],
 					['identifier' => 'shipmonk.deadMethod', 'reportUnmatched' => false],
 				],
 				'reportUnmatchedIgnoredErrors' => false,

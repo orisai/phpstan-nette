@@ -33,9 +33,8 @@ use function array_reverse;
 use function get_object_vars;
 
 /**
- * FormSiteScanner over the node tree: every {form}/{formContext}/<form n:name> scope with the control references
- * inside it and their {formContainer} path, and what is named outside each; nothing is resolved, a name that is not
- * a literal is null.
+ * FormSiteScanner over the node tree: the {form}/{formContext}/<form n:name> scopes and the control references in and
+ * outside them with their {formContainer} path; nothing is resolved, a name that is not a literal is null.
  */
 final class NodeFormSiteCollector
 {

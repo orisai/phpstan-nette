@@ -91,7 +91,10 @@ final class Latte2AdapterTest extends BaseTestCase
 			(new TemplateFactExtractor())->extract($source, self::FORMS_FIXTURE_REL),
 			$facts->getTemplateFacts(),
 		);
-		self::assertEquals((new FormSiteScanner())->scan($source), $facts->getFormSites());
+		self::assertEquals(
+			(new FormSiteScanner())->scan($source),
+			[$facts->getFormSites(), $facts->getFormRegions()],
+		);
 		self::assertNotSame([], $facts->getFormSites());
 	}
 

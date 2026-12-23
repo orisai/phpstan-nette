@@ -20,6 +20,14 @@ final class MacroPairing
 	/** Latte\Parser::N_PREFIX, inlined as it is internal. */
 	public const N_ATTRIBUTE_PREFIX = 'n:';
 
+	/** The n:attributes making a block or a define of their element or its content. */
+	public const BLOCK_ATTRIBUTES = [
+		self::N_ATTRIBUTE_PREFIX . 'block' => 'block',
+		self::N_ATTRIBUTE_PREFIX . 'inner-block' => 'block',
+		self::N_ATTRIBUTE_PREFIX . 'define' => 'define',
+		self::N_ATTRIBUTE_PREFIX . 'inner-define' => 'define',
+	];
+
 	private function __construct()
 	{
 	}
