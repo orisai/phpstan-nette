@@ -267,6 +267,9 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				['forms', 'unknown'],
 				'the value being built, no memo',
 			),
+			'LatteForms/ReferenceJudge.php' => [
+				'values' => 'collected data of the run, set on a copy for one judgement at the end of the run, no memo',
+			],
 			'NetteTracing/ComponentTree/ComponentTreeModel.php' => array_fill_keys(
 				['writes', 'definitions', 'stores', 'typedFiles'],
 				self::PER_TRACE,

@@ -17,12 +17,12 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\NodeAbstract;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\RuleErrorBuilder;
-use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function array_map;
 
-final class HelperWordingTest extends TestCase
+final class HelperWordingTest extends BaseTestCase
 {
 
 	/**
