@@ -213,7 +213,7 @@ final class FormOpeningsSpawnTest extends BaseTestCase
 	}
 
 	/**
-	 * @group latte3
+	 * @group nette33
 	 */
 	public function testAScopeMayReadAContainerOfAnotherForm(): void
 	{

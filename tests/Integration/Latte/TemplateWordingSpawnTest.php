@@ -8,6 +8,7 @@ use Nette\Utils\FileSystem;
 use Nette\Utils\Finder;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
@@ -280,12 +281,18 @@ final class TemplateWordingSpawnTest extends BaseTestCase
 			"{varType mixed \$n}\n{='a'|truncate: 'b'}\n{='a'|date: 'b', nope: 1}\n{\$n|limit: 1}\n{=clamp(1)}\n",
 		);
 
+		$limit = InstalledVersionsGuard::latteLine() === '3.0'
+			? []
+			: [
+				'4 argument.templateType Unable to resolve the template type TValue in call to |limit',
+				'4 argument.type Parameter #1 $value of |limit expects iterable|string, mixed given.',
+			];
+
 		self::assertSame(
 			[
 				'2 argument.type Parameter #2 $length of |truncate expects int, string given.',
 				'3 argument.unknown Unknown parameter $nope in call to |date.',
-				'4 argument.templateType Unable to resolve the template type TValue in call to |limit',
-				'4 argument.type Parameter #1 $value of |limit expects iterable|string, mixed given.',
+				...$limit,
 				'5 arguments.count Function clamp invoked with 1 parameter, 3 required.',
 			],
 			$this->analyse(['argument.type', 'argument.unknown', 'argument.templateType', 'arguments.count']),
@@ -313,10 +320,10 @@ final class TemplateWordingSpawnTest extends BaseTestCase
 		$class = strncmp((string) InstalledVersions::getVersion('latte/latte'), '2', 1) === 0
 			? 'Latte\Runtime\Filters'
 			: 'Latte\Essential\Filters';
-		$this->project->write('src/a.latte', "{=\\$class::upper([1])}\n");
+		$this->project->write('src/a.latte', "{=\\$class::substring('a', 'b')}\n");
 
 		self::assertSame(
-			["1 Parameter #1 \$s of static method $class::upper()"],
+			["1 Parameter #2 \$start of static method $class::substring()"],
 			array_map(
 				static fn (string $finding): string => (string) preg_replace(
 					'~ argument\.type (.+\(\)).*~',
