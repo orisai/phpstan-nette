@@ -515,7 +515,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   possibly too (`possiblyContainerAsControl`, `possiblyControlAsContainer`, `possiblyLabellessControl`), the tip naming
   the forms it exists on, those it is missing on and the reasons each open form is open; a nested name is judged like
   PHPStan's nested offset on an array shape: inside a container only some paths attach as inside any other, and inside
-  a `{formContainer}` the form lacks not at all (`{formContainer missing}{input name}` reports `missing` once)
+  a `{formContainer}` the form lacks not at all (`{formContainer missing}{input name}` reports `missing` once); the tags
+  of an included template, a layout or a block are judged by the forms open where it is rendered; names not judged, as
+  their form or container is given by a value or not known, are `orisai.nette.latteForms.formOpaque`
 
 - Tracing: models replacing the trace of method bodies (`OriPhpstan\Trace\Model\BodyModels`, services
   tagged `orisai.trace.bodyModels`, `FileBodyModels` for a map in the configuration), for vendor and custom

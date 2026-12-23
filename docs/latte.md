@@ -474,6 +474,20 @@ With Forms, Latte and discovery on, the forms a template's renderers build check
 A dynamic part of a name (`rows-{$id}`) names a replicator row when PHPStan proves it an int or a non-constant string;
 a `*` stands for it in messages. A literal name under a replicator is its own child where it has one, a row otherwise.
 
+The form stays open in the templates and blocks rendered inside it, so tags of an included template are checked
+against the form of each place including it, through nested includes, layouts, imports and embeds:
+
+```latte
+{* panel.latte *}
+{form edit}{include '_fields.latte'}{/form}
+
+{* _fields.latte *}
+{input nmae}    {* Control 'nmae' does not exist on form 'edit' (App\Panel). *}
+```
+
+A template drawing any form (`{form $form}`, `{input $control}`) has no names to check. A literal name inside it is
+reported as not checked (`formOpaque`): name the form by a constant, or ignore the identifier in that file.
+
 | What is reported | Identifier | Notes |
 |---|---|---|
 | Control absent from the form of every linked renderer | `orisai.nette.latteForms.unknownControl` | also in replicator rows |
@@ -482,6 +496,7 @@ a `*` stands for it in messages. A literal name under a replicator is its own ch
 | `{formContainer}` naming a control | `orisai.nette.latteForms.controlAsContainer` | |
 | `{label}` on a control rendering no label | `orisai.nette.latteForms.labellessControl` | |
 | A control no resolved form is known to hold (an open, unresolved or disagreeing form) | `orisai.nette.latteForms.possiblyUnknownControl` | the tip names the forms and why each open form is open |
+| Names not checked, as the form or the container around them is not known: named by a value, no renderer known, no form open where the template or block is rendered | `orisai.nette.latteForms.formOpaque` | once per form, container or block; the tip says what is not known |
 | The three checks above proven on some forms only | `orisai.nette.latteForms.possiblyContainerAsControl`, `orisai.nette.latteForms.possiblyControlAsContainer`, `orisai.nette.latteForms.possiblyLabellessControl` | |
 
 A template rendered by several forms reports a control as certainly missing only where all of them lack it. The
@@ -526,9 +541,9 @@ factory, and a name some renderers lack is reported:
   it pass through unanalysed. Latte 2's `$iterations` counters stay where `$iterations` is read anywhere.
 - The Latte shapes are verified on latte/latte 2.11.7, 3.0.26, 3.0.27, 3.1.6, 3.1.7, 3.1.8 and 3.1.9.
 - Forms in templates: certain only what can be proven, possible what an open form leaves unknown; a template whose
-  renderer builds its form outside `createComponent*()` is silent; a dynamic name is resolved only directly under a
-  replicator; on Latte 3 `rows-$id` is a subtraction (`binaryOp.invalid`): write `rows-{$id}`; on Latte 2 a `{label}`
-  with a value name is not checked; `<label n:name>` is not checked for a label-less control; a `{define}` inside
-  `{form a}` is attributed to `a`.
+  renderer builds its form outside `createComponent*()` is `formOpaque`; a dynamic name is resolved only
+  directly under a replicator, elsewhere it is not checked; on Latte 3 `rows-$id` is a subtraction (`binaryOp.invalid`): write `rows-{$id}`; on Latte 2 a `{label}`
+  with a value name is not checked; `<label n:name>` is not checked for a label-less control; the
+  blocks of an `{embed}` are read in the form around the `{embed}`, not in one the embedded template opens.
 - Components in templates: reads on `$control`, `$presenter` and `{control}` only; `{form x}` naming a missing
   component and `{control x:part}` naming a missing `render<Part>()` are not reported.

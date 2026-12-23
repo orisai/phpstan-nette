@@ -19,7 +19,7 @@ a `.latte` file, and the Forms shapes ([forms.md](forms.md)) for what those clas
 neither depends on it, so both stay independently extractable. The form-macro token scan lives with the Latte version
 adapters (`Latte\Version\Latte2\FormSiteScanner`, `Latte\Version\Latte3\NodeFormSiteCollector`, values
 `Latte\Forms\FormSite` and `ControlReference`) because it is written against a Latte line's own tokens;
-`FormMacroCollector` reads it as `ExtractedFacts::getFormSites()`.
+`FormMacroCollector` reads it as `ExtractedFacts::getFormSites()` and `getFormRegions()`.
 
 ## Enabling it
 
@@ -33,14 +33,18 @@ a template or resolving a shape, so output with any of the three off is byte-ide
 
 `orisai.nette.latteForms.` `unknownControl`, `unknownForm`, `containerAsControl`, `controlAsContainer`,
 `labellessControl` and their possibly variants `possiblyUnknownControl`, `possiblyContainerAsControl`,
-`possiblyControlAsContainer`, `possiblyLabellessControl` (messages and examples in the user guide). All are ordinary,
+`possiblyControlAsContainer`, `possiblyLabellessControl`, and `formOpaque` for names not judged (messages and examples
+in the user guide). All are ordinary,
 ignorable and baselinable, reported on the `.latte` line of the reference (`unknownForm` on the `{form}` /
 `{formContext}` / `<form n:name>` opener's), never on the PHP builder. There is no auto-fix: the check under-detects by
 construction, so an automated edit would delete correct markup.
 
 - **Two levels**, as PHPStan's own offset checks: a name is reported absent only where it is provably absent on every
   form that may render the template; where some form is open, not resolved, or lacks the name while another holds it,
-  the finding is the possibly one. Only a template no form resolves for is silent; no certain finding is downgraded.
+  the finding is the possibly one; no certain finding is downgraded.
+- **`formOpaque`** stands beside them for what is not judged, once per form scope, dynamic container or region with a
+  literal unguarded name: no form is known, or one more than the known ones may be open there. It never weakens a
+  finding of the known forms: they are judged as if they were all.
   The bridge builds no type of its own: it reads the Forms traced shapes (`FormShapes::shapeOf()` per linked renderer),
   and `ResolvedForm::lookup()`, `AbsenceJoin` and `LatteFormsRule` carry the open shapes to the possibly level.
 - The renderer list in the message is the linked renderer classes, sorted and comma-separated; a template rendered by
@@ -87,7 +91,30 @@ construction, so an automated edit would delete correct markup.
   resolves `address` → `address` → `street`, as at runtime, with no de-duplication.
 - **Skip, never guess**, at the granularity of the uncertainty: `{form $var}` skips that scope (its siblings are
   checked); a value in a name is resolved only as a replicator row, elsewhere that reference and every reference below
-  such a container are skipped; a template linked to no renderer, or for which no renderer resolves a form, is skipped.
+  such a container are skipped; so is a template no renderer resolves a form for. A skipped literal name is `formOpaque`;
+  a name that is a value itself is not reported, as `$form[$name]` in PHP is not.
+
+## The form open at a tag
+
+Latte keeps the open forms (and the control `{form x}` reads) in providers of the engine, which every construct
+rendering another template or a block hands on, `{sandbox}` and `{embed}` included. So the form of a tag is the one open
+where its template or block is *rendered*, not where it is written; `FormAcrossIncludesParityTest` pins it per construct
+on every Latte line.
+
+- **Facts per template**: a *site* is a form scope, a *region* what stands outside every one (per block, `{define}` or the
+  main body), an *outlet* a place of either from which a template or a block is rendered, with the containers open there
+  and the existence guards around it (`FormOutlet`).
+- **`OpenForms`** joins them over the include edges: the tags of a region read the forms of every place rendering it, the
+  containers open there put before their own. A template with a layout renders only the blocks the layout places; a
+  `{define}` nothing calls is read where it is written.
+- **A form belongs to the template opening it**: its renderers are those of that template, and the renderers of the
+  templates including it (`ReachingRenderers::includingRenderers()`).
+- **Several forms** are judged as several renderers of one form are: certain where every one lacks the name, possible
+  otherwise, the tip naming the form as the message names one. A block only a computed `{include $name}` can render
+  makes every finding a possible one.
+- **A way with no form known** (a root no renderer is known for, a render with no form open, a form named by a value, a
+  component library's template) adds `formOpaque`. A template nothing reaches at all is `orphanTemplate`'s.
+- **A form given by a value is not looked up in its type**, so its literal names are `formOpaque`.
 
 ## Dynamic names and replicator rows
 
@@ -297,7 +324,7 @@ Forms index re-runs on every analysis while the per-template macro scan stays co
   and that template (scenario 31 pins the set); and the rule re-runs at the aggregate stage, also under
   `reuseCollectedDataRuleErrors` (it tracks `RerunValueExtension`). `FormPairing` memoises a (template, form) answer per
   process and replays what the first answer read on every hit, so a template answered from the memo depends on the
-  same files.
+  same files. `OpenForms` records every template on the way to the form the same way.
 - **Absences the outside adds decide**: a literal name absent from a form open only to first-party adds
   (`ResolvedForm::unresolvedOnlyOutside()`) depends on every file, so `AbsenceJoin` hands it on: the template's own
   analysis (`PendingFormMacroRule`, its pairing reads tracked as dependencies) emits the reference with the question for
@@ -344,10 +371,9 @@ The same join types the compiled template:
 
 ## Silence and reach
 
-A clean run is not a clean codebase: there is no "skipped" signal, so a template with no findings may be fully checked
-or one no renderer resolves a form for; `dumpLatteDiscovery()` (are the links there?) and the Forms shape dumps (is the
-form closed?) tell them apart. A wrong discovery-store entry makes its renderer unresolvable, which turns the site's
-findings possible or silences it: lost checking, never a wrong finding. The store is rebuilt from the configured
+What is skipped is said by `formOpaque`, except names that are values; `dumpLatteDiscovery()` (are the links there?) and
+the Forms shape dumps (is the form closed?) tell why. A wrong discovery-store entry makes its renderer unresolvable,
+which turns the site's findings possible or into `formOpaque`: lost checking, never a wrong finding. The store is rebuilt from the configured
 universe before every run's first parse, so it is never older than its sources.
 
 The type checks reach further than absence: every reference absence protects is identifiable, plus those blocked only
@@ -384,7 +410,8 @@ protection: a renamed field turns a present reference absent, an `addText('x')` 
   value given to a macro on the line after a whole-value `{label}`. Latte 3's `rows-$id` is a subtraction (PHPStan's
   `binaryOp.invalid` on the template line, level 2 and up), no name, so the row below it is not checked; it gets no
   bridge finding of its own, which would only add the fix to the same line.
-- A `{define}` block inside `{form a}` that is `{include}`d from `{form b}` is attributed lexically to form a.
+- A block of an `{embed}` is read in the form around the `{embed}`: a form the embedded template opens around the block's
+  place is not seen.
 - A paired label with a non-literal part (`{label x:$part}…{/label}`) drops the part expression: the
   `Helpers::formLabel()` stand-in takes the control name only.
 - nette/forms 3.3 deprecates `CsrfProtection`: a typed read of the `addProtection()` control (`$form['_token_']`) is
@@ -396,15 +423,18 @@ protection: a renamed field turns a present reference absent, an `addText('x')` 
 
 - **The classes**: `FormMacroCollector` (per template, content-addressed over the adapter's `FormSite` facts, no PHP
   class consulted), `FormPairing` (the join: discovery store → renderer classes → Forms shapes), `ResolvedForm`
-  (`lookup()` for existence, `identify()` for kind), `MacroSuitability` (vendor's macro semantics, the only place PHPStan
+  (`lookup()` for existence, `identify()` for kind), `OpenForms` (the forms open at each site and region, as `OpenedForms`
+  of `OpenedForm`s), `ReferenceJudge` (the outcome of one reference over them), `MacroSuitability` (vendor's macro semantics, the only place PHPStan
   reflection is used), `LatteFormsRule`, `FormMacroNameCollector`, `FormMacroValueRule`.
-- **The extension points**: the bridge's cross-area reach is eight methods on four services and one collector's data:
+- **The extension points**: the bridge's cross-area reach is a few methods of these services and one collector's data:
   `DiscoveryStore::recordsForTemplate()`; `FormShapes::shapeOf()` and `FormShapeCache::recorder()`; `LatteUniverse`'s
-  `files()`, `relativePath()` and `projectRoot()`; `LatteAnalysisCache::rememberContentAddressed()`; and
+  `files()`, `relativePath()` and `projectRoot()`; `LatteAnalysisCache::rememberContentAddressed()`; `TemplateEdgeIndex`'s
+  edges, sites and block origins, `TemplateNeighbourhood::members()` and `ReachingRenderers`; and
   `LatteAnalyzedFileMarkerCollector`'s per-file markers for the reportable template set. The classes it may name, which
   the `LayeringTest` phpat rules allow exactly: Latte `DiscoveryStore`, `ScriptUnit`, `LatteAnalysisCache`,
   `LatteUniverse`, `LatteAnalyzedFileMarkerCollector`, `LatteVersionAdapterAccessor` (the adapter's
-  `ExtractedFacts::getFormSites()`), `FormSite`, `ControlReference`, `ComponentNameSyntax`, the eliminator's call target
+  `ExtractedFacts`), `TemplateEdgeIndex`, `TemplateNeighbourhood`, `ReachingRenderers`, `IncludeTarget`, `FormSite`,
+  `FormRegion`, `FormOutlet`, `ExistenceGuard`, `ControlReference`, `ComponentNameSyntax`, the eliminator's call target
   `Runtime\Helpers`, `TemplatePath`; Forms `FormShapes`, `FormShapeCache`, `FormShape`, `UnknownReason`
   (`LOST_FIELD_UNKNOWN_REASONS`), `FormShapeType`, `FormReplicatorType`, `FormShapeProjector`, `ReturnShapeSupport`, and
   for rows `ReplicatorShape` and `ShapePath`; Components `Certainty`, `ComponentPath`. Keep it that way: it keeps both

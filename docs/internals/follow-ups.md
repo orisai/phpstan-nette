@@ -147,10 +147,16 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   applies on the presenter's renders, not where the template is included or rendered by a control, so a variable
   other than the parameters is possibly undefined in its blocks; certain where every way is a presenter render with
   the layout — with the renderer classes of the auto-layout edges (`DeclarationInjector::layoutBlockParams()`).
-- **Forms in an included template** — `{form x}` and the form tags under it pair with the renderers the template has
-  records of, so in a partial only includes reach they are neither typed nor checked: `{input x}`, `{formContainer x}`
-  and `$form['x']` are silent, with an override of `offsetGet()` and without; `{form x}` reads the control provider,
-  which every tag hands on — pair with `TemplateRenderers::controlClassesOf()` in `FormPairing::compute()`.
+- **A form tag in a block of an `{embed}`** — it is read in the form around the `{embed}`, while the embedded template may
+  open one around the block's place — `OpenForms::ofBlock()` with the outlets of the embedded template and its layouts.
+- **`{include parent}` hands the form on** — a layout's block rendered only by it is read where the layout places the
+  block — an outlet of the overriding block in `FormFrames`, joined over `TemplateEdgeIndex`'s layouts.
+- **Names in a form given by a value** — `{form $form}{input name}` is `formOpaque` even where the type of `$form` carries a
+  shape (`$control['edit']`) — the typed node of `FormMacroValueRule` for the form expression, judged as
+  `FormMacroNameCollector`'s rows are.
+- **A partial a computed include may render is an orphan** — `{include "_field.$type.latte"}` is `dynamicInclude`, and
+  `_field.text.latte` is still `orphanTemplate` though the pattern matches it — the pattern of a computed target in
+  `Includes\OrphanTemplates`.
 - **A link of a partial one renderer of which is unknown** — a finding of the known renderers keeps its certain
   identifier beside `linkingClassOpaque`, while an unknown presenter makes it a possible one — a reading for an unknown
   control in `Link\LinkReadings`, which counts it as `{plink}`'s unknown presenter is counted.
