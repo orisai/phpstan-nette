@@ -49,23 +49,23 @@ final class ReplicatorUnresolvedFactoryRows extends Control
 	{
 		dumpType($this['form']['rows']); // => array<int|string, Nette\Forms\Container{…+unknown(unresolved_row_factory)}>
 		dumpType( // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
-			$this['form']['rows'][0], // !! Form component '0' may not exist.
+			$this['form']['rows'][0],
 		);
 		dumpType( // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
-			$this['form']['rows']['anything'], // !! Form component 'anything' may not exist.
+			$this['form']['rows']['anything'],
 		);
-		$row = $this['form']['rows'][0]; // !! Form component '0' may not exist.
+		$row = $this['form']['rows'][0];
 		$name = $row['name']; // !! Form component 'name' may not exist.
 		dumpType($name); // => Nette\ComponentModel\IComponent
 		dumpType( // => Nette\Forms\Controls\TextInput
-			$this['form']['rows'][0]->addText('name'), // !! Form component '0' may not exist.
+			$this['form']['rows'][0]->addText('name'),
 		);
 		foreach ($this['form']['rows']->getContainers() as $row) {
 			dumpType($row); // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
 		}
 
 		dumpType( // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
-			$this['form']['built'][0], // !! Form component '0' may not exist.
+			$this['form']['built'][0],
 		);
 		dumpType($this['form']['built']['add']); // => Nette\Forms\Controls\SubmitButton
 	}
@@ -76,11 +76,11 @@ final class ReplicatorUnresolvedFactoryRows extends Control
 		$form = new Form();
 		$form['rows'] = $rows;
 		dumpType( // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
-			$form['rows'][0], // !! Form component '0' may not exist.
+			$form['rows'][0],
 		);
 		$form['other'] = new Replicator([$this, $method]); // !! Parameter #1 $factory of class Kdyby\Replicator\Container constructor expects callable(): mixed, array{$this(Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\ReplicatorRows\Kdyby3\ReplicatorUnresolvedFactoryRows), string} given.
 		dumpType( // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
-			$form['other'][0], // !! Form component '0' may not exist.
+			$form['other'][0],
 		);
 	}
 

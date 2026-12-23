@@ -55,15 +55,14 @@ final class G11ComponentPathEquivalenceType
 		assertType('Nette\Forms\Controls\SubmitButton', $form['rows']['addNode']);
 		assertType('Nette\Forms\Controls\SubmitButton', $form['rows-addNode']);
 
-		// A name a CLOSED row shape proves absent is an ErrorType to the projector, which is not an
-		// ANSWER - the replicator degrades to the wrapped class's own ArrayAccess stub rather than
-		// letting *ERROR* escape into an offset the shape never claimed.
-		assertType('Nette\ComponentModel\IComponent', $form['rows']['0-nope']);
-		assertType('Nette\ComponentModel\IComponent', $form['rows-0-nope']);
+		// A name a CLOSED row shape proves absent throws below the row the read creates: it is reported and
+		// typed as PHPStan's error, as every certainly missing read is.
+		assertType('*ERROR*', $form['rows']['0-nope']);
+		assertType('*ERROR*', $form['rows-0-nope']);
 
 		// The row shape and the own shape are different name sets: an own child's name is never
 		// looked for in a row, and a row field's name is no own child, so it names a row.
-		assertType('Nette\ComponentModel\IComponent', $form['rows']['0-addNode']);
+		assertType('*ERROR*', $form['rows']['0-addNode']);
 		assertType('Nette\Forms\Container{x: string}', $form['rows']['x']);
 	}
 
