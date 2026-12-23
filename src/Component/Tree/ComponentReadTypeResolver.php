@@ -105,19 +105,19 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 	{
 		$class = $scope->getClassReflection();
 		$prefix = $class !== null && $class->is(IContainer::class) ? $this->pathFromThis($receiver, $scope) : null;
-		$receiverType = $this->replacementOf($receiver, $scope) ?? $scope->getType($receiver);
+		$receiverType = $scope->getType($receiver);
 		if ($prefix === null && !(new ObjectType(IContainer::class))->isSuperTypeOf($receiverType)->yes()) {
 			return null;
-		}
-
-		$names = ComponentPath::offsetNames($scope->getType($name));
-		if ($names === []) {
-			return $this->dynamicRead($expr, $receiverType, $name, $scope);
 		}
 
 		$replacement = $this->replacementOf($expr, $scope);
 		if ($replacement !== null) {
 			return $replacement;
+		}
+
+		$names = ComponentPath::offsetNames($scope->getType($name));
+		if ($names === []) {
+			return $this->dynamicRead($expr, $receiverType, $name, $scope);
 		}
 
 		[$tree, $certain, $unknownBranch] = $this->treeType(
@@ -171,8 +171,14 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 	private function replacementOf(Expr $expr, Scope $scope): ?Type
 	{
 		$replacement = $scope->hasExpressionType($expr)->yes() ? null : $this->overridden->replacement($expr, $scope);
+		if ($replacement === null) {
+			return null;
+		}
 
-		return $replacement === null || self::isNarrower($scope->getType($expr), $replacement) ? null : $replacement;
+		// A scope keeps the type it answers, and a read below this one would get the answer without the replacement.
+		$copy = clone $scope;
+
+		return self::isNarrower($copy->getType($expr), $replacement) ? null : $replacement;
 	}
 
 	/** Whether the rest of the analysis knows a class of the declared type. */

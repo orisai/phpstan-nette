@@ -179,8 +179,8 @@ final class AttachmentTracer
 	}
 
 	/**
-	 * The values the assignments of a local give it or an item of it before the node, of an anonymous function every assignment of a
-	 * local of that name in the body declaring it.
+	 * The values the assignments of a local give it or an item of it before the node, in an anonymous function every
+	 * assignment of a local of that name in the body declaring it.
 	 *
 	 * @param ClassMethod|null $body the body of the scope where the tracing does not read its file
 	 * @return list<Expr>
@@ -189,9 +189,9 @@ final class AttachmentTracer
 	{
 		$body ??= $scope->getFunction() === null
 			? $this->summaries->scriptNode($scope->getFile())
-			: ($this->bodyAt($scope)[0] ?? null);
+			: ($this->bodyAt($scope)[0] ?? $this->hookAt($scope->getFile(), $at));
 		if ($body === null) {
-			return [];
+			return []; // @codeCoverageIgnore a function, a method or a hook of the file, or the template's body given
 		}
 
 		$flow = VariableEffects::of($body)->flow();
@@ -216,6 +216,21 @@ final class AttachmentTracer
 		}
 
 		return $values;
+	}
+
+	/** The body of the property hook the node is in. */
+	private function hookAt(string $file, Node $at): ?ClassMethod
+	{
+		foreach ($this->summaries->methodNodes($file) as [$method]) {
+			if (
+				$method->getStartFilePos() <= $at->getStartFilePos()
+				&& $method->getEndFilePos() >= $at->getEndFilePos()
+			) {
+				return $method;
+			}
+		}
+
+		return null; // @codeCoverageIgnore a method reflection has no body only for a hook, which the file declares
 	}
 
 	private static function writes(Node $node, string $variable): bool
