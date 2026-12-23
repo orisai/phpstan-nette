@@ -61,7 +61,7 @@ final class DecidedExistenceCheck extends Control
 		}
 	}
 
-	/** Reported by neither: a row may exist */
+	/** A row by the rule of the forms alone, a joined path and a lookup by neither */
 	public function rows(): void
 	{
 		$form = new AppForm();
@@ -71,6 +71,9 @@ final class DecidedExistenceCheck extends Control
 		$isset = isset($form['rows'][0], $form['rows'][1]['name'], $form['rows-2']);
 		$coalesce = $form['rows'][3] ?? null;
 		$lookup = $form['rows']->getComponent('4', false) ?? null;
+		if (isset($form['rows'][5])) {
+			$again = isset($form['rows'][5]);
+		}
 	}
 
 }

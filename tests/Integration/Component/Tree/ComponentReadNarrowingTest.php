@@ -118,8 +118,8 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Unit/Forms/Inference/Fixtures/ClosedCheckedNames/ClosedOverrideUnion.php:14:323-335' => 'Nette\\Application\\UI\\Form{}|TextInput -> Nette\\Application\\UI\\Form{}',
 		'Unit/Forms/Inference/Fixtures/Rule/CheckedNames/CheckedOverrideUnion.php:14:323-335' => 'Nette\\Application\\UI\\Form{}|TextInput -> Nette\\Application\\UI\\Form{}',
 		// A child empty() found: PHPStan leaves the falsy values out of mixed, the tree knows the control.
-		'Unit/Forms/Inference/Fixtures/Rule/EmptyExistenceCheck.php:63:1750-1771' => 'mixed~(0|0.0|\'\'|\'0\'|array{}|false|null) -> TextInput',
-		'Unit/Forms/Inference/Fixtures/Rule/EmptyExistenceCheck.php:70:1851-1872' => 'mixed~(0|0.0|\'\'|\'0\'|array{}|false|null) -> TextInput',
+		'Unit/Forms/Inference/Fixtures/Rule/EmptyExistenceCheck.php:63:1754-1775' => 'mixed~(0|0.0|\'\'|\'0\'|array{}|false|null) -> TextInput',
+		'Unit/Forms/Inference/Fixtures/Rule/EmptyExistenceCheck.php:70:1855-1876' => 'mixed~(0|0.0|\'\'|\'0\'|array{}|false|null) -> TextInput',
 		'Unit/Forms/Inference/Fixtures/Rule/FormCloneGuarded.php:22:405-438' => 'Nette\\Application\\UI\\Form{} -> Nette\\Application\\UI\\Form{}|null',
 		// $this in a static closure, which PHPStan types mixed: the tree still reads the children of the enclosing class.
 		'Unit/Forms/Inference/Fixtures/Rule/ReadPointEdges.php:29:809-821' => 'mixed -> Nette\\Application\\UI\\Form',

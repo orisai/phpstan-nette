@@ -53,7 +53,7 @@ final class EmptyExistenceCheck extends Control
 		$rows->addDynamic('rows', static function (FormContainer $row): void {
 			$row->addText('name');
 		});
-		$row = empty($rows['rows'][0]);
+		$row = empty($rows['rows'][$name]);
 	}
 
 	/** A child found by empty() is held below it */

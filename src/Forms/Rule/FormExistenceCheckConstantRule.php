@@ -148,7 +148,13 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 
 		return $judged === null || $judged[1] === Certainty::MAYBE
 			? []
-			: $this->report($judged[0], $spelling, $judged[1] === Certainty::HAPPENS, $line ?? $check->getStartLine());
+			: $this->report(
+				$judged[0],
+				$spelling,
+				$judged[1] === Certainty::HAPPENS,
+				$judged[3],
+				$line ?? $check->getStartLine(),
+			);
 	}
 
 	/**
@@ -169,9 +175,9 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 	/**
 	 * @param Scope&DependencyTracker $scope
 	 * @param Expr|null $check the expression checking, null where only whether every hop can be judged matters
-	 * @return array{string, Certainty::HAPPENS|Certainty::MAYBE|Certainty::NEVER, bool}|null the name of the innermost
-	 *   hop never held, else of the outermost one, and whether the answer is possible only because a child is added on
-	 *   some paths; null where a hop cannot be judged
+	 * @return array{string, Certainty::HAPPENS|Certainty::MAYBE|Certainty::NEVER, bool, bool}|null the name of the
+	 *   innermost hop never held, else of the outermost one, whether the answer is possible only because a child is added
+	 *   on some paths, and whether the check creates a row of a replicator; null where a hop cannot be judged
 	 */
 	private function judged(Expr $receiver, Expr $offset, ?Expr $check, Scope $scope): ?array
 	{
@@ -188,6 +194,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 		$readsLast = $check instanceof Coalesce || $check instanceof Empty_;
 		$held = $scope->getType(clone $inner)->isNull()->no();
 		$added = true;
+		$creates = false;
 		foreach (array_reverse($hops) as $index => [$from, $dim]) {
 			$hop = $this->hop->presence($from, $dim, $scope);
 			if ($hop === null) {
@@ -196,9 +203,9 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 				continue;
 			}
 
-			[$name, $presence, $removable] = $hop;
+			[$name, $presence, $removable, $created] = $hop;
 			if ($presence === Certainty::NEVER) {
-				return [$name, Certainty::NEVER, false];
+				return [$name, Certainty::NEVER, false, false];
 			}
 
 			$added = $added && $presence === Certainty::HAPPENS;
@@ -207,11 +214,12 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 					$from,
 					$scope,
 				))
-				&& !($removable && $check !== null && $this->maybeRemoved($from, $name, $check, $scope));
+				&& !(($removable || $creates) && $check !== null && $this->maybeRemoved($from, $name, $check, $scope));
+			$creates = $creates || $created;
 		}
 
 		return $known && $name !== null
-			? [$name, $held && $added ? Certainty::HAPPENS : Certainty::MAYBE, $held && !$added]
+			? [$name, $held && $added ? Certainty::HAPPENS : Certainty::MAYBE, $held && !$added, $creates]
 			: null;
 	}
 
@@ -232,15 +240,20 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 	/**
 	 * @return list<IdentifierRuleError>
 	 */
-	private function report(string $name, string $spelling, bool $exists, int $line): array
+	private function report(string $name, string $spelling, bool $exists, bool $creates, int $line): array
 	{
 		if ($exists) {
-			return [
-				RuleErrorBuilder::message("Form component '$name' $spelling always exists.")
-					->identifier('orisai.nette.component.constantExistenceCheck')
-					->line($line)
-					->build(),
-			];
+			$error = RuleErrorBuilder::message("Form component '$name' $spelling always exists.")
+				->identifier('orisai.nette.component.constantExistenceCheck')
+				->line($line);
+			if ($creates) {
+				$error->tip(
+					'The replicator creates a row it lacks when the row is read, by the check too. Iterate the rows to know'
+						. ' which exist.',
+				);
+			}
+
+			return [$error->build()];
 		}
 
 		$factory = ContainerLazyRead::factoryMethodFor($name);

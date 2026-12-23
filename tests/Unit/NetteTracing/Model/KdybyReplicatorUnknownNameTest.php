@@ -31,6 +31,7 @@ final class KdybyReplicatorUnknownNameTest extends BaseTestCase
 			Container::class,
 			get_class($form['rows-other']),
 		);
+		// @phpstan-ignore orisai.nette.component.constantExistenceCheck
 		self::assertTrue(isset($replicator['third']));
 		self::assertSame(['0', '1', 'nope', 'other', 'third'], self::rows($replicator));
 		self::assertSame(['addNode'], self::own($replicator));

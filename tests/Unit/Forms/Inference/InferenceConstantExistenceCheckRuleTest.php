@@ -14,6 +14,9 @@ use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 {
 
+	private const CREATED_ROW_TIP = 'The replicator creates a row it lacks when the row is read, by the check too. Iterate the'
+		. ' rows to know which exist.';
+
 	/** @return FormExistenceCheckConstantRule */
 	protected function getRule(): Rule
 	{
@@ -147,9 +150,42 @@ final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 		);
 	}
 
-	public function testASpreadNameAndAReplicatorRowAreNotJudged(): void
+	public function testARowAReplicatorCreatesWhenReadAlwaysExists(): void
 	{
-		$this->analyse([__DIR__ . '/Fixtures/Rule/ConstantExistenceCheckEdges.php'], []);
+		$tip = self::CREATED_ROW_TIP;
+
+		$this->analyse([__DIR__ . '/Fixtures/Rule/CreatedRowExistenceCheck.php'], [
+			["Form component '0' in isset() always exists.", 20, $tip],
+			["Form component '0' in empty() always exists.", 21, $tip],
+			["Form component '1' on left side of ?? always exists.", 22, $tip],
+			["Form component 'first' in offsetExists() always exists.", 24, $tip],
+			["Form component 'name' in isset() always exists.", 25, $tip],
+			["Form component 'name' in empty() always exists.", 26, $tip],
+			["Form component 'name' on left side of ?? always exists.", 27, $tip],
+			[
+				"Form component 'nope' in isset() never exists.",
+				28,
+				'The form declares no createComponentNope(), so the check cannot build one either.',
+			],
+			["Form component '2' in isset() always exists.", 30, $tip],
+			["Form component '3' in isset() always exists.", 31, $tip],
+			["Form component '0' in isset() always exists.", 42, $tip],
+			["Form component 'name' in isset() always exists.", 43, $tip],
+			["Form component 'title' in isset() always exists.", 100],
+			[
+				"Form component 'name' in isset() never exists.",
+				101,
+				'The form declares no createComponentName(), so the check cannot build one either.',
+			],
+		]);
+	}
+
+	public function testASpreadNameIsNotJudgedAndARowReadThroughALocalIs(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/ConstantExistenceCheckEdges.php'], [
+			["Form component 'nope' in isset() always exists.", 28, self::CREATED_ROW_TIP],
+			["Form component '0' in isset() always exists.", 29, self::CREATED_ROW_TIP],
+		]);
 	}
 
 }

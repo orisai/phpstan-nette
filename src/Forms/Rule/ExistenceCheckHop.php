@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Rule;
 
+use Kdyby\Replicator\Container as KdybyReplicatorContainer;
 use Nette\ComponentModel\Container;
 use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
@@ -17,6 +18,7 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
+use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
@@ -80,8 +82,8 @@ final class ExistenceCheckHop
 	 * One hop: the name it looks for and the Certainty that the receiver holds it once the check has run.
 	 *
 	 * @param Scope&DependencyTracker $scope
-	 * @return array{string, string, bool}|null the name, the Certainty, and whether a removal after the form was built may
-	 *   have made it wrong; null where the hop cannot be judged at all
+	 * @return array{string, string, bool, bool}|null the name, the Certainty, whether a removal after the form was built
+	 *   may have made it wrong, and whether it is a row the check creates; null where the hop cannot be judged at all
 	 */
 	public function presence(Expr $receiver, Expr $offset, Scope $scope): ?array
 	{
@@ -111,12 +113,14 @@ final class ExistenceCheckHop
 		if ($shape === null) {
 			// The check runs the factory, so what else holds or removes the child does not matter.
 			return $this->declaresComponentFactory($receiverType, $name, $scope) === Certainty::HAPPENS
-				? [$name, Certainty::HAPPENS, false]
+				? [$name, Certainty::HAPPENS, false, false]
 				: null;
 		}
 
 		if ($receiverType instanceof FormReplicatorType && ShapePath::isRowSegment($shape, $name)) {
-			return null;
+			return !ShapePath::hasChild($shape, $name) && $this->createsRows($receiverType, $scope)
+				? [$name, Certainty::HAPPENS, false, true]
+				: null;
 		}
 
 		$declaresFactory = $this->declaresComponentFactory($receiverType, $name, $scope);
@@ -134,6 +138,7 @@ final class ExistenceCheckHop
 			$declaresFactory !== Certainty::HAPPENS
 				&& ($receiverType instanceof FormReplicatorType || $receiverType instanceof FormShapeType)
 				&& !$receiverType->isPositional(),
+			false,
 		];
 	}
 
@@ -165,6 +170,44 @@ final class ExistenceCheckHop
 	 */
 	private function declaresComponentFactory(Type $receiverType, string $childName, Scope $scope): ?string
 	{
+		$class = $this->classOf($receiverType, $scope);
+
+		return $class === null
+			? null // @codeCoverageIgnore a shape is built for a class PHPStan knows
+			: ContainerLazyRead::factoryOf($class->getNativeReflection(), $childName);
+	}
+
+	/**
+	 * Whether the check itself creates a row the replicator lacks: offsetExists() is Nette's, createComponent() Kdyby's or
+	 * an override that never returns null.
+	 *
+	 * @param Scope&DependencyTracker $scope
+	 */
+	private function createsRows(FormReplicatorType $replicator, Scope $scope): bool
+	{
+		$class = $this->classOf($replicator, $scope);
+
+		if (
+			$class === null
+			|| !ContainerLazyRead::isCreationOverridden($class->getNativeReflection())
+			|| AttachmentTransitions::overriddenRead($class, 'offsetExists') !== null
+		) {
+			return false;
+		}
+
+		$create = $class->getNativeMethod('createComponent');
+
+		return $create->getDeclaringClass()->getName() === KdybyReplicatorContainer::class
+			|| $create->getVariants()[0]->getReturnType()->isNull()->no();
+	}
+
+	/**
+	 * The one class of the receiver, tracked as a dependency of the analysed file.
+	 *
+	 * @param Scope&DependencyTracker $scope
+	 */
+	private function classOf(Type $receiverType, Scope $scope): ?ClassReflection
+	{
 		$classNames = $receiverType->getObjectClassNames();
 		if (count($classNames) !== 1) {
 			return null; // @codeCoverageIgnore a form shape and a replicator are each of one class
@@ -180,11 +223,7 @@ final class ExistenceCheckHop
 			$scope->trackClassDependency($tracked === null ? $classNames[0] : $tracked->getName());
 		}
 
-		if ($class === null) {
-			return null; // @codeCoverageIgnore a shape is built for a class PHPStan knows
-		}
-
-		return ContainerLazyRead::factoryOf($class->getNativeReflection(), $childName);
+		return $class;
 	}
 
 }

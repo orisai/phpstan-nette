@@ -32,6 +32,8 @@ final class InferenceDecidedExistenceCheckRuleTest extends InferenceRuleTest
 
 	public function testACheckIsReportedOnce(): void
 	{
+		$row = 'The replicator creates a row it lacks when the row is read, by the check too. Iterate the rows to know which'
+			. ' exist.';
 		$this->analyse([__DIR__ . '/Fixtures/Rule/DecidedExistenceCheck.php'], [
 			["Form component 'a' on left side of ?? always exists.", 26],
 			["Form component 'a' in isset() always exists.", 27],
@@ -44,6 +46,11 @@ final class InferenceDecidedExistenceCheckRuleTest extends InferenceRuleTest
 			['Offset \'some\' on ' . AppForm::class . ' in isset() always exists and is not nullable.', 58],
 			['Offset \'some\' on ' . AppForm::class . ' on left side of ?? always exists and is not nullable.', 59],
 			['Offset \'some\' on ' . AppForm::class . ' in empty() always exists and is not falsy.', 60],
+			["Form component '0' in isset() always exists.", 71, $row],
+			["Form component 'name' in isset() always exists.", 71, $row],
+			["Form component '3' on left side of ?? always exists.", 72, $row],
+			["Form component '5' in isset() always exists.", 74, $row],
+			["Form component '5' in isset() always exists.", 75, $row],
 		]);
 	}
 

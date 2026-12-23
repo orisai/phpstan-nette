@@ -114,6 +114,57 @@ LATTE;
 		);
 	}
 
+	/** The check itself creates the row, a computed key and rows only added ahead are not judged. */
+	public function testAnExistenceCheckOfARow(): void
+	{
+		$this->project->write('src/AheadRows.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @orisai-nette-form-replicator 0
+ */
+final class AheadRows extends Nette\Forms\Container
+{
+
+	public function __construct(callable $factory)
+	{
+	}
+
+}
+
+PHP);
+		$factory = "(static function (Nette\\Forms\\Container \$row): void {\n\$row->addText('name');\n});\n";
+		$template = <<<'LATTE'
+{form form}
+{ifset $form['rows'][0]}a{/ifset}
+{if isset($form['rows'][0]['name'])}a{/if}
+<p n:ifset="$form['rows'][1]">a</p>
+{if empty($form['rows'][0])}a{/if}
+{var $row = $form['rows'][2] ?? null}
+{ifset $form['rows'][0]['nope']}a{/ifset}
+{foreach [1, 2] as $i}{ifset $form['rows'][$i]}a{/ifset}{/foreach}
+{ifset $form['ahead'][0]}a{/ifset}
+{/form}
+{ifset $control['form']['rows'][0]}a{/ifset}
+LATTE;
+		$finding = 'orisai.nette.component.constantExistenceCheck Form component';
+		self::assertSame(
+			[
+				"2 $finding '0' in isset() always exists.",
+				"3 $finding 'name' in isset() always exists.",
+				"4 $finding '1' in isset() always exists.",
+				"5 $finding '0' in empty() always exists.",
+				"6 $finding '2' on left side of ?? always exists.",
+				"7 $finding 'nope' in isset() never exists.",
+				"11 $finding '0' in isset() always exists.",
+			],
+			$this->findingsOf(
+				['Widget' => "\$form['rows'] = new Kdyby\\Replicator\\Container{$factory}\$form['ahead'] = new AheadRows{$factory}"],
+				$template,
+			),
+		);
+	}
+
 	/**
 	 * @param array<string, string> $renderers
 	 * @param list<string> $expected
