@@ -33,20 +33,13 @@ final class InferenceTracedLocalFormRuleTest extends InferenceRuleTest
 		// EC-21, EC-23 and EC-24 report nothing: the trace follows the button chained onto the replicator. EC-32 and EC-33
 		// are certain: the leaf handed to a helper is only disabled, the container pulled into a local is only written
 		// defaults. A name the replicator's own children lack is a row, possibly missing (EC-16, EC-19, EC-25, EC-30).
-		$row = 'A replicator holds the rows its defaults and the request give, none to many. Iterate the rows, or check it'
-			. ' with isset() or getComponent($name, false) first.';
 		$this->analyse(
 			[__DIR__ . '/Fixtures/Rule/ExistenceCheck.php'],
 			[
 				["Form component 'nope' does not exist.", 59],
 				["Form component 'nope' does not exist.", 67],
 				["Form component 'nope' does not exist.", 75],
-				["Form component 'nope' may not exist.", 154, $row],
-				["Form component 'nope' may not exist.", 197, $row],
-				["Form component '0' may not exist.", 211, $row],
-				["Form component 'rep-nope' may not exist.", 269, $row],
 				["Form component 'nope' does not exist.", 305],
-				["Form component '0' may not exist.", 323, $row],
 				["Form component 'nope' does not exist.", 337],
 				["Form component 'nope' does not exist.", 347],
 				["Form component 'nope' does not exist.", 357],

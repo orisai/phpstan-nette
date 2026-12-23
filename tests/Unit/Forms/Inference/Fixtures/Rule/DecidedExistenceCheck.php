@@ -27,6 +27,7 @@ final class DecidedExistenceCheck extends Control
 		$isset = isset($form['a']);
 		unset($form['gone']);
 		$removed = isset($form['gone']);
+		$empty = empty($form['a']);
 	}
 
 	/**
@@ -41,6 +42,7 @@ final class DecidedExistenceCheck extends Control
 		$coalesce = $array['a'] ?? 1;
 		$forms = ['f' => $form];
 		$nested = isset($forms['f']['a']);
+		$empty = empty($array['a']);
 		$form['a'] ??= $form['gone'];
 	}
 
@@ -55,6 +57,7 @@ final class DecidedExistenceCheck extends Control
 		if (isset($form['some'])) {
 			$again = isset($form['some']);
 			$coalesce = $form['some'] ?? null;
+			$empty = empty($form['some']);
 		}
 	}
 

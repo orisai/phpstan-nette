@@ -73,19 +73,27 @@ final class ContainerLazyRead
 	}
 
 	/**
+	 * Whether a read of a child the receiver lacks runs its own createComponent() in place of Nette's.
+	 *
+	 * @param ReflectionClass<covariant object> $receiver
+	 */
+	public static function isCreationOverridden(ReflectionClass $receiver): bool
+	{
+		return $receiver->hasMethod('createComponent')
+			&& !in_array(
+				$receiver->getMethod('createComponent')->getDeclaringClass()->getName(),
+				self::CONVENTION_CLASSES,
+				true,
+			);
+	}
+
+	/**
 	 * @param ReflectionClass<covariant object> $receiver
 	 * @return Certainty::HAPPENS|Certainty::NEVER|Certainty::UNKNOWN
 	 */
 	public static function factoryOf(ReflectionClass $receiver, string $childName): string
 	{
-		if (
-			$receiver->hasMethod('createComponent')
-			&& !in_array(
-				$receiver->getMethod('createComponent')->getDeclaringClass()->getName(),
-				self::CONVENTION_CLASSES,
-				true,
-			)
-		) {
+		if (self::isCreationOverridden($receiver)) {
 			return Certainty::UNKNOWN;
 		}
 

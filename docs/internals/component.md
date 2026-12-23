@@ -370,10 +370,11 @@ than `IComponent`, or where the receiver may be of several classes):
 
 > Component 'grid' in isset() always exists on App\Presenters\HomePresenter.
 
-`isset($c['x'])` and `$c->offsetExists('x')` run the lazy read themselves, so a check the same judgement answers is
+`isset($c['x'])`, `empty($c['x'])` and `$c->offsetExists('x')` run the lazy read themselves, so a check the same judgement answers is
 constant: always true where the child is held after it on every path (a factory makes it so), never true where no path
 holds it on a closed container (one the method creates) or on a class nothing can add it to
-(`isset($this['nope'])`). A check the tree answers `maybe` is the user's guard and is silent. Forms keep their own
+(`isset($this['nope'])`). A check the tree answers `maybe` is the user's guard and is silent, and so is an
+`empty()` on a class overriding `offsetGet()`, which it runs. Forms keep their own
 check (`FormExistenceCheckConstantRule`) under the same identifier.
 
 ## Guards

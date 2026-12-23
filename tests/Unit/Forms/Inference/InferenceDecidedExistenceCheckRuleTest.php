@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference;
 
 use OriPhpstan\Nette\Forms\Rule\FormExistenceCheckConstantRule;
 use PHPStan\Rules\Rule;
+use PHPStan\Rules\Variables\EmptyRule;
 use PHPStan\Rules\Variables\IssetRule;
 use PHPStan\Rules\Variables\NullCoalesceRule;
 use PHPStan\Testing\CompositeRule;
@@ -24,6 +25,7 @@ final class InferenceDecidedExistenceCheckRuleTest extends InferenceRuleTest
 		return new CompositeRule([
 			self::getContainer()->getByType(FormExistenceCheckConstantRule::class),
 			self::getContainer()->getByType(IssetRule::class),
+			self::getContainer()->getByType(EmptyRule::class),
 			self::getContainer()->getByType(NullCoalesceRule::class),
 		]);
 	}
@@ -33,13 +35,15 @@ final class InferenceDecidedExistenceCheckRuleTest extends InferenceRuleTest
 		$this->analyse([__DIR__ . '/Fixtures/Rule/DecidedExistenceCheck.php'], [
 			["Form component 'a' on left side of ?? always exists.", 26],
 			["Form component 'a' in isset() always exists.", 27],
-			["Form component 'a' in isset() always exists.", 40],
-			["Offset 'a' on array{a: int} in isset() always exists and is not nullable.", 40],
-			["Offset 'a' on array{a: int} on left side of ?? always exists and is not nullable.", 41],
-			['Offset \'a\' on ' . AppForm::class . ' in isset() always exists and is not nullable.', 43],
-			['Offset \'a\' on ' . AppForm::class . ' on left side of ??= always exists and is not nullable.', 44],
-			['Offset \'some\' on ' . AppForm::class . ' in isset() always exists and is not nullable.', 56],
-			['Offset \'some\' on ' . AppForm::class . ' on left side of ?? always exists and is not nullable.', 57],
+			["Form component 'a' in empty() always exists.", 30],
+			["Form component 'a' in isset() always exists.", 41],
+			["Offset 'a' on array{a: int} in isset() always exists and is not nullable.", 41],
+			["Offset 'a' on array{a: int} on left side of ?? always exists and is not nullable.", 42],
+			['Offset \'a\' on ' . AppForm::class . ' in isset() always exists and is not nullable.', 44],
+			['Offset \'a\' on ' . AppForm::class . ' on left side of ??= always exists and is not nullable.', 46],
+			['Offset \'some\' on ' . AppForm::class . ' in isset() always exists and is not nullable.', 58],
+			['Offset \'some\' on ' . AppForm::class . ' on left side of ?? always exists and is not nullable.', 59],
+			['Offset \'some\' on ' . AppForm::class . ' in empty() always exists and is not falsy.', 60],
 		]);
 	}
 

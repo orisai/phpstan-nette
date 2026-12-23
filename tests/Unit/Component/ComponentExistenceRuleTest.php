@@ -50,6 +50,18 @@ class ComponentExistenceRuleTest extends RuleTestCase
 		);
 	}
 
+	public function testAnEmptyIsJudgedAsAnIsset(): void
+	{
+		$owner = 'Tests\OriPhpstan\Nette\Doubles\Component\Existence\EmptyCheckedControl';
+		$never = 'No path holds it here, and no factory creates it.';
+		$this->analyse([self::Fixtures . '/EmptyCheckedControl.php'], [
+			["Component 'grid' in isset() always exists on $owner.", 19, self::RUNS_FACTORY],
+			["Component 'grid' in empty() always exists on $owner.", 19, self::RUNS_FACTORY],
+			["Component 'nope' in isset() never exists on Nette\\Application\\UI\\Control.", 21, $never],
+			["Component 'nope' in empty() never exists on Nette\\Application\\UI\\Control.", 21, $never],
+		]);
+	}
+
 	/** A child its detached callback puts back into the container may be there after the removal. */
 	public function testAChildPutBackByItsDetachedCallback(): void
 	{

@@ -191,7 +191,7 @@ final class ComponentPathAccess
 	}
 
 	/**
-	 * CP-17: possible — a decimal first segment under a replicator names a row: `$rep['0-x']` is row 0's 'x'.
+	 * CP-17: no error — a decimal first segment under a replicator names a row, which Kdyby creates when read.
 	 */
 	public function cp17(): void
 	{
@@ -206,8 +206,8 @@ final class ComponentPathAccess
 		$form['rows'][0]['x'];
 	}
 
-	// CP-18: possible — a NON-decimal first segment under a replicator that its closed own children lack is a
-	// row the request may not give
+	// CP-18: no error — a NON-decimal first segment under a replicator that its closed own children lack is a
+	// row too, created when read
 	public function cp18(): void
 	{
 		$form = new AppForm();

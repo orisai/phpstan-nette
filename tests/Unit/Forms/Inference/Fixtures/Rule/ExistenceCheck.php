@@ -142,8 +142,8 @@ final class ExistenceCheck
 		$form['rows']['addNode'];
 	}
 
-	// EC-16: possible — an unknown string offset on a replicator whose own-children set is closed is a row
-	// the request may not give
+	// EC-16: no error — an unknown string offset on a replicator whose own-children set is closed is a row,
+	// created when read
 	public function ec16(): void
 	{
 		$form = new AppForm();
@@ -184,8 +184,8 @@ final class ExistenceCheck
 		$holder['addNode'];
 	}
 
-	// EC-19: possible — same FormReplicatorType-typed receiver, an unknown own-child name is a row
-	// the request may not give
+	// EC-19: no error — same FormReplicatorType-typed receiver, an unknown own-child name is a row,
+	// created when read
 	public function ec19(): void
 	{
 		$form = new AppForm();
@@ -256,8 +256,8 @@ final class ExistenceCheck
 		$form['rows']->getComponent('addNode');
 	}
 
-	// EC-25: possible — the separator path into a replicator names a row for a name its own children lack
-	// that the request may not give
+	// EC-25: no error — the separator path into a replicator names a row for a name its own children lack,
+	// created when read
 	public function ec25(): void
 	{
 		$form = new AppForm();
@@ -314,7 +314,7 @@ final class ExistenceCheck
 		$form['held']['h'];
 	}
 
-	// EC-30: the row is possible, its field silent — a replicator whose item factory is not an inline closure. The ROW's children
+	// EC-30: no error — a replicator whose item factory is not an inline closure. The ROW's children
 	// cannot be enumerated at all, so a row field must not read as absent.
 	public function ec30(): void
 	{

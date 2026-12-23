@@ -35,6 +35,10 @@ final class TemplateExistenceChecksSpawnTest extends BaseTestCase
 <p n:ifset="$form['send']">a</p>
 {/ifset}
 {/form}
+{form form}
+{if empty($form['send'])}a{/if}
+{/form}
+{if !empty($control['form']['send'])}a{/if}
 LATTE;
 
 	private ScratchProject $project;
@@ -66,6 +70,8 @@ LATTE;
 			self::finding(10, 'in isset()', 'always'),
 			self::finding(12, 'in isset()', 'always'),
 			self::finding(13, 'in isset()', 'always'),
+			self::finding(17, 'in empty()', 'always'),
+			self::finding(19, 'in empty()', 'always'),
 		];
 
 		yield 'a field of the one renderer' => [['Widget' => "\$form->addSubmit('send');"], $always];
@@ -89,6 +95,25 @@ LATTE;
 		];
 	}
 
+	/** A replicator creates the row a template reads; what is below it is judged on the row. */
+	public function testARowReadByALiteralName(): void
+	{
+		$rows = "\$form['rows'] = new Kdyby\\Replicator\\Container(static function (Nette\\Forms\\Container \$row): void {\n"
+			. "\$row->addText('name');\n});";
+		$template = <<<'LATTE'
+{form form}
+{input $form['rows'][0]['name']}
+{$form['rows-1-name']->getName()}
+{input $form['rows'][0]['nope']}
+{/form}
+{$control['form']['rows'][0]['name']->getName()}
+LATTE;
+		self::assertSame(
+			["4 orisai.nette.component.noSuchComponent Form component 'nope' does not exist."],
+			$this->findingsOf(['Widget' => $rows], $template),
+		);
+	}
+
 	/**
 	 * @param array<string, string> $renderers
 	 * @param list<string> $expected
@@ -96,6 +121,15 @@ LATTE;
 	 * @dataProvider dataForms
 	 */
 	public function testTheChecksOfATemplate(array $renderers, array $expected): void
+	{
+		self::assertSame($expected, $this->findingsOf($renderers, self::TEMPLATE));
+	}
+
+	/**
+	 * @param array<string, string> $renderers
+	 * @return list<string>
+	 */
+	private function findingsOf(array $renderers, string $template): array
 	{
 		$this->project->write(
 			'src/AppForm.php',
@@ -133,8 +167,9 @@ final class CLASS_NAME extends Nette\Application\UI\Control
 PHP, ['CLASS_NAME' => $class, 'BODY' => $body]));
 		}
 
-		$this->project->write('src/widget.latte', self::TEMPLATE . "\n");
-		self::assertSame($expected, $this->findings());
+		$this->project->write('src/widget.latte', $template . "\n");
+
+		return $this->findings();
 	}
 
 	/**
@@ -179,7 +214,7 @@ PHP);
 
 		$findings = [];
 		foreach ($result['messages'] as $message) {
-			if (strpos($message['file'], '.latte') !== false) {
+			if (strpos($message['file'], '.latte') !== false && $message['identifier'] !== 'empty.notAllowed') {
 				$findings[] = sprintf(
 					'%d %s %s',
 					$message['line'],

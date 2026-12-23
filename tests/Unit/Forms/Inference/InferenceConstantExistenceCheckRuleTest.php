@@ -61,6 +61,8 @@ final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 				// CE-08 / CE-09 the spelled-out check answers identically
 				["Form component 'nope' in offsetExists() never exists.", 84, $noFactoryTip],
 				["Form component 'a' in offsetExists() always exists.", 92],
+				// CE-12 empty() checks presence as isset() does
+				["Form component 'nope' in empty() never exists.", 117, $noFactoryTip],
 				// CE-13 the left side of ??
 				["Form component 'nope' on left side of ?? never exists.", 125, $noFactoryTip],
 				// CE-14 a nested container's own closed shape
@@ -98,6 +100,20 @@ final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 				["Form component 'a' in isset() always exists.", 45],
 			],
 		);
+	}
+
+	public function testAnEmptyIsJudgedAsAnIsset(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/EmptyExistenceCheck.php'], [
+			["Form component 'a' in empty() always exists.", 30],
+			["Form component 'inner' in empty() always exists.", 31],
+			[
+				"Form component 'nope' in empty() never exists.",
+				32,
+				'The form declares no createComponentNope(), so the check cannot build one either.',
+			],
+			["Form component 'a' in empty() always exists.", 35],
+		]);
 	}
 
 	public function testAReadThroughAnOverrideOfOffsetGetIsNotCertain(): void

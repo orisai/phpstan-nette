@@ -228,11 +228,10 @@ existence or absence.
 
 - **A decimal segment past a replicator is a row**, never an own child: Nette casts an int offset to a string and
   `NameRegexp` accepts digits, so `$rep[0]`, `$rep['0']` and the `0` in `$rep['0-x']` are one component. A name below
-  it is resolved against the row shape and never reported absent.
-- **A row segment is a possible existence claim** (Maybe to PHPStan's offset-existence question, whose own
-  "always exists" would contradict the check a literal read asks for): a replicator holds the rows its defaults and the
-  request give, none to many. Kdyby's `createComponent()` builds a container for any name not registered, so the read
-  itself does not fail, but the row it gives was not submitted.
+  it is judged on the row shape.
+- **A row segment is a possible existence claim** to PHPStan's offset-existence question, so a check of a row is not
+  reported as constant: the row may not be among those the defaults and the request give, though a read, and the check
+  itself, creates it.
 - **An empty segment** (`'a-'`, `'-a'`, `'a--b'`, `'-'`) can never name a component, since `addComponent()` applies the
   same `NameRegexp`: `shapeInvalidComponentName`, the one path diagnostic that needs no closed shape. Without the
   shared walk the template channel resolved such a path to `Container::createComponent()`'s own type (an unmatched
@@ -465,6 +464,9 @@ callback's add as a possible path), and it reads the form's annotations and cata
   factory that neither returns nor attaches). Constantly false is "neither held nor buildable".
 - An `isset()` marks its access as an existence check, so the absence rule stays silent on it: a name gets at most one
   report from the pair, both reading presence through `ShapePath`.
+- `empty($form['x'])` runs `offsetExists()`, then `offsetGet()` where that is true, and no component is falsy, so it is
+  judged as `isset()` is: always held makes it false, never held makes it true, neither throws
+  (`EmptyComponentOffsetTest`).
 - The left side of `??` checks presence as `isset()` does (`offsetExists()`, and a component is never null), so it is
   reported in both cases, on any receiver the check reads (`$owner['form']['a'] ?? null`): the analysis takes the
   place of such a condition, and a silent one hides that its other branch is dead.
@@ -478,18 +480,17 @@ callback's add as a possible path), and it reads the form's annotations and cata
   it, or anywhere for a check in a closure; in another function of the file a removal of that name from the same
   spelling of the receiver or from a variable. A removal in another file is not looked for ([closed
   shapes](#closed-shapes-and-dynamic-access)).
-- **An override of `offsetGet()` makes "always" possible** wherever the check runs it: `??` on its last offset, and
+- **An override of `offsetGet()` makes "always" possible** wherever the check runs it: `??` and `empty()` on their last offset, and
   every offset before the last. `isset($form['x'])` runs only `offsetExists()` on the last one and stays certain.
 - **PHPStan's own finding of the same check is dropped** (`FormExistenceCheckIgnoreExtension`: `isset.offset`,
-  `nullCoalesce.offset` on a bound form) wherever the rule decides the chain, a possible answer included, but where only
+  `empty.offset`, `nullCoalesce.offset` on a bound form) wherever the rule decides the chain, a possible answer included, but where only
   a child added on some paths makes it possible: there PHPStan reads the condition around the check
   (`{ifset $form['x']}` with `n:ifset="$form['x']"` inside it), and its finding stays. It asks the
   container for the rule only at such a finding: PHPStan creates every `IgnoreErrorExtension` on each run, a warm one
-  and the stubs' validation before `bootstrapFiles` included, where the rule would parse the catalogs. `??=` and
-  `empty()` are left to PHPStan. In a trait PHPStan reports a check constant in every using class once more at the end of
+  and the stubs' validation before `bootstrapFiles` included, where the rule would parse the catalogs. `??=` is left to
+  PHPStan. In a trait PHPStan reports a check constant in every using class once more at the end of
   the run, where no extension can tell it is the forms'.
-- Not reported: a maybe (open shape, one arm, non-constant offset, unresolvable receiver); `empty()` (stays marked as
-  a check, silent); a `-`-joined path (Nette resolves it hop by hop); a `$values` property; an `isset()` whose
+- Not reported: a maybe (open shape, one arm, non-constant offset, unresolvable receiver); a `-`-joined path (Nette resolves it hop by hop); a `$values` property; an `isset()` whose
   result is discarded (the side effect is not called out, and the shape does not model the attachment, as for
   `$form['x']`).
 - **PHPStan 2.3 prices the narrowing an `isset()` leaves on `$c['x']`** by `Type::getOffsetValueType()`, which
@@ -1317,9 +1318,15 @@ out of the validation scope of a button that may have submitted, an open shape).
   constructor argument), so `$form['rep']['nope']` is the row shape where the own children are closed (`IComponent`
   where open, since it may be an unknown own child), and its `isset()` is not judged constant
   (`ShapePath::isRowSegment()`, `isCertainRowSegment()`, `KdybyReplicatorUnknownNameTest` on 2.0 and 3.0). Only a name
-  the pattern rejects throws. A tagged replicator follows the same rule: the tag declares rows created on demand.
-- **A row read by a literal name is `possiblyNoSuchComponent`** (`$form['rows'][0]`, `$form['rows-0-name']`,
-  `$rows->getComponent('0')`) until it is checked (`isset()`, `??`, a checked `getComponent('0', false)`, an early
+  the pattern rejects throws. A tagged replicator's unknown name is a row too; whether the read creates it is its
+  class's `createComponent()`.
+- **A row read by a literal name exists where the read creates it** (`$form['rows'][0]`, `$form['rows-0-name']`,
+  `$rows->getComponent('0')`): the replicator's class overrides `createComponent()`
+  (`ContainerLazyRead::isCreationOverridden()`), as Kdyby's does for every valid name; the override is trusted to
+  create the row. What is below the row is judged on the row shape, in a joined path too. Under a replicator held on
+  some paths only the joined path is possible.
+- **On a replicator without such an override** (one that adds its rows when attached or told to, as contributte's
+  multiplier does) the row is `possiblyNoSuchComponent` until it is checked (`isset()`, `??`, a checked `getComponent('0', false)`, an early
   return, a `try` catching the exception) or created before the read (`createOne('0')`, a write of the child). A row
   of an iteration and a computed name are not judged. A guard spelled as another path (`isset($form['rows-0'])` around
   `$form['rows'][0]`) is not recognised.

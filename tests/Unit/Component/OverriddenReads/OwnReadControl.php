@@ -70,4 +70,11 @@ class OwnReadControl extends Control
 		}
 	}
 
+	/** empty() runs the override on a child that exists */
+	public function emptied(): void
+	{
+		empty($this['grid']);
+		empty($this['nope']);
+	}
+
 }

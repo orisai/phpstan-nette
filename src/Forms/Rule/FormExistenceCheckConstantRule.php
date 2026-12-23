@@ -11,6 +11,7 @@ use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
+use PhpParser\Node\Expr\Empty_;
 use PhpParser\Node\Expr\Isset_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
@@ -25,8 +26,8 @@ use function count;
 use function substr;
 
 /**
- * Reports an `isset($form['x'])` or `$form['x'] ?? …` whose answer the shape already knows (held or buildable by
- * a factory: always, neither: never).
+ * Reports an `isset($form['x'])`, `empty($form['x'])` or `$form['x'] ?? …` whose answer the shape already knows (held or
+ * buildable by a factory: always, neither: never).
  *
  * @implements MultipleNodeTypesRule<Expr>
  */
@@ -62,7 +63,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 
 	public function getNodeTypes(): array
 	{
-		return [Isset_::class, MethodCall::class, Coalesce::class];
+		return [Isset_::class, Empty_::class, MethodCall::class, Coalesce::class];
 	}
 
 	public function processNode(Node $node, Scope $scope): array
@@ -91,6 +92,14 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 			}
 
 			return $errors;
+		}
+
+		if ($node instanceof Empty_) {
+			$checked = $node->expr;
+
+			return $checked instanceof ArrayDimFetch && $checked->dim !== null
+				? $this->classifyChain($checked->var, $checked->dim, $node, 'in empty()', $scope)
+				: [];
 		}
 
 		if ($node instanceof Coalesce) {
@@ -176,6 +185,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 		$name = null;
 		$known = $this->hop->isOfForm($receiver, $scope);
 		// PHPStan answers a node of the check's left side with null already removed, a copy of it with its own type.
+		$readsLast = $check instanceof Coalesce || $check instanceof Empty_;
 		$held = $scope->getType(clone $inner)->isNull()->no();
 		$added = true;
 		foreach (array_reverse($hops) as $index => [$from, $dim]) {
@@ -193,7 +203,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 
 			$added = $added && $presence === Certainty::HAPPENS;
 			$held = $held
-				&& !(($index < count($hops) - 1 || $check instanceof Coalesce) && $this->hop->isReadOverridden(
+				&& !(($index < count($hops) - 1 || $readsLast) && $this->hop->isReadOverridden(
 					$from,
 					$scope,
 				))

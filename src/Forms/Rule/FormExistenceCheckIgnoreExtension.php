@@ -11,14 +11,15 @@ use PHPStan\Analyser\IgnoreErrorExtension;
 use PHPStan\Analyser\Scope;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\Node\CoalesceExpressionNode;
+use PHPStan\Node\EmptyExpressionNode;
 use PHPStan\Node\IssetExpressionNode;
 use PHPStan\Type\VerbosityLevel;
 use function sprintf;
 use function strpos;
 
 /**
- * Ignores PHPStan's own finding of a constant `isset($form['x'])` or `$form['x'] ?? …` where FormExistenceCheckConstantRule
- * decides the check.
+ * Ignores PHPStan's own finding of a constant `isset($form['x'])`, `empty($form['x'])` or `$form['x'] ?? …` where
+ * FormExistenceCheckConstantRule decides the check.
  */
 final class FormExistenceCheckIgnoreExtension implements IgnoreErrorExtension
 {
@@ -42,6 +43,12 @@ final class FormExistenceCheckIgnoreExtension implements IgnoreErrorExtension
 			return $check instanceof Coalesce
 				&& $check->left instanceof ArrayDimFetch
 				&& $this->rule()->decides($check->left, $scope);
+		}
+
+		if ($error->getIdentifier() === 'empty.offset' && $node instanceof EmptyExpressionNode) {
+			$check = $node->getExprResult()->getExpr();
+
+			return $check instanceof ArrayDimFetch && $this->rule()->decides($check, $scope);
 		}
 
 		if ($error->getIdentifier() !== 'isset.offset' || !$node instanceof IssetExpressionNode) {

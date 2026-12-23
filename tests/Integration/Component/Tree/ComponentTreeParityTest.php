@@ -82,10 +82,11 @@ final class ComponentTreeParityTest extends BaseTestCase
 		// A field an event handler adds: the Forms trace types it, the tree knows it only as possibly there.
 		'Unit/Forms/Inference/Fixtures/Rule/LaterAddsReadElsewhere.php:56:handled-viaHandler' => 'TextInput ->  maybe',
 		// A row of a replicator read by a literal name: the Forms trace knows the class and the controls of a row.
-		'Unit/Forms/Inference/Fixtures/Rule/ReplicatorRowRead.php:16:form-rows-0' => '~Doubles\\Forms\\Form\\FormContainer -> Nette\\Forms\\Container happens',
-		'Unit/Forms/Inference/Fixtures/Rule/ReplicatorRowRead.php:17:form-rows-1-name' => 'TextInput ->  maybe',
-		'Unit/Forms/Inference/Fixtures/Rule/ReplicatorRowRead.php:18:form-rows-2' => '~Doubles\\Forms\\Form\\FormContainer -> Nette\\Forms\\Container happens',
-		'Unit/Forms/Inference/Fixtures/Rule/ReplicatorRowRead.php:19:form-rows-3' => '~Doubles\\Forms\\Form\\FormContainer -> Nette\\Forms\\Container happens',
+		'Unit/Forms/Inference/Fixtures/Rule/ReplicatorRowRead.php:19:form-rows-0' => '~Doubles\\Forms\\Form\\FormContainer -> Nette\\Forms\\Container happens',
+		'Unit/Forms/Inference/Fixtures/Rule/ReplicatorRowRead.php:20:form-rows-1-name' => 'TextInput ->  maybe',
+		'Unit/Forms/Inference/Fixtures/Rule/ReplicatorRowRead.php:21:form-rows-2' => '~Doubles\\Forms\\Form\\FormContainer -> Nette\\Forms\\Container happens',
+		'Unit/Forms/Inference/Fixtures/Rule/ReplicatorRowRead.php:22:form-rows-3' => '~Doubles\\Forms\\Form\\FormContainer -> Nette\\Forms\\Container happens',
+		'Unit/Forms/Inference/Fixtures/Rule/ReplicatorRowRead.php:82:form-rows-0-sometimes' => 'TextInput ->  maybe',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 

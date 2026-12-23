@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Rule;
 
 use Nette\Forms\Container as NetteContainer;
+use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ChildRead;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
@@ -15,6 +16,7 @@ use OriPhpstan\Nette\Forms\Component\ValuesOrigin;
 use OriPhpstan\Nette\Forms\Rule\Effects\ScopedBodies;
 use OriPhpstan\Nette\Forms\Shape\ComponentPathWalk;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
@@ -40,6 +42,7 @@ use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use function array_merge;
+use function array_slice;
 use function array_unique;
 use function array_values;
 use function count;
@@ -222,7 +225,8 @@ final class FormReadJudge
 			$name = $strings[0];
 
 			return $this->classifyReplicatorPath(
-				$base->getOwnFormShape(),
+				new ReplicatorShape($base->getRowType()->getFormShape(), $base->getOwnFormShape()),
+				$base->getClassName(),
 				ComponentPath::split($name),
 				$node,
 				$name,
@@ -366,7 +370,8 @@ final class FormReadJudge
 
 		if ($base instanceof FormReplicatorType) {
 			return $this->classifyReplicatorPath(
-				$base->getOwnFormShape(),
+				new ReplicatorShape($base->getRowType()->getFormShape(), $base->getOwnFormShape()),
+				$base->getClassName(),
 				ComponentPath::split($name),
 				$node,
 				$name,
@@ -556,7 +561,16 @@ final class FormReadJudge
 
 		$hop = $walk->getReplicatorHop();
 		if ($hop !== null) {
-			return $this->classifyReplicatorPath($hop[0]->getOwn(), $hop[1], $node, $displayName, $scope);
+			$onEveryPath = ShapePath::walk($shape, $segments, true)->getReplicatorHop() !== null;
+
+			return $this->classifyReplicatorPath(
+				$hop[0],
+				$onEveryPath ? $walk->getShape()->getComponentTypes()[$walk->getSegment()] ?? '' : null,
+				$hop[1],
+				$node,
+				$displayName,
+				$scope,
+			);
 		}
 
 		if ($walk->getOutcome() === ComponentPathWalk::OUTCOME_INVALID_NAME) {
@@ -591,35 +605,67 @@ final class FormReadJudge
 
 	/**
 	 * A path that reached a replicator, directly or through a joined segment: a first segment that is decimal or no own
-	 * child is a row, possibly missing until checked or iterated; an own child's is classified as any path.
+	 * child is a row, which the read creates or which may be missing; an own child's is classified as any path.
 	 *
+	 * @param string|null $class the replicator's class, empty where it is unknown, null where the form may lack the replicator
 	 * @param non-empty-list<string> $segments
 	 */
 	private function classifyReplicatorPath(
-		FormShape $ownShape,
+		ReplicatorShape $replicator,
+		?string $class,
 		array $segments,
 		Expr $node,
 		string $displayName,
 		Scope $scope
 	): FormReadVerdict
 	{
-		if (ShapePath::isRowSegment($ownShape, $segments[0])) {
-			return $this->addedBefore($node, $segments[0], $displayName, $scope)
-				|| ExistenceGuard::caught($node, $scope, $this->reflectionProvider)
-				? FormReadVerdict::none()
-				: FormReadVerdict::possible(
-					RuleErrorBuilder::message("Form component '" . $displayName . "' may not exist.")
-						->identifier('orisai.nette.component.possiblyNoSuchComponent')
-						->tip(
-							'A replicator holds the rows its defaults and the request give, none to many. Iterate the'
-							. ' rows, or check it with isset() or getComponent($name, false) first.',
-						)
-						->line($node->getStartLine())
-						->build(),
-				);
+		$own = $replicator->getOwn();
+		if (!ShapePath::isRowSegment($own, $segments[0])) {
+			return $this->classifyPath($own, $segments, $node, $displayName, $scope);
 		}
 
-		return $this->classifyPath($ownShape, $segments, $node, $displayName, $scope);
+		if ($class !== null && $this->createsRows($class, $scope)) {
+			$below = array_slice($segments, 1);
+
+			return $below === [] || !ShapePath::isCertainRowSegment($own, $segments[0])
+				? FormReadVerdict::none()
+				: $this->classifyPath($replicator->getInner(), $below, $node, $displayName, $scope);
+		}
+
+		return $this->addedBefore($node, $segments[0], $displayName, $scope)
+			|| ExistenceGuard::caught($node, $scope, $this->reflectionProvider)
+			? FormReadVerdict::none()
+			: FormReadVerdict::possible(
+				RuleErrorBuilder::message("Form component '" . $displayName . "' may not exist.")
+					->identifier('orisai.nette.component.possiblyNoSuchComponent')
+					->tip(
+						$class === null
+							? 'The form holds the replicator on some paths only. Check it with isset() or'
+								. ' getComponent($name, false) first.'
+							: 'The replicator holds the rows added to it, and a read creates none. Iterate the rows, or check it'
+								. ' with isset() or getComponent($name, false) first.',
+					)
+					->line($node->getStartLine())
+					->build(),
+			);
+	}
+
+	/**
+	 * Whether reading a row the replicator lacks creates it: its class overrides createComponent().
+	 */
+	private function createsRows(string $class, Scope $scope): bool
+	{
+		if (!$this->reflectionProvider->hasClass($class)) {
+			return false; // @codeCoverageIgnore a shape names a replicator class PHPStan knows
+		}
+
+		$replicator = $this->reflectionProvider->getClass($class);
+		$tracked = $replicator->isAnonymous() ? $replicator->getParentClass() : $replicator;
+		if ($tracked !== null && $scope instanceof DependencyTracker) {
+			$scope->trackClassDependency($tracked->getName());
+		}
+
+		return ContainerLazyRead::isCreationOverridden($replicator->getNativeReflection());
 	}
 
 	/**

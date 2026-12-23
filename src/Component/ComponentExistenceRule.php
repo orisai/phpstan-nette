@@ -22,6 +22,7 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\Empty_;
 use PhpParser\Node\Expr\Isset_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
@@ -90,7 +91,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 
 	public function getNodeTypes(): array
 	{
-		return [ArrayDimFetch::class, MethodCall::class, Isset_::class];
+		return [ArrayDimFetch::class, MethodCall::class, Isset_::class, Empty_::class];
 	}
 
 	public function processNode(Node $node, Scope $scope): array
@@ -109,6 +110,16 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			}
 
 			return $errors;
+		}
+
+		if ($node instanceof Empty_) {
+			$checked = $node->expr;
+
+			return $checked instanceof ArrayDimFetch
+				&& $checked->dim !== null
+				&& ($this->containers($checked->var, 'offsetGet', $scope)[1] ?? null) === null
+				? $this->check($node, $checked->var, $checked->dim, 'empty()', $scope)
+				: [];
 		}
 
 		if (

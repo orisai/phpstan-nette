@@ -109,7 +109,7 @@ final class ConstantExistenceCheck
 		isset($v->nope);
 	}
 
-	/** CE-12: no error — empty() is isset() plus a truthiness test, so its answer is not the check's */
+	/** CE-12: never exists — empty() checks presence as isset() does; a component is never falsy */
 	public function ce12(): void
 	{
 		$form = new AppForm();
