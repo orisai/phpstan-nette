@@ -522,7 +522,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   PHPStan's nested offset on an array shape: inside a container only some paths attach as inside any other, and inside
   a `{formContainer}` the form lacks not at all (`{formContainer missing}{input name}` reports `missing` once); the tags
   of an included template, a layout or a block are judged by the forms open where it is rendered; names not judged, as
-  their form or container is given by a value or not known, are `orisai.nette.latteForms.formOpaque`
+  their form or container is given by a value or not known, are `orisai.nette.latteForms.formOpaque`; a `{form x}` naming
+  a component that is no form on some of the renderers only is possibly no form
+  (`orisai.nette.latteForms.possiblyUnknownForm`); where only a subclass of a renderer overrides `offsetGet()`, the
+  findings are the possible ones, the tip naming the subclass
 
 - Tracing: models replacing the trace of method bodies (`OriPhpstan\Trace\Model\BodyModels`, services
   tagged `orisai.trace.bodyModels`, `FileBodyModels` for a map in the configuration), for vendor and custom

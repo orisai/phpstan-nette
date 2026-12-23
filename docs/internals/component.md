@@ -344,9 +344,11 @@ has an identifier of its own, which can be ignored alone.
 - `childReadOpaque` is only for a read that goes through an override for certain. That a subclass may answer differently
   is a condition of the code, not a gap of the analysis: an override in a scanned subclass only is a reason of the
   subclass ([outside adds](#outside-adds)), and the read is `possiblyNoSuchComponent`. A read from the component such a
-  read gives is the same in either project type (`OverriddenReads::SUBCLASS`), an invalid name included, and silent in
-  a `try` catching the failure. An object `new` creates is of its class, so no subclass counts. Where a read passes both
-  kinds, the certain override decides.
+  read gives is the same in either project type (`OverriddenReads::SUBCLASS`), an invalid name included, and silent in a
+  `try` catching the failure. The read of the subclass's own container by an invalid name (`$this['a b']`) stays
+  `shapeInvalidComponentName` in both, and by a missing name certain in an open project, as a class is read as written
+  there. A form macro reports its own possible finding ([latte-forms.md](latte-forms.md#the-diagnostics)). An object
+  `new` creates is of its class, so no subclass counts. Where a read passes both kinds, the certain override decides.
 
 **A read from a component an override gave** (`$this['grid']['x']`, a local holding `$this['grid']`) asks
 `Tree\OverriddenReads`, which walks the receiver's reads, the calls returning their receiver and the values the writes

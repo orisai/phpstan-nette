@@ -492,10 +492,11 @@ reported as not checked (`formOpaque`): name the form by a constant, or ignore t
 |---|---|---|
 | Control absent from the form of every linked renderer | `orisai.nette.latteForms.unknownControl` | also in replicator rows |
 | `{form x}` naming a component that is no form | `orisai.nette.latteForms.unknownForm` | |
+| The same on some of the renderers only, or where only a subclass of a renderer overrides `offsetGet()` | `orisai.nette.latteForms.possiblyUnknownForm` | the tip names the renderers |
 | `{input}`, `{label}`, `n:name` naming a container | `orisai.nette.latteForms.containerAsControl` | also a component given as a value |
 | `{formContainer}` naming a control | `orisai.nette.latteForms.controlAsContainer` | |
 | `{label}` on a control rendering no label | `orisai.nette.latteForms.labellessControl` | |
-| A control no resolved form is known to hold (an open, unresolved or disagreeing form) | `orisai.nette.latteForms.possiblyUnknownControl` | the tip names the forms and why each open form is open |
+| A control no resolved form is known to hold (an open, unresolved or disagreeing form, or a subclass of a renderer overriding `offsetGet()`) | `orisai.nette.latteForms.possiblyUnknownControl` | the tip names the forms and why each open form is open |
 | Names not checked, as the form or the container around them is not known: named by a value, no renderer known, no form open where the template or block is rendered | `orisai.nette.latteForms.formOpaque` | once per form, container or block; the tip says what is not known |
 | The three checks above proven on some forms only | `orisai.nette.latteForms.possiblyContainerAsControl`, `orisai.nette.latteForms.possiblyControlAsContainer`, `orisai.nette.latteForms.possiblyLabellessControl` | |
 

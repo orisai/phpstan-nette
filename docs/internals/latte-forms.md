@@ -32,12 +32,12 @@ a template or resolving a shape, so output with any of the three off is byte-ide
 ## The diagnostics
 
 `orisai.nette.latteForms.` `unknownControl`, `unknownForm`, `containerAsControl`, `controlAsContainer`,
-`labellessControl` and their possibly variants `possiblyUnknownControl`, `possiblyContainerAsControl`,
-`possiblyControlAsContainer`, `possiblyLabellessControl`, and `formOpaque` for names not judged (messages and examples
-in the user guide). All are ordinary,
-ignorable and baselinable, reported on the `.latte` line of the reference (`unknownForm` on the `{form}` /
-`{formContext}` / `<form n:name>` opener's), never on the PHP builder. There is no auto-fix: the check under-detects by
-construction, so an automated edit would delete correct markup.
+`labellessControl` and their possibly variants `possiblyUnknownControl`, `possiblyUnknownForm`,
+`possiblyContainerAsControl`, `possiblyControlAsContainer`, `possiblyLabellessControl`, and `formOpaque` for names not
+judged (messages and examples in the user guide). All are ordinary, ignorable and baselinable, reported on the `.latte`
+line of the reference (`unknownForm` and `possiblyUnknownForm` on the `{form}` / `{formContext}` / `<form n:name>`
+opener's), never on the PHP builder. There is no auto-fix: the check under-detects by construction, so an automated edit
+would delete correct markup.
 
 - **Two levels**, as PHPStan's own offset checks: a name is reported absent only where it is provably absent on every
   form that may render the template; where some form is open, not resolved, or lacks the name while another holds it,
@@ -70,15 +70,20 @@ construction, so an automated edit would delete correct markup.
   instead (`MacroVerdict::overrideOf()`), `unknownForm` too, and no error type is given. A name the form holds and that
   fits the macro stays typed and silent. An override on one of several forms open at the tag makes the reference's one
   finding `childReadOpaque` (`ReferenceJudge::withOverride()`). Where only a renderer extending another concrete one of
-  the template has the override, a missing name is `orisai.nette.component.possiblyNoSuchComponent` and a component of the wrong kind the
-  macro's possible finding (`possiblyContainerAsControl` and the like).
+  the template has the override, the finding is the macro's possible one: `possiblyUnknownControl` for a missing name,
+  `possiblyUnknownForm` for a component that is no form, `possiblyContainerAsControl` and the like for one of the wrong
+  kind; the tip ends with the subclass (`The form may be another one: …`, of `{form x}` `The component may be another
+  one: …`).
 - A nested reference prints its path with dots, a value in it (a replicator row) as `*`: `'address.street'`,
   `'rows.*.nmae'`. A component handed to a macro as a value (`{input $row}`) gets the type-aware findings too:
   `Component App\RowContainer given to a form macro is a container, not a control.`
 - `unknownForm` says "is not a form", never "does not exist": a component the analysis could not resolve is an
-  unanswered question. A `{form X}` naming a child no renderer holds is reported by neither this bridge nor the
-  component–Latte one ([component.md](component.md#reads-in-templates)): nette/forms 3.3's nested `{form scope X}`
-  compiles to the same read and reads a container of the outer form.
+  unanswered question. It needs every linked renderer to prove no form. Where some prove it and another gives a form or
+  is not resolved, `{form X}` fails only when the former render the template: `possiblyUnknownForm`, the tip naming the
+  renderers of each kind, and the references below are judged on the forms there are. Where none proves it nothing is
+  reported. A `{form X}` naming a child no renderer holds is reported by neither this bridge nor the component–Latte one
+  ([component.md](component.md#reads-in-templates)): nette/forms 3.3's nested `{form scope X}` compiles to the same read
+  and reads a container of the outer form.
 
 ## Scopes and references
 
