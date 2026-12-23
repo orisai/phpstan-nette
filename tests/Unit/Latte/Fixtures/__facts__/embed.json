@@ -76,7 +76,9 @@
                 "resolvedPath": "fixtures/blocks-snippets.latte",
                 "argsSource": "mode => $mode",
                 "latteLine": 5,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             },
             {
                 "tag": "embed",
@@ -85,7 +87,9 @@
                 "resolvedPath": null,
                 "argsSource": "",
                 "latteLine": 11,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             }
         ],
         "blockNames": [

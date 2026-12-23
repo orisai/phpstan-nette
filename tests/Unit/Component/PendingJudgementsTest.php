@@ -30,7 +30,7 @@ final class PendingJudgementsTest extends PHPStanTestCase
 
 	public function testATemplateReadPendingTwiceOrWithoutPartialsIsJudgedNot(): void
 	{
-		$entry = ['grid', 'App\GridControl', 'control', 3, [], null, false];
+		$entry = ['grid', 'App\GridControl', 'control', 3, [], null, false, null, null, false];
 
 		$judgement = new TemplatePendingJudgement($this->existence());
 

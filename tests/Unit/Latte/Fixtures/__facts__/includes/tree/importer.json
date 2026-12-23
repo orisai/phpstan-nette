@@ -57,7 +57,9 @@
                 "resolvedPath": "tree/blocks.latte",
                 "argsSource": "",
                 "latteLine": 2,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             },
             {
                 "tag": "include",
@@ -66,7 +68,9 @@
                 "resolvedPath": null,
                 "argsSource": "",
                 "latteLine": 3,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             },
             {
                 "tag": "embed",
@@ -75,7 +79,9 @@
                 "resolvedPath": "tree/blocks.latte",
                 "argsSource": "",
                 "latteLine": 4,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             },
             {
                 "tag": "sandbox",
@@ -84,7 +90,9 @@
                 "resolvedPath": "tree/blocks.latte",
                 "argsSource": "",
                 "latteLine": 5,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             }
         ],
         "blockNames": [],

@@ -39,7 +39,11 @@
                 "resolvedPath": null,
                 "argsSource": "",
                 "latteLine": 2,
-                "block": null
+                "block": null,
+                "patterns": [
+                    "\u0000x\u0000"
+                ],
+                "possible": false
             }
         ],
         "blockNames": [],

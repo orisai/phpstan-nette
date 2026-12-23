@@ -39,7 +39,9 @@
                 "resolvedPath": "tree/ambig-mid.latte",
                 "argsSource": "maybe => 'conflict'",
                 "latteLine": 4,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             }
         ],
         "blockNames": [],

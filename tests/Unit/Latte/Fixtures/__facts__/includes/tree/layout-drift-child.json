@@ -27,7 +27,9 @@
                 "resolvedPath": "tree/layout-drift-lay.latte",
                 "argsSource": "",
                 "latteLine": 6,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             }
         ],
         "blockNames": [],

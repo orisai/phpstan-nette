@@ -48,7 +48,9 @@
                 "resolvedPath": "tree/ambig-mid.latte",
                 "argsSource": "",
                 "latteLine": 3,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             },
             {
                 "tag": "include",
@@ -57,7 +59,9 @@
                 "resolvedPath": "tree/ambig-mid-solo.latte",
                 "argsSource": "",
                 "latteLine": 4,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             }
         ],
         "blockNames": [],

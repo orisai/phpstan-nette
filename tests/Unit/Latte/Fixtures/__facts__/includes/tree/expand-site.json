@@ -39,7 +39,9 @@
                 "resolvedPath": "tree/expand-target.latte",
                 "argsSource": "known => 1, (expand) $rest",
                 "latteLine": 3,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             }
         ],
         "blockNames": [],

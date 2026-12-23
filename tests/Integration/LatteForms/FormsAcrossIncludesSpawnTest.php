@@ -300,17 +300,30 @@ final class FormsAcrossIncludesSpawnTest extends BaseTestCase
 			],
 		];
 
-		yield 'a component of the renderer that is not known' => [
+		$missing = "noSuchComponent Component 'nope' does not exist on Panel."
+			. ' | No renderer of the template holds it, and none declares its factory.';
+
+		yield 'a component the renderer does not hold' => [
 			['panel' => "{form nope}{input name}{/form}\n{form nope}{/form}"],
-			["panel:1 formOpaque Form 'nope' is not known: the names in it are not checked."
-				. " | What the component 'nope' of Panel is, is not known."],
+			["panel:1 $missing", "panel:2 $missing"],
 		];
 
 		yield 'a form named by a value' => [
 			['panel' => "{form \$control['edit']}{include '_part.latte'}{input gone}{/form}", '_part' => '{input gone}'],
 			[
+				"_part:1 noSuchComponent Control 'gone' does not exist on form '\$control['edit']' (Nette\Application\UI\Form).",
+				"panel:1 noSuchComponent Control 'gone' does not exist on form '\$control['edit']' (Nette\Application\UI\Form).",
+			],
+		];
+
+		yield 'a form named by a value of no known form' => [
+			[
+				'panel' => "{varType Nette\Application\UI\Form \$given}\n{form \$given}{include '_part.latte'}{input gone}{/form}",
+				'_part' => '{input gone}',
+			],
+			[
 				'_part:1 ' . self::opaque('The form or a container open in panel.latte is not named by a constant.'),
-				'panel:1 formOpaque The form is not named by a constant: the names in it are not checked.'
+				'panel:2 formOpaque The form is not named by a constant: the names in it are not checked.'
 					. ' | Name the form by a constant to check them.',
 			],
 		];
@@ -353,6 +366,9 @@ final class FormsAcrossIncludesSpawnTest extends BaseTestCase
 				"_opens:1 noSuchComponent Control 'nowhere' does not exist on form 'edit' (Box, Panel).",
 				"_opens:1 possiblyNoSuchComponent Control 'gone' may not exist on form 'edit' (Box, Panel)."
 					. ' | It exists on the form of Box. It is missing on the form of Panel.',
+				"_opens:2 possiblyNoSuchComponent Component 'other' may not exist on Nette\Application\UI\Control."
+					. ' | 1 of the 2 renderers of the template holds it; it is missing on Box. The names in the form are checked'
+					. " only on the renderers holding it. Check {ifset \$control['other']} before reading it.",
 				"_opens:2 possiblyNoSuchComponent Control 'gone' may not exist on form 'other' (Box, Panel)."
 					. ' | It is missing on the form of Panel. The form of Box is not resolved.',
 				"_part:1 possiblyNoSuchComponent Control 'gone' may not exist on form 'edit' (Box, Panel)."

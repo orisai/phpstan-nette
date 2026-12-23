@@ -64,7 +64,9 @@
                 "resolvedPath": null,
                 "argsSource": "",
                 "latteLine": 20,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             }
         ],
         "blockNames": [

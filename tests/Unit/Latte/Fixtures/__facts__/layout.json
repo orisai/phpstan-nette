@@ -73,7 +73,9 @@
                 "resolvedPath": "fixtures/parent.latte",
                 "argsSource": "",
                 "latteLine": 2,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             },
             {
                 "tag": "import",
@@ -82,7 +84,9 @@
                 "resolvedPath": "fixtures/blocks-snippets.latte",
                 "argsSource": "",
                 "latteLine": 3,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             },
             {
                 "tag": "include",
@@ -91,7 +95,9 @@
                 "resolvedPath": null,
                 "argsSource": "'value'",
                 "latteLine": 10,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             }
         ],
         "blockNames": [

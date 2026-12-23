@@ -39,7 +39,9 @@
                 "resolvedPath": "tree/ambig-target.latte",
                 "argsSource": "",
                 "latteLine": 5,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             }
         ],
         "blockNames": [],

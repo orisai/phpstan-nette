@@ -79,8 +79,8 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 	}
 
 	/**
-	 * Scenario 27: renaming the builder takes `{form simpleGrid}` from provably no form (reported) to unresolvable
-	 * (silent) and back, warm.
+	 * Scenario 27: renaming the builder takes `{form simpleGrid}` from a component that is no form to one no
+	 * renderer holds and back, warm.
 	 */
 	public function testRenamingAFormComponentMovesTheUnknownFormFindingWarm(): void
 	{
@@ -92,7 +92,7 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 						self::CONTROL_CLASS . '.php',
 						$this->rendererSource(self::BOTH_FIELDS, 'createComponentRenamedGrid'),
 					),
-					'expect' => [],
+					'expect' => [$this->missingForm(5, 'simpleGrid')],
 				],
 				[
 					'mutate' => fn (InvalidationScenario $scenario) => $scenario->write(
@@ -178,7 +178,10 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 						self::LINK_CLASS . '.php',
 						$this->plainRendererSource(self::LINK_CLASS, self::TEMPLATE),
 					),
-					'expect' => [$this->possiblyUnknownControl(3, 'email', ', ' . self::LINK_CLASS)],
+					'expect' => [
+						$this->possiblyMissingForm(1, 'simpleForm'),
+						$this->possiblyUnknownControl(3, 'email', ', ' . self::LINK_CLASS),
+					],
 				],
 			],
 			function (InvalidationScenario $scenario): void {
@@ -199,7 +202,10 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 					$this->plainRendererSource(self::LINK_CLASS, self::TEMPLATE),
 				);
 			},
-			[$this->possiblyUnknownControl(3, 'email', ', ' . self::LINK_CLASS)],
+			[
+				$this->possiblyMissingForm(1, 'simpleForm'),
+				$this->possiblyUnknownControl(3, 'email', ', ' . self::LINK_CLASS),
+			],
 		);
 	}
 
@@ -319,6 +325,18 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 		return self::TEMPLATE . ':' . $line . ' :: ' . LatteFormsRule::POSSIBLY_UNKNOWN_CONTROL_IDENTIFIER
 			. " :: Control '" . $control . "' may not exist on form 'simpleForm' ("
 			. self::CONTROL_CLASS . $others . ').';
+	}
+
+	private function missingForm(int $line, string $component): string
+	{
+		return self::TEMPLATE . ":$line :: orisai.nette.component.noSuchComponent :: Component '$component'"
+			. ' does not exist on Nette\Application\UI\Control.';
+	}
+
+	private function possiblyMissingForm(int $line, string $component): string
+	{
+		return self::TEMPLATE . ":$line :: orisai.nette.component.possiblyNoSuchComponent :: Component '$component'"
+			. ' may not exist on Nette\Application\UI\Control.';
 	}
 
 	private function unknownForm(int $line, string $component): string

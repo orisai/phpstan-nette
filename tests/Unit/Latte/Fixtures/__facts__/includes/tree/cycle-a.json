@@ -43,7 +43,9 @@
                 "resolvedPath": "tree/cycle-b.latte",
                 "argsSource": "",
                 "latteLine": 3,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             }
         ],
         "blockNames": [],

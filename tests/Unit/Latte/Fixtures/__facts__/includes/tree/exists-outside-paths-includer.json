@@ -39,7 +39,9 @@
                 "resolvedPath": "outside/target.latte",
                 "argsSource": "",
                 "latteLine": 2,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             }
         ],
         "blockNames": [],

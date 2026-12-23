@@ -43,7 +43,9 @@
                 "resolvedPath": "tree/sandbox-drift-target.latte",
                 "argsSource": "",
                 "latteLine": 5,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             }
         ],
         "blockNames": [],

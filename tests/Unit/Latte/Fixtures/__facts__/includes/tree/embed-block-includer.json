@@ -61,7 +61,9 @@
                 "resolvedPath": null,
                 "argsSource": "",
                 "latteLine": 4,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             },
             {
                 "tag": "embed",
@@ -70,7 +72,9 @@
                 "resolvedPath": null,
                 "argsSource": "",
                 "latteLine": 5,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             }
         ],
         "blockNames": [

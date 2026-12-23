@@ -39,7 +39,9 @@
                 "resolvedPath": "tree/partial.latte",
                 "argsSource": "extra => 'txt'",
                 "latteLine": 2,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             }
         ],
         "blockNames": [],

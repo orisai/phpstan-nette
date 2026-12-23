@@ -39,7 +39,9 @@
                 "resolvedPath": "tree/blocks.latte",
                 "argsSource": "",
                 "latteLine": 3,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             },
             {
                 "tag": "include",
@@ -48,7 +50,9 @@
                 "resolvedPath": null,
                 "argsSource": "",
                 "latteLine": 4,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             }
         ],
         "blockNames": [],

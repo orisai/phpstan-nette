@@ -75,7 +75,9 @@
                 "resolvedPath": "version/parts/blocks.latte",
                 "argsSource": "a: 1",
                 "latteLine": 1,
-                "block": "blk"
+                "block": "blk",
+                "patterns": [],
+                "possible": false
             },
             {
                 "tag": "include",
@@ -84,7 +86,9 @@
                 "resolvedPath": "version/parts/blocks.latte",
                 "argsSource": "",
                 "latteLine": 2,
-                "block": "blk"
+                "block": "blk",
+                "patterns": [],
+                "possible": false
             },
             {
                 "tag": "include",
@@ -93,7 +97,9 @@
                 "resolvedPath": "blocks.latte",
                 "argsSource": "...$args",
                 "latteLine": 3,
-                "block": "blk"
+                "block": "blk",
+                "patterns": [],
+                "possible": false
             },
             {
                 "tag": "include",
@@ -102,7 +108,11 @@
                 "resolvedPath": null,
                 "argsSource": "a: 1",
                 "latteLine": 4,
-                "block": null
+                "block": null,
+                "patterns": [
+                    "\u0000file\u0000"
+                ],
+                "possible": false
             },
             {
                 "tag": "include",
@@ -111,7 +121,9 @@
                 "resolvedPath": null,
                 "argsSource": "a: 1",
                 "latteLine": 5,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             }
         ],
         "blockNames": [],

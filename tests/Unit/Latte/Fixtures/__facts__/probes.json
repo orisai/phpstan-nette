@@ -75,7 +75,9 @@
                 "resolvedPath": "fixtures/blocks-snippets.latte",
                 "argsSource": "",
                 "latteLine": 1,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             },
             {
                 "tag": "include",
@@ -84,7 +86,9 @@
                 "resolvedPath": null,
                 "argsSource": "",
                 "latteLine": 8,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             },
             {
                 "tag": "sandbox",
@@ -93,7 +97,9 @@
                 "resolvedPath": "fixtures/declarations.latte",
                 "argsSource": "flag => true",
                 "latteLine": 13,
-                "block": null
+                "block": null,
+                "patterns": [],
+                "possible": false
             }
         ],
         "blockNames": [
