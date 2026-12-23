@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType;
+namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts;
 
 use Nette\Application\UI\Control;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
@@ -8,7 +8,7 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
 use function PHPStan\dumpType;
 
 /** `[null => null] + $items` is an array shape with one listed key and any key of the items beside it */
-final class MFormChoiceKeysBesideTheListedOnes extends Control
+final class ChoiceKeysBesideTheListedOnes extends Control
 {
 
 	protected function createComponentForm(): AppForm

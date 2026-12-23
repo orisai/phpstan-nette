@@ -1,13 +1,13 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType;
+namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts;
 
 use Nette\Application\UI\Control;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use function PHPStan\dumpType;
 
 /** setItems() of another method may have run or not: the control reads a key of either items, and nothing opens */
-final class MFormChoiceItemsSetOutsideTheBuilder extends Control
+final class ChoiceItemsSetOutsideTheBuilder extends Control
 {
 
 	protected function createComponentForm(): AppForm

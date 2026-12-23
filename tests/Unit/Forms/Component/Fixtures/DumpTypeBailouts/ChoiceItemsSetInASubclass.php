@@ -1,12 +1,12 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType;
+namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts;
 
 use Nette\Application\UI\Control;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use function PHPStan\dumpType;
 
-class MFormChoiceItemsSetInASubclass extends Control
+class ChoiceItemsSetInASubclass extends Control
 {
 
 	protected function createComponentForm(): AppForm
@@ -19,7 +19,7 @@ class MFormChoiceItemsSetInASubclass extends Control
 
 }
 
-final class MFormChoiceItemsSetInASubclassChild extends MFormChoiceItemsSetInASubclass
+final class ChoiceItemsSetInASubclassChild extends ChoiceItemsSetInASubclass
 {
 
 	protected function createComponentForm(): AppForm
