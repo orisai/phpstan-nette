@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
+use OriPhpstan\Nette\Latte\Forms\MissingFormCollector;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\ReachingRenderers;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
@@ -21,6 +22,7 @@ use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use function array_diff;
 use function array_keys;
 use function array_merge;
 use function array_slice;
@@ -151,6 +153,12 @@ final class LatteFormsRule implements Rule
 		$scope->trackValueDependency(RerunValueExtension::class, self::class);
 
 		$rowKeys = self::rowKeyLines($node);
+		$missing = [];
+		foreach ($node->get(MissingFormCollector::class) as $perFile) {
+			foreach ($perFile as [$template, $line, $name, $renderers]) {
+				$missing[$template][$line][$name] = [...($missing[$template][$line][$name] ?? []), ...$renderers];
+			}
+		}
 
 		$errors = [];
 		foreach ($this->analysedTemplates($node) as $relPath) {
@@ -208,7 +216,13 @@ final class LatteFormsRule implements Rule
 						->build();
 				}
 
-				$opaque = $this->opaque($site, $opened, $opening['references'], $scope);
+				$opaque = $this->opaque(
+					$site,
+					$opened,
+					$opening['references'],
+					$site === null ? [] : ($missing[$relPath][$site->getLine()][(string) $site->getFormName()] ?? []),
+					$scope,
+				);
 				if ($opaque !== null) {
 					$errors[] = RuleErrorBuilder::message($opaque[1])
 						->identifier(self::OPAQUE_IDENTIFIER)
@@ -227,12 +241,14 @@ final class LatteFormsRule implements Rule
 	 * What of the form's tags is not checked, and why.
 	 *
 	 * @param list<ControlReference> $references
+	 * @param list<string> $missing the renderers the `{form}` is reported on as they may not hold the component
 	 * @return array{int, string, string}|null line, message and tip; null where a form is known for each of them or none is named by a constant
 	 */
 	private function opaque(
 		?FormSite $site,
 		OpenedForms $opened,
 		array $references,
+		array $missing,
 		DependencyTracker $scope
 	): ?array
 	{
@@ -255,7 +271,10 @@ final class LatteFormsRule implements Rule
 		foreach ($opened->getForms() as $form) {
 			$opening = $form->getTemplate();
 			$name = $form->getFormName();
-			$unresolved = $this->pairing->unresolvedRenderers($opening, $name, $form->isOfPossibleRenderers());
+			$unresolved = array_diff(
+				$this->pairing->unresolvedRenderers($opening, $name, $form->isOfPossibleRenderers()),
+				$missing,
+			);
 			if ($this->pairing->formsFor($opening, $name, $form->isOfPossibleRenderers()) !== []) {
 				$known = true;
 			} elseif ($unresolved !== []) {

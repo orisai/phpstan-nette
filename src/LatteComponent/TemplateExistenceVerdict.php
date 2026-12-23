@@ -35,6 +35,7 @@ final class TemplateExistenceVerdict
 	 * @param list<string> $closedTips
 	 * @param array{string, bool}|null $override as of ExistenceVerdict::read()
 	 * @param bool $possible whether only a tag computing its target may render the template
+	 * @param bool $isForm whether the read is a `{form x}`
 	 */
 	public static function error(
 		string $name,
@@ -49,7 +50,8 @@ final class TemplateExistenceVerdict
 		?string $file = null,
 		array $closedTips = [],
 		?array $override = null,
-		bool $possible = false
+		bool $possible = false,
+		bool $isForm = false
 	): ?IdentifierRuleError
 	{
 		$never = $presence === Certainty::NEVER && $reasons === [] && !$possible;
@@ -117,6 +119,10 @@ final class TemplateExistenceVerdict
 
 		if ($possible) {
 			$why[] = TemplateEdgeIndex::POSSIBLE_TIP;
+		}
+
+		if ($isForm) {
+			$why[] = 'The names in the form are checked only on the renderers holding it.';
 		}
 
 		$typed = in_array(ChildExistence::SUBCLASS, $reasons, true);

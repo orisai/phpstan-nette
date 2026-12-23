@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\OffsetGetOverride;
 use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Latte\Forms\MissingFormCollector;
 use OriPhpstan\Nette\Latte\Includes\ReachingRenderers;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Rule\LatteProvenanceTipRule;
@@ -29,6 +30,8 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\VerbosityLevel;
+use function array_filter;
+use function array_keys;
 use function array_values;
 use function count;
 use function implode;
@@ -166,6 +169,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 			return [];
 		}
 
+		$isForm = RendererRead::isForm($node);
 		$answers = [];
 		$partials = [];
 		$pending = false;
@@ -198,8 +202,10 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 				return [];
 			}
 
-			if ($node instanceof ArrayDimFetch || $node instanceof MethodCall) {
-				[$partial, $classOverride] = $this->overridden($node, $read, $name, $class, $partial, $scope);
+			// `{form x}` reads the control by offsetGet(), `{control x}` by getComponent() of the component model.
+			$offsetRead = $isForm ? new ArrayDimFetch($receiver, $nameExpr, $node->getAttributes()) : $node;
+			if ($offsetRead instanceof ArrayDimFetch || $offsetRead instanceof MethodCall) {
+				[$partial, $classOverride] = $this->overridden($offsetRead, $read, $name, $class, $partial, $scope);
 				$override ??= $classOverride;
 			}
 
@@ -222,6 +228,18 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 
 		$this->reported[$key] = true;
 		$caught = ExistenceGuard::caught($node, $scope, $this->reflectionProvider);
+		if ($isForm && !$caught) {
+			$scope->emitCollectedData(MissingFormCollector::class, [
+				$this->renderers->templateOf($scope),
+				$line,
+				$name,
+				array_keys(array_filter(
+					$answers,
+					static fn (array $answer): bool => $answer[0] !== Certainty::HAPPENS,
+				)),
+			]);
+		}
+
 		if ($pending) {
 			$scope->emitCollectedData(PendingTemplateExistenceCollector::class, [
 				$name,
@@ -233,6 +251,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 				$caught,
 				$override,
 				$this->renderers->isPossible($scope),
+				$isForm,
 			]);
 
 			return [];
@@ -252,6 +271,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 			ChildExistence::closedTips(array_values($partials)),
 			$override,
 			$this->renderers->isPossible($scope),
+			$isForm,
 		);
 
 		return $error === null ? [] : [$error];

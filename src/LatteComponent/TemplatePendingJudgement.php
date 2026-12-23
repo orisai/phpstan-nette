@@ -34,7 +34,7 @@ final class TemplatePendingJudgement implements PendingJudgement
 		$errors = [];
 		$seen = [];
 		foreach ($pending as $entry) {
-			[$name, $owner, $variable, $line, $partials, $tip, $caught, $override, $possible] = $entry;
+			[$name, $owner, $variable, $line, $partials, $tip, $caught, $override, $possible, $isForm] = $entry;
 			$key = $line . "\0" . $variable . "\0" . $name;
 			if (isset($seen[$key]) || $partials === []) {
 				continue;
@@ -61,6 +61,7 @@ final class TemplatePendingJudgement implements PendingJudgement
 				ChildExistence::closedTips(array_values($partials)),
 				$override,
 				$possible,
+				$isForm,
 			);
 			if ($error !== null) {
 				$errors[] = $error;
