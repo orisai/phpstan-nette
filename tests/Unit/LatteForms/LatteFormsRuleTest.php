@@ -18,6 +18,7 @@ use OriPhpstan\Nette\LatteForms\FormMacroTypeResolver;
 use OriPhpstan\Nette\LatteForms\FormPairing;
 use OriPhpstan\Nette\LatteForms\LatteFormsRule;
 use OriPhpstan\Nette\LatteForms\MacroSuitability;
+use OriPhpstan\Nette\LatteForms\OpenForms;
 use PhpParser\Node;
 use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\DependencyTracker;
@@ -303,15 +304,18 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 	 * A {form $var} scope names no component, so nothing inside it is resolved, while the literal sibling scope in the
 	 * same template is.
 	 */
-	public function testDynamicFormScopeIsSkippedWhileItsLiteralSiblingIsReported(): void
+	public function testDynamicFormScopeIsUnjudgedWhileItsLiteralSiblingIsReported(): void
 	{
 		$errors = $this->reported([self::DYNAMIC_FORM => [ClosedRenderer::class]], [self::DYNAMIC_FORM]);
 
 		self::assertSame(
-			["Control 'nope' does not exist on form 'simpleForm' (" . ClosedRenderer::class . ').'],
+			[
+				'The form is not named by a constant: the names in it are not checked.',
+				"Control 'nope' does not exist on form 'simpleForm' (" . ClosedRenderer::class . ').',
+			],
 			$this->messages($errors),
 		);
-		self::assertSame([5], $this->lines($errors));
+		self::assertSame([1, 5], $this->lines($errors));
 	}
 
 	/**
@@ -329,7 +333,11 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 
 		self::assertSame(
-			["Control 'nope' does not exist on form 'simpleForm' (" . ClosedRenderer::class . ').'],
+			[
+				"Control 'nope' does not exist on form 'simpleForm' (" . ClosedRenderer::class . ').',
+				'The form is not named by a constant: the names in it are not checked.',
+				"Form 'simpleForm' is not known: the names in it are not checked.",
+			],
 			$this->messages($errors),
 		);
 	}
@@ -413,7 +421,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 
 		self::assertSame(
-			[],
+			["Form 'simpleForm' is not known: the names in it are not checked."],
 			$this->messages($this->reported([self::ABSENT => [NotAFormRenderer::class]], [self::ABSENT])),
 			'Nette\Forms\Container is an ancestor of Form, so it may be a widened stand-in for one',
 		);
@@ -425,7 +433,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 	public function testARendererThatResolvesNothingBlocksTheUnknownFormReport(): void
 	{
 		self::assertSame(
-			[],
+			["Form 'simpleForm' is not known: the names in it are not checked."],
 			$this->messages($this->reported(
 				[self::ABSENT => [NonFormRenderer::class, BareRenderer::class]],
 				[self::ABSENT],
@@ -793,10 +801,11 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 
 		$universe = new LatteUniverse([self::TEMPLATES], self::TEMPLATES);
 		$collector = new FormMacroCollector($universe, TestAdapter::accessor());
+		[$shapes, $cache] = $this->traced();
 		$resolver = new FormMacroTypeResolver(
 			TestGuard::bridge(),
-			$collector,
-			new FormPairing($this->storeWith($renderers), ...$this->traced()),
+			new OpenForms($collector, $cache),
+			new FormPairing($this->storeWith($renderers), $shapes, $cache),
 			$universe,
 			new MacroSuitability(self::createReflectionProvider()),
 		);
@@ -835,10 +844,11 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 	): array
 	{
 		$universe = new LatteUniverse([self::TEMPLATES], self::TEMPLATES);
+		[$shapes, $cache] = $this->traced();
 		$rule = new LatteFormsRule(
 			$guard ?? TestGuard::bridge(),
-			new FormMacroCollector($universe, TestAdapter::accessor()),
-			new FormPairing($this->storeWith($rendererClassesByTemplate), ...$this->traced()),
+			new OpenForms(new FormMacroCollector($universe, TestAdapter::accessor()), $cache),
+			new FormPairing($this->storeWith($rendererClassesByTemplate), $shapes, $cache),
 			new MacroSuitability(self::createReflectionProvider()),
 			$universe,
 		);

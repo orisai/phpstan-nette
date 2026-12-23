@@ -55,6 +55,7 @@
         ]
     },
     "formSites": [],
+    "formRegions": [],
     "templateFacts": {
         "includeSites": [],
         "blockNames": [],

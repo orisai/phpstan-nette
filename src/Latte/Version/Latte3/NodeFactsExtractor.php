@@ -45,6 +45,7 @@ final class NodeFactsExtractor
 			(new EventDeclarationScanner())->scan($events, $parsed->getDeclarations(), $source),
 			(new EventFactExtractor())->extract($events, $source, $relativePath),
 			$forms->sites(),
+			$forms->regions(),
 		);
 	}
 

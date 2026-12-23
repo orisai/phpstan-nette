@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
+use OriPhpstan\Nette\Latte\Includes\ReachingRenderers;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\QuestionMemo;
 use PHPStan\Analyser\DependencyTracker;
@@ -16,8 +17,8 @@ use function array_keys;
 use function ltrim;
 
 /**
- * The forms a template's {form X} resolves to: per renderer class linked in the Latte discovery store, the traced
- * shape of the form component with the outside adds folded in.
+ * The forms a template's {form X} resolves to: per class rendering the template, itself or through a template including
+ * it, the traced shape of the form component with the outside adds folded in.
  */
 final class FormPairing
 {
@@ -34,19 +35,23 @@ final class FormPairing
 
 	private FormShapeCache $cache;
 
+	private ?ReachingRenderers $reaching;
+
 	private QuestionMemo $memo;
 
 	public function __construct(
 		DiscoveryStore $store,
 		FormShapes $shapes,
 		FormShapeCache $cache,
-		?OpenQuestions $questions = null
+		?OpenQuestions $questions = null,
+		?ReachingRenderers $reaching = null
 	)
 	{
 		$this->memo = new QuestionMemo($questions ?? new OpenQuestions());
 		$this->store = $store;
 		$this->shapes = $shapes;
 		$this->cache = $cache;
+		$this->reaching = $reaching;
 	}
 
 	/**
@@ -130,9 +135,22 @@ final class FormPairing
 			$classes[$record['class']] = true;
 		}
 
+		$including = $this->reaching === null
+			? ['certain' => [], 'unknown' => []]
+			: $this->reaching->includingRenderers($templateRelPath);
+		foreach ($including['certain'] as $class) {
+			$classes[$class] = true;
+		}
+
 		$forms = [];
 		$notForm = [];
 		$unresolved = [];
+		foreach ($including['unknown'] as $class) {
+			if (!isset($classes[$class])) {
+				$unresolved[] = $class;
+			}
+		}
+
 		foreach (array_keys($classes) as $class) {
 			$shape = ScriptUnit::is($class) ? null : $this->componentShape($class, $formName);
 			$kind = $shape === null ? self::KIND_UNRESOLVED : self::classify($shape);

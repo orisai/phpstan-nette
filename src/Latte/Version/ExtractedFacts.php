@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Version;
 
 use Closure;
 use OriPhpstan\Nette\Latte\Declarations\Declarations;
+use OriPhpstan\Nette\Latte\Forms\FormRegion;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
 use OriPhpstan\Nette\Latte\Includes\TemplateFacts;
 
@@ -17,51 +18,57 @@ final class ExtractedFacts
 	/** @var Closure(): TemplateFacts */
 	private Closure $templateFactsResolver;
 
-	/** @var Closure(): list<FormSite> */
-	private Closure $formSitesResolver;
+	/** @var Closure(): array{list<FormSite>, list<FormRegion>} */
+	private Closure $formFactsResolver;
 
 	private ?Declarations $declarations = null;
 
 	private ?TemplateFacts $templateFacts = null;
 
-	/** @var list<FormSite>|null */
-	private ?array $formSites = null;
+	/** @var array{list<FormSite>, list<FormRegion>}|null */
+	private ?array $formFacts = null;
 
 	/**
 	 * @param Closure(): Declarations $declarationsResolver
 	 * @param Closure(): TemplateFacts $templateFactsResolver
-	 * @param Closure(): list<FormSite> $formSitesResolver
+	 * @param Closure(): array{list<FormSite>, list<FormRegion>} $formFactsResolver
 	 */
 	private function __construct(
 		Closure $declarationsResolver,
 		Closure $templateFactsResolver,
-		Closure $formSitesResolver
+		Closure $formFactsResolver
 	)
 	{
 		$this->declarationsResolver = $declarationsResolver;
 		$this->templateFactsResolver = $templateFactsResolver;
-		$this->formSitesResolver = $formSitesResolver;
+		$this->formFactsResolver = $formFactsResolver;
 	}
 
 	/**
 	 * @param Closure(): Declarations $declarations
 	 * @param Closure(): TemplateFacts $templateFacts
-	 * @param Closure(): list<FormSite> $formSites
+	 * @param Closure(): array{list<FormSite>, list<FormRegion>} $formFacts
 	 */
-	public static function lazy(Closure $declarations, Closure $templateFacts, Closure $formSites): self
+	public static function lazy(Closure $declarations, Closure $templateFacts, Closure $formFacts): self
 	{
-		return new self($declarations, $templateFacts, $formSites);
+		return new self($declarations, $templateFacts, $formFacts);
 	}
 
 	/**
 	 * @param list<FormSite> $formSites
+	 * @param list<FormRegion> $formRegions
 	 */
-	public static function eager(Declarations $declarations, TemplateFacts $templateFacts, array $formSites): self
+	public static function eager(
+		Declarations $declarations,
+		TemplateFacts $templateFacts,
+		array $formSites,
+		array $formRegions = []
+	): self
 	{
 		return new self(
 			static fn (): Declarations => $declarations,
 			static fn (): TemplateFacts => $templateFacts,
-			static fn (): array => $formSites,
+			static fn (): array => [$formSites, $formRegions],
 		);
 	}
 
@@ -80,7 +87,23 @@ final class ExtractedFacts
 	 */
 	public function getFormSites(): array
 	{
-		return $this->formSites ??= ($this->formSitesResolver)();
+		return $this->formFacts()[0];
+	}
+
+	/**
+	 * @return list<FormRegion>
+	 */
+	public function getFormRegions(): array
+	{
+		return $this->formFacts()[1];
+	}
+
+	/**
+	 * @return array{list<FormSite>, list<FormRegion>}
+	 */
+	private function formFacts(): array
+	{
+		return $this->formFacts ??= ($this->formFactsResolver)();
 	}
 
 }

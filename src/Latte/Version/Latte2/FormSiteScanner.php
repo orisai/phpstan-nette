@@ -7,14 +7,15 @@ use Latte\CompileException;
 use Latte\MacroTokens;
 use Latte\RegexpException;
 use Latte\Token;
-use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\ExistenceGuard;
+use OriPhpstan\Nette\Latte\Forms\FormFrames;
+use OriPhpstan\Nette\Latte\Forms\FormOutlet;
+use OriPhpstan\Nette\Latte\Forms\FormRegion;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
 use function array_pop;
 use function array_splice;
-use function array_values;
 use function count;
 use function explode;
 use function is_string;
@@ -25,7 +26,8 @@ use function trim;
 
 /**
  * Reads every {form}/{formContext}/<form n:name> scope of a Latte 2 template and every control reference in it
- * with its {formContainer} path; nothing is resolved, a name that is not a literal is null.
+ * with its {formContainer} path, and what is named outside each; nothing is resolved, a name that is not a literal is
+ * null.
  */
 final class FormSiteScanner
 {
@@ -54,15 +56,16 @@ final class FormSiteScanner
 
 	private const ATTRIBUTE_IFSET = MacroPairing::N_ATTRIBUTE_PREFIX . self::MACRO_IFSET;
 
-	private const FRAME_FORM = 'form';
+	private const MACRO_BLOCK = 'block';
 
-	private const FRAME_CONTAINER = 'container';
+	private const MACRO_DEFINE = 'define';
 
-	/**
-	 * An existence check over a component of the enclosing form, n:ifset="$form['x']" or {ifset $form['x']}: no
-	 * scope, it marks the references it encloses.
-	 */
-	private const FRAME_GUARD = 'guard';
+	private const BLOCK_ATTRIBUTES = [
+		MacroPairing::N_ATTRIBUTE_PREFIX . 'block' => self::MACRO_BLOCK,
+		MacroPairing::N_ATTRIBUTE_PREFIX . 'inner-block' => self::MACRO_BLOCK,
+		MacroPairing::N_ATTRIBUTE_PREFIX . 'define' => self::MACRO_DEFINE,
+		MacroPairing::N_ATTRIBUTE_PREFIX . 'inner-define' => self::MACRO_DEFINE,
+	];
 
 	/**
 	 * The closer of a {form}/{formContainer} scope, its closing macro tag or {/}; an n:name/n:formContainer scope
@@ -97,25 +100,19 @@ final class FormSiteScanner
 	}
 
 	/**
-	 * @return list<FormSite>
+	 * @return array{list<FormSite>, list<FormRegion>}
 	 */
 	public function scan(string $latteSource): array
 	{
 		try {
 			$tokens = $this->parsers->create()->parse($latteSource);
 		} catch (CompileException | RegexpException | InvalidArgumentException $e) {
-			return [];
+			return [[], []];
 		}
 
-		/** @var list<array{name: string|null, line: int}> $sites */
-		$sites = [];
+		$collected = new FormFrames();
 
-		// References live beside $sites rather than inside them: the walk appends through an index
-		// it only knows at runtime, and a nested write like that erases the sites' own key shapes.
-		/** @var array<int, list<ControlReference>> $references */
-		$references = [];
-
-		/** @var list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames */
+		/** @var list<array{kind: FormFrames::FRAME_*, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames */
 		$frames = [];
 
 		// Full HTML element nesting (not just scope-opening elements): a </div> must be matched
@@ -129,7 +126,7 @@ final class FormSiteScanner
 
 		// The references this element's own n:attributes have produced so far. n:ifset may sit either
 		// side of the n:name it guards, so a guard marks them retroactively as well as prospectively.
-		/** @var list<array{site: int, index: int}> $elementRefs */
+		/** @var list<array{int|string, int}> $elementRefs */
 		$elementRefs = [];
 
 		$depth = 0;
@@ -152,7 +149,7 @@ final class FormSiteScanner
 				}
 			} elseif ($token->type === Token::HTML_ATTRIBUTE_BEGIN) {
 				if ($opening !== null) {
-					$this->applyAttribute($token, $opening['tag'], $sites, $references, $frames, $elementRefs);
+					$this->applyAttribute($token, $opening['tag'], $collected, $frames, $elementRefs);
 				}
 			} elseif ($token->type === Token::HTML_TAG_END) {
 				if ($opening !== null) {
@@ -182,7 +179,7 @@ final class FormSiteScanner
 				}
 
 				$opensBody = MacroPairing::opensBody($tokens, (int) $index);
-				$this->applyMacro($token, $opensBody, $depth, $sites, $references, $frames);
+				$this->applyMacro($token, $opensBody, $depth, $collected, $frames);
 
 				if ($opensBody) {
 					$depth++;
@@ -190,31 +187,30 @@ final class FormSiteScanner
 			}
 		}
 
-		$result = [];
-		foreach ($sites as $index => $site) {
-			$result[] = new FormSite($site['name'], $site['line'], $references[$index] ?? []);
-		}
-
-		return $result;
+		return [$collected->sites(), $collected->regions()];
 	}
 
 	/**
-	 * @param list<array{name: string|null, line: int}> $sites
-	 * @param array<int, list<ControlReference>> $references
-	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
-	 * @param list<array{site: int, index: int}> $elementRefs
+	 * @param list<array{kind: FormFrames::FRAME_*, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
+	 * @param list<array{int|string, int}> $elementRefs
 	 */
 	private function applyAttribute(
 		Token $token,
 		string $tag,
-		array &$sites,
-		array &$references,
+		FormFrames $collected,
 		array &$frames,
 		array &$elementRefs
 	): void
 	{
 		if ($token->name === self::ATTRIBUTE_IFSET) {
-			$this->openGuard($token->value, self::CLOSER_HTML, 0, $references, $frames, $elementRefs);
+			$this->openGuard($token->value, self::CLOSER_HTML, 0, $collected, $frames, $elementRefs);
+
+			return;
+		}
+
+		$block = self::BLOCK_ATTRIBUTES[$token->name] ?? null;
+		if ($block !== null) {
+			$this->openBlock($block, $token->value, $token->line, self::CLOSER_HTML, 0, $collected, $frames);
 
 			return;
 		}
@@ -228,37 +224,34 @@ final class FormSiteScanner
 					$token->line,
 					self::CLOSER_HTML,
 					0,
-					$sites,
+					$collected,
 					$frames,
 				);
 			} else {
-				$this->recordElementRef($elementRefs, $this->addReference(
+				$this->recordElementRef($elementRefs, $collected->addReference(
 					ControlReference::KIND_NAME_ATTR,
 					$this->firstWord($token->value),
 					$token->line,
-					$references,
 					$frames,
 				));
 			}
 		} elseif ($token->name === self::ATTRIBUTE_LABEL) {
-			$this->recordElementRef($elementRefs, $this->addReference(
+			$this->recordElementRef($elementRefs, $collected->addReference(
 				ControlReference::KIND_LABEL,
 				$this->firstWord($token->value),
 				$token->line,
-				$references,
 				$frames,
 			));
 		} elseif ($token->name === self::ATTRIBUTE_FORM_CONTAINER) {
 			$container = $this->singlePattern($token->value);
-			$this->recordElementRef($elementRefs, $this->addReference(
+			$this->recordElementRef($elementRefs, $collected->addReference(
 				ControlReference::KIND_CONTAINER,
 				$container,
 				$token->line,
-				$references,
 				$frames,
 			));
 			$frames[] = [
-				'kind' => self::FRAME_CONTAINER,
+				'kind' => FormFrames::FRAME_CONTAINER,
 				'closer' => self::CLOSER_HTML,
 				'depth' => 0,
 				'siteIndex' => 0,
@@ -270,16 +263,13 @@ final class FormSiteScanner
 	}
 
 	/**
-	 * @param list<array{name: string|null, line: int}> $sites
-	 * @param array<int, list<ControlReference>> $references
-	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
+	 * @param list<array{kind: FormFrames::FRAME_*, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
 	 */
 	private function applyMacro(
 		Token $token,
 		bool $opensBody,
 		int $depth,
-		array &$sites,
-		array &$references,
+		FormFrames $collected,
 		array &$frames
 	): void
 	{
@@ -291,21 +281,36 @@ final class FormSiteScanner
 				$token->line,
 				self::CLOSER_MACRO,
 				$depth + 1,
-				$sites,
+				$collected,
 				$frames,
 				$opensBody,
 			);
+		} elseif ($token->name === self::MACRO_BLOCK || $token->name === self::MACRO_DEFINE) {
+			if ($opensBody) {
+				$args = $token->value . $token->modifiers;
+				$this->openBlock(
+					$token->name,
+					$args,
+					$token->line,
+					self::CLOSER_MACRO,
+					$depth + 1,
+					$collected,
+					$frames,
+				);
+			}
+		} elseif (FormOutlet::isInclude($token->name)) {
+			$collected->addInclude($token->line, $frames);
 		} elseif ($token->name === self::MACRO_IFSET) {
 			if ($opensBody) {
-				$this->openGuard($token->value, self::CLOSER_MACRO, $depth + 1, $references, $frames, []);
+				$this->openGuard($token->value, self::CLOSER_MACRO, $depth + 1, $collected, $frames, []);
 			}
 		} elseif ($token->name === self::MACRO_FORM_CONTAINER) {
 			$container = $this->singlePattern($token->value);
-			$this->addReference(ControlReference::KIND_CONTAINER, $container, $token->line, $references, $frames);
+			$collected->addReference(ControlReference::KIND_CONTAINER, $container, $token->line, $frames);
 
 			if ($opensBody) {
 				$frames[] = [
-					'kind' => self::FRAME_CONTAINER,
+					'kind' => FormFrames::FRAME_CONTAINER,
 					'closer' => self::CLOSER_MACRO,
 					'depth' => $depth + 1,
 					'siteIndex' => 0,
@@ -315,60 +320,56 @@ final class FormSiteScanner
 				];
 			}
 		} elseif ($token->name === self::MACRO_INPUT) {
-			$this->addReference(
+			$collected->addReference(
 				ControlReference::KIND_INPUT,
 				$this->firstWord($token->value),
 				$token->line,
-				$references,
 				$frames,
 			);
 		} elseif ($token->name === self::MACRO_INPUT_ERROR) {
 			// An argument-less {inputError} names no control; with an argument, ':' is no part separator.
 			if (trim($token->value) !== '') {
-				$this->addReference(
+				$collected->addReference(
 					ControlReference::KIND_INPUT_ERROR,
 					$this->singlePattern($token->value),
 					$token->line,
-					$references,
 					$frames,
 				);
 			}
 		} elseif ($token->name === self::MACRO_LABEL) {
-			$this->addReference(
+			$collected->addReference(
 				ControlReference::KIND_LABEL,
 				$this->firstWord($token->value),
 				$token->line,
-				$references,
 				$frames,
 			);
 		}
 	}
 
 	/**
-	 * @param list<array{name: string|null, line: int}> $sites
-	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
+	 * @param list<array{kind: FormFrames::FRAME_*, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
 	 */
 	private function openForm(
 		?string $name,
 		int $line,
 		string $closer,
 		int $depth,
-		array &$sites,
+		FormFrames $collected,
 		array &$frames,
 		bool $opensBody = true
 	): void
 	{
-		$sites[] = ['name' => $name, 'line' => $line];
+		$site = $collected->openForm($name, $line);
 
 		if (!$opensBody) {
 			return;
 		}
 
 		$frames[] = [
-			'kind' => self::FRAME_FORM,
+			'kind' => FormFrames::FRAME_FORM,
 			'closer' => $closer,
 			'depth' => $depth,
-			'siteIndex' => count($sites) - 1,
+			'siteIndex' => $site,
 			'container' => null,
 			'line' => $line,
 			'guard' => null,
@@ -376,64 +377,8 @@ final class FormSiteScanner
 	}
 
 	/**
-	 * @param ControlReference::KIND_* $kind
-	 * @param array<int, list<ControlReference>> $references
-	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
-	 * @return array{site: int, index: int}|null
-	 */
-	private function addReference(string $kind, ?string $name, int $line, array &$references, array $frames): ?array
-	{
-		$path = [];
-		$dynamicNames = $name !== null && ComponentNameSyntax::hasDynamicSegment($name) ? [[$line, $name]] : [];
-
-		/** @var list<list<string>|null> $guards */
-		$guards = [];
-
-		for ($i = count($frames) - 1; $i >= 0; $i--) {
-			$frame = $frames[$i];
-
-			if ($frame['kind'] === self::FRAME_GUARD) {
-				$guards[] = $frame['guard'];
-
-				continue;
-			}
-
-			if ($frame['kind'] === self::FRAME_FORM) {
-				$reference = new ControlReference(
-					$kind,
-					$name,
-					$path,
-					$line,
-					false,
-					ComponentNameSyntax::sortedNames($dynamicNames),
-				);
-				$references[$frame['siteIndex']][] = ExistenceGuard::covers($guards, $path, $name)
-					? $reference->asGuarded()
-					: $reference;
-
-				return [
-					'site' => $frame['siteIndex'],
-					'index' => count($references[$frame['siteIndex']]) - 1,
-				];
-			}
-
-			// A container argument that is no name pattern makes every name below it unresolvable: the scope is dropped.
-			if ($frame['container'] === null) {
-				return null;
-			}
-
-			$path = [...ComponentPath::split($frame['container']), ...$path];
-			if (ComponentNameSyntax::hasDynamicSegment($frame['container'])) {
-				$dynamicNames[] = [$frame['line'], $frame['container']];
-			}
-		}
-
-		return null;
-	}
-
-	/**
-	 * @param list<array{site: int, index: int}> $elementRefs
-	 * @param array{site: int, index: int}|null $location
+	 * @param list<array{int|string, int}> $elementRefs
+	 * @param array{int|string, int}|null $location
 	 */
 	private function recordElementRef(array &$elementRefs, ?array $location): void
 	{
@@ -443,15 +388,14 @@ final class FormSiteScanner
 	}
 
 	/**
-	 * @param array<int, list<ControlReference>> $references
-	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
-	 * @param list<array{site: int, index: int}> $elementRefs
+	 * @param list<array{kind: FormFrames::FRAME_*, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
+	 * @param list<array{int|string, int}> $elementRefs
 	 */
 	private function openGuard(
 		string $args,
 		string $closer,
 		int $depth,
-		array &$references,
+		FormFrames $collected,
 		array &$frames,
 		array $elementRefs
 	): void
@@ -463,7 +407,7 @@ final class FormSiteScanner
 		$guard = ExistenceGuard::pathOf($args);
 
 		$frames[] = [
-			'kind' => self::FRAME_GUARD,
+			'kind' => FormFrames::FRAME_GUARD,
 			'closer' => $closer,
 			'depth' => $depth,
 			'siteIndex' => 0,
@@ -473,16 +417,42 @@ final class FormSiteScanner
 		];
 
 		// n:ifset guards its whole element, including the n:name Latte parsed before it.
-		foreach ($elementRefs as $location) {
-			$siteRefs = $references[$location['site']];
-			$reference = $siteRefs[$location['index']];
-			if (!ExistenceGuard::covers([$guard], $reference->getContainerPath(), $reference->getName())) {
-				continue;
-			}
-
-			$siteRefs[$location['index']] = $reference->asGuarded();
-			$references[$location['site']] = array_values($siteRefs);
+		foreach ($elementRefs as $kept) {
+			$collected->guard($kept, $guard);
 		}
+	}
+
+	/**
+	 * @param list<array{kind: FormFrames::FRAME_*, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
+	 */
+	private function openBlock(
+		string $macro,
+		string $args,
+		int $line,
+		string $closer,
+		int $depth,
+		FormFrames $collected,
+		array &$frames
+	): void
+	{
+		$name = DeclarationScanner::blockName($args);
+		$isLiteral = $name !== '' && !DeclarationScanner::isDynamicName($name);
+		if ($macro === self::MACRO_BLOCK && !$isLiteral) {
+			return;
+		}
+
+		$isDefine = $macro === self::MACRO_DEFINE;
+		$name = $isLiteral ? $name : '';
+		$collected->addBlock($isDefine ? FormOutlet::KIND_DEFINE : FormOutlet::KIND_BLOCK, $name, $line, $frames);
+		$frames[] = [
+			'kind' => $isDefine ? FormFrames::FRAME_DEFINE : FormFrames::FRAME_BLOCK,
+			'closer' => $closer,
+			'depth' => $depth,
+			'siteIndex' => 0,
+			'container' => $name,
+			'line' => $line,
+			'guard' => null,
+		];
 	}
 
 	/**
@@ -498,7 +468,7 @@ final class FormSiteScanner
 
 	/**
 	 * @param list<array{tag: string, frameBase: int}> $elements
-	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
+	 * @param list<array{kind: FormFrames::FRAME_*, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
 	 */
 	private function closeElement(string $tag, array &$elements, array &$frames): void
 	{
@@ -515,7 +485,7 @@ final class FormSiteScanner
 	}
 
 	/**
-	 * @param list<array{kind: string, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
+	 * @param list<array{kind: FormFrames::FRAME_*, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> $frames
 	 */
 	private function closeHtmlFrames(array &$frames, int $frameBase): void
 	{

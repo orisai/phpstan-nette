@@ -25,7 +25,10 @@
                     "guarded": false,
                     "dynamicNames": []
                 }
-            ]
+            ],
+            "outlets": [],
+            "scope": false,
+            "scopeBlock": null
         },
         {
             "formName": "simpleForm",
@@ -39,9 +42,13 @@
                     "guarded": false,
                     "dynamicNames": []
                 }
-            ]
+            ],
+            "outlets": [],
+            "scope": false,
+            "scopeBlock": null
         }
     ],
+    "formRegions": [],
     "templateFacts": {
         "includeSites": [],
         "blockNames": [],

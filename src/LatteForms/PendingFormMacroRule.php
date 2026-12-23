@@ -20,30 +20,30 @@ use PHPStan\Rules\Rule;
 final class PendingFormMacroRule implements Rule
 {
 
-	private FormMacroCollector $collector;
+	private OpenForms $openForms;
 
 	private FormPairing $pairing;
+
+	private ReferenceJudge $judge;
 
 	private LatteUniverse $universe;
 
 	private ChildExistence $existence;
 
-	private MacroVerdict $verdict;
-
 	private bool $enabled;
 
 	public function __construct(
 		ConfigurationGuard $guard,
-		FormMacroCollector $collector,
+		OpenForms $openForms,
 		FormPairing $pairing,
+		MacroSuitability $suitability,
 		LatteUniverse $universe,
-		ChildExistence $existence,
-		MacroSuitability $suitability
+		ChildExistence $existence
 	)
 	{
-		$this->verdict = new MacroVerdict($suitability);
-		$this->collector = $collector;
+		$this->openForms = $openForms;
 		$this->pairing = $pairing;
+		$this->judge = new ReferenceJudge($pairing, new MacroVerdict($suitability));
 		$this->universe = $universe;
 		$this->existence = $existence;
 		$this->enabled = $guard->isBridgeEnabled() && $guard->isLatteDiscoveryEnabled();
@@ -80,47 +80,35 @@ final class PendingFormMacroRule implements Rule
 	private function pending(string $relPath): array
 	{
 		$pending = [];
-		foreach ($this->collector->sitesFor($relPath) as $site) {
-			$formName = $site->getFormName();
-			if ($formName === null) {
-				continue;
-			}
-
-			$forms = null;
-			foreach ($site->getReferences() as $reference) {
-				$name = $reference->getName();
-				if (
-					$name === null
-					|| $reference->isGuarded()
-					|| $reference->getContainerPath() !== []
-					|| $reference->getDynamicNames() !== []
-				) {
+		foreach ($this->openForms->openingsOf($relPath) as $opening) {
+			foreach ($opening['references'] as $reference) {
+				if ($reference->getDynamicNames() !== []) {
 					continue;
 				}
 
-				if ($forms === null) {
-					$forms = $this->pairing->hasUnresolvedRenderer($relPath, $formName)
-						? []
-						: $this->pairing->formsFor($relPath, $formName);
-				}
+				foreach ($this->judge->judge($relPath, $opening['opened'], $reference, null) as $outcome) {
+					if (
+						$outcome['kind'] !== ReferenceJudge::PENDING
+						|| $outcome['others'] !== []
+						|| $outcome['chosenAtRuntime']
+					) {
+						continue;
+					}
 
-				$absence = $forms === [] ? null : AbsenceJoin::of($forms, [], $name, true);
-				if ($absence === null || $absence[1] === []) {
-					continue;
-				}
-
-				$path = LatteFormsRule::dottedPath([], $name);
-				$override = $this->verdict->overrideOf($forms, $reference, true);
-				$pending[] = $override === null
-					? [$reference->getLine(), $formName, $path, $absence[0], $absence[1]]
-					: [
+					$name = (string) $reference->getName();
+					$entry = [
 						$reference->getLine(),
-						$formName,
-						$path,
-						$absence[0],
-						$absence[1],
-						[$name, $override[0], $override[1], $override[2], $override[3]],
+						$outcome['formName'],
+						LatteFormsRule::dottedPath([], $name),
+						$outcome['renderers'],
+						$outcome['questions'],
 					];
+					if ($outcome['override'] !== null) {
+						$entry[] = [$name, ...$outcome['override']];
+					}
+
+					$pending[] = $entry;
+				}
 			}
 		}
 

@@ -21,6 +21,32 @@
         "varTypePlacements": []
     },
     "formSites": [],
+    "formRegions": [
+        {
+            "block": null,
+            "references": [],
+            "outlets": [
+                {
+                    "kind": "block",
+                    "block": "content",
+                    "line": 3,
+                    "order": 0,
+                    "containerPath": [],
+                    "dynamicNames": [],
+                    "guards": []
+                },
+                {
+                    "kind": "include",
+                    "block": null,
+                    "line": 7,
+                    "order": 0,
+                    "containerPath": [],
+                    "dynamicNames": [],
+                    "guards": []
+                }
+            ]
+        }
+    ],
     "templateFacts": {
         "includeSites": [
             {

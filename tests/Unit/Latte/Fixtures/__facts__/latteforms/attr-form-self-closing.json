@@ -16,7 +16,26 @@
         {
             "formName": "emptyForm",
             "line": 1,
-            "references": []
+            "references": [],
+            "outlets": [],
+            "scope": false,
+            "scopeBlock": null
+        }
+    ],
+    "formRegions": [
+        {
+            "block": null,
+            "references": [
+                {
+                    "kind": "nameAttr",
+                    "name": "strayAfterForm",
+                    "containerPath": [],
+                    "line": 2,
+                    "guarded": false,
+                    "dynamicNames": []
+                }
+            ],
+            "outlets": []
         }
     ],
     "templateFacts": {

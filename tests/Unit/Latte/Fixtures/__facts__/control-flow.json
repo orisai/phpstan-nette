@@ -25,6 +25,7 @@
         "varTypePlacements": []
     },
     "formSites": [],
+    "formRegions": [],
     "templateFacts": {
         "includeSites": [],
         "blockNames": [],

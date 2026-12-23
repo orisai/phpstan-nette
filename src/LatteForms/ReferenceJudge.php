@@ -1,0 +1,373 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\LatteForms;
+
+use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
+use OriPhpstan\Nette\Latte\Forms\ControlReference;
+use function array_diff;
+use function array_unique;
+use function array_values;
+use function implode;
+use function sort;
+use const SORT_STRING;
+
+/**
+ * Judges a reference against every form it may find open: certain where each of them says so, else a possible
+ * finding naming the others.
+ *
+ * @phpstan-type Group array{form: OpenedForm, forms: list<ResolvedForm>, unresolved: list<string>, reference: ControlReference, rowsProven: bool}
+ * @phpstan-type Other array{formName: string, renderers: list<string>, present: bool}
+ * @phpstan-type Outcome array{kind: self::ABSENT|self::MISMATCH|self::PENDING|self::POSSIBLY, formName: string, reference: ControlReference, renderers: list<string>, questions: list<array{string, string, string}>, mismatch: Mismatch|null, evidence: Evidence|null, others: list<Other>, chosenAtRuntime: bool, override: array{string, string, bool}|null}
+ * @phpstan-import-type Mismatch from MacroVerdict
+ * @phpstan-import-type Evidence from MacroVerdict
+ */
+final class ReferenceJudge
+{
+
+	public const ABSENT = 'absent';
+
+	public const MISMATCH = 'mismatch';
+
+	/** Absent from every form, some open only for what code outside the building method adds. */
+	public const PENDING = 'pending';
+
+	public const POSSIBLY = 'possibly';
+
+	private FormPairing $pairing;
+
+	private MacroVerdict $verdict;
+
+	public function __construct(FormPairing $pairing, MacroVerdict $verdict)
+	{
+		$this->pairing = $pairing;
+		$this->verdict = $verdict;
+	}
+
+	/**
+	 * One finding where an override of offsetGet() may give another component than the forms hold.
+	 *
+	 * @param array<string, array<int, array<string, bool>>>|null $rowKeyLines template => line => name pattern => whether every value of it is a row key; null for every one
+	 * @return list<Outcome>
+	 */
+	public function judge(
+		string $template,
+		OpenedForms $opened,
+		ControlReference $reference,
+		?array $rowKeyLines
+	): array
+	{
+		if ($reference->getName() === null) {
+			return [];
+		}
+
+		$groups = $this->groups($template, $opened, $reference, $rowKeyLines);
+		$certain = [];
+		$all = !$opened->isChosenAtRuntime();
+		foreach ($groups as $path => $group) {
+			$outcome = $this->certain($group);
+			if ($outcome !== null) {
+				$certain[$path] = $outcome;
+			} elseif (!$this->leaves($group)) {
+				$all = false;
+			}
+		}
+
+		if ($all) {
+			return $this->withOverride(array_values($certain), $groups);
+		}
+
+		$outcomes = [];
+		foreach ($groups as $path => $group) {
+			if (isset($certain[$path])) {
+				$outcome = $certain[$path];
+				$outcome['others'] = $this->others($groups, $path);
+				$outcome['chosenAtRuntime'] = $opened->isChosenAtRuntime();
+				$outcomes[] = $outcome;
+
+				continue;
+			}
+
+			foreach (
+				$this->verdict->possibly(
+					$group['forms'],
+					$group['unresolved'],
+					$group['reference'],
+					$group['rowsProven'],
+				) as $possibly
+			) {
+				$outcome = self::outcome(self::POSSIBLY, $group, $possibly[1]['renderers']);
+				$outcome['evidence'] = $possibly[1];
+				$outcome['mismatch'] = $possibly[2] ?? null;
+				$outcomes[] = $outcome;
+			}
+		}
+
+		return $this->withOverride($outcomes, $groups);
+	}
+
+	/**
+	 * @param list<Outcome> $outcomes
+	 * @param array<string, Group> $groups
+	 * @return list<Outcome>
+	 */
+	private function withOverride(array $outcomes, array $groups): array
+	{
+		if ($outcomes === []) {
+			return [];
+		}
+
+		foreach ($groups as $group) {
+			$override = $this->verdict->overrideOf($group['forms'], $group['reference'], $group['rowsProven']);
+			if ($override === null || $this->leaves($group)) {
+				continue;
+			}
+
+			$first = $outcomes[0];
+			$first['override'] = $override;
+
+			return [$first];
+		}
+
+		return $outcomes;
+	}
+
+	/**
+	 * Whether a container named by no constant around the reference keeps it unjudged on some form.
+	 *
+	 * @param array<string, array<int, array<string, bool>>> $rowKeyLines
+	 */
+	public function isInDynamicContainer(
+		string $template,
+		OpenedForms $opened,
+		ControlReference $reference,
+		array $rowKeyLines
+	): bool
+	{
+		$name = $reference->getName();
+		if ($name === null || ComponentNameSyntax::hasDynamicSegment($name)) {
+			return false;
+		}
+
+		foreach ($this->groups($template, $opened, $reference, $rowKeyLines) as $group) {
+			$containerPath = $group['reference']->getContainerPath();
+			if (
+				$group['reference']->isGuarded()
+				|| !ComponentNameSyntax::hasDynamicSegment(implode('-', $containerPath))
+			) {
+				continue;
+			}
+
+			foreach ($group['forms'] as $form) {
+				if ($form->walk($containerPath, $name, $group['rowsProven'])[0] === ResolvedForm::LOOKUP_UNRESOLVED) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * The forms the reference may find open, those of one form at one path together.
+	 *
+	 * @param array<string, array<int, array<string, bool>>>|null $rowKeyLines
+	 * @return array<string, Group>
+	 */
+	public function groups(
+		string $template,
+		OpenedForms $opened,
+		ControlReference $reference,
+		?array $rowKeyLines
+	): array
+	{
+		$groups = [];
+		foreach ($opened->getForms() as $form) {
+			$forms = $this->pairing->formsFor($form->getTemplate(), $form->getFormName());
+			if ($forms === []) {
+				continue;
+			}
+
+			$path = $form->path();
+			$resolved = $form->resolve($reference);
+			$rowsProven = $rowKeyLines === null || self::rowsProven($template, $form, $reference, $rowKeyLines);
+			$unresolved = $this->pairing->unresolvedRenderers($form->getTemplate(), $form->getFormName());
+			if (!isset($groups[$path])) {
+				$groups[$path] = [
+					'form' => $form,
+					'forms' => $forms,
+					'unresolved' => $unresolved,
+					'reference' => $resolved,
+					'rowsProven' => $rowsProven,
+				];
+
+				continue;
+			}
+
+			$group = $groups[$path];
+			$known = [];
+			foreach ($group['forms'] as $other) {
+				$known[$other->getRendererClass()] = true;
+			}
+
+			foreach ($forms as $other) {
+				if (!isset($known[$other->getRendererClass()])) {
+					$group['forms'][] = $other;
+				}
+			}
+
+			$group['unresolved'] = array_values(array_unique([...$group['unresolved'], ...$unresolved]));
+			$group['rowsProven'] = $group['rowsProven'] && $rowsProven;
+			if ($resolved->isGuarded()) {
+				$group['reference'] = $resolved;
+			}
+
+			$groups[$path] = $group;
+		}
+
+		return $groups;
+	}
+
+	/**
+	 * @param Group $group
+	 * @return Outcome|null
+	 */
+	private function certain(array $group): ?array
+	{
+		$name = $group['reference']->getName();
+		if ($group['unresolved'] !== [] || $name === null || $group['reference']->isGuarded()) {
+			return null;
+		}
+
+		$verdict = $this->verdict->of($group['forms'], $group['reference'], $group['rowsProven']);
+		if ($verdict !== null) {
+			if ($verdict[0] === MacroVerdict::ABSENT) {
+				return self::outcome(self::ABSENT, $group, $verdict[1]);
+			}
+
+			$outcome = self::outcome(self::MISMATCH, $group, $verdict[1]['renderers']);
+			$outcome['mismatch'] = $verdict[1];
+
+			return $outcome;
+		}
+
+		$absence = AbsenceJoin::of(
+			$group['forms'],
+			$group['reference']->getContainerPath(),
+			$name,
+			$group['rowsProven'],
+		);
+		if ($absence === null) {
+			return null;
+		}
+
+		$outcome = self::outcome(self::PENDING, $group, $absence[0]);
+		$outcome['questions'] = $absence[1];
+
+		return $outcome;
+	}
+
+	/**
+	 * Whether the containers around the reference leave every form of the group, so the tag naming the container
+	 * answers for it.
+	 *
+	 * @param Group $group
+	 */
+	private function leaves(array $group): bool
+	{
+		$containerPath = $group['reference']->getContainerPath();
+		$name = $group['reference']->getName();
+		foreach ($group['forms'] as $form) {
+			$walk = $form->walk($containerPath, (string) $name, $group['rowsProven']);
+			if ($walk[0] !== ResolvedForm::LOOKUP_ABSENT || !ResolvedForm::leavesAt($walk, $containerPath)) {
+				return false;
+			}
+		}
+
+		return $group['unresolved'] === [];
+	}
+
+	/**
+	 * The other forms open at the place, with whether each holds the name.
+	 *
+	 * @param array<string, Group> $groups
+	 * @return list<Other>
+	 */
+	private function others(array $groups, string $path): array
+	{
+		$others = [];
+		foreach ($groups as $other => $group) {
+			if ($other === $path) {
+				continue;
+			}
+
+			$renderers = [];
+			$present = $group['unresolved'] === [];
+			foreach ($group['forms'] as $form) {
+				$renderers[] = $form->getRendererClass();
+				$lookup = $form->lookup(
+					$group['reference']->getContainerPath(),
+					(string) $group['reference']->getName(),
+					$group['rowsProven'],
+				);
+				$present = $present && $lookup === ResolvedForm::LOOKUP_PRESENT;
+			}
+
+			$renderers = [...$renderers, ...array_diff($group['unresolved'], $renderers)];
+			sort($renderers, SORT_STRING);
+			$others[] = [
+				'formName' => $group['form']->getFormName(),
+				'renderers' => $renderers,
+				'present' => $present,
+			];
+		}
+
+		return $others;
+	}
+
+	/**
+	 * @param self::ABSENT|self::MISMATCH|self::PENDING|self::POSSIBLY $kind
+	 * @param Group $group
+	 * @param list<string> $renderers
+	 * @return Outcome
+	 */
+	private static function outcome(string $kind, array $group, array $renderers): array
+	{
+		return [
+			'kind' => $kind,
+			'formName' => $group['form']->getFormName(),
+			'reference' => $group['reference'],
+			'renderers' => $renderers,
+			'questions' => [],
+			'mismatch' => null,
+			'evidence' => null,
+			'others' => [],
+			'chosenAtRuntime' => false,
+			'override' => null,
+		];
+	}
+
+	/**
+	 * @param array<string, array<int, array<string, bool>>> $rowKeyLines
+	 */
+	private static function rowsProven(
+		string $template,
+		OpenedForm $form,
+		ControlReference $reference,
+		array $rowKeyLines
+	): bool
+	{
+		$names = $form->getDynamicNames();
+		foreach ($reference->getDynamicNames() as [$line, $pattern]) {
+			$names[] = [$template, $line, $pattern];
+		}
+
+		foreach ($names as [$file, $line, $pattern]) {
+			if (!($rowKeyLines[$file][$line][$pattern] ?? false)) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+}

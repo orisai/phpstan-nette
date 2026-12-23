@@ -100,6 +100,47 @@ final class ReachingRenderers
 	}
 
 	/**
+	 * The classes of the records of the templates including this one whose control `{form x}` reads here.
+	 *
+	 * @return array{certain: list<string>, unknown: list<string>} `unknown`: a class that may create its template for another control
+	 */
+	public function includingRenderers(string $template): array
+	{
+		$certain = [];
+		$unknown = [];
+		foreach ($this->neighbourhood->renderingRecordsReaching($template) as $record) {
+			if ($record['template'] === $template) {
+				continue;
+			}
+
+			$control = $this->factoryProvidedVars->templateControlOf($record['class']);
+			if ($control === PhpRenderFacts::CONTROL_SELF) {
+				$certain[$record['class']] = $record['class'];
+			} elseif ($control !== PhpRenderFacts::CONTROL_NONE) {
+				$unknown[$record['class']] = $record['class'];
+			}
+		}
+
+		sort($certain, SORT_STRING);
+		sort($unknown, SORT_STRING);
+
+		return ['certain' => $certain, 'unknown' => $unknown];
+	}
+
+	/**
+	 * Whether the template, reached by no known renderer, may be rendered by one.
+	 */
+	public function mayHaveUnknownRenderer(string $template, DependencyTracker $scope): bool
+	{
+		$scope->trackValueDependency(
+			LatteTemplateValueExtension::class,
+			LatteTemplateValueExtension::orphanKey($template),
+		);
+
+		return !$this->orphans->isCertain($template);
+	}
+
+	/**
 	 * The templates reaching this one, or itself, of which no renderer is known, though something may render them.
 	 *
 	 * @return list<string>
@@ -108,11 +149,7 @@ final class ReachingRenderers
 	{
 		$roots = [];
 		foreach ($this->neighbourhood->rootsWithoutRenderer($template) as $root) {
-			$scope->trackValueDependency(
-				LatteTemplateValueExtension::class,
-				LatteTemplateValueExtension::orphanKey($root),
-			);
-			if (!$this->orphans->isCertain($root)) {
+			if ($this->mayHaveUnknownRenderer($root, $scope)) {
 				$roots[] = $root;
 			}
 		}

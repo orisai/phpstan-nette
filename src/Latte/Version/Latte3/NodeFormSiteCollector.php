@@ -9,6 +9,8 @@ use Latte\Compiler\Nodes\Php\ExpressionNode;
 use Latte\Compiler\Nodes\Php\InterpolatedStringPartNode;
 use Latte\Compiler\Nodes\Php\Scalar\InterpolatedStringNode;
 use Latte\Compiler\Nodes\Php\ScalarNode;
+use Latte\Essential\Nodes\BlockNode;
+use Latte\Essential\Nodes\DefineNode;
 use Latte\Essential\Nodes\IfNode;
 use Nette\Bridges\FormsLatte\Nodes\FieldNNameNode;
 use Nette\Bridges\FormsLatte\Nodes\FormContainerNode;
@@ -17,48 +19,41 @@ use Nette\Bridges\FormsLatte\Nodes\FormNode;
 use Nette\Bridges\FormsLatte\Nodes\InputErrorNode;
 use Nette\Bridges\FormsLatte\Nodes\InputNode;
 use Nette\Bridges\FormsLatte\Nodes\LabelNode;
-use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\ExistenceGuard;
+use OriPhpstan\Nette\Latte\Forms\FormFrames;
+use OriPhpstan\Nette\Latte\Forms\FormOutlet;
+use OriPhpstan\Nette\Latte\Forms\FormRegion;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
 use SplObjectStorage;
 use function array_key_last;
 use function array_pop;
-use function array_values;
-use function count;
+use function array_reverse;
 use function get_object_vars;
 
 /**
  * FormSiteScanner over the node tree: every {form}/{formContext}/<form n:name> scope with the control references
- * inside it and their {formContainer} path; nothing is resolved, a name that is not a literal is null.
+ * inside it and their {formContainer} path, and what is named outside each; nothing is resolved, a name that is not
+ * a literal is null.
  */
 final class NodeFormSiteCollector
 {
 
-	private const FRAME_FORM = 'form';
-
-	private const FRAME_CONTAINER = 'container';
-
-	private const FRAME_GUARD = 'guard';
-
 	private TagRecorder $recorder;
 
-	/** @var list<array{name: string|null, line: int}> */
-	private array $sites = [];
+	private FormFrames $collected;
 
-	/** @var array<int, list<ControlReference>> */
-	private array $references = [];
-
-	/** @var list<array{kind: string, node: Node, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> */
+	/** @var list<array{kind: FormFrames::FRAME_*, node: Node, siteIndex: int, container: string|null, line: int, guard: list<string>|null}> */
 	private array $frames = [];
 
-	/** @var SplObjectStorage<ElementNode, list<array{int, int}>> */
+	/** @var SplObjectStorage<ElementNode, list<array{int|string, int}>> */
 	private SplObjectStorage $elementReferences;
 
 	public function __construct(TagRecorder $recorder)
 	{
 		$this->recorder = $recorder;
+		$this->collected = new FormFrames();
 		$this->elementReferences = new SplObjectStorage();
 	}
 
@@ -75,14 +70,19 @@ final class NodeFormSiteCollector
 			// nette/forms 3.3: {form scope x} inside a form takes the enclosing form's container x.
 			$container = $this->namePattern($node->name);
 			$this->addReference(ControlReference::KIND_CONTAINER, $container, $line, $record);
-			$this->frames[] = $this->frame(self::FRAME_CONTAINER, $node, 0, $container, null, $line);
+			$this->frames[] = $this->frame(FormFrames::FRAME_CONTAINER, $node, 0, $container, null, $line);
 		} elseif ($node instanceof FormNode || $node instanceof FormNNameNode) {
-			$this->sites[] = ['name' => $this->literalName($node->name), 'line' => $line];
-			$this->frames[] = $this->frame(self::FRAME_FORM, $node, count($this->sites) - 1, null, null);
+			$site = $this->collected->openForm(
+				$this->literalName($node->name),
+				$line,
+				$this->frames,
+				$node instanceof FormNode && self::isScope($node),
+			);
+			$this->frames[] = $this->frame(FormFrames::FRAME_FORM, $node, $site, null, null);
 		} elseif ($node instanceof FormContainerNode) {
 			$container = $this->namePattern($node->name);
 			$this->addReference(ControlReference::KIND_CONTAINER, $container, $line, $record);
-			$this->frames[] = $this->frame(self::FRAME_CONTAINER, $node, 0, $container, null, $line);
+			$this->frames[] = $this->frame(FormFrames::FRAME_CONTAINER, $node, 0, $container, null, $line);
 		} elseif ($node instanceof InputNode) {
 			$this->addReference(ControlReference::KIND_INPUT, $this->namePattern($node->name), $line, $record);
 		} elseif ($node instanceof LabelNode) {
@@ -93,6 +93,18 @@ final class NodeFormSiteCollector
 			$this->addReference(ControlReference::KIND_INPUT_ERROR, $this->namePattern($node->name), $line, $record);
 		} elseif ($node instanceof IfNode && $node->ifset) {
 			$this->openGuard($node, $record);
+		} elseif ($node instanceof BlockNode && $node->block !== null) {
+			$name = NodeReader::blockName($node->block);
+			if ($name !== null) {
+				$this->collected->addBlock(FormOutlet::KIND_BLOCK, $name, $line, $this->frames);
+				$this->frames[] = $this->frame(FormFrames::FRAME_BLOCK, $node, 0, $name, null, $line);
+			}
+		} elseif ($node instanceof DefineNode) {
+			$name = NodeReader::blockName($node->block) ?? '';
+			$this->collected->addBlock(FormOutlet::KIND_DEFINE, $name, $line, $this->frames);
+			$this->frames[] = $this->frame(FormFrames::FRAME_DEFINE, $node, 0, $name, null, $line);
+		} elseif (IncludeSiteReader::isIncludeFamily($node) && FormOutlet::isInclude($record->getName())) {
+			$this->collected->addInclude($line, $this->frames);
 		}
 	}
 
@@ -108,12 +120,15 @@ final class NodeFormSiteCollector
 	 */
 	public function sites(): array
 	{
-		$result = [];
-		foreach ($this->sites as $index => $site) {
-			$result[] = new FormSite($site['name'], $site['line'], $this->references[$index] ?? []);
-		}
+		return $this->collected->sites();
+	}
 
-		return $result;
+	/**
+	 * @return list<FormRegion>
+	 */
+	public function regions(): array
+	{
+		return $this->collected->regions();
 	}
 
 	private static function isScope(FormNode $node): bool
@@ -123,9 +138,13 @@ final class NodeFormSiteCollector
 
 	private function insideAForm(): bool
 	{
-		foreach ($this->frames as $frame) {
-			if ($frame['kind'] === self::FRAME_FORM) {
+		foreach (array_reverse($this->frames) as $frame) {
+			if ($frame['kind'] === FormFrames::FRAME_FORM) {
 				return true;
+			}
+
+			if ($frame['kind'] === FormFrames::FRAME_DEFINE) {
+				return false;
 			}
 		}
 
@@ -140,7 +159,7 @@ final class NodeFormSiteCollector
 		}
 
 		$guard = ExistenceGuard::pathOf($args);
-		$this->frames[] = $this->frame(self::FRAME_GUARD, $node, 0, null, $guard);
+		$this->frames[] = $this->frame(FormFrames::FRAME_GUARD, $node, 0, null, $guard);
 
 		// n:ifset guards its whole element, including an n:name Latte nested the other way round.
 		$element = $record->getTag()->htmlElement;
@@ -148,15 +167,8 @@ final class NodeFormSiteCollector
 			return;
 		}
 
-		foreach ($this->elementReferences[$element] as [$siteIndex, $index]) {
-			$siteReferences = $this->references[$siteIndex];
-			$reference = $siteReferences[$index];
-			if (!ExistenceGuard::covers([$guard], $reference->getContainerPath(), $reference->getName())) {
-				continue;
-			}
-
-			$siteReferences[$index] = $reference->asGuarded();
-			$this->references[$siteIndex] = array_values($siteReferences);
+		foreach ($this->elementReferences[$element] as $kept) {
+			$this->collected->guard($kept, $guard);
 		}
 	}
 
@@ -165,62 +177,19 @@ final class NodeFormSiteCollector
 	 */
 	private function addReference(string $kind, ?string $name, int $line, TagRecord $record): void
 	{
-		$path = [];
-		$dynamicNames = $name !== null && ComponentNameSyntax::hasDynamicSegment($name) ? [[$line, $name]] : [];
-
-		/** @var list<list<string>|null> $guards */
-		$guards = [];
-
-		for ($i = count($this->frames) - 1; $i >= 0; $i--) {
-			$frame = $this->frames[$i];
-
-			if ($frame['kind'] === self::FRAME_GUARD) {
-				$guards[] = $frame['guard'];
-
-				continue;
-			}
-
-			if ($frame['kind'] === self::FRAME_FORM) {
-				$reference = new ControlReference(
-					$kind,
-					$name,
-					$path,
-					$line,
-					false,
-					ComponentNameSyntax::sortedNames($dynamicNames),
-				);
-				$siteIndex = $frame['siteIndex'];
-				$siteReferences = $this->references[$siteIndex] ?? [];
-				$siteReferences[] = ExistenceGuard::covers($guards, $path, $name)
-					? $reference->asGuarded()
-					: $reference;
-				$this->references[$siteIndex] = $siteReferences;
-
-				$element = $record->getTag()->htmlElement;
-				if ($record->isAttribute() && $element !== null) {
-					$locations = $this->elementReferences->contains($element) ? $this->elementReferences[$element] : [];
-					$locations[] = [$siteIndex, count($siteReferences) - 1];
-					$this->elementReferences[$element] = $locations;
-				}
-
-				return;
-			}
-
-			// A container argument that is no name pattern makes every name below it unresolvable: the scope is dropped.
-			if ($frame['container'] === null) {
-				return;
-			}
-
-			$path = [...ComponentPath::split($frame['container']), ...$path];
-			if (ComponentNameSyntax::hasDynamicSegment($frame['container'])) {
-				$dynamicNames[] = [$frame['line'], $frame['container']];
-			}
+		$kept = $this->collected->addReference($kind, $name, $line, $this->frames);
+		$element = $record->getTag()->htmlElement;
+		if ($kept !== null && $record->isAttribute() && $element !== null) {
+			$locations = $this->elementReferences->contains($element) ? $this->elementReferences[$element] : [];
+			$locations[] = $kept;
+			$this->elementReferences[$element] = $locations;
 		}
 	}
 
 	/**
+	 * @param FormFrames::FRAME_* $kind
 	 * @param list<string>|null $guard
-	 * @return array{kind: string, node: Node, siteIndex: int, container: string|null, line: int, guard: list<string>|null}
+	 * @return array{kind: FormFrames::FRAME_*, node: Node, siteIndex: int, container: string|null, line: int, guard: list<string>|null}
 	 */
 	private function frame(
 		string $kind,

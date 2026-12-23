@@ -13,8 +13,6 @@ services:
 		autowired: false
 
 	# The join: template -> renderer classes (Latte discovery store) -> form shapes (the forms trace).
-	# These two services are the bridge's entire cross-extension surface; nothing else of either
-	# extension is reached, which is what keeps both independently extractable.
 	latteFormsPairing:
 		class: OriPhpstan\Nette\LatteForms\FormPairing
 		arguments:
@@ -22,6 +20,17 @@ services:
 			shapes: @orisai.nette.forms.tracedShapes
 			cache: @formShapeCache
 			questions: @orisai.trace.openQuestions
+			reaching: @latteReachingRenderers
+		autowired: false
+
+	# The forms open where a tag stands, through the templates and blocks rendering it.
+	latteFormsOpenForms:
+		class: OriPhpstan\Nette\LatteForms\OpenForms
+		arguments:
+			collector: @latteFormsMacroCollector
+			cache: @formShapeCache
+			edges: @latteTemplateEdgeIndex
+			neighbourhood: @latteTemplateNeighbourhood
 		autowired: false
 
 	# Vendor's own macro semantics, in one place: which method each macro compiles into and which
@@ -43,10 +52,11 @@ services:
 		class: OriPhpstan\Nette\LatteForms\LatteFormsRule
 		arguments:
 			guard: @orisai.nette.configurationGuard
-			collector: @latteFormsMacroCollector
+			openForms: @latteFormsOpenForms
 			pairing: @latteFormsPairing
 			suitability: @latteFormsMacroSuitability
 			universe: @latteUniverse
+			reaching: @latteReachingRenderers
 		tags: [phpstan.rules.rule]
 
 	# The references whose absence only the adds of every file decide, sent per template to the end of the run and
@@ -55,11 +65,11 @@ services:
 		class: OriPhpstan\Nette\LatteForms\PendingFormMacroRule
 		arguments:
 			guard: @orisai.nette.configurationGuard
-			collector: @latteFormsMacroCollector
+			openForms: @latteFormsOpenForms
 			pairing: @latteFormsPairing
+			suitability: @latteFormsMacroSuitability
 			universe: @latteUniverse
 			existence: @orisai.nette.component.childExistence
-			suitability: @latteFormsMacroSuitability
 		tags: [phpstan.rules.rule]
 
 	-
@@ -75,7 +85,7 @@ services:
 		class: OriPhpstan\Nette\LatteForms\FormMacroTypeResolver
 		arguments:
 			guard: @orisai.nette.configurationGuard
-			collector: @latteFormsMacroCollector
+			openForms: @latteFormsOpenForms
 			pairing: @latteFormsPairing
 			universe: @latteUniverse
 			suitability: @latteFormsMacroSuitability

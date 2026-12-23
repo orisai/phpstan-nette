@@ -104,7 +104,7 @@ final class TemplateFactExtractor
 					$includeSites[] = $site;
 				}
 			} elseif ($token->name === 'block') {
-				$name = $this->scanBlockOrDefineName($token->value . $token->modifiers);
+				$name = DeclarationScanner::blockName($token->value . $token->modifiers);
 				if ($name !== '' && strpos($name, '$') === false) {
 					$blockNames[] = $name;
 				}
@@ -113,7 +113,7 @@ final class TemplateFactExtractor
 					$blocks->enterBlockOrDefine($name);
 				}
 			} elseif ($token->name === 'define') {
-				$name = $this->scanBlockOrDefineName($token->value . $token->modifiers);
+				$name = DeclarationScanner::blockName($token->value . $token->modifiers);
 				if ($name !== '' && strpos($name, '$') === false) {
 					$defineNames[] = $name;
 				}
@@ -282,14 +282,6 @@ final class TemplateFactExtractor
 			$line,
 			ltrim($this->dequote($block), '#'),
 		);
-	}
-
-	private function scanBlockOrDefineName(string $value): string
-	{
-		$tokens = new MacroTokens($value);
-		$fetched = $tokens->fetchWordWithModifier('local');
-
-		return $fetched === null ? '' : DeclarationScanner::blockNameWord($fetched[0]);
 	}
 
 	/**

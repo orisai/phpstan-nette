@@ -2,7 +2,12 @@
 
 namespace OriPhpstan\Nette\Latte\Forms;
 
-/** One lexical reference to a control on the form opened by the enclosing FormSite, resolved against no PHP class. */
+/**
+ * One lexical reference to a control on the form opened by the enclosing FormSite, or on the one open where a FormRegion
+ * is rendered, resolved against no PHP class.
+ *
+ * @phpstan-type ControlReferenceData array{kind: self::KIND_*, name: string|null, containerPath: list<string>, line: int, guarded: bool, dynamicNames: list<array{int, string}>}
+ */
 final class ControlReference
 {
 
@@ -54,7 +59,7 @@ final class ControlReference
 	}
 
 	/**
-	 * @param array{kind: self::KIND_*, name: string|null, containerPath: list<string>, line: int, guarded: bool, dynamicNames: list<array{int, string}>} $data
+	 * @param ControlReferenceData $data
 	 */
 	public static function fromArray(array $data): self
 	{
@@ -69,7 +74,7 @@ final class ControlReference
 	}
 
 	/**
-	 * @return array{kind: self::KIND_*, name: string|null, containerPath: list<string>, line: int, guarded: bool, dynamicNames: list<array{int, string}>}
+	 * @return ControlReferenceData
 	 */
 	public function toArray(): array
 	{

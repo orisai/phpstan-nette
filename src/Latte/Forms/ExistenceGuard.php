@@ -63,6 +63,33 @@ final class ExistenceGuard
 	}
 
 	/**
+	 * Whether a guard may name the component of a reference outside every form, the containers around the place it is
+	 * rendered at unknown: its path is a suffix of the reference's path or ends with it.
+	 *
+	 * @param list<list<string>|null> $guards
+	 * @param list<string> $containerPath
+	 */
+	public static function mayCover(array $guards, array $containerPath, ?string $name): bool
+	{
+		if (self::covers($guards, $containerPath, $name)) {
+			return true;
+		}
+
+		if ($name === null) {
+			return false;
+		}
+
+		$reference = [...$containerPath, ...ComponentPath::split($name)];
+		foreach ($guards as $guard) {
+			if ($guard !== null && array_slice($guard, -count($reference)) === $reference) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Whether a guard names the reference's component: its path is a suffix of the reference's full path.
 	 *
 	 * @param list<list<string>|null> $guards

@@ -10,12 +10,11 @@ use Nette\Application\UI\Control;
 use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 use Nette\Bridges\ApplicationLatte\LatteFactory;
 use Nette\Bridges\ApplicationLatte\TemplateFactory;
-use Nette\Bridges\FormsLatte\FormMacros;
-use Nette\Bridges\FormsLatte\FormsExtension;
 use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Includes\Fixtures\FormControl;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
-use Tests\OriPhpstan\Nette\Toolkit\Latte3\UiLatteFactory;
+use Tests\OriPhpstan\Nette\Toolkit\Latte2\FormsEngine as Latte2FormsEngine;
+use Tests\OriPhpstan\Nette\Toolkit\Latte3\FormsEngine as Latte3FormsEngine;
 use Throwable;
 use function assert;
 use function ob_end_clean;
@@ -157,16 +156,9 @@ final class FormAcrossIncludesParityTest extends BaseTestCase
 
 			public function create(?Control $control = null): Engine
 			{
-				if (InstalledVersionsGuard::latteMajor() === 3) {
-					$engine = (new UiLatteFactory())->create($control);
-					$engine->addExtension(new FormsExtension());
-				} else {
-					$engine = new Engine();
-					$engine->onCompile[] = static function (Engine $engine): void {
-						FormMacros::install($engine->getCompiler());
-					};
-				}
-
+				$engine = InstalledVersionsGuard::latteMajor() === 3
+					? Latte3FormsEngine::create($control)
+					: Latte2FormsEngine::create();
 				$engine->setLoader(new StringLoader($this->templates));
 
 				$policy = SecurityPolicy::createSafePolicy();

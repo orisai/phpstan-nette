@@ -51,7 +51,7 @@ final class ExtractedFactsTest extends BaseTestCase
 			static function () use ($calls): array {
 				$calls->formSites++;
 
-				return [];
+				return [[], []];
 			},
 		);
 
@@ -64,7 +64,7 @@ final class ExtractedFactsTest extends BaseTestCase
 		self::assertSame($templateFacts, $facts->getTemplateFacts());
 		self::assertSame($templateFacts, $facts->getTemplateFacts());
 		self::assertSame([], $facts->getFormSites());
-		self::assertSame([], $facts->getFormSites());
+		self::assertSame([], $facts->getFormRegions());
 		self::assertSame([1, 1, 1], $calls->all());
 	}
 

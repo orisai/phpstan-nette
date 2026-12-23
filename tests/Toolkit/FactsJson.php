@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Toolkit;
 
 use OriPhpstan\Nette\Latte\Declarations\VarTypePlacement;
+use OriPhpstan\Nette\Latte\Forms\FormRegion;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
 use OriPhpstan\Nette\Latte\Version\ExtractedFacts;
 use function array_map;
@@ -56,6 +57,10 @@ final class FactsJson
 				),
 			],
 			'formSites' => array_map(static fn (FormSite $site): array => $site->toArray(), $facts->getFormSites()),
+			'formRegions' => array_map(
+				static fn (FormRegion $region): array => $region->toArray(),
+				$facts->getFormRegions(),
+			),
 			'templateFacts' => $facts->getTemplateFacts()->toArray(),
 		];
 	}

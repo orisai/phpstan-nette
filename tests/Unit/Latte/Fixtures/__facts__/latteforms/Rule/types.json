@@ -131,9 +131,13 @@
                     "guarded": true,
                     "dynamicNames": []
                 }
-            ]
+            ],
+            "outlets": [],
+            "scope": false,
+            "scopeBlock": null
         }
     ],
+    "formRegions": [],
     "templateFacts": {
         "includeSites": [],
         "blockNames": [],

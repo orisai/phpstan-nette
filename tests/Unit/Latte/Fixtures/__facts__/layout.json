@@ -23,6 +23,47 @@
         "varTypePlacements": []
     },
     "formSites": [],
+    "formRegions": [
+        {
+            "block": null,
+            "references": [],
+            "outlets": [
+                {
+                    "kind": "block",
+                    "block": "title",
+                    "line": 7,
+                    "order": 0,
+                    "containerPath": [],
+                    "dynamicNames": [],
+                    "guards": []
+                },
+                {
+                    "kind": "block",
+                    "block": "content",
+                    "line": 9,
+                    "order": 0,
+                    "containerPath": [],
+                    "dynamicNames": [],
+                    "guards": []
+                }
+            ]
+        },
+        {
+            "block": "content",
+            "references": [],
+            "outlets": [
+                {
+                    "kind": "include",
+                    "block": null,
+                    "line": 10,
+                    "order": 0,
+                    "containerPath": [],
+                    "dynamicNames": [],
+                    "guards": []
+                }
+            ]
+        }
+    ],
     "templateFacts": {
         "includeSites": [
             {

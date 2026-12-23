@@ -50,11 +50,11 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 
 	private const UNFIT_OVERRIDDEN = 'unfitOverridden';
 
-	private FormMacroCollector $collector;
+	private OpenForms $openForms;
 
 	private FormPairing $pairing;
 
-	private MacroVerdict $verdict;
+	private ReferenceJudge $judge;
 
 	private LatteUniverse $universe;
 
@@ -67,7 +67,7 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 
 	public function __construct(
 		ConfigurationGuard $guard,
-		FormMacroCollector $collector,
+		OpenForms $openForms,
 		FormPairing $pairing,
 		LatteUniverse $universe,
 		MacroSuitability $suitability
@@ -75,10 +75,10 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 	{
 		// Type extensions are built before the reflection provider knows the analysed paths, so validate on first use.
 		$this->guard = $guard;
-		$this->collector = $collector;
+		$this->openForms = $openForms;
 		$this->pairing = $pairing;
 		$this->universe = $universe;
-		$this->verdict = new MacroVerdict($suitability);
+		$this->judge = new ReferenceJudge($pairing, new MacroVerdict($suitability));
 		$this->enabled = $guard->isBridgeEnabled() && $guard->isLatteDiscoveryEnabled();
 	}
 
@@ -159,39 +159,48 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 	 */
 	private function unfitAt(string $templateRelPath, int $line, string $name, bool $container): ?string
 	{
+		$kind = $container
+			? MacroSuitability::MISMATCH_CONTROL_AS_CONTAINER
+			: MacroSuitability::MISMATCH_CONTAINER_AS_CONTROL;
 		$unfit = null;
-		foreach ($this->collector->sitesFor($templateRelPath) as $site) {
-			foreach ($site->getReferences() as $reference) {
+		foreach ($this->openForms->openingsOf($templateRelPath) as $opening) {
+			foreach ($opening['references'] as $reference) {
 				if ($reference->getLine() !== $line || $reference->getName() !== $name) {
 					continue;
 				}
 
-				$formName = $site->getFormName();
-				if ($formName === null || $reference->getDynamicNames() !== []) {
+				if ($reference->getDynamicNames() !== []) {
 					return null;
 				}
 
-				$forms = $this->pairing->formsFor($templateRelPath, $formName);
-				if ($forms === [] || $this->pairing->hasUnresolvedRenderer($templateRelPath, $formName)) {
+				foreach ($opening['opened']->getForms() as $form) {
+					if ($form->getDynamicNames() !== []) {
+						return null;
+					}
+				}
+
+				$outcomes = $this->judge->judge($templateRelPath, $opening['opened'], $reference, null);
+				if ($outcomes === []) {
 					return null;
 				}
 
-				$verdict = $this->verdict->of($forms, $reference, true);
-				if (
-					$verdict === null
-					|| $verdict[0] !== MacroVerdict::MISMATCH
-					|| $verdict[1]['kind'] !== ($container
-						? MacroSuitability::MISMATCH_CONTROL_AS_CONTAINER
-						: MacroSuitability::MISMATCH_CONTAINER_AS_CONTROL)
-				) {
-					return null;
+				foreach ($outcomes as $outcome) {
+					if ($outcome['override'] !== null) {
+						return self::UNFIT_OVERRIDDEN;
+					}
+
+					if (
+						$outcome['kind'] !== ReferenceJudge::MISMATCH
+						|| $outcome['others'] !== []
+						|| $outcome['chosenAtRuntime']
+						|| $outcome['mismatch'] === null
+						|| $outcome['mismatch']['kind'] !== $kind
+					) {
+						return null;
+					}
 				}
 
-				if ($this->verdict->overrideOf($forms, $reference, true) !== null) {
-					$unfit = self::UNFIT_OVERRIDDEN;
-				}
-
-				$unfit ??= self::UNFIT;
+				$unfit = self::UNFIT;
 			}
 		}
 
@@ -199,54 +208,37 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 	}
 
 	/**
-	 * What the name of a macro at the line is on each form the template's renderers pair it with.
+	 * What the name of a macro at the line is on each form that may be open there.
 	 *
-	 * @return non-empty-list<ComponentIdentity|null>|null null where the line names it on several forms or container paths, a renderer is unresolved or no form pairs
+	 * @return non-empty-list<ComponentIdentity|null>|null null where a renderer of one is unresolved or no form pairs
 	 */
 	private function identitiesAt(string $templateRelPath, int $line, string $name): ?array
 	{
-		$formName = null;
-		$containerPath = null;
-		foreach ($this->collector->sitesFor($templateRelPath) as $site) {
-			foreach ($site->getReferences() as $reference) {
+		$identities = [];
+		foreach ($this->openForms->openingsOf($templateRelPath) as $opening) {
+			foreach ($opening['references'] as $reference) {
 				if ($reference->getLine() !== $line || $reference->getName() !== $name) {
 					continue;
 				}
 
-				if (
-					$formName !== null
-					&& (
-						$formName !== $site->getFormName()
-						|| $containerPath !== $reference->getContainerPath()
-					)
-				) {
+				$groups = $this->judge->groups($templateRelPath, $opening['opened'], $reference, null);
+				if ($groups === []) {
 					return null;
 				}
 
-				$formName = $site->getFormName();
-				$containerPath = $reference->getContainerPath();
+				foreach ($groups as $group) {
+					if ($group['unresolved'] !== []) {
+						return null;
+					}
+
+					foreach ($group['forms'] as $form) {
+						$identities[] = $form->identify($group['reference']->getContainerPath(), $name);
+					}
+				}
 			}
 		}
 
-		if ($formName === null) {
-			return null;
-		}
-
-		if ($this->pairing->hasUnresolvedRenderer($templateRelPath, $formName)) {
-			return null;
-		}
-
-		$forms = $this->pairing->formsFor($templateRelPath, $formName);
-		if ($forms === []) {
-			return null;
-		}
-
-		$identities = [];
-		foreach ($forms as $form) {
-			$identities[] = $form->identify($containerPath, $name);
-		}
-
-		return $identities;
+		return $identities === [] ? null : $identities;
 	}
 
 	private function helperCallType(StaticCall $call, Scope $scope): ?Type

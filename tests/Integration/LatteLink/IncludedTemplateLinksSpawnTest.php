@@ -327,7 +327,6 @@ PHP);
 		);
 	}
 
-	/** The form tags of a partial are paired with the template's own renderers only, those of a rendered template judged. */
 	public function testAFormOfTheRenderer(): void
 	{
 		$factory = "\tprotected function createComponentForm(): Nette\\Application\\UI\\Form\n\t{\n"
@@ -340,7 +339,7 @@ PHP);
 			$files[] = explode(' ', $finding)[0];
 		}
 
-		self::assertSame(['panel.latte:1'], $files);
+		self::assertSame(['_part.latte:1', 'panel.latte:1'], $files);
 	}
 
 	public function testATemplateRenderedWithoutAControlProvidesNoneToItsPartials(): void

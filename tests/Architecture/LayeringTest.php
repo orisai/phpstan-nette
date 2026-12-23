@@ -15,9 +15,14 @@ use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
+use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
+use OriPhpstan\Nette\Latte\Forms\ExistenceGuard;
+use OriPhpstan\Nette\Latte\Forms\FormOutlet;
+use OriPhpstan\Nette\Latte\Forms\FormRegion;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
+use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\ReachingRenderers;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
@@ -398,13 +403,20 @@ final class LayeringTest
 				Selector::classname(ComponentNameSyntax::class),
 				Selector::classname(ControlReference::class),
 				Selector::classname(DiscoveryStore::class),
+				Selector::classname(ExistenceGuard::class),
+				Selector::classname(FormOutlet::class),
+				Selector::classname(FormRegion::class),
 				Selector::classname(FormSite::class),
 				Selector::classname(Helpers::class),
+				Selector::classname(IncludeTarget::class),
 				Selector::classname(LatteAnalysisCache::class),
 				Selector::classname(LatteAnalyzedFileMarkerCollector::class),
 				Selector::classname(LatteUniverse::class),
 				Selector::classname(LatteVersionAdapterAccessor::class),
+				Selector::classname(ReachingRenderers::class),
 				Selector::classname(ScriptUnit::class),
+				Selector::classname(TemplateEdgeIndex::class),
+				Selector::classname(TemplateNeighbourhood::class),
 				Selector::classname(TemplatePath::class),
 			)
 			->because('the bridge uses the services and facts Latte offers, never its internals');

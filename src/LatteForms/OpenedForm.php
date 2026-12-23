@@ -1,0 +1,148 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\LatteForms;
+
+use OriPhpstan\Nette\Latte\Forms\ControlReference;
+use OriPhpstan\Nette\Latte\Forms\ExistenceGuard;
+use OriPhpstan\Nette\Latte\Forms\FormOutlet;
+use function array_map;
+use function implode;
+use function serialize;
+
+/**
+ * One form a tag may find open: the component name and the template whose {form} opened it, with the containers,
+ * dynamic names and existence checks between them.
+ */
+final class OpenedForm
+{
+
+	private string $template;
+
+	private string $formName;
+
+	/** @var list<string> */
+	private array $containerPath;
+
+	/** @var list<array{string, int, string}> */
+	private array $dynamicNames;
+
+	/** @var list<list<string>|null> */
+	private array $guards;
+
+	/**
+	 * @param list<string> $containerPath
+	 * @param list<array{string, int, string}> $dynamicNames template, line and name pattern of each tag naming a container dynamically
+	 * @param list<list<string>|null> $guards
+	 */
+	public function __construct(
+		string $template,
+		string $formName,
+		array $containerPath = [],
+		array $dynamicNames = [],
+		array $guards = []
+	)
+	{
+		$this->template = $template;
+		$this->formName = $formName;
+		$this->containerPath = $containerPath;
+		$this->dynamicNames = $dynamicNames;
+		$this->guards = $guards;
+	}
+
+	public function getTemplate(): string
+	{
+		return $this->template;
+	}
+
+	public function getFormName(): string
+	{
+		return $this->formName;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public function getContainerPath(): array
+	{
+		return $this->containerPath;
+	}
+
+	/**
+	 * @return list<array{string, int, string}>
+	 */
+	public function getDynamicNames(): array
+	{
+		return $this->dynamicNames;
+	}
+
+	/**
+	 * The form as a template or a block rendered at the outlet finds it.
+	 */
+	public function at(string $template, FormOutlet $outlet): self
+	{
+		return new self(
+			$this->template,
+			$this->formName,
+			[...$this->containerPath, ...$outlet->getContainerPath()],
+			[
+				...$this->dynamicNames,
+				...array_map(
+					static fn (array $name): array => [$template, $name[0], $name[1]],
+					$outlet->getDynamicNames(),
+				),
+			],
+			[...$this->guards, ...$outlet->getGuards()],
+		);
+	}
+
+	/**
+	 * @param list<string> $path
+	 */
+	public function below(array $path): self
+	{
+		return new self(
+			$this->template,
+			$this->formName,
+			[...$this->containerPath, ...$path],
+			$this->dynamicNames,
+			$this->guards,
+		);
+	}
+
+	/**
+	 * The reference with its path from the form.
+	 */
+	public function resolve(ControlReference $reference): ControlReference
+	{
+		$containerPath = [...$this->containerPath, ...$reference->getContainerPath()];
+
+		return new ControlReference(
+			$reference->getKind(),
+			$reference->getName(),
+			$containerPath,
+			$reference->getLine(),
+			$reference->isGuarded() || ExistenceGuard::covers($this->guards, $containerPath, $reference->getName()),
+			$reference->getDynamicNames(),
+		);
+	}
+
+	/**
+	 * The name of the form and the containers, the same for every opening of one form at one path.
+	 */
+	public function path(): string
+	{
+		return implode("\0", [$this->formName, ...$this->containerPath]);
+	}
+
+	public function identity(): string
+	{
+		return serialize([
+			$this->template,
+			$this->formName,
+			$this->containerPath,
+			$this->dynamicNames,
+			$this->guards,
+		]);
+	}
+
+}

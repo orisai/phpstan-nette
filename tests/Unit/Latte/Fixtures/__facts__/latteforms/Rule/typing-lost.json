@@ -16,9 +16,13 @@
         {
             "formName": "lostForm",
             "line": 1,
-            "references": []
+            "references": [],
+            "outlets": [],
+            "scope": false,
+            "scopeBlock": null
         }
     ],
+    "formRegions": [],
     "templateFacts": {
         "includeSites": [],
         "blockNames": [],

@@ -7,19 +7,25 @@ use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
 use OriPhpstan\Nette\Component\Tree\OffsetGetOverride;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
+use OriPhpstan\Nette\Latte\Forms\FormSite;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
+use OriPhpstan\Nette\Latte\Includes\ReachingRenderers;
 use OriPhpstan\Nette\Latte\Rule\LatteAnalyzedFileMarkerCollector;
 use OriPhpstan\Trace\Support\RerunValueExtension;
 use PhpParser\Node;
+use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use function array_keys;
+use function array_merge;
 use function array_slice;
-use function assert;
+use function array_unique;
+use function array_values;
 use function count;
 use function implode;
 use function in_array;
@@ -37,6 +43,8 @@ use const SORT_STRING;
  *
  * @phpstan-import-type Mismatch from MacroVerdict
  * @phpstan-import-type Evidence from MacroVerdict
+ * @phpstan-import-type Outcome from ReferenceJudge
+ * @phpstan-import-type Other from ReferenceJudge
  *
  * @implements Rule<CollectedDataNode>
  */
@@ -61,6 +69,8 @@ final class LatteFormsRule implements Rule
 
 	public const POSSIBLY_LABELLESS_CONTROL_IDENTIFIER = 'orisai.nette.latteForms.possiblyLabellessControl';
 
+	public const OPAQUE_IDENTIFIER = 'orisai.nette.latteForms.formOpaque';
+
 	private const MISMATCH_IDENTIFIERS = [
 		MacroSuitability::MISMATCH_CONTAINER_AS_CONTROL => self::CONTAINER_AS_CONTROL_IDENTIFIER,
 		MacroSuitability::MISMATCH_CONTROL_AS_CONTAINER => self::CONTROL_AS_CONTAINER_IDENTIFIER,
@@ -81,11 +91,21 @@ final class LatteFormsRule implements Rule
 
 	private const MAX_RENDERERS = 3;
 
-	private FormMacroCollector $collector;
+	private const OPAQUE_TIPS = [
+		OpenedForms::NO_RENDERER => 'No class is known to render %s.',
+		OpenedForms::NO_FORM => '%s is rendered with no form open.',
+		OpenedForms::DYNAMIC_NAME => 'The form or a container open in %s is not named by a constant.',
+		OpenedForms::NO_CALL => 'No tag is known to render the block, or the template, in %s.',
+		OpenedForms::OF_LIBRARY => 'A template of a component library renders %s.',
+	];
+
+	private OpenForms $openForms;
 
 	private FormPairing $pairing;
 
-	private MacroVerdict $verdict;
+	private ReferenceJudge $judge;
+
+	private ?ReachingRenderers $reaching;
 
 	private MacroSuitability $suitability;
 
@@ -95,17 +115,19 @@ final class LatteFormsRule implements Rule
 
 	public function __construct(
 		ConfigurationGuard $guard,
-		FormMacroCollector $collector,
+		OpenForms $openForms,
 		FormPairing $pairing,
 		MacroSuitability $suitability,
-		LatteUniverse $universe
+		LatteUniverse $universe,
+		?ReachingRenderers $reaching = null
 	)
 	{
 		$guard->validate();
-		$this->collector = $collector;
+		$this->openForms = $openForms;
+		$this->reaching = $reaching;
 		$this->pairing = $pairing;
 		$this->suitability = $suitability;
-		$this->verdict = new MacroVerdict($suitability);
+		$this->judge = new ReferenceJudge($pairing, new MacroVerdict($suitability));
 		$this->universe = $universe;
 		$this->enabled = $guard->isBridgeEnabled() && $guard->isLatteDiscoveryEnabled();
 	}
@@ -133,157 +155,279 @@ final class LatteFormsRule implements Rule
 		foreach ($this->analysedTemplates($node) as $relPath) {
 			$file = $this->universe->projectRoot() . '/' . $relPath;
 
-			foreach ($this->collector->sitesFor($relPath) as $site) {
-				$formName = $site->getFormName();
-				if ($formName === null) {
-					continue;
+			foreach ($this->openForms->openingsOf($relPath) as $opening) {
+				$site = $opening['site'];
+				$opened = $opening['opened'];
+				if ($site !== null) {
+					foreach ($opened->getForms() as $form) {
+						if ($form->getTemplate() !== $relPath || $form->getContainerPath() !== []) {
+							continue;
+						}
+
+						$notForm = $this->pairing->renderersProvingNoForm($relPath, $form->getFormName());
+						if ($notForm === []) {
+							continue;
+						}
+
+						$override = $this->overrideOf($notForm);
+						if ($override !== null) {
+							$errors[] = ExistenceVerdict::overridden(
+								$form->getFormName(),
+								$override[0],
+								[$override[1], false],
+								$file,
+								$site->getLine(),
+							);
+
+							continue;
+						}
+
+						// Never "does not exist": the claim is about a component every linked renderer resolved.
+						$errors[] = RuleErrorBuilder::message(sprintf(
+							"Component '%s' is not a form (%s).",
+							$form->getFormName(),
+							self::renderers($notForm),
+						))
+							->identifier(self::UNKNOWN_FORM_IDENTIFIER)
+							->file($file)
+							->line($site->getLine())
+							->build();
+					}
 				}
 
-				$notForm = $this->pairing->renderersProvingNoForm($relPath, $formName);
-				if ($notForm !== []) {
-					$override = $this->overrideOf($notForm);
-					if ($override !== null) {
-						$errors[] = ExistenceVerdict::overridden(
-							$formName,
-							$override[0],
-							[$override[1], false],
-							$file,
-							$site->getLine(),
-						);
-
-						continue;
+				$containers = [];
+				foreach ($opening['references'] as $reference) {
+					if ($this->judge->isInDynamicContainer($relPath, $opened, $reference, $rowKeys)) {
+						$containers[$reference->getDynamicNames()[0][0] ?? $reference->getLine()] = true;
 					}
 
-					// Never "does not exist": the claim is about a component every linked renderer resolved.
-					$errors[] = RuleErrorBuilder::message(sprintf(
-						"Component '%s' is not a form (%s).",
-						$formName,
-						self::renderers($notForm),
-					))
-						->identifier(self::UNKNOWN_FORM_IDENTIFIER)
+					foreach ($this->judge->judge($relPath, $opened, $reference, $rowKeys) as $outcome) {
+						$error = self::outcomeError($outcome, $file);
+						if ($error !== null) {
+							$errors[] = $error;
+						}
+					}
+				}
+
+				foreach (array_keys($containers) as $line) {
+					$errors[] = RuleErrorBuilder::message(
+						'The form container is not named by a constant: the names in it are not checked.',
+					)
+						->identifier(self::OPAQUE_IDENTIFIER)
+						->tip('Name the container by a constant, or a row of a replicator by its key, to check them.')
 						->file($file)
-						->line($site->getLine())
+						->line($line)
 						->build();
 				}
 
-				// With an unresolved renderer the forms are a subset: no certain verdict, only possibly ones.
-				$forms = $this->pairing->formsFor($relPath, $formName);
-				if ($forms === []) {
-					continue;
-				}
-
-				$unresolved = $this->pairing->unresolvedRenderers($relPath, $formName);
-				foreach ($site->getReferences() as $reference) {
-					$rowsProven = self::rowsProven($rowKeys[$relPath] ?? [], $reference);
-					$verdict = $unresolved === [] ? $this->verdict->of($forms, $reference, $rowsProven) : null;
-					$name = $reference->getName();
-					$possible = $verdict === null
-						? $this->verdict->possibly($forms, $unresolved, $reference, $rowsProven)
-						: [];
-					$override = $verdict === null && $possible === []
-						? null
-						: $this->verdict->overrideOf($forms, $reference, $rowsProven, $unresolved);
-					if ($override !== null && !$override[3]) {
-						$errors[] = ExistenceVerdict::overridden(
-							(string) $name,
-							$override[0],
-							[$override[1], $override[2]],
-							$file,
-							$reference->getLine(),
-						);
-
-						continue;
-					}
-
-					$subclassReason = $override === null ? null : OffsetGetOverride::subclassReason($override[1]);
-					if (
-						$override !== null
-						&& in_array(
-							($verdict ?? $possible[0])[0],
-							[MacroVerdict::ABSENT, MacroVerdict::POSSIBLY_ABSENT],
-							true,
-						)
-					) {
-						$errors[] = self::missingUnlessOfSubclass(
-							(string) $name,
-							$override[0],
-							[$subclassReason],
-							$file,
-							$reference->getLine(),
-						);
-
-						continue;
-					}
-
-					if ($verdict === null) {
-						foreach ($possible as $possibly) {
-							assert($name !== null);
-							$errors[] = self::possiblyError(
-								$possibly,
-								self::dottedPath($reference->getContainerPath(), $name),
-								$formName,
-								$file,
-								$reference->getLine(),
-							);
-						}
-
-						continue;
-					}
-
-					assert($name !== null);
-					$containerPath = $reference->getContainerPath();
-					if ($verdict[0] === MacroVerdict::ABSENT) {
-						$errors[] = self::unknownControl(
-							self::dottedPath($containerPath, $name),
-							$formName,
-							$verdict[1],
-							$file,
-							$reference->getLine(),
-						);
-
-						continue;
-					}
-
-					$mismatch = $verdict[1];
-					if ($subclassReason !== null) {
-						$errors[] = self::possiblyError(
-							[
-								MacroVerdict::POSSIBLY_MISMATCH,
-								[
-									'renderers' => $mismatch['renderers'],
-									'present' => [],
-									'lacking' => [],
-									'open' => [],
-									'unknown' => [],
-									'unfit' => [],
-									'unresolved' => [],
-								],
-								$mismatch,
-							],
-							self::dottedPath($containerPath, $name),
-							$formName,
-							$file,
-							$reference->getLine(),
-							$subclassReason,
-						);
-
-						continue;
-					}
-
-					$errors[] = RuleErrorBuilder::message(self::mismatchMessage(
-						$mismatch,
-						self::dottedPath($containerPath, $name),
-						$formName,
-					))
-						->identifier(self::MISMATCH_IDENTIFIERS[$mismatch['kind']])
+				$opaque = $this->opaque($site, $opened, $opening['references'], $scope);
+				if ($opaque !== null) {
+					$errors[] = RuleErrorBuilder::message($opaque[1])
+						->identifier(self::OPAQUE_IDENTIFIER)
+						->tip($opaque[2])
 						->file($file)
-						->line($reference->getLine())
+						->line($opaque[0])
 						->build();
 				}
 			}
 		}
 
 		return $errors;
+	}
+
+	/**
+	 * What of the form's tags is not checked, and why.
+	 *
+	 * @param list<ControlReference> $references
+	 * @return array{int, string, string}|null line, message and tip; null where a form is known for each of them or none is named by a constant
+	 */
+	private function opaque(
+		?FormSite $site,
+		OpenedForms $opened,
+		array $references,
+		DependencyTracker $scope
+	): ?array
+	{
+		$line = null;
+		foreach ($references as $reference) {
+			$name = $reference->getName();
+			if ($name !== null && !$reference->isGuarded() && !ComponentNameSyntax::hasDynamicSegment($name)) {
+				$line ??= $reference->getLine();
+			}
+		}
+
+		if ($line === null) {
+			return null;
+		}
+
+		$why = [];
+		$known = false;
+		$unnamed = [];
+		$roots = [];
+		foreach ($opened->getForms() as $form) {
+			$opening = $form->getTemplate();
+			$name = $form->getFormName();
+			$unresolved = $this->pairing->unresolvedRenderers($opening, $name);
+			if ($this->pairing->formsFor($opening, $name) !== []) {
+				$known = true;
+			} elseif ($unresolved !== []) {
+				$unnamed[$name] = array_merge($unnamed[$name] ?? [], $unresolved);
+			}
+
+			if ($this->reaching !== null) {
+				foreach ($this->reaching->rootsWithoutRenderer($opening, $scope) as $root) {
+					$roots[$root] = true;
+				}
+			}
+		}
+
+		foreach ($unnamed as $name => $renderers) {
+			$why[] = sprintf(
+				"What the component '%s' of %s is, is not known.",
+				$name,
+				self::listed(array_values(array_unique($renderers))),
+			);
+		}
+
+		foreach ($opened->getUnknown() as $reason => $templates) {
+			foreach ($templates as $unknown) {
+				if ($reason !== OpenedForms::NO_RENDERER) {
+					$why[] = $site !== null && $reason === OpenedForms::DYNAMIC_NAME
+						? 'Name the form by a constant to check them.'
+						: sprintf(self::OPAQUE_TIPS[$reason], $unknown);
+				} elseif ($this->reaching === null || $this->reaching->mayHaveUnknownRenderer($unknown, $scope)) {
+					$roots[$unknown] = true;
+				}
+			}
+		}
+
+		ksort($roots, SORT_STRING);
+		foreach (array_keys($roots) as $root) {
+			$why[] = sprintf(self::OPAQUE_TIPS[OpenedForms::NO_RENDERER], $root);
+		}
+
+		if ($why === []) {
+			return null;
+		}
+
+		$formName = $site === null ? null : $site->getFormName();
+		if ($site !== null) {
+			$line = $site->getLine();
+		}
+
+		$more = count($why) - self::MAX_RENDERERS;
+		$tip = implode(' ', array_slice($why, 0, self::MAX_RENDERERS))
+			. ($more > 0 ? sprintf(' And %d more.', $more) : '');
+
+		if ($known) {
+			return [
+				$line,
+				$formName === null
+					? 'These tags outside a {form} may be rendered in a form that is not known as well: their names are not checked against it.'
+					: sprintf(
+						"Form '%s' may be of a renderer that is not known as well: the names in it are not checked against that one.",
+						$formName,
+					),
+				$tip,
+			];
+		}
+
+		if ($formName !== null) {
+			return [$line, sprintf("Form '%s' is not known: the names in it are not checked.", $formName), $tip];
+		}
+
+		return [
+			$line,
+			$site === null
+				? 'The form these tags outside a {form} are rendered in is not known: their names are not checked.'
+				: 'The form is not named by a constant: the names in it are not checked.',
+			$tip,
+		];
+	}
+
+	/**
+	 * @param Outcome $outcome
+	 * @return IdentifierRuleError|null null for a judgement at the end of the run
+	 */
+	private static function outcomeError(array $outcome, string $file): ?IdentifierRuleError
+	{
+		$reference = $outcome['reference'];
+		$formName = $outcome['formName'];
+		$line = $reference->getLine();
+		$path = self::dottedPath($reference->getContainerPath(), (string) $reference->getName());
+		$override = $outcome['override'];
+		if ($override !== null) {
+			return $outcome['kind'] === ReferenceJudge::PENDING
+				? null
+				: ExistenceVerdict::overridden(
+					(string) $reference->getName(),
+					$override[0],
+					[$override[1], $override[2]],
+					$file,
+					$line,
+				);
+		}
+
+		$mismatch = $outcome['mismatch'];
+		if ($outcome['evidence'] !== null) {
+			return self::possiblyError(
+				$mismatch === null
+					? [MacroVerdict::POSSIBLY_ABSENT, $outcome['evidence']]
+					: [MacroVerdict::POSSIBLY_MISMATCH, $outcome['evidence'], $mismatch],
+				$path,
+				$formName,
+				$file,
+				$line,
+			);
+		}
+
+		$tip = self::othersTip($outcome['others'], $outcome['chosenAtRuntime']);
+		if ($mismatch !== null) {
+			$error = RuleErrorBuilder::message(self::mismatchMessage(
+				$mismatch,
+				$path,
+				$formName,
+				$tip === null ? null : $mismatch['renderers'],
+			))
+				->identifier($tip === null
+					? self::MISMATCH_IDENTIFIERS[$mismatch['kind']]
+					: self::POSSIBLY_MISMATCH_IDENTIFIERS[$mismatch['kind']])
+				->file($file)
+				->line($line);
+
+			return $tip === null ? $error->build() : $error->tip($tip)->build();
+		}
+
+		if ($tip !== null) {
+			return self::possiblyUnknownControl($path, $formName, $outcome['renderers'], $tip, $file, $line);
+		}
+
+		return $outcome['kind'] === ReferenceJudge::PENDING
+			? null
+			: self::unknownControl($path, $formName, $outcome['renderers'], $file, $line);
+	}
+
+	/**
+	 * Why a finding on one form is possible only: the other forms open at the place.
+	 *
+	 * @param list<Other> $others
+	 */
+	private static function othersTip(array $others, bool $chosenAtRuntime): ?string
+	{
+		$why = [];
+		foreach ($others as $other) {
+			$why[] = sprintf(
+				$other['present'] ? "It exists on form '%s' (%s)." : "Form '%s' (%s) may be open here as well.",
+				$other['formName'],
+				self::listed($other['renderers']),
+			);
+		}
+
+		if ($chosenAtRuntime) {
+			$why[] = 'The block is rendered by a tag whose target is not a constant.';
+		}
+
+		return $why === [] ? null : implode(' ', $why);
 	}
 
 	/**
@@ -542,20 +686,6 @@ final class LatteFormsRule implements Rule
 		}
 
 		return $lines;
-	}
-
-	/**
-	 * @param array<int, array<string, bool>> $rowKeyLines
-	 */
-	private static function rowsProven(array $rowKeyLines, ControlReference $reference): bool
-	{
-		foreach ($reference->getDynamicNames() as [$line, $pattern]) {
-			if (!($rowKeyLines[$line][$pattern] ?? false)) {
-				return false;
-			}
-		}
-
-		return true;
 	}
 
 	/**

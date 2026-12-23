@@ -19,6 +19,7 @@ use OriPhpstan\Nette\LatteForms\FormMacroCollector;
 use OriPhpstan\Nette\LatteForms\FormMacroTypeResolver;
 use OriPhpstan\Nette\LatteForms\FormPairing;
 use OriPhpstan\Nette\LatteForms\MacroSuitability;
+use OriPhpstan\Nette\LatteForms\OpenForms;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -279,11 +280,12 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 	): FormMacroTypeResolver
 	{
 		$universe = new LatteUniverse([self::TEMPLATES], self::TEMPLATES);
+		[$shapes, $cache] = $this->traced();
 
 		return new FormMacroTypeResolver(
 			$guard ?? TestGuard::bridge(),
-			new FormMacroCollector($universe, TestAdapter::accessor()),
-			new FormPairing($this->storeWith($rendererClassesByTemplate), ...$this->traced()),
+			new OpenForms(new FormMacroCollector($universe, TestAdapter::accessor()), $cache),
+			new FormPairing($this->storeWith($rendererClassesByTemplate), $shapes, $cache),
 			$universe,
 			new MacroSuitability(self::createReflectionProvider()),
 		);

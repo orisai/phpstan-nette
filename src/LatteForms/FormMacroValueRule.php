@@ -145,7 +145,9 @@ final class FormMacroValueRule implements Rule
 	private function kindAt(string $relPath, int $line, bool $isContainerMacro): ?string
 	{
 		$kinds = [];
-		foreach ($this->collector->sitesFor($relPath) as $site) {
+		foreach (
+			[...$this->collector->sitesFor($relPath), ...$this->collector->regionsFor($relPath)] as $site
+		) {
 			foreach ($site->getReferences() as $reference) {
 				if ($reference->getName() !== ComponentNameSyntax::DYNAMIC_SEGMENT) {
 					continue;

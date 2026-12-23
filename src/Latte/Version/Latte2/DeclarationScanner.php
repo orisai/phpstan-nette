@@ -201,7 +201,7 @@ final class DeclarationScanner
 					// dynamically named.
 					if ($opensBody) {
 						[$snippetName] = $this->scanDefine($value);
-						$dynamic = $token->name === 'snippet' && $this->isDynamicName($snippetName);
+						$dynamic = $token->name === 'snippet' && self::isDynamicName($snippetName);
 						if ($snippetName !== '' && !$dynamic) {
 							$ownMethodBodyDepths[] = $blocks->depth() + 1;
 						}
@@ -733,8 +733,16 @@ final class DeclarationScanner
 		return ltrim(trim(explode('|', $word, 2)[0]), '#');
 	}
 
+	/** The name of a {block} or {define}, its `local` dropped; empty for none. */
+	public static function blockName(string $args): string
+	{
+		$fetched = (new MacroTokens($args))->fetchWordWithModifier('local');
+
+		return $fetched === null ? '' : self::blockNameWord($fetched[0]);
+	}
+
 	/** Whether Latte cannot resolve the name at compile time, as BlockMacros::isDynamic(). */
-	private function isDynamicName(string $name): bool
+	public static function isDynamicName(string $name): bool
 	{
 		return strpos($name, '$') !== false || strpos($name, ' ') !== false;
 	}

@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Compile\CompileResult;
 use OriPhpstan\Nette\Latte\Compile\GeneratedSyntaxCheck;
 use OriPhpstan\Nette\Latte\Declarations\Declarations;
+use OriPhpstan\Nette\Latte\Forms\FormRegion;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
 use OriPhpstan\Nette\Latte\Includes\TagArgument;
 use OriPhpstan\Nette\Latte\Includes\TemplateFacts;
@@ -92,12 +93,17 @@ final class Latte3Adapter implements LatteVersionAdapter
 			$this->family->id() . '|' . self::class,
 		]);
 
-		/** @var array{result: CompileResult, declarations: Declarations, templateFacts: TemplateFacts, formSites: list<FormSite>}|null $cached */
+		/** @var array{result: CompileResult, declarations: Declarations, templateFacts: TemplateFacts, formSites: list<FormSite>, formRegions: list<FormRegion>}|null $cached */
 		$cached = $this->cache->readContentAddressed($contentHash, self::CACHE_NODE_ID);
 		if ($cached !== null) {
 			return new CompiledTemplate(
 				$cached['result'],
-				ExtractedFacts::eager($cached['declarations'], $cached['templateFacts'], $cached['formSites']),
+				ExtractedFacts::eager(
+					$cached['declarations'],
+					$cached['templateFacts'],
+					$cached['formSites'],
+					$cached['formRegions'],
+				),
 			);
 		}
 
@@ -110,6 +116,7 @@ final class Latte3Adapter implements LatteVersionAdapter
 				'declarations' => $facts->getDeclarations(),
 				'templateFacts' => $facts->getTemplateFacts(),
 				'formSites' => $facts->getFormSites(),
+				'formRegions' => $facts->getFormRegions(),
 			]);
 		}
 

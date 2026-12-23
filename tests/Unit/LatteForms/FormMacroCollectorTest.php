@@ -230,7 +230,7 @@ final class FormMacroCollectorTest extends BaseTestCase
 		);
 	}
 
-	public function testReferencesOutsideAnyFormScopeAreDropped(): void
+	public function testReferencesOutsideAnyFormScopeAreOfNoSite(): void
 	{
 		$sites = $this->sitesFor('outside-form.latte');
 
@@ -401,17 +401,21 @@ final class FormMacroCollectorTest extends BaseTestCase
 								'dynamicNames' => [],
 							],
 						],
+						'outlets' => [],
+						'scope' => false,
+						'scopeBlock' => null,
 					],
 				],
+				'regions' => [],
 			],
 			$cache->readContentAddressed(
 				sha1(FileSystem::read($root . '/' . $relPath)),
-				'latteforms-macros-v3|' . TestAdapter::accessor()->get()->family()->id() . '|'
+				'latteforms-macros-v4|' . TestAdapter::accessor()->get()->family()->id() . '|'
 				. LatteFormsCodeVersion::get() . '|' . TestAdapter::accessor()->get()->factsSalt(),
 			),
 		);
 		self::assertNull(
-			$cache->readContentAddressed(sha1(FileSystem::read($root . '/' . $relPath)), 'latteforms-macros-v3'),
+			$cache->readContentAddressed(sha1(FileSystem::read($root . '/' . $relPath)), 'latteforms-macros-v4'),
 		);
 
 		$reloaded = (new FormMacroCollector(

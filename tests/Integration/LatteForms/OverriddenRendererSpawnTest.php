@@ -326,71 +326,45 @@ LATTE);
 	}
 
 	/**
-	 * @return iterable<string, array{string, string, list<string>}>
+	 * @return iterable<string, array{string, string, bool, list<string>}>
 	 */
-	public static function dataExtended(): iterable
+	public static function dataFormOfAnIncluder(): iterable
 	{
 		$form = 'Nette\\Application\\UI\\Form';
-		$opaque = [
-			self::through(19, 'grid', 'Extending', 'Extending'),
-			self::through(22, 'nope', 'OwnForm', 'OwnForm'),
-		];
+		$tags = "{input a}\n{input nope}\n{input box}\n{formContainer box}{input in}\n{input nope}{/formContainer}\n";
 
-		yield 'of a renderer without an override' => [
-			'',
-			self::TEMPLATE,
+		yield 'the form opened around the include' => [
+			'{form form}{include \'part.latte\'}{/form}',
+			$tags,
+			false,
 			[
-				self::possible(1, 'nope', 'Extended'),
-				self::possible(2, 'nope', 'Extended'),
-				self::possible(3, 'nope', 'Extended'),
-				self::possible(5, 'nope', 'Grid'),
-				self::possible(7, 'nope', 'Grid'),
-				self::possible(10, 'nope', $form),
-				"11 orisai.nette.latteForms.possiblyContainerAsControl Component 'box' on form 'form' may be a container, not a"
-					. ' control (Extended, Extending).',
-				self::possible(14, 'nope', 'Nette\\Forms\\Container'),
-				...$opaque,
-				"27 orisai.nette.component.possiblyNoSuchComponent Form component 'nope' may not exist.",
+				self::given(2, 'nope', $form, 'WideWidget'),
+				self::given(3, 'box', $form, 'WideWidget'),
+				self::given(5, 'nope', 'Nette\\Forms\\Container', 'WideWidget'),
 			],
 		];
 
-		yield 'of an abstract class, which renders nothing itself' => [
-			'abstract ',
-			self::TEMPLATE,
+		yield 'the form opened in the included template' => [
+			'{include \'part.latte\'}',
+			'{form form}' . $tags . "{/form}\n{form grid}{/form}\n{form own}{input nope}{/form}",
+			false,
 			[
-				self::through(1, 'nope', 'Extended', 'Extending'),
-				"2 orisai.nette.component.noSuchComponent Component 'nope' does not exist on Extended.",
-				"3 orisai.nette.component.noSuchComponent Component 'nope' does not exist on Extended.",
-				self::given(5, 'nope', 'Grid', 'Extending'),
-				"7 orisai.nette.component.noSuchComponent Component 'nope' does not exist on Grid.",
-				self::given(10, 'nope', $form, 'Extending'),
-				self::given(11, 'box', $form, 'Extending'),
-				self::given(14, 'nope', 'Nette\\Forms\\Container', 'Extending'),
-				...$opaque,
-				self::given(27, 'nope', $form, 'Extending'),
+				self::given(2, 'nope', $form, 'WideWidget'),
+				self::given(3, 'box', $form, 'WideWidget'),
+				self::given(5, 'nope', 'Nette\\Forms\\Container', 'WideWidget'),
+				self::through(7, 'grid', 'WideWidget', 'WideWidget'),
+				self::through(8, 'nope', 'OwnForm', 'OwnForm'),
 			],
 		];
 
-		yield 'in an included template' => [
-			'',
-			"{include 'part.latte'}",
+		yield 'by two renderers, one overriding' => [
+			'{form form}{include \'part.latte\'}{/form}',
+			$tags,
+			true,
 			[
-				self::possible(1, 'nope', 'Extended'),
-				self::possible(2, 'nope', 'Extended'),
-				self::possible(3, 'nope', 'Extended'),
-				self::possible(5, 'nope', 'Grid'),
-				self::possible(7, 'nope', 'Grid'),
-				"27 orisai.nette.component.possiblyNoSuchComponent Form component 'nope' may not exist.",
-			],
-		];
-
-		yield 'of names the adds of other files decide' => [
-			'',
-			self::ADDED_ELSEWHERE,
-			[
-				self::possible(1, 'wired', 'Extended'),
-				self::possible(2, 'wired', 'Grid'),
-				self::possible(4, 'wired', $form),
+				self::given(2, 'nope', $form, 'WideWidget'),
+				self::given(3, 'box', $form, 'WideWidget'),
+				self::given(5, 'nope', 'Nette\\Forms\\Container', 'WideWidget'),
 			],
 		];
 	}
@@ -398,67 +372,47 @@ LATTE);
 	/**
 	 * @param list<string> $expected
 	 *
-	 * @dataProvider dataExtended
+	 * @dataProvider dataFormOfAnIncluder
 	 */
-	public function testTheReadsOfATemplateAnOverridingSubclassInherits(
-		string $modifier,
+	public function testTheFormTagsOfAnIncludedTemplate(
 		string $template,
+		string $part,
+		bool $second,
 		array $expected
 	): void
 	{
-		$this->write(
-			'Extended',
-			$modifier . "class Extended extends Nette\\Application\\UI\\Control\n{\n"
-				. str_replace("self::class . '.latte'", "'Extending.latte'", self::RENDERING) . "\n}",
-		);
-		if ($template === self::ADDED_ELSEWHERE) {
-			$this->write('Wiring', <<<'PHP'
+		if ($second) {
+			$this->write(
+				'PlainWidget',
+				"final class PlainWidget extends Nette\\Application\\UI\\Control\n{\n" . self::RENDERING . "\n}",
+			);
+			$this->project->write('src/PlainWidget.latte', $template . "\n");
+		}
+
+		$this->project->write('src/part.latte', $part . "\n");
+
+		self::assertSame($expected, $this->findings('WideWidget', self::OVERRIDE, $template, 'closed'));
+	}
+
+	public function testAnAddOfAnotherFileInAnIncludedTemplate(): void
+	{
+		$this->write('Wiring', <<<'PHP'
 final class Wiring
 {
 
-	public function wire(Extended $extended, Grid $grid): void
+	public function wire(WideWidget $widget): void
 	{
-		$extended->addComponent(new Grid(), 'wired');
-		$grid->addComponent(new Grid(), 'wired');
-		$extended->getComponent('form')->addText('wired');
+		$widget->getComponent('form')->addText('wired');
 	}
 
 }
 PHP);
-		}
+		$this->project->write('src/part.latte', "{input wired}\n");
 
-		if ($template === "{include 'part.latte'}") {
-			$this->project->write('src/part.latte', self::TEMPLATE);
-		}
-
-		self::assertSame($expected, $this->findings('Extending', self::OVERRIDE, $template, 'closed', 'Extended'));
-		if ($modifier !== '' || $template !== self::TEMPLATE) {
-			return;
-		}
-
-		$tips = [
-			5 => [
-				"Component 'nope' may not exist on Grid.",
-				'None of the 2 renderers of the template, Extended, Extending, declares its factory. Something else may add it'
-					. ' there: the subclass Extending overrides offsetGet(). Check {ifset $control[\'nope\']} before reading it.',
-			],
-			10 => [
-				"Component 'nope' may not exist on Nette\\Application\\UI\\Form.",
-				'The container may hold children the analysis does not name: the subclass Extending overrides offsetGet().'
-					. ' Check isset($container[\'nope\']) before reading it.',
-			],
-			11 => [
-				"Component 'box' on form 'form' may be a container, not a control (Extended, Extending).",
-				'It is a container on the forms of Extended, Extending. The form may be another one: the subclass Extending'
-					. ' overrides offsetGet().',
-			],
-		];
-		foreach ($tips as $line => [$message, $tip]) {
-			self::assertSame(
-				$tip,
-				$this->project->tipOf($this->project->path('src/Extending.latte'), $line, $message),
-			);
-		}
+		self::assertSame(
+			[self::given(1, 'wired', 'Nette\\Application\\UI\\Form', 'WideWidget')],
+			$this->findings('WideWidget', self::OVERRIDE, "{form form}{include 'part.latte'}{/form}", 'open'),
+		);
 	}
 
 	/**

@@ -6,6 +6,7 @@ use Latte\Runtime\Defaults;
 use Latte\Runtime\Filters;
 use Nette\Utils\Strings;
 use OriPhpstan\Nette\Latte\Declarations\Declarations;
+use OriPhpstan\Nette\Latte\Forms\FormRegion;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
 use OriPhpstan\Nette\Latte\Includes\TagArgument;
 use OriPhpstan\Nette\Latte\Includes\TemplateFacts;
@@ -58,7 +59,7 @@ final class Latte2Adapter implements LatteVersionAdapter
 		return ExtractedFacts::lazy(
 			fn (): Declarations => $this->scanner->scan($source),
 			fn (): TemplateFacts => $this->factExtractor->extract($source, $relativePath),
-			/** @return list<FormSite> */
+			/** @return array{list<FormSite>, list<FormRegion>} */
 			fn (): array => $this->formSiteScanner->scan($source),
 		);
 	}
