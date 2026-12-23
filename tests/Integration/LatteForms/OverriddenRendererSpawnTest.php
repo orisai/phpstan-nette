@@ -514,12 +514,23 @@ PHP);
 				self::possible(3, 'nope', 'Extended'),
 				self::possible(5, 'nope', 'Grid'),
 				self::possible(7, 'nope', 'Grid'),
-				self::possible(10, 'nope', $form),
+				self::possibleControl(10, 'nope'),
 				"11 orisai.nette.latteForms.possiblyContainerAsControl Component 'box' on form 'form' may be a container, not a"
 					. ' control (Extended, Extending).',
-				self::possible(14, 'nope', 'Nette\\Forms\\Container'),
-				...$opaque,
+				self::possibleControl(14, 'box.nope'),
+				"19 orisai.nette.latteForms.possiblyUnknownForm Component 'grid' may not be a form (Extended, Extending).",
+				$own,
 				"27 orisai.nette.component.possiblyNoSuchComponent Form component 'nope' may not exist.",
+			],
+		];
+
+		yield 'in a form opened by the including template' => [
+			'',
+			"{form form}{include 'part.latte'}{/form}",
+			[
+				self::possibleControl(1, 'nope'),
+				"2 orisai.nette.latteForms.possiblyContainerAsControl Component 'box' on form 'form' may be a container, not a"
+					. ' control (Extended, Extending).',
 			],
 		];
 
@@ -580,8 +591,11 @@ final class Wiring
 PHP);
 		}
 
-		if ($template === "{include 'part.latte'}") {
-			$this->project->write('src/part.latte', self::TEMPLATE);
+		if (strpos($template, "{include 'part.latte'}") !== false) {
+			$this->project->write(
+				'src/part.latte',
+				strpos($template, '{form') === 0 ? "{input nope}\n{input box}\n" : self::TEMPLATE,
+			);
 		}
 
 		self::assertSame($expected, $this->findings('Extending', self::OVERRIDE, $template, 'closed', 'Extended'));
