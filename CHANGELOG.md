@@ -76,8 +76,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   whose row factory the analysis cannot resolve (a property, a parameter, a non-constant callable, a method it cannot
   read) has open rows of the class its `createContainer()` declares, never missing ones: `$form['rows'][0]` is no
   `offsetAccess.notFound`, a name read in such a row is only possibly missing and its tip names
-  `unresolved_row_factory`. A row read by a literal name (`$form['rows'][0]`, `$form['rows-0-name']`) may not
-  exist (`orisai.nette.component.possiblyNoSuchComponent`) unless it is iterated, checked or created before the read.
+  `unresolved_row_factory`. A row read by a literal name (`$form['rows'][0]`, `$form['rows-0-name']`) exists
+  where the replicator creates it on the read (its class overrides `createComponent()`, as Kdyby's does), and the field
+  below it is checked on the row; on any other replicator it may not exist
+  (`orisai.nette.component.possiblyNoSuchComponent`) unless it is iterated, checked or created before the read.
 
 - Forms: nette/forms 3.3.2's `setFixedValue()` keeps the control among the values and its value is checked as a
   `setValue()`'s; a select box or radio list accepts any scalar or `Stringable` on 3.3.2+, as its `setValue()` does,
@@ -135,7 +137,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   it is judged by what first-party code may add to that instance, `add*()` calls included, certain where nothing can
   and possible with the adders named otherwise; a name a signal handler or another method adds by handing the form to
   a helper or by writing an element is judged so too, and the values of such a form are open), unknown value types, invalid component names, constant
-  existence checks (`isset()`, `offsetExists()` and the left side of a `??` of a component that always or never exists,
+  existence checks (`isset()`, `empty()`, `offsetExists()` and the left side of a `??` of a component that always or never exists,
   PHPStan's own finding of the same check dropped, unless only a condition around the check answers it), incompatible writes (choice keys the control has no item of included, a control class's own
   write type checked), values a text control or a button reads back wider than its read type, values of unknown structure written into a form (the values take a closed shape of the fields), keys naming no control, unmappable values (outside a validated context against the unconverted values,
   PHPDoc types apart), reads of form fields missing from the values (omitted, disabled, conditional, out of a
