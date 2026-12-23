@@ -327,6 +327,102 @@ PHP);
 		], self::findings($result['messages']));
 	}
 
+	public function testAFormAnOverrideOfASubclassMayGive(): void
+	{
+		$this->project->write('src/Extended.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+class Extended extends Nette\Application\UI\Control
+{
+
+	protected function createComponentForm(): Nette\Application\UI\Form
+	{
+		$form = new Nette\Application\UI\Form();
+		$form->addText('a');
+		$form->addContainer('box')->addText('in');
+		if (rand(0, 1) === 1) {
+			$form->addText('some');
+		}
+
+		return $form;
+	}
+
+	public function reads(): void
+	{
+		$this['form']['a']->getName();
+		$this['form']['nope']->getName();
+		$this['form']['some']->getName();
+		$this['form']['wired']->getName();
+		$this['form']['box']['nope']->getName();
+		$this['form']['a b']->getName();
+		$form = $this['form'];
+		$form['nope']->getName();
+		$form->getComponent('nope')->getName();
+		isset($form['nope']);
+		$this->getComponent('form')['nope']->getName();
+		\PHPStan\dumpType($form->getComponent('nope', false));
+		try {
+			$this['form']['nope']->getName();
+			$this['form']['wired']->getName();
+			$this['form']['box']['nope']->getName();
+		} catch (Throwable $e) {
+			return;
+		}
+	}
+
+}
+
+final class Extending extends Extended
+{
+
+	/** @param mixed $name */
+	public function offsetGet($name): Nette\ComponentModel\IComponent
+	{
+		return parent::getComponent((string) $name, false) ?? new Nette\Application\UI\Form();
+	}
+
+}
+
+function wire(Extended $extended): void
+{
+	$extended->getComponent('form')->addText('wired');
+}
+
+PHP);
+
+		$result = $this->project->analyse(
+			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+				'projectType' => 'closed',
+				'bootstrapFiles' => [dirname(__DIR__, 4) . '/tests/autoload.php'],
+				'scanDirectories' => ['src'],
+			],
+			['src'],
+		);
+		self::assertSame([], $result['errors'], $result['stderr']);
+
+		self::assertSame(
+			'The form may be another one: the subclass Extending overrides offsetGet(). Check it with isset() or'
+				. ' getComponent($name, false) first.',
+			$this->project->tipOf(
+				$this->project->path('src/Extended.php'),
+				24,
+				"Form component 'nope' may not exist.",
+			),
+		);
+		$may = " orisai.nette.component.possiblyNoSuchComponent Form component '%s' may not exist.";
+		self::assertSame([
+			'Extended.php:21' . sprintf($may, 'nope'),
+			'Extended.php:22' . sprintf($may, 'some'),
+			'Extended.php:23' . sprintf($may, 'wired'),
+			'Extended.php:24' . sprintf($may, 'nope'),
+			'Extended.php:25' . sprintf($may, 'a b'),
+			'Extended.php:27' . sprintf($may, 'nope'),
+			'Extended.php:28' . sprintf($may, 'nope'),
+			"Extended.php:30 orisai.nette.component.noSuchComponent Form component 'nope' does not exist.",
+			'Extended.php:31 phpstan.dumpType Dumped type: Nette\ComponentModel\IComponent|null',
+		], self::findings($result['messages']));
+	}
+
 	/**
 	 * @param list<array{file: string, line: int, message: string, identifier: string|null}> $messages
 	 * @return list<string>

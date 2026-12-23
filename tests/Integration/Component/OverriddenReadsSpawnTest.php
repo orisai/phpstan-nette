@@ -230,6 +230,132 @@ PHP);
 	}
 
 	/**
+	 * @return iterable<string, array{string, list<string>}>
+	 */
+	public static function dataSubclass(): iterable
+	{
+		$may = ' orisai.nette.component.possiblyNoSuchComponent Component \'%s\' may not exist on %s.';
+		$not = ' orisai.nette.component.noSuchComponent Component \'%s\' does not exist on %s.';
+
+		yield 'a closed project' => ['closed', [
+			'Extended.php:13' . sprintf($may, 'nope', 'Extended'),
+			'Extended.php:14' . sprintf($may, 'nope', 'Holding'),
+			'Extended.php:15' . sprintf($may, 'wired', 'Holding'),
+			'Extended.php:17' . sprintf($may, 'nope', 'Holding'),
+			'Extended.php:35' . sprintf($not, 'nope', 'Extended'),
+			'Extended.php:36' . sprintf($not, 'nope', 'Holding'),
+			'Extended.php:57' . sprintf($not, 'nope', 'Extensible'),
+			'Extended.php:58' . sprintf($not, 'nope', 'Holding'),
+		]];
+
+		yield 'an open project' => ['open', [
+			'Extended.php:13' . sprintf($not, 'nope', 'Extended'),
+			'Extended.php:14' . sprintf($may, 'nope', 'Holding'),
+			'Extended.php:15' . sprintf($may, 'wired', 'Holding'),
+			'Extended.php:17' . sprintf($not, 'nope', 'Holding'),
+			'Extended.php:19' . sprintf($not, 'nope', 'Extended'),
+			'Extended.php:35' . sprintf($not, 'nope', 'Extended'),
+			'Extended.php:36' . sprintf($not, 'nope', 'Holding'),
+			'Extended.php:57' . sprintf($not, 'nope', 'Extensible'),
+			'Extended.php:58' . sprintf($not, 'nope', 'Holding'),
+		]];
+	}
+
+	/**
+	 * @param list<string> $expected
+	 *
+	 * @dataProvider dataSubclass
+	 */
+	public function testAnOverrideOfAScannedSubclassLeavesTheReadsPossible(string $projectType, array $expected): void
+	{
+		$this->project->write('src/Controls.php', self::CONTROLS);
+		$this->project->write('src/Wiring.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+function wire(Holding $holding): void
+{
+	$holding->addComponent(new Inner(), 'wired');
+}
+PHP);
+		$this->project->write('src/Extended.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+class Extended extends Nette\Application\UI\Control
+{
+
+	protected function createComponentGrid(): Holding
+	{
+		return new Holding();
+	}
+
+	public function reads(): void
+	{
+		$this['nope']->getName();
+		$this['grid']['nope']->getName();
+		$this['grid']['wired']->getName();
+		$this['grid']['held']->getName();
+		$this->getComponent('grid')['nope']->getName();
+		try {
+			$this['nope']->getName();
+			$this['grid']['nope']->getName();
+			$this['grid']['wired']->getName();
+		} catch (Throwable $e) {
+			return;
+		}
+	}
+
+}
+
+final class Exact
+{
+
+	public function read(): void
+	{
+		$extended = new Extended();
+		$extended['nope']->getName();
+		$extended['grid']['nope']->getName();
+	}
+
+}
+
+class Extensible extends Nette\Application\UI\Control
+{
+
+	protected function createComponentGrid(): Holding
+	{
+		return new Holding();
+	}
+
+}
+
+final class NotExtended
+{
+
+	public function read(Extensible $extensible): void
+	{
+		$extensible['grid']['held']->getName();
+		$extensible['nope']->getName();
+		$extensible['grid']['nope']->getName();
+	}
+
+}
+
+final class Extending extends Extended
+{
+
+	/** @param mixed $name */
+	public function offsetGet($name): Nette\ComponentModel\IComponent
+	{
+		return new Holding();
+	}
+
+}
+PHP);
+
+		self::assertSame($expected, $this->findings(['projectType' => $projectType]));
+	}
+
+	/**
 	 * @param array<string, mixed> $parameters
 	 * @return list<string>
 	 */

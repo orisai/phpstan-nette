@@ -59,4 +59,9 @@ class NestedReadControl extends Control
 		}
 	}
 
+	protected function createComponentExtended(): ExtendedControl
+	{
+		return new ExtendedControl();
+	}
+
 }

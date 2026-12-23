@@ -16,6 +16,7 @@ use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Component\OverriddenReads\ConditionalReadControl;
 use Tests\OriPhpstan\Nette\Unit\Component\OverriddenReads\DeclaringReadControl;
+use Tests\OriPhpstan\Nette\Unit\Component\OverriddenReads\ExtendedControl;
 use Tests\OriPhpstan\Nette\Unit\Component\OverriddenReads\ExtendingControl;
 use Tests\OriPhpstan\Nette\Unit\Component\OverriddenReads\HoldingControl;
 use Tests\OriPhpstan\Nette\Unit\Component\OverriddenReads\InheritedReadControl;
@@ -167,14 +168,50 @@ final class OverriddenReadsTest extends RuleTestCase
 		], $this->findings(['ConditionalReadControl.php', 'DeclaringReadControl.php']));
 	}
 
-	public function testAnOverrideOfASubclassMayGiveTheContainer(): void
+	public function testAChildOfAComponentAnOverrideOfASubclassMayGiveMayExist(): void
 	{
-		$overriding = ExtendingControl::class;
-		self::assertSame([
-			self::nested('ExtendedControl.php:17', InnerControl::class, 'nope', $overriding),
-			self::nested('ExtendedControl.php:19', InnerControl::class, 'nope', $overriding),
-			self::missing('ExtendedControl.php:21', InnerControl::class),
-		], $this->findings(['ExtendedControl.php', 'ExtendingControl.php']));
+		$expected = [
+			self::possible('ExtendedControl.php:18', InnerControl::class),
+			self::possible('ExtendedControl.php:20', InnerControl::class),
+			self::missing('ExtendedControl.php:22', InnerControl::class),
+			self::missing('ExtendedControl.php:27', ExtendedControl::class),
+			self::possible('ExtendedControl.php:28', HoldingControl::class),
+			self::possible('ExtendedControl.php:29', InnerControl::class),
+			self::possible('ExtendedControl.php:32', InnerControl::class, 'a b'),
+			self::missing('ExtendedControl.php:40', ExtendedControl::class),
+		];
+		foreach ([10, 11, 13, 19, 21, 24, 31, 34, 41, 43, 47] as $line) {
+			$at = 'ExtendedReader.php:' . $line;
+			$expected[] = $line === 13
+				? self::missing($at, HoldingControl::class)
+				: self::possible($at, HoldingControl::class);
+		}
+
+		$expected[] = self::missing('ExtendedReader.php:53', ExtendedControl::class);
+		$expected[] = self::missing('ExtendedReader.php:54', HoldingControl::class);
+		foreach ([64, 65, 67, 69] as $line) {
+			$expected[] = self::nested('ExtendedReader.php:' . $line, HoldingControl::class);
+		}
+
+		$expected[] = self::possible('ExtendedReader.php:71', HoldingControl::class);
+		self::assertSame(
+			$expected,
+			$this->findings(['ExtendedControl.php', 'ExtendedReader.php', 'ExtendingControl.php']),
+		);
+	}
+
+	private static function possible(string $at, string $owner, string $name = 'nope'): string
+	{
+		return sprintf(
+			"%s orisai.nette.component.possiblyNoSuchComponent Component '%s' may not exist on %s. | The container may hold"
+				. ' children the analysis does not name: the subclass %s overrides offsetGet(). Check isset($container[\'%s\'])'
+				. ' before reading it.',
+			$at,
+			$name,
+			$owner,
+			ExtendingControl::class,
+			$name,
+		);
 	}
 
 	/**
