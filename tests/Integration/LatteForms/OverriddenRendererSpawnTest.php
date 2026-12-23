@@ -267,6 +267,65 @@ LATTE, 'closed'),
 	}
 
 	/**
+	 * @return iterable<string, array{bool, string, list<string>}>
+	 */
+	public static function dataIncluded(): iterable
+	{
+		$reads = static fn (string $owner): array => [
+			self::through(1, 'nope', $owner, 'WideWidget'),
+			self::given(2, 'nope', 'Grid', 'WideWidget'),
+			"4 orisai.nette.component.noSuchComponent Component 'nope' does not exist on $owner.",
+			"5 orisai.nette.component.noSuchComponent Component 'nope' does not exist on $owner.",
+		];
+
+		yield 'by the template of an overriding renderer' => [false, self::OVERRIDE, $reads('WideWidget')];
+
+		yield 'by the templates of two renderers, one overriding' => [
+			true,
+			self::OVERRIDE,
+			$reads('Nette\\Application\\UI\\Control'),
+		];
+
+		yield 'by the template of a renderer without an override' => [
+			false,
+			'',
+			[
+				"1 orisai.nette.component.noSuchComponent Component 'nope' does not exist on WideWidget.",
+				"2 orisai.nette.component.noSuchComponent Component 'nope' does not exist on Grid.",
+				"4 orisai.nette.component.noSuchComponent Component 'nope' does not exist on WideWidget.",
+				"5 orisai.nette.component.noSuchComponent Component 'nope' does not exist on WideWidget.",
+			],
+		];
+	}
+
+	/**
+	 * @param list<string> $expected
+	 *
+	 * @dataProvider dataIncluded
+	 */
+	public function testTheReadsOfAnIncludedTemplate(bool $second, string $override, array $expected): void
+	{
+		if ($second) {
+			$this->write(
+				'PlainWidget',
+				"final class PlainWidget extends Nette\\Application\\UI\\Control\n{\n" . self::RENDERING . "\n}",
+			);
+			$this->project->write('src/PlainWidget.latte', "{include 'part.latte'}\n");
+		}
+
+		$this->project->write('src/part.latte', <<<'LATTE'
+{$control['nope']->getName()}
+{$control['grid']['nope']->getName()}
+{$control['grid']['held']->getName()}
+{$control->getComponent('nope')->getName()}
+{control nope}
+
+LATTE);
+
+		self::assertSame($expected, $this->findings('WideWidget', $override, "{include 'part.latte'}", 'closed'));
+	}
+
+	/**
 	 * @return iterable<string, array{string, list<string>}>
 	 */
 	public static function dataAddedElsewhere(): iterable
