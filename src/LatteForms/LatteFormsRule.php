@@ -153,6 +153,7 @@ final class LatteFormsRule implements Rule
 		$scope->trackValueDependency(RerunValueExtension::class, self::class);
 
 		$rowKeys = self::rowKeyLines($node);
+		$checked = self::checkedForms($node);
 		$missing = [];
 		foreach ($node->get(MissingFormCollector::class) as $perFile) {
 			foreach ($perFile as [$template, $line, $name, $renderers]) {
@@ -167,7 +168,7 @@ final class LatteFormsRule implements Rule
 			foreach ($this->openForms->openingsOf($relPath) as $opening) {
 				$site = $opening['site'];
 				$opened = $opening['opened'];
-				if ($site !== null) {
+				if ($site !== null && !($checked[$relPath][$site->getLine()][(string) $site->getFormName()] ?? false)) {
 					foreach ($opened->getForms() as $form) {
 						if ($form->getTemplate() !== $relPath || $form->getContainerPath() !== []) {
 							continue;
@@ -754,6 +755,21 @@ final class LatteFormsRule implements Rule
 			self::renderers($mismatch['classes'], '|'),
 			$renderers,
 		);
+	}
+
+	/**
+	 * @return array<string, array<int, array<string, bool>>> template => line => name => whether each `{form}` there is one the template checked to be a form
+	 */
+	private static function checkedForms(CollectedDataNode $node): array
+	{
+		$checked = [];
+		foreach ($node->get(FormOpeningCollector::class) as $perFile) {
+			foreach ($perFile as [$relPath, $line, $name, $isChecked]) {
+				$checked[$relPath][$line][$name] = ($checked[$relPath][$line][$name] ?? true) && $isChecked;
+			}
+		}
+
+		return $checked;
 	}
 
 	/**

@@ -101,6 +101,14 @@ services:
 			universe: @latteUniverse
 		tags: [phpstan.collector]
 
+	# What the forms the template opens are, per template line: checked by the template to be a form.
+	-
+		class: OriPhpstan\Nette\LatteForms\FormOpeningCollector
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			universe: @latteUniverse
+		tags: [phpstan.collector]
+
 	# A component handed to a form macro as a value: the macro's fit is a question of the value's type.
 	-
 		class: OriPhpstan\Nette\LatteForms\FormMacroValueRule
