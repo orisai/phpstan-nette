@@ -14,12 +14,15 @@ RowsControl.latte:27 Control 'rows.*.nameX' does not exist on form 'form' (~Rows
 RowsControl.latte:28 Control 'rows.*.remove' on form 'form' is a Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton, which renders no label (~RowsControl).
 RowsControl.latte:32 Control 'rows.*.nameY' does not exist on form 'form' (~RowsControl).
 RowsControl.latte:35 Component 'rows.addX' on form 'form' is a row of the replicator 'rows', not a control; the replicator's own child 'add' has a similar name (~RowsControl).
+RowsControl.latte:37 The form container is not named by a constant: the names in it are not checked.
 RowsControl.latte:42 Form component 'nameW' does not exist.
 RowsControl.latte:43 Component Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer given to a form macro is a container, not a control.
 RowsControl.latte:44 Component Nette\Forms\Controls\TextInput given to a form macro is a control, not a container.
 RowsControl.latte:45 Component Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer given to a form macro is a container, not a control.
 RowsControl.latte:46 Control Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton given to a form macro renders no label.
+RowsControl.latte:48 The form container is not named by a constant: the names in it are not checked.
 RowsControl.latte:5 Dumped type: int|string
+RowsControl.latte:54 The form container is not named by a constant: the names in it are not checked.
 RowsControl.latte:6 Dumped type: Nette\Forms\Container
 RowsControl.latte:60 Control 'rows.*.nameI' does not exist on form 'form' (~RowsControl).
 UnresolvedRowsControl.latte:12 Control 'rows.0.name' may not exist on form 'form' (~UnresolvedRowsControl).
@@ -28,4 +31,5 @@ UnresolvedRowsControl.latte:15 Form component '0' may not exist.
 UnresolvedRowsControl.latte:15 Form component 'name' may not exist.
 UnresolvedRowsControl.latte:4 Control 'rows.*.name' may not exist on form 'form' (~UnresolvedRowsControl).
 UnresolvedRowsControl.latte:6 Form component 'name' may not exist.
+UnresolvedRowsControl.latte:7 The form container is not named by a constant: the names in it are not checked.
 UnresolvedRowsControl.php:15 Unused ~UnresolvedRowsControl::__construct
