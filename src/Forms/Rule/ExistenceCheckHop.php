@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Rule;
 
 use Nette\ComponentModel\Container;
+use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
@@ -59,6 +60,20 @@ final class ExistenceCheckHop
 	public function isOfForm(Expr $receiver, Scope $scope): bool
 	{
 		return $this->shapeOf($scope->getType($receiver)) !== null;
+	}
+
+	/**
+	 * Whether an override of offsetGet() may give null or another component than the receiver holds.
+	 */
+	public function isReadOverridden(Expr $receiver, Scope $scope): bool
+	{
+		foreach ($scope->getType($receiver)->getObjectClassReflections() as $class) {
+			if (AttachmentTransitions::overriddenRead($class, 'offsetGet') !== null) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

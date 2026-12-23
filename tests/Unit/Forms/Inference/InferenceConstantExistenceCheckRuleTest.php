@@ -100,6 +100,18 @@ final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testAReadThroughAnOverrideOfOffsetGetIsNotCertain(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/OverriddenReadExistenceCheck.php'], [
+			["Form component 'a' in isset() always exists.", 19],
+			[
+				"Form component 'nope' on left side of ?? never exists.",
+				22,
+				'The form declares no createComponentNope(), so the check cannot build one either.',
+			],
+		]);
+	}
+
 	public function testAChildARemovalMayHaveDetachedBeforeTheCheckIsNotCertain(): void
 	{
 		$this->analyse(

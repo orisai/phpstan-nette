@@ -476,6 +476,8 @@ callback's add as a possible path), and it reads the form's annotations and cata
   it, or anywhere for a check in a closure; in another function of the file a removal of that name from the same
   spelling of the receiver or from a variable. A removal in another file is not looked for ([closed
   shapes](#closed-shapes-and-dynamic-access)).
+- **An override of `offsetGet()` makes "always" possible** wherever the check runs it: `??` on its last offset, and
+  every offset before the last. `isset($form['x'])` runs only `offsetExists()` on the last one and stays certain.
 - **PHPStan's own finding of the same check is dropped** (`FormExistenceCheckIgnoreExtension`: `isset.offset`,
   `nullCoalesce.offset` on a bound form) wherever the rule decides the chain, a possible answer included. It asks the
   container for the rule only at such a finding: PHPStan creates every `IgnoreErrorExtension` on each run, a warm one

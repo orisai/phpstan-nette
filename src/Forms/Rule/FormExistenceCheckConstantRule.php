@@ -21,6 +21,7 @@ use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\RuleErrorBuilder;
 use function array_reverse;
+use function count;
 use function substr;
 
 /**
@@ -172,7 +173,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 		$known = $this->hop->isOfForm($receiver, $scope);
 		// PHPStan answers a node of the check's left side with null already removed, a copy of it with its own type.
 		$held = $scope->getType(clone $inner)->isNull()->no();
-		foreach (array_reverse($hops) as [$from, $dim]) {
+		foreach (array_reverse($hops) as $index => [$from, $dim]) {
 			$hop = $this->hop->presence($from, $dim, $scope);
 			if ($hop === null) {
 				$known = false;
@@ -187,6 +188,10 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 
 			$held = $held
 				&& $presence === Certainty::HAPPENS
+				&& !(($index < count($hops) - 1 || $check instanceof Coalesce) && $this->hop->isReadOverridden(
+					$from,
+					$scope,
+				))
 				&& !($removable && $check !== null && $this->maybeRemoved($from, $name, $check, $scope));
 		}
 
