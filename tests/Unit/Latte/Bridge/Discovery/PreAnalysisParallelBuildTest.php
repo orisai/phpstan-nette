@@ -150,12 +150,7 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 			FileSystem::delete($tmpDir);
 		}
 
-		$isolated = IsolatedPhpstanConfig::create(
-			$config,
-			[],
-			$tmpDir,
-			['orisai.trace.buildWorkers' => $workers],
-		);
+		$isolated = IsolatedPhpstanConfig::create($config, [], $tmpDir);
 		$process = new Process(
 			[
 				PHP_BINARY,
@@ -165,6 +160,7 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 				$path,
 				$fault,
 				DiscoveryStoreLinkedControl::class,
+				(string) $workers,
 			],
 		);
 		$process->setTimeout(600.0);

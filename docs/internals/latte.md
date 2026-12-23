@@ -1266,7 +1266,7 @@ rebuild. No setup, no init target, no freshness gate.
   every class and script rendering nothing are found there, and the areas reading every first-party file (the Forms
   registration facts) read it from the same parse; renderers are walked afterwards in class-name order.
 - **Parallel build**: a first run computes the pending facts in workers (`PreAnalysisIndexBuilder::computeAhead()`,
-  before the read-ahead and before the walks), forked (`orisai.trace.buildWorkers`, `Tracing\Support\ForkedRunner`)
+  before the read-ahead and before the walks), forked (`Trace\Support\ForkedRunner`)
   or, where PHP cannot fork, spawned (`Trace\Support\SpawnedRunner`, `PreAnalysisFactsJob`); below the per-worker
   thresholds nothing forks or spawns, so a run with kept stores walks nothing. Only the main process writes the store
   (`replaceWith()`), and a unit's facts are a function of the files they read, so workers change no result

@@ -29,7 +29,7 @@ without Xdebug and PCOV, which Tally strips.
 | `AnalysisBench::benchAnalyse@L`, `@F1`, `@F2`, `@LF` | a whole in-process analysis of a corpus as `phpstan analyse --debug` runs it, with the configs in `tools/tally/analysis` (`L`: Latte `App` + `Fleet`, `F1` and `F2`: the two halves of Forms `DumpType`, `LF`: `LatteForms`): the pre-analysis hooks (Latte's discovery build), every file, the rules on collected data and the ignored errors; it reports the same errors the CLI does over the same config |
 | `AnalysisBench::benchAnalyse@F2-forms-off` | `F2` with Forms off: the cost of Forms reads off `F2` minus this |
 
-Every case runs in one process: `base.neon` sets `orisai.trace.buildWorkers: 1`, so the pre-analysis build runs in
+Every case runs in one process: `base.neon` sets `parallel.maximumNumberOfProcesses: 1`, so the pre-analysis build runs in
 the process Tally counts. The work of forked workers would run under the simulation without being counted, and a
 regression in what they compute would not show.
 
@@ -227,7 +227,7 @@ same value dependencies either way; two runs of the same code differ only in how
 ### Parallel pre-analysis build
 
 The Latte discovery build (`PreAnalysisIndexBuilder`) computes ahead in workers: forked where PHP can fork
-(`orisai.trace.buildWorkers`, `ForkedRunner`), spawned otherwise ([below](#pre-analysis-without-forks)).
+(`ForkedRunner`), spawned otherwise ([below](#pre-analysis-without-forks)).
 `computeAhead()` runs before the read-ahead (units: the render-side classes and scripts of every file,
 `nonRenderingFactsFor()`) and between the read-ahead and the walks (`factsFor()`). A unit is pending when
 `PhpFactsCache::cached()` has no facts for it; below 16 pending units per worker (`UNITS_PER_WORKER`) nothing forks, so
@@ -270,8 +270,8 @@ first run:
 | 32 | 3.8–3.9 GB | 7.2–7.3 GB | 142–169 MB | 318 MB |
 
 - PHPStan's own workers hold most of the whole run's peak; the main process peaks at about 0.7 GB.
-- The build's workers are `orisai.trace.buildWorkers`, otherwise the fewest of the CPU cores and
-  `maximumNumberOfProcesses` (20 for `auto`).
+- The build's workers are as many as PHPStan's own: the fewest of the usable CPU cores (`parallel.loadLimit` applied)
+  and `parallel.maximumNumberOfProcesses` (for `auto` the `AUTO_PROCESSES_LIMIT` of PHPStan's `Scheduler`).
 - With the file count (generated applications, 8 processes): 768 files 1.9 GB whole run, 1,500 files 3.0 GB, 2,810
   files 4.9 GB.
 - The readers' work in the workers lowered the build phase (8 processes 2.5 → 2.2 GB, 32 processes 5.0–6.5 →

@@ -155,16 +155,16 @@ parameters:
 		trace:
 			testPaths: null
 			traceModelledBodies: false
-			buildWorkers: null
 			countTestDoubles: true
 ```
 
 - `testPaths` – your test code; `null` reads the `autoload-dev` paths of your root `composer.json`
 - `traceModelledBodies` – trace the bodies a [model](#models-of-vendor-and-custom-code) replaces instead of running
   the model; compare the findings with it on and off to check a model
-- `buildWorkers` – processes the build before the analysis forks on a first run; `null` takes as many as PHPStan's
-  parallel analysis
 - `countTestDoubles` – whether test doubles (generated and hand-written) count as subclasses of a closed project
+
+The build before the analysis runs in as many processes as PHPStan's parallel analysis: a lower
+`parallel.maximumNumberOfProcesses` uses less memory.
 
 ### DI options
 

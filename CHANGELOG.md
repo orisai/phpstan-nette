@@ -240,7 +240,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Components: debugging function `dumpComponentAdds()`, every reason what may add a child to an object of a container class
 - Tracing: the tracing core is the package orisai/phpstan-trace (`OriPhpstan\Trace\`), which this one requires; without
   phpstan/extension-installer include `vendor/orisai/phpstan-trace/extension.neon` before this extension's
-- Tracing: the options of the tracing core under `orisai.trace` (`testPaths`, `traceModelledBodies`, `buildWorkers`),
+- Tracing: the options of the tracing core under `orisai.trace` (`testPaths`, `traceModelledBodies`, `countTestDoubles`),
   validated as those under `orisai.nette`; the first-party code of every feature is the configured `paths`; a project
   or a library is PHPStan's `projectType` (an application sets `projectType: closed`, else its tests count as usage)
 - Tracing: debugging function `OriPhpstan\Trace\Testing\dumpTrace($value)` (`orisai.trace.traceDump`), the objects the value holds at
@@ -532,7 +532,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   method tagged `@orisai-nette-form-adds` or `@orisai-nette-form-replicator` (or returning a tagged replicator class) is
   read as its tag says
 - Tracing: the build before the analysis computes the Latte facts of a first run in forked workers
-  (`orisai.trace.buildWorkers`, as many as PHPStan's parallel analysis by default), and where PHP cannot fork, in
+  (as many as PHPStan's parallel analysis takes, `parallel.maximumNumberOfProcesses`), and where PHP cannot fork, in
   subprocesses booting the main process's container, the paths of its command line included
   (`OriPhpstan\Trace\Support\SpawnedRunner`, for at least 128 units found without a walk or 32 walked per
   subprocess)

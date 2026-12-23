@@ -15,9 +15,10 @@ parameters:
 			identifier: classConstant.deprecated
 			reportUnmatched: false
 	reportUnmatchedIgnoredErrors: false
+	parallel:
+		maximumNumberOfProcesses: 1
 	orisai:
 		trace:
-			buildWorkers: 1
 			testPaths:
 				- %currentWorkingDirectory%/tests/Doubles
 		nette:

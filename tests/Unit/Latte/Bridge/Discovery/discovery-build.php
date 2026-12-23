@@ -3,7 +3,8 @@
 // Runs Latte's discovery build of a config in a process of its own and prints, as JSON, the
 // files the renderers it linked read: argv[1] the config, argv[2] its tmpDir, argv[3] the analysed path, argv[4] a fault
 // of the build's forked workers ('kill' ends the worker computing argv[5], a unit of both steps), with the counts of the
-// build's work (bodies entered and files' reader facts extracted in this process).
+// build's work (bodies entered and files' reader facts extracted in this process); argv[6] the number of forked workers,
+// on a machine with fewer CPU cores too, without it PHPStan's parallel.maximumNumberOfProcesses.
 
 use OriPhpstan\Nette\Component\Tracing\Events\EventAppendIndex;
 use OriPhpstan\Nette\Forms\Index\FileFactIndex;
@@ -37,6 +38,12 @@ $builder = $container->getService('latteDiscoveryPreAnalysisIndexBuilder');
 assert($builder instanceof PreAnalysisIndexBuilder);
 $runner = $container->getService('orisai.trace.forkedRunner');
 assert($runner instanceof ForkedRunner);
+if (isset($argv[6])) {
+	$workers = new ReflectionProperty(ForkedRunner::class, 'workers');
+	$workers->setAccessible(true);
+	$workers->setValue($runner, (int) $argv[6]);
+}
+
 $runner->notifyWith(static function (string $message): void {
 });
 if ($fault === 'kill') {
