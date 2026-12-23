@@ -237,6 +237,11 @@ PHP);
 		$may = ' orisai.nette.component.possiblyNoSuchComponent Component \'%s\' may not exist on %s.';
 		$not = ' orisai.nette.component.noSuchComponent Component \'%s\' does not exist on %s.';
 
+		$invalid = [
+			"Extended.php:84 orisai.nette.component.shapeInvalidComponentName Component path 'a b' has an invalid segment 'a b'.",
+			'Extended.php:85' . sprintf($may, 'a b', 'Holding'),
+		];
+
 		yield 'a closed project' => ['closed', [
 			'Extended.php:13' . sprintf($may, 'nope', 'Extended'),
 			'Extended.php:14' . sprintf($may, 'nope', 'Holding'),
@@ -246,6 +251,7 @@ PHP);
 			'Extended.php:36' . sprintf($not, 'nope', 'Holding'),
 			'Extended.php:57' . sprintf($not, 'nope', 'Extensible'),
 			'Extended.php:58' . sprintf($not, 'nope', 'Holding'),
+			...$invalid,
 		]];
 
 		yield 'an open project' => ['open', [
@@ -258,6 +264,7 @@ PHP);
 			'Extended.php:36' . sprintf($not, 'nope', 'Holding'),
 			'Extended.php:57' . sprintf($not, 'nope', 'Extensible'),
 			'Extended.php:58' . sprintf($not, 'nope', 'Holding'),
+			...$invalid,
 		]];
 	}
 
@@ -341,6 +348,33 @@ final class NotExtended
 }
 
 final class Extending extends Extended
+{
+
+	/** @param mixed $name */
+	public function offsetGet($name): Nette\ComponentModel\IComponent
+	{
+		return new Holding();
+	}
+
+}
+
+class Named extends Nette\Application\UI\Control
+{
+
+	protected function createComponentGrid(): Holding
+	{
+		return new Holding();
+	}
+
+	public function reads(): void
+	{
+		$this['a b']->getName();
+		$this['grid']['a b']->getName();
+	}
+
+}
+
+final class NamedExtending extends Named
 {
 
 	/** @param mixed $name */

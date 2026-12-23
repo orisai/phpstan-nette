@@ -98,6 +98,22 @@ LATTE;
 {/form}
 LATTE;
 
+	private const EVERY_MACRO = <<<'LATTE'
+{form form}
+{input one}
+{label two /}
+{inputError three}
+<input n:name="four">
+{formContainer five}{/formContainer}
+{input a}
+{formContainer box}
+{label six /}
+<input n:name="seven">
+{input in}
+{/formContainer}
+{/form}
+LATTE;
+
 	private const OVERRIDE = <<<'PHP'
 
 	/** @param mixed $name */
@@ -421,10 +437,7 @@ PHP);
 	public static function dataExtended(): iterable
 	{
 		$form = 'Nette\\Application\\UI\\Form';
-		$opaque = [
-			self::through(19, 'grid', 'Extending', 'Extending'),
-			self::through(22, 'nope', 'OwnForm', 'OwnForm'),
-		];
+		$own = self::through(22, 'nope', 'OwnForm', 'OwnForm');
 
 		yield 'of a renderer without an override' => [
 			'',
@@ -435,11 +448,12 @@ PHP);
 				self::possible(3, 'nope', 'Extended'),
 				self::possible(5, 'nope', 'Grid'),
 				self::possible(7, 'nope', 'Grid'),
-				self::possible(10, 'nope', $form),
+				self::possibleControl(10, 'nope'),
 				"11 orisai.nette.latteForms.possiblyContainerAsControl Component 'box' on form 'form' may be a container, not a"
 					. ' control (Extended, Extending).',
-				self::possible(14, 'nope', 'Nette\\Forms\\Container'),
-				...$opaque,
+				self::possibleControl(14, 'box.nope'),
+				"19 orisai.nette.latteForms.possiblyUnknownForm Component 'grid' may not be a form (Extended, Extending).",
+				$own,
 				"27 orisai.nette.component.possiblyNoSuchComponent Form component 'nope' may not exist.",
 			],
 		];
@@ -456,7 +470,8 @@ PHP);
 				self::given(10, 'nope', $form, 'Extending'),
 				self::given(11, 'box', $form, 'Extending'),
 				self::given(14, 'nope', 'Nette\\Forms\\Container', 'Extending'),
-				...$opaque,
+				self::through(19, 'grid', 'Extending', 'Extending'),
+				$own,
 				self::given(27, 'nope', $form, 'Extending'),
 			],
 		];
@@ -485,7 +500,21 @@ PHP);
 			[
 				self::possible(1, 'wired', 'Extended'),
 				self::possible(2, 'wired', 'Grid'),
-				self::possible(4, 'wired', $form),
+				self::possibleControl(4, 'wired'),
+			],
+		];
+
+		yield 'by every form macro taking a control' => [
+			'',
+			self::EVERY_MACRO,
+			[
+				self::possibleControl(2, 'one'),
+				self::possibleControl(3, 'two'),
+				self::possibleControl(4, 'three'),
+				self::possibleControl(5, 'four'),
+				self::possibleControl(6, 'five'),
+				self::possibleControl(9, 'box.six'),
+				self::possibleControl(10, 'box.seven'),
 			],
 		];
 	}
@@ -527,6 +556,17 @@ PHP);
 		}
 
 		self::assertSame($expected, $this->findings('Extending', self::OVERRIDE, $template, 'closed', 'Extended'));
+		if ($template === self::ADDED_ELSEWHERE) {
+			self::assertStringStartsWith(
+				'Code outside the method building the form may add it: ',
+				(string) $this->tip(4, "Control 'wired' may not exist on form 'form' (Extended, Extending)."),
+			);
+			self::assertStringEndsWith(
+				' The form may be another one: the subclass Extending overrides offsetGet().',
+				(string) $this->tip(4, "Control 'wired' may not exist on form 'form' (Extended, Extending)."),
+			);
+		}
+
 		if ($modifier !== '' || $template !== self::TEMPLATE) {
 			return;
 		}
@@ -538,22 +578,29 @@ PHP);
 					. ' there: the subclass Extending overrides offsetGet(). Check {ifset $control[\'nope\']} before reading it.',
 			],
 			10 => [
-				"Component 'nope' may not exist on Nette\\Application\\UI\\Form.",
-				'The container may hold children the analysis does not name: the subclass Extending overrides offsetGet().'
-					. ' Check isset($container[\'nope\']) before reading it.',
+				"Control 'nope' may not exist on form 'form' (Extended, Extending).",
+				'It is missing on the forms of Extended, Extending. The form may be another one: the subclass Extending'
+					. ' overrides offsetGet().',
 			],
 			11 => [
 				"Component 'box' on form 'form' may be a container, not a control (Extended, Extending).",
 				'It is a container on the forms of Extended, Extending. The form may be another one: the subclass Extending'
 					. ' overrides offsetGet().',
 			],
+			19 => [
+				"Component 'grid' may not be a form (Extended, Extending).",
+				'It is not a form on Extended, Extending. The component may be another one: the subclass Extending overrides'
+					. ' offsetGet().',
+			],
 		];
 		foreach ($tips as $line => [$message, $tip]) {
-			self::assertSame(
-				$tip,
-				$this->project->tipOf($this->project->path('src/Extending.latte'), $line, $message),
-			);
+			self::assertSame($tip, $this->tip($line, $message));
 		}
+	}
+
+	private function tip(int $line, string $message): ?string
+	{
+		return $this->project->tipOf($this->project->path('src/Extending.latte'), $line, $message);
 	}
 
 	/**
@@ -710,6 +757,15 @@ PHP);
 			$line,
 			$name,
 			$owner,
+		);
+	}
+
+	private static function possibleControl(int $line, string $path): string
+	{
+		return sprintf(
+			"%d orisai.nette.latteForms.possiblyUnknownControl Control '%s' may not exist on form 'form' (Extended, Extending).",
+			$line,
+			$path,
 		);
 	}
 
