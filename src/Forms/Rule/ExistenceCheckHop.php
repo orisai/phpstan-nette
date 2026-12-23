@@ -155,20 +155,21 @@ final class ExistenceCheckHop
 			return null; // @codeCoverageIgnore a form shape and a replicator are each of one class
 		}
 
-		// PHPStan analyses the file of a class again when an ancestor changes.
+		$class = $this->reflectionProvider->hasClass($classNames[0])
+			? $this->reflectionProvider->getClass($classNames[0])
+			: null;
+		$tracked = $class !== null && $class->isAnonymous() ? $class->getParentClass() : $class;
+		// PHPStan analyses the file of a class again when an ancestor changes, and the next run knows no anonymous class.
 		$own = $scope->isInClass() && !$scope->isInTrait() ? $scope->getClassReflection()->getName() : null;
-		if ($classNames[0] !== $own) {
-			$scope->trackClassDependency($classNames[0]);
+		if ($tracked === null || $tracked->getName() !== $own) {
+			$scope->trackClassDependency($tracked === null ? $classNames[0] : $tracked->getName());
 		}
 
-		if (!$this->reflectionProvider->hasClass($classNames[0])) {
+		if ($class === null) {
 			return null; // @codeCoverageIgnore a shape is built for a class PHPStan knows
 		}
 
-		return ContainerLazyRead::factoryOf(
-			$this->reflectionProvider->getClass($classNames[0])->getNativeReflection(),
-			$childName,
-		);
+		return ContainerLazyRead::factoryOf($class->getNativeReflection(), $childName);
 	}
 
 }

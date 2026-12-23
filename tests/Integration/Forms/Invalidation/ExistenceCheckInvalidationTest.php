@@ -29,6 +29,37 @@ final class ExistenceCheckInvalidationTest extends FormsInvalidationMatrixCase
 		);
 	}
 
+	public function testACheckOfAnAnonymousClassIsNotAnalysedAgainWithoutAChange(): void
+	{
+		$scenario = $this->newScenario('existence-check-anonymous');
+		try {
+			$scenario->write('Anonymous.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Control;
+use Nette\Application\UI\Form;
+
+$control = new class extends Control {
+
+	protected function createComponentForm(): Form
+	{
+		return new Form();
+	}
+
+};
+var_dump(isset($control['form']['a']));
+
+PHP);
+			$expected = $scenario->pristine()->getErrorText();
+			self::assertStringContainsString('orisai.nette.component.constantExistenceCheck', $expected);
+			$warm = $scenario->run();
+			self::assertSame($expected, $warm->getErrorText());
+			self::assertSame(0, $warm->getReanalysedFiles());
+		} finally {
+			$scenario->cleanup();
+		}
+	}
+
 	/**
 	 * @return list<string>
 	 */
