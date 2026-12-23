@@ -45,6 +45,7 @@ tests/Integration/Latte/Integration/Fixtures/typed.latte:5:Cannot access propert
 tests/Integration/Latte/Integration/Fixtures/typed.latte:5:Parameter #1 (mixed) of echo cannot be converted to string.
 tests/Integration/Latte/Integration/Fixtures/unknown-type.latte:1:Unknown template type class Totally\Missing\ClassName.
 tests/Integration/Latte/Integration/Fixtures/valid.latte:34:{snippet}/{snippetArea} needs the snippetDriver provider, which might be undefined here.
+tests/Integration/Latte/Integration/Fixtures/valid.latte:38:Form 'f' is not known: the names in it are not checked.
 tests/Integration/Latte/Integration/Fixtures/valid.latte:38:{form} needs the uiControl provider, which might be undefined here.
 tests/Integration/Latte/Integration/Fixtures/vartype-expression.latte:2:{varType} for $bad with type string is not subtype of native type 1.
 tests/Integration/Latte/Integration/Fixtures/vartype-placement.latte:2:Mid-file {varType} for $stray must sit directly above an assignment to $stray, not above an output tag.
