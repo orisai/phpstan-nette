@@ -2,6 +2,8 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Component\OverriddenReads;
 
+use Throwable;
+
 final class ExtendedReader
 {
 
@@ -69,6 +71,11 @@ final class ExtendedReader
 		$other['nope']->getName();
 		$declared = $flag ? $declaring['same'] : $control['holding'];
 		$declared['nope']->getName();
+		try {
+			$control['wide']['nope']->getName();
+		} catch (Throwable $e) {
+			return;
+		}
 	}
 
 }

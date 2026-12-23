@@ -16,6 +16,7 @@ use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
 use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
+use OriPhpstan\Nette\Component\Tree\OffsetGetOverride;
 use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use PhpParser\Node;
@@ -36,6 +37,7 @@ use function array_map;
 use function array_merge;
 use function count;
 use function implode;
+use function in_array;
 use function sprintf;
 use function strtolower;
 use function substr;
@@ -162,6 +164,12 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 
 		[$classes, $own] = $containers;
 		$given = $this->overridden->given($receiver, $node, $scope);
+		$subclassReason = null;
+		if ($given !== null && $given[1] === OverriddenReads::SUBCLASS) {
+			$subclassReason = OffsetGetOverride::subclassReason($given[0]);
+			$given = null;
+		}
+
 		$override = $own === null
 			? ($given === null || $given[1] !== null ? null : [$given[0], true])
 			: [$own, false];
@@ -173,6 +181,18 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			if (!ComponentPath::isValidSegment($segment)) {
 				if ($override !== null) {
 					return [ExistenceVerdict::overridden($name, $owner, $override)];
+				}
+
+				if ($subclassReason !== null) {
+					$error = ExistenceVerdict::read(
+						$name,
+						$owner,
+						Certainty::NEVER,
+						[$subclassReason],
+						ExistenceGuard::caught($node, $scope, $this->reflectionProvider),
+					);
+
+					return $error === null ? [] : [$error];
 				}
 
 				return [
@@ -195,6 +215,10 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 
 		if ($judged === null) {
 			return [];
+		}
+
+		if ($subclassReason !== null && $own === null) {
+			$judged = self::openedBy($judged, $subclassReason);
 		}
 
 		$caught = ExistenceGuard::caught($node, $scope, $this->reflectionProvider);
@@ -227,6 +251,28 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		);
 
 		return $error === null ? [] : [$error];
+	}
+
+	/**
+	 * @param array{0: Certainty::*, 1: list<string>, 2?: list<string>}|array{pending: non-empty-list<Partial>} $judged
+	 * @return array{0: Certainty::*, 1: list<string>, 2?: list<string>}|array{pending: non-empty-list<Partial>}
+	 */
+	private static function openedBy(array $judged, string $reason): array
+	{
+		if (isset($judged['pending'])) {
+			$partials = [];
+			foreach ($judged['pending'] as $partial) {
+				$partials[] = ChildExistence::openedBy($partial, $reason);
+			}
+
+			return ['pending' => $partials];
+		}
+
+		if (!in_array($reason, $judged[1], true)) {
+			$judged[1][] = $reason;
+		}
+
+		return $judged;
 	}
 
 	/**

@@ -341,8 +341,12 @@ has an identifier of its own, which can be ignored alone.
 - `getComponent()` is final in every supported nette/component-model, so a read by it is judged as on any class, and so
   is `isset()`: the model's `offsetExists()` does not run `offsetGet()`. An overridden `offsetExists()` leaves the check
   unreported, as every check the tree does not answer.
-- An override in a scanned subclass only is a reason of the subclass ([outside adds](#outside-adds)), and the read is
-  `possiblyNoSuchComponent`; a read from the component such a read gives is not checked.
+- `childReadOpaque` is only for a read that goes through an override for certain. That a subclass may answer differently
+  is a condition of the code, not a gap of the analysis: an override in a scanned subclass only is a reason of the
+  subclass ([outside adds](#outside-adds)), and the read is `possiblyNoSuchComponent`. A read from the component such a
+  read gives is the same in either project type (`OverriddenReads::SUBCLASS`), an invalid name included, and silent in
+  a `try` catching the failure. An object `new` creates is of its class, so no subclass counts. Where a read passes both
+  kinds, the certain override decides.
 
 **A read from a component an override gave** (`$this['grid']['x']`, a local holding `$this['grid']`) asks
 `Tree\OverriddenReads`, which walks the receiver's reads, the calls returning their receiver and the values the writes
@@ -1074,8 +1078,10 @@ control provider (`Helpers::component('x')`). A read is answered only where the 
   `render()`, unrelated renderers, both project types), `TemplateComponentReadsTest`, `TemplateComponentTipsSpawnTest`.
 
 **An override of `offsetGet()`** in a renderer makes its answer `childReadOpaque` where the child is not held, by the
-rules of [PHP reads](#orisainettecomponentchildreadopaque); one such renderer makes the finding of the read. `{control x}`
-calls `getComponent()`, which is final, so it stays judged. `RendererOverrides` (an `OverrideSource`) tells the component
+rules of [PHP reads](#orisainettecomponentchildreadopaque); one such renderer makes the finding of the read. A renderer
+extending another concrete renderer of the template that has no override is a subclass by those rules
+(`OffsetGetOverride::ofAny()`), and the read is `possiblyNoSuchComponent`; an abstract one renders nothing itself and
+does not count. `{control x}` calls `getComponent()`, which is final, so it stays judged. `RendererOverrides` (an `OverrideSource`) tells the component
 area which object `$control`, `$presenter` and the form macros read from, since their types name only the renderers'
 common class, and gives it the compiled body, which the tracing does not read.
 

@@ -78,7 +78,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		$verdict = $this->judge->judge($node, $scope);
 		$pending = $verdict->getPending();
 		if ($pending !== null) {
-			$this->pend($pending[0], $pending[1], $node, $pending[2], $scope, $pending[3], $pending[4]);
+			$this->pend($pending[0], $pending[1], $node, $pending[2], $scope, $pending[3], $pending[4], $pending[5]);
 		}
 
 		return $verdict->getErrors();
@@ -96,7 +96,8 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		bool $caught,
 		Scope $scope,
 		string $closed,
-		?array $override
+		?array $override,
+		?string $subclassReason
 	): void
 	{
 		if (!$scope instanceof CollectedDataEmitter) {
@@ -104,13 +105,14 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		}
 
 		$partials = [];
+		$subclassReasons = $subclassReason === null ? [] : [$subclassReason];
 		foreach ($instances as [$owner, $path, $classes, $created]) {
 			$this->existence->profile($owner, $scope);
 			foreach ($classes as $class) {
 				$this->existence->profile($class, $scope);
 			}
 
-			$partial = [Certainty::MAYBE, [], $closed, [], $owner, $path . '-' . $name, $classes];
+			$partial = [Certainty::MAYBE, [], $closed, $subclassReasons, $owner, $path . '-' . $name, $classes];
 			if ($created) {
 				$partial[7] = true;
 			}

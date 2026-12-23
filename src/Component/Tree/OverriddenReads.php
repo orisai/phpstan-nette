@@ -40,6 +40,9 @@ final class OverriddenReads
 	/** The same where the tree's child is not of the declared type, so nothing the tree knows of it holds. */
 	public const REPLACED = 'replaced';
 
+	/** Only a scanned subclass of the class the component is read from has the override. */
+	public const SUBCLASS = 'subclass';
+
 	private ComponentChildren $children;
 
 	private ?AttachmentTracer $tracer;
@@ -75,22 +78,26 @@ final class OverriddenReads
 	 *
 	 * @param Node $at the read, before which a local was assigned
 	 * @param array<string, true> $followed
-	 * @return array{string, self::DECLARED|self::REPLACED|null}|null the second item is what the component given is known
-	 *   by, null where the declared return type tells less than the type of the read
+	 * @return array{string, self::DECLARED|self::REPLACED|self::SUBCLASS|null}|null the second item is what the component
+	 *   given is known by, null where the override gave it for certain and its declared return type tells less than the
+	 *   type of the read
 	 */
 	public function given(Expr $receiver, Node $at, Scope $scope, array $followed = []): ?array
 	{
 		$root = $receiver;
+		$given = null;
 		for ($read = $receiver; $read !== null; $read = self::receiverOf($read, $scope)) {
 			$root = $read;
 			$method = $this->by($read, $scope);
 			if ($method !== null) {
-				return [$method, $this->knownBy($read, $scope)];
+				$known = $this->knownBy($read, $scope);
+
+				return $known === null || $given === null ? [$method, $known] : $given;
 			}
 
-			$method = $this->bySubclass($read, $scope);
+			$method = $given === null ? $this->bySubclass($read, $scope) : null;
 			if ($method !== null) {
-				return [$method, null];
+				$given = [$method, self::SUBCLASS];
 			}
 		}
 
@@ -101,11 +108,10 @@ final class OverriddenReads
 			|| $root->name === 'this'
 			|| isset($followed[$root->name])
 		) {
-			return null;
+			return $given;
 		}
 
 		$followed[$root->name] = true;
-		$given = null;
 		$type = $scope->getType($root);
 		foreach ($this->tracer->valuesOf($root->name, $at, $scope, $this->bodyAt($scope)) as $value) {
 			$valueScope = self::scopeOf($value, $scope);
@@ -126,7 +132,9 @@ final class OverriddenReads
 				return $of;
 			}
 
-			$given ??= $of;
+			if ($given === null || $of[1] === self::SUBCLASS) {
+				$given = $of;
+			}
 		}
 
 		return $given;
@@ -181,7 +189,18 @@ final class OverriddenReads
 		$receiver = self::receiverOf($read, $scope);
 		$given = $receiver === null ? null : $this->given($receiver, $read, $scope);
 
-		return $given === null ? null : [$given[0], true];
+		return $given === null || $given[1] === self::SUBCLASS ? null : [$given[0], true];
+	}
+
+	/**
+	 * Why the container of a read may be another than the tree holds where only a subclass has the override giving it.
+	 */
+	public function subclassReasonOf(Expr $read, Scope $scope): ?string
+	{
+		$receiver = self::receiverOf($read, $scope);
+		$given = $receiver === null ? null : $this->given($receiver, $read, $scope);
+
+		return $given === null || $given[1] !== self::SUBCLASS ? null : OffsetGetOverride::subclassReason($given[0]);
 	}
 
 	/**
@@ -239,7 +258,7 @@ final class OverriddenReads
 		foreach ($this->sources as $source) {
 			$answer = $source->overrideOf($read, $scope);
 			if ($answer !== null) {
-				return $answer[0];
+				return $answer[1] ? null : $answer[0];
 			}
 		}
 
@@ -257,24 +276,31 @@ final class OverriddenReads
 		return null;
 	}
 
+	/** Whether the read runs an override on objects of a subclass of its receiver's class only. */
+	public function isOfSubclass(Expr $read, Scope $scope): bool
+	{
+		return $this->by($read, $scope) === null && $this->bySubclass($read, $scope) !== null;
+	}
+
 	/** The override the read runs on an object of a scanned subclass of its receiver's class. */
 	private function bySubclass(Expr $read, Scope $scope): ?string
 	{
-		if ($this->finality === null || !self::runsOffsetGet($read)) {
-			return null;
+		foreach ($this->sources as $source) {
+			$answer = $source->overrideOf($read, $scope);
+			if ($answer !== null) {
+				return $answer[1] ? $answer[0] : null;
+			}
 		}
 
-		foreach ($this->sources as $source) {
-			if ($source->overrideOf($read, $scope) !== null) {
-				return null;
-			}
+		if ($this->finality === null || !self::runsOffsetGet($read)) {
+			return null;
 		}
 
 		foreach (self::classesOf($read, $scope) as $class) {
 			$hierarchy = $this->finality->hierarchyOf($class, $scope->getFile(), $scope);
 			foreach ($hierarchy === null ? [] : $hierarchy->getSubclasses() as $subclass) {
 				if (isset($subclass['methods']['offsetget'])) {
-					return $subclass['name'] . '::offsetGet()';
+					return $subclass['name'] . OffsetGetOverride::METHOD;
 				}
 			}
 		}

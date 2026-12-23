@@ -68,11 +68,24 @@ final class MacroVerdict
 	 * above it or of the renderer, on a form not known to hold a component fitting the macro.
 	 *
 	 * @param list<ResolvedForm> $forms
-	 * @return array{string, string, bool}|null the class the component is read from, the override and whether it gave that object
+	 * @param list<string> $unresolved the renderers whose form the pairing did not resolve
+	 * @return array{string, string, bool, bool}|null the class the component is read from, the override, whether it gave that object
+	 *   and whether only a renderer extending another one of the template has it
 	 */
-	public function overrideOf(array $forms, ControlReference $reference, bool $rowsProven): ?array
+	public function overrideOf(
+		array $forms,
+		ControlReference $reference,
+		bool $rowsProven,
+		array $unresolved = []
+	): ?array
 	{
 		$name = (string) $reference->getName();
+		$renderers = $unresolved;
+		foreach ($forms as $form) {
+			$renderers[] = ltrim($form->getRendererClass(), '\\');
+		}
+
+		$ofSubclass = null;
 		foreach ($forms as $form) {
 			$containerPath = $reference->getContainerPath();
 			if ($form->lookup($containerPath, $name, $rowsProven) === ResolvedForm::LOOKUP_PRESENT) {
@@ -85,17 +98,28 @@ final class MacroVerdict
 			$classes = $form->containerClasses($containerPath);
 			$class = ltrim((string) $classes[count($classes) - 1], '\\');
 			$given = false;
-			foreach (array_reverse([$form->getRendererClass(), ...$classes]) as $reader) {
+			foreach (array_reverse($classes) as $reader) {
 				$method = $this->suitability->overrideOf($reader);
 				if ($method !== null) {
-					return [$class, $method, $given];
+					return [$class, $method, $given, false];
 				}
 
 				$given = true;
 			}
+
+			$method = $this->suitability->overrideOf($form->getRendererClass());
+			if ($method === null) {
+				continue;
+			}
+
+			if (($this->suitability->overrideOfAny($renderers)[1] ?? false) === false) {
+				return [$class, $method, true, false];
+			}
+
+			$ofSubclass ??= [$class, $method, true, true];
 		}
 
-		return null;
+		return $ofSubclass;
 	}
 
 	/**

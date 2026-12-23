@@ -11,8 +11,9 @@ interface OverrideSource
 {
 
 	/**
-	 * @return array{string|null}|null the override of the component model's offsetGet() (`Class::offsetGet()`) the read
-	 *   runs, null in it for none; null where the source does not know the object
+	 * @return array{string|null, bool}|null the override of the component model's offsetGet() (`Class::offsetGet()`) the
+	 *   read runs, null in it for none, and whether only objects of a subclass run it; null where the source does not
+	 *   know the object
 	 */
 	public function overrideOf(Expr $read, Scope $scope): ?array;
 

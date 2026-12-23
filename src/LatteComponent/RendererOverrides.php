@@ -61,16 +61,18 @@ final class RendererOverrides implements OverrideSource
 		}
 
 		$renderers = $this->renderersReadBy($read, $scope);
+		if ($renderers === []) {
+			return null;
+		}
+
+		$classes = [];
 		foreach ($renderers as $class) {
-			$method = $this->reflectionProvider->hasClass($class)
-				? OffsetGetOverride::of($this->reflectionProvider->getClass($class))
-				: null;
-			if ($method !== null) {
-				return [$method];
+			if ($this->reflectionProvider->hasClass($class)) {
+				$classes[] = $this->reflectionProvider->getClass($class);
 			}
 		}
 
-		return $renderers === [] ? null : [null];
+		return OffsetGetOverride::ofAny($classes) ?? [null, false];
 	}
 
 	public function bodyAt(Scope $scope): ?ClassMethod

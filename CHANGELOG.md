@@ -299,7 +299,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   a value handed counting with what it holds — the items of an array, the elements and properties written into a local —
   and a callable PHP's functions call, `call_user_func()` and the array functions among them, taking what they pass it,
   data in arrays opening nothing;
-  in a closed project a subclass overriding `getComponent()` or `offsetGet()` may give any name; such a read of a class
+  in a closed project a subclass overriding `getComponent()` or `offsetGet()` may give any name; a read from a component
+  such a subclass may give may not exist either; such a read of a class
   itself overriding `offsetGet()`, or inheriting an override, or from a component such an override gives, in PHP, in a
   template and by a form macro, is reported as not checked, `orisai.nette.component.childReadOpaque`; the component has
   the class the override declares where that is another than the factory's),

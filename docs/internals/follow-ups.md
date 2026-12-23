@@ -109,7 +109,7 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 - **Strings that are not valid UTF-8 in collected data** — `Packed` and `ComponentAddIndex::encode()` fall back to base64; not audited are the plain strings of `TypedAddsCollector` (a class or method name with bytes above 0x7f) and the names of pending entries (`PendingExistenceCollector`, `FormPendingExistenceCollector`, the template ones).
 - **The nette/forms model per claimed method** — whether a class overrides a method the package calls on itself is asked for the whole package (`FormFactories::SELF_CALLED`); asking per claimed method, from the methods its body reaches, would keep `addText()` modelled for a form overriding `setValues()`. Extension methods (`Container::extensionMethod()`, Kdyby's `addDynamic()`) and an integer name (`addContainer(0)`) are not modelled — `Component\Model\FormFactories`.
 - **Joined names** — a joined `isset($this['a']['b'])` is answered only when the outer hop is certain; a joined name in one argument (`getComponent('a-b')`) is split only where every hop is held, and its tip denies the owner a `createComponentA()` it may declare — `ComponentExistenceRule`, `ComponentChildren`.
-- **Exact objects and an `offsetGet()` override of a subclass** — `$c = new Grid(); $c['list']['x']` is `childReadOpaque` where a scanned subclass of `Grid` overrides `offsetGet()`, though the object is a `Grid` itself — `OverriddenReads::bySubclass()`.
+- **An invalid name where a subclass overrides `offsetGet()`** — `$this['a b']` is certainly `shapeInvalidComponentName`, though the override may take the name; `$this['grid']['a b']` is `possiblyNoSuchComponent` — `ComponentExistenceRule`.
 - **Locals holding a component in a template** — `{var $g = $control['grid']}{$g['x']}` is judged only where `$g` is a form; a component container's read is silent, as the tracing does not read a compiled template's body — `ComponentExistenceRule`, `AttachmentTracer::bodyAt()`.
 - **Reads after a certain throw and the Forms presence** — a read the trace finds unreachable after a call it proves always throws falls back to the class answer (the trace keeps no reachability of reads; needs it from the core); inside forms the Forms shape decides and its presence is not the tree's — `ComponentExistenceRule`, `Forms\Rule`.
 
@@ -125,6 +125,7 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 - **Move the form-macro sites into the bridge** — they live in `src/Latte/Forms/` because they are written against each Latte line's tokens; moving them needs a per-line fact extension point in both version adapters — `Latte2\FormSiteScanner`, `Latte3\NodeFormSiteCollector`.
 - **Label-check `<label n:name="X">`** — the collector records `n:name` without its host tag; needs a new collector field and a cache-version bump — `FormSiteScanner`, `NodeFormSiteCollector`, `MacroSuitability`.
 - **Class hop through a form subclass's own factories** — `$form['sub']` resolving through `createComponentSub()` on the form's class is not implemented and would give false positives; needs a reflection dependency the bridge avoids — `ResolvedForm`.
+- **`{form x}` of no form where only a subclass overrides `offsetGet()`** — a renderer without the override and one extending it with one give `childReadOpaque`, as `unknownForm` has no possible counterpart — `LatteFormsRule::overrideOf()`.
 - **Unrendered controls** — the reverse direction (a control built but rendered by no template); open-world, needs the care of `orisai.nette.latte.orphanTemplate` — `src/LatteForms/`.
 - **`{formPrint}`** — not modelled; it renders no user-written control names.
 - **Dynamic rows in the typing path** — `{formContainer rows-{$id}}` keeps `$formContainer` a `Nette\Forms\Container`; the row proof is the aggregate rule's join of `FormMacroNameCollector`'s data, which the per-node typing lacks; and the typing path gives replicator rows no gate (`FormReplicatorType`) — `FormMacroTypeResolver`.
@@ -147,8 +148,9 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   other than the parameters is possibly undefined in its blocks; certain where every way is a presenter render with
   the layout — with the renderer classes of the auto-layout edges (`DeclarationInjector::layoutBlockParams()`).
 - **Forms in an included template** — `{form x}` and the form tags under it pair with the renderers the template has
-  records of, so in a partial only includes reach they are neither typed nor checked; `{form x}` reads the control
-  provider, which every tag hands on — pair with `TemplateRenderers::controlClassesOf()` in `FormPairing::compute()`.
+  records of, so in a partial only includes reach they are neither typed nor checked: `{input x}`, `{formContainer x}`
+  and `$form['x']` are silent, with an override of `offsetGet()` and without; `{form x}` reads the control provider,
+  which every tag hands on — pair with `TemplateRenderers::controlClassesOf()` in `FormPairing::compute()`.
 - **A link of a partial one renderer of which is unknown** — a finding of the known renderers keeps its certain
   identifier beside `linkingClassOpaque`, while an unknown presenter makes it a possible one — a reading for an unknown
   control in `Link\LinkReadings`, which counts it as `{plink}`'s unknown presenter is counted.

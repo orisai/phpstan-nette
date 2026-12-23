@@ -34,6 +34,8 @@ final class ChildExistence
 
 	public const SUBCLASS = 'a subclass may declare its factory';
 
+	public const SUBCLASS_OVERRIDES = 'the subclass %s overrides %s()';
+
 	private ComponentChildren $children;
 
 	private ReflectionProvider $reflectionProvider;
@@ -139,7 +141,7 @@ final class ChildExistence
 
 			foreach (DeclaredHierarchy::READING as $method) {
 				if (isset($subclass['methods'][strtolower($method)])) {
-					$reasons[] = sprintf('the subclass %s overrides %s()', $subclass['name'], $method);
+					$reasons[] = sprintf(self::SUBCLASS_OVERRIDES, $subclass['name'], $method);
 				}
 			}
 
@@ -225,6 +227,19 @@ final class ChildExistence
 		$classes = $answer->getClasses();
 
 		return $classes === [] ? null : $classes;
+	}
+
+	/**
+	 * @param Partial $partial
+	 * @return Partial the same with a reason more that a subclass may hold the child
+	 */
+	public static function openedBy(array $partial, string $reason): array
+	{
+		if (!in_array($reason, $partial[3], true)) {
+			$partial[3][] = $reason;
+		}
+
+		return $partial;
 	}
 
 	/**

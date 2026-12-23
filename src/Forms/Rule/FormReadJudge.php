@@ -112,7 +112,8 @@ final class FormReadJudge
 	}
 
 	/**
-	 * The verdict, or that the read is not checked where an override of offsetGet() may give a child the form lacks.
+	 * The verdict, or that the read is not checked where an override of offsetGet() may give a child the form lacks, and
+	 * that the child may exist where only a subclass has the override.
 	 */
 	private function unlessOverridden(FormReadVerdict $verdict, Expr $node, Scope $scope): FormReadVerdict
 	{
@@ -121,13 +122,24 @@ final class FormReadJudge
 			return $verdict;
 		}
 
+		$name = ComponentPath::offsetNames($scope->getType($read[1]))[0];
 		$override = $this->overridden->of($node, $scope);
+		if ($override !== null) {
+			return $verdict->readThrough(
+				$override,
+				$name,
+				implode('|', $scope->getType($read[0])->getObjectClassNames()),
+			);
+		}
 
-		return $override === null ? $verdict : $verdict->readThrough(
-			$override,
-			ComponentPath::offsetNames($scope->getType($read[1]))[0],
-			implode('|', $scope->getType($read[0])->getObjectClassNames()),
-		);
+		$reason = $verdict->isPossiblyMissing() ? null : $this->overridden->subclassReasonOf($node, $scope);
+		if ($reason === null) {
+			return $verdict;
+		}
+
+		return $verdict->getPending() === null && ExistenceGuard::caught($node, $scope, $this->reflectionProvider)
+			? FormReadVerdict::none()
+			: $verdict->openedBy($reason, $name, $node->getStartLine());
 	}
 
 	private function judgeAsHeld(Expr $node, Scope $scope): FormReadVerdict

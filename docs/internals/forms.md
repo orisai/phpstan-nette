@@ -447,6 +447,8 @@ reading file alone).
 form does not answer `childReadOpaque` instead of missing or possibly missing (`FormReadJudge`, asking the component
 area's `OverriddenReads`; the rule is in [component.md](component.md#orisainettecomponentchildreadopaque)). The read is
 not typed as an error, `getComponent('x', false)` not as `null`, and an existence check of a form so given is silent.
+Where only a subclass of the component giving the form has the override, the read is `possiblyNoSuchComponent`, with the
+subclass in the tip.
 
 ## Existence checks whose answer is already known
 

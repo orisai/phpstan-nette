@@ -75,7 +75,7 @@ final class PendingFormMacroRule implements Rule
 	}
 
 	/**
-	 * @return list<array{0: int, 1: string, 2: string, 3: list<string>, 4: list<array{string, string, string}>, 5?: array{string, string, string, bool}}>
+	 * @return list<array{0: int, 1: string, 2: string, 3: list<string>, 4: list<array{string, string, string}>, 5?: array{string, string, string, bool, bool}}>
 	 */
 	private function pending(string $relPath): array
 	{
@@ -119,7 +119,7 @@ final class PendingFormMacroRule implements Rule
 						$path,
 						$absence[0],
 						$absence[1],
-						[$name, $override[0], $override[1], $override[2]],
+						[$name, $override[0], $override[1], $override[2], $override[3]],
 					];
 			}
 		}

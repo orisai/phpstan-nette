@@ -69,6 +69,24 @@ final class MacroSuitability
 			: null;
 	}
 
+	/**
+	 * The override by which the renderers of a template give it their components.
+	 *
+	 * @param list<string> $renderers
+	 * @return array{string, bool}|null as of OffsetGetOverride::ofAny()
+	 */
+	public function overrideOfAny(array $renderers): ?array
+	{
+		$classes = [];
+		foreach ($renderers as $renderer) {
+			if ($this->reflectionProvider->hasClass($renderer)) {
+				$classes[] = $this->reflectionProvider->getClass($renderer);
+			}
+		}
+
+		return OffsetGetOverride::ofAny($classes);
+	}
+
 	/** Whether every recorded class is definitely no container; the runtime class may be narrower, so a maybe is not. */
 	private function everyClassIsDefinitelyNoContainer(ComponentIdentity $identity): bool
 	{

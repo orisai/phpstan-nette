@@ -180,20 +180,26 @@ final class OverriddenReadsTest extends RuleTestCase
 			self::possible('ExtendedControl.php:32', InnerControl::class, 'a b'),
 			self::missing('ExtendedControl.php:40', ExtendedControl::class),
 		];
-		foreach ([10, 11, 13, 19, 21, 24, 31, 34, 41, 43, 47] as $line) {
+		foreach ([12, 13, 15, 21, 23, 26, 33, 36, 43, 45, 49] as $line) {
 			$at = 'ExtendedReader.php:' . $line;
-			$expected[] = $line === 13
+			$expected[] = $line === 15
 				? self::missing($at, HoldingControl::class)
 				: self::possible($at, HoldingControl::class);
 		}
 
-		$expected[] = self::missing('ExtendedReader.php:53', ExtendedControl::class);
-		$expected[] = self::missing('ExtendedReader.php:54', HoldingControl::class);
-		foreach ([64, 65, 67, 69] as $line) {
+		$expected[] = self::missing('ExtendedReader.php:55', ExtendedControl::class);
+		$expected[] = self::missing('ExtendedReader.php:56', HoldingControl::class);
+		foreach ([66, 67, 69, 71] as $line) {
 			$expected[] = self::nested('ExtendedReader.php:' . $line, HoldingControl::class);
 		}
 
-		$expected[] = self::possible('ExtendedReader.php:71', HoldingControl::class);
+		$expected[] = self::possible('ExtendedReader.php:73', HoldingControl::class);
+		$expected[] = self::opaque(
+			'ExtendedReader.php:75',
+			'nope',
+			NestedReadControl::class,
+			NestedReadControl::class,
+		);
 		self::assertSame(
 			$expected,
 			$this->findings(['ExtendedControl.php', 'ExtendedReader.php', 'ExtendingControl.php']),

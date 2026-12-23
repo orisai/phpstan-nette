@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\LatteForms;
 
 use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
+use OriPhpstan\Nette\Component\Tree\OffsetGetOverride;
 use OriPhpstan\Nette\Component\Tree\PendingJudgement;
 use function array_keys;
 use function implode;
@@ -39,7 +40,7 @@ final class FormMacroPendingJudgement implements PendingJudgement
 
 			$seen[$key] = true;
 			$override = $entry[5] ?? null;
-			if ($override !== null) {
+			if ($override !== null && !$override[4]) {
 				$errors[] = ExistenceVerdict::overridden(
 					$override[0],
 					$override[1],
@@ -56,6 +57,18 @@ final class FormMacroPendingJudgement implements PendingJudgement
 				foreach ($adds->reasons($renderer, $name, [$class]) as $reason) {
 					$reasons[$reason] = true;
 				}
+			}
+
+			if ($override !== null) {
+				$errors[] = LatteFormsRule::missingUnlessOfSubclass(
+					$override[0],
+					$override[1],
+					[OffsetGetOverride::subclassReason($override[2]), ...array_keys($reasons)],
+					$file,
+					$line,
+				);
+
+				continue;
 			}
 
 			$errors[] = $reasons === []

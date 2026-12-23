@@ -2,8 +2,10 @@
 
 namespace OriPhpstan\Nette\LatteForms;
 
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
+use OriPhpstan\Nette\Component\Tree\OffsetGetOverride;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
@@ -20,6 +22,7 @@ use function array_slice;
 use function assert;
 use function count;
 use function implode;
+use function in_array;
 use function ksort;
 use function sort;
 use function sprintf;
@@ -179,12 +182,32 @@ final class LatteFormsRule implements Rule
 						: [];
 					$override = $verdict === null && $possible === []
 						? null
-						: $this->verdict->overrideOf($forms, $reference, $rowsProven);
-					if ($override !== null) {
+						: $this->verdict->overrideOf($forms, $reference, $rowsProven, $unresolved);
+					if ($override !== null && !$override[3]) {
 						$errors[] = ExistenceVerdict::overridden(
 							(string) $name,
 							$override[0],
 							[$override[1], $override[2]],
+							$file,
+							$reference->getLine(),
+						);
+
+						continue;
+					}
+
+					$subclassReason = $override === null ? null : OffsetGetOverride::subclassReason($override[1]);
+					if (
+						$override !== null
+						&& in_array(
+							($verdict ?? $possible[0])[0],
+							[MacroVerdict::ABSENT, MacroVerdict::POSSIBLY_ABSENT],
+							true,
+						)
+					) {
+						$errors[] = self::missingUnlessOfSubclass(
+							(string) $name,
+							$override[0],
+							[$subclassReason],
 							$file,
 							$reference->getLine(),
 						);
@@ -222,6 +245,31 @@ final class LatteFormsRule implements Rule
 					}
 
 					$mismatch = $verdict[1];
+					if ($subclassReason !== null) {
+						$errors[] = self::possiblyError(
+							[
+								MacroVerdict::POSSIBLY_MISMATCH,
+								[
+									'renderers' => $mismatch['renderers'],
+									'present' => [],
+									'lacking' => [],
+									'open' => [],
+									'unknown' => [],
+									'unfit' => [],
+									'unresolved' => [],
+								],
+								$mismatch,
+							],
+							self::dottedPath($containerPath, $name),
+							$formName,
+							$file,
+							$reference->getLine(),
+							$subclassReason,
+						);
+
+						continue;
+					}
+
 					$errors[] = RuleErrorBuilder::message(self::mismatchMessage(
 						$mismatch,
 						self::dottedPath($containerPath, $name),
@@ -303,6 +351,25 @@ final class LatteFormsRule implements Rule
 	}
 
 	/**
+	 * The finding of a component the forms lack where a subclass may give another form.
+	 *
+	 * @param list<string> $reasons
+	 */
+	public static function missingUnlessOfSubclass(
+		string $name,
+		string $owner,
+		array $reasons,
+		string $file,
+		int $line
+	): IdentifierRuleError
+	{
+		$error = ExistenceVerdict::read($name, $owner, Certainty::NEVER, $reasons, false, $file, $line);
+		assert($error !== null);
+
+		return $error;
+	}
+
+	/**
 	 * @param array{MacroVerdict::POSSIBLY_ABSENT, Evidence}|array{MacroVerdict::POSSIBLY_MISMATCH, Evidence, Mismatch} $possibly
 	 */
 	private static function possiblyError(
@@ -310,7 +377,8 @@ final class LatteFormsRule implements Rule
 		string $path,
 		string $formName,
 		string $file,
-		int $line
+		int $line,
+		?string $subclassReason = null
 	): IdentifierRuleError
 	{
 		$evidence = $possibly[1];
@@ -354,6 +422,10 @@ final class LatteFormsRule implements Rule
 				ucfirst(self::formsOf($evidence['unresolved'])),
 				count($evidence['unresolved']) === 1 ? 'is' : 'are',
 			);
+		}
+
+		if ($subclassReason !== null) {
+			$why[] = sprintf('The form may be another one: %s.', $subclassReason);
 		}
 
 		if ($mismatch === null) {

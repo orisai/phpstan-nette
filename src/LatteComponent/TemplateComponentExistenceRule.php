@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
+use OriPhpstan\Nette\Component\Tree\OffsetGetOverride;
 use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Includes\ReachingRenderers;
@@ -304,6 +305,23 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 		);
 		$own = $this->overridden->by($node, $asRenderer);
 		$given = $this->overridden->given($node->var, $node, $asRenderer);
+		if ($own !== null && $this->overridden->isOfSubclass($node, $scope)) {
+			$partial = ChildExistence::openedBy($partial, OffsetGetOverride::subclassReason($own));
+			$own = null;
+		}
+
+		$ofSubclass = $given === null || $given[1] !== null
+			? null
+			: $this->overridden->subclassReasonOf($node, $scope);
+		if ($given !== null && $given[1] === OverriddenReads::SUBCLASS) {
+			$ofSubclass = OffsetGetOverride::subclassReason($given[0]);
+		}
+
+		if ($ofSubclass !== null) {
+			$partial = $own === null ? ChildExistence::openedBy($partial, $ofSubclass) : $partial;
+			$given = null;
+		}
+
 		$declared = $given === null || $given[1] === null || ($held && $given[1] === OverriddenReads::DECLARED)
 			? []
 			: $asRenderer->getType($node->var)->getObjectClassNames();
