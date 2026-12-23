@@ -59,28 +59,24 @@ final class FormMacroPendingJudgement implements PendingJudgement
 				}
 			}
 
+			$why = $reasons === []
+				? []
+				: ['Code outside the method building the form may add it: ' . implode(
+					'; ',
+					array_keys($reasons),
+				) . '.'];
 			if ($override !== null) {
-				$errors[] = LatteFormsRule::missingUnlessOfSubclass(
-					$override[0],
-					$override[1],
-					[OffsetGetOverride::subclassReason($override[2]), ...array_keys($reasons)],
-					$file,
-					$line,
-				);
-
-				continue;
+				$why = $why === [] ? [LatteFormsRule::missingTip($renderers)] : $why;
+				$why[] = LatteFormsRule::subclassTip(OffsetGetOverride::subclassReason($override[2]));
 			}
 
-			$errors[] = $reasons === []
+			$errors[] = $why === []
 				? LatteFormsRule::unknownControl($path, $formName, $renderers, $file, $line)
 				: LatteFormsRule::possiblyUnknownControl(
 					$path,
 					$formName,
 					$renderers,
-					'Code outside the method building the form may add it: ' . implode(
-						'; ',
-						array_keys($reasons),
-					) . '.',
+					implode(' ', $why),
 					$file,
 					$line,
 				);

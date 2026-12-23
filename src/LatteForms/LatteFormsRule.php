@@ -2,7 +2,6 @@
 
 namespace OriPhpstan\Nette\LatteForms;
 
-use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
 use OriPhpstan\Nette\Component\Tree\OffsetGetOverride;
@@ -26,7 +25,6 @@ use function array_merge;
 use function array_slice;
 use function array_unique;
 use function array_values;
-use function assert;
 use function count;
 use function implode;
 use function ksort;
@@ -54,6 +52,8 @@ final class LatteFormsRule implements Rule
 	public const UNKNOWN_CONTROL_IDENTIFIER = 'orisai.nette.latteForms.unknownControl';
 
 	public const UNKNOWN_FORM_IDENTIFIER = 'orisai.nette.latteForms.unknownForm';
+
+	public const POSSIBLY_UNKNOWN_FORM_IDENTIFIER = 'orisai.nette.latteForms.possiblyUnknownForm';
 
 	public const CONTAINER_AS_CONTROL_IDENTIFIER = 'orisai.nette.latteForms.containerAsControl';
 
@@ -169,29 +169,14 @@ final class LatteFormsRule implements Rule
 							continue;
 						}
 
-						$override = $this->overrideOf($notForm);
-						if ($override !== null) {
-							$errors[] = ExistenceVerdict::overridden(
-								$form->getFormName(),
-								$override[0],
-								[$override[1], false],
-								$file,
-								$site->getLine(),
-							);
-
-							continue;
-						}
-
-						// Never "does not exist": the claim is about a component every linked renderer resolved.
-						$errors[] = RuleErrorBuilder::message(sprintf(
-							"Component '%s' is not a form (%s).",
+						$errors[] = $this->notFormError(
 							$form->getFormName(),
-							self::renderers($notForm),
-						))
-							->identifier(self::UNKNOWN_FORM_IDENTIFIER)
-							->file($file)
-							->line($site->getLine())
-							->build();
+							$notForm,
+							$this->pairing->formsFor($relPath, $form->getFormName()),
+							$this->pairing->unresolvedRenderers($relPath, $form->getFormName()),
+							$file,
+							$site->getLine(),
+						);
 					}
 				}
 
@@ -368,16 +353,6 @@ final class LatteFormsRule implements Rule
 
 		$mismatch = $outcome['mismatch'];
 		$subclassReason = $override === null ? null : OffsetGetOverride::subclassReason($override[1]);
-		if ($override !== null && $mismatch === null) {
-			return self::missingUnlessOfSubclass(
-				(string) $reference->getName(),
-				$override[0],
-				[$subclassReason],
-				$file,
-				$line,
-			);
-		}
-
 		if ($outcome['evidence'] !== null) {
 			return self::possiblyError(
 				$mismatch === null
@@ -393,9 +368,11 @@ final class LatteFormsRule implements Rule
 
 		$tip = self::othersTip($outcome['others'], $outcome['chosenAtRuntime']);
 		if ($subclassReason !== null) {
-			$tip = sprintf(self::MISMATCH_TIPS[$mismatch['kind']], self::formsOf($mismatch['renderers']))
+			$tip = ($mismatch === null
+				? self::missingTip($outcome['renderers'])
+				: sprintf(self::MISMATCH_TIPS[$mismatch['kind']], self::formsOf($mismatch['renderers'])))
 				. ($tip === null ? '' : ' ' . $tip)
-				. sprintf(' The form may be another one: %s.', $subclassReason);
+				. ' ' . self::subclassTip($subclassReason);
 		}
 
 		if ($mismatch !== null) {
@@ -448,18 +425,80 @@ final class LatteFormsRule implements Rule
 
 	/**
 	 * @param list<string> $renderers
-	 * @return array{string, string}|null the first renderer overriding offsetGet() and the override
+	 * @return array{string, string, bool}|null the first renderer overriding offsetGet(), the override and whether only a
+	 *   renderer extending another one of the template has it
 	 */
 	private function overrideOf(array $renderers): ?array
 	{
+		$override = $this->suitability->overrideOfAny($renderers);
+		if ($override === null) {
+			return null;
+		}
+
 		foreach ($renderers as $renderer) {
-			$method = $this->suitability->overrideOf($renderer);
-			if ($method !== null) {
-				return [$renderer, $method];
+			if ($this->suitability->overrideOf($renderer) === $override[0]) {
+				return [$renderer, ...$override];
 			}
 		}
 
-		return null;
+		return null; // @codeCoverageIgnore overrideOfAny() answers the override of one of the renderers
+	}
+
+	/**
+	 * The finding of a {form} naming a component that is no form on some renderers, certain where it is one on no other.
+	 *
+	 * @param non-empty-list<string> $notForm
+	 * @param list<ResolvedForm> $forms
+	 * @param list<string> $unresolved
+	 */
+	private function notFormError(
+		string $formName,
+		array $notForm,
+		array $forms,
+		array $unresolved,
+		string $file,
+		int $line
+	): IdentifierRuleError
+	{
+		$override = $this->overrideOf($notForm);
+		if ($override !== null && !$override[2]) {
+			return ExistenceVerdict::overridden($formName, $override[0], [$override[1], false], $file, $line);
+		}
+
+		$why = [];
+		$renderers = [...$notForm, ...$unresolved];
+		if ($forms !== []) {
+			$with = [];
+			foreach ($forms as $form) {
+				$with[] = $form->getRendererClass();
+			}
+
+			$renderers = [...$renderers, ...$with];
+			$why[] = sprintf('It is a form on %s.', self::listed($with));
+		}
+
+		if ($unresolved !== []) {
+			$why[] = sprintf('What it is on %s is not known.', self::listed($unresolved));
+		}
+
+		if ($override !== null) {
+			$why[] = sprintf('The component may be another one: %s.', OffsetGetOverride::subclassReason($override[1]));
+		}
+
+		// Never "does not exist": the claim is about a component the renderers resolved.
+		$error = RuleErrorBuilder::message(sprintf(
+			$why === [] ? "Component '%s' is not a form (%s)." : "Component '%s' may not be a form (%s).",
+			$formName,
+			self::renderers($renderers),
+		))
+			->identifier($why === [] ? self::UNKNOWN_FORM_IDENTIFIER : self::POSSIBLY_UNKNOWN_FORM_IDENTIFIER)
+			->file($file)
+			->line($line);
+		if ($why !== []) {
+			$error->tip(sprintf('It is not a form on %s. ', self::listed($notForm)) . implode(' ', $why));
+		}
+
+		return $error->build();
 	}
 
 	/**
@@ -511,22 +550,19 @@ final class LatteFormsRule implements Rule
 	}
 
 	/**
-	 * The finding of a component the forms lack where a subclass may give another form.
+	 * The tip's sentence of the forms lacking a control.
 	 *
-	 * @param list<string> $reasons
+	 * @param list<string> $renderers
 	 */
-	public static function missingUnlessOfSubclass(
-		string $name,
-		string $owner,
-		array $reasons,
-		string $file,
-		int $line
-	): IdentifierRuleError
+	public static function missingTip(array $renderers): string
 	{
-		$error = ExistenceVerdict::read($name, $owner, Certainty::NEVER, $reasons, false, $file, $line);
-		assert($error !== null);
+		return sprintf('It is missing on %s.', self::formsOf($renderers));
+	}
 
-		return $error;
+	/** The tip's sentence of a form only a subclass may replace. */
+	public static function subclassTip(string $subclassReason): string
+	{
+		return sprintf('The form may be another one: %s.', $subclassReason);
 	}
 
 	/**
@@ -564,7 +600,7 @@ final class LatteFormsRule implements Rule
 		}
 
 		if ($evidence['lacking'] !== []) {
-			$why[] = sprintf('It is missing on %s.', self::formsOf($evidence['lacking']));
+			$why[] = self::missingTip($evidence['lacking']);
 		}
 
 		$opened = [];
@@ -585,7 +621,7 @@ final class LatteFormsRule implements Rule
 		}
 
 		if ($subclassReason !== null) {
-			$why[] = sprintf('The form may be another one: %s.', $subclassReason);
+			$why[] = self::subclassTip($subclassReason);
 		}
 
 		if ($mismatch === null) {
