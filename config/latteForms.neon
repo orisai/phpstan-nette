@@ -110,6 +110,23 @@ services:
 			printer: @PHPStan\Node\Printer\ExprPrinter
 		tags: [phpstan.collector]
 
+	# What the templates themselves add to a container: no name of it is certainly missing.
+	-
+		class: OriPhpstan\Nette\LatteForms\TemplateAddCollector
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			universe: @latteUniverse
+			nodeType: PhpParser\Node\Expr\MethodCall
+		tags: [phpstan.collector]
+
+	-
+		class: OriPhpstan\Nette\LatteForms\TemplateAddCollector
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			universe: @latteUniverse
+			nodeType: PhpParser\Node\Expr\Assign
+		tags: [phpstan.collector]
+
 	# A component handed to a form macro as a value: the macro's fit is a question of the value's type.
 	-
 		class: OriPhpstan\Nette\LatteForms\FormMacroValueRule

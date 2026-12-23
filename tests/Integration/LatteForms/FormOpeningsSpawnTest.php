@@ -110,6 +110,30 @@ final class FormOpeningsSpawnTest extends BaseTestCase
 			['panel:2 ' . self::OPAQUE, 'panel:3 ' . self::OPAQUE, 'panel:3 ' . self::OPAQUE],
 		];
 
+		$added = static fn (string $name, string $form, string $class): string => 'possiblyNoSuchComponent'
+			. " Control '$name' may not exist on form '$form' ($class). | A template adds a component of the name, or of one"
+			. ' that is no constant.';
+		$application = 'Nette\Application\UI\Form';
+
+		yield 'controls a template adds' => [
+			[
+				'panel' => "{var \$f = \$control['edit']}{do \$f->addText('late')}{do \$f['set'] = new Nette\Forms\Controls\TextInput()}\n"
+					. "{form \$f}{input late}{/form}\n{form \$f}{input set}{/form}\n{form \$f}{input gone}{/form}\n"
+					. '{form edit}{input late}{/form}',
+			],
+			[
+				'panel:2 ' . $added('late', '$f', $application),
+				'panel:3 ' . $added('set', '$f', $application),
+				'panel:4 ' . self::unknown('gone', '$f'),
+				'panel:5 ' . $added('late', 'edit', 'Panel'),
+			],
+		];
+
+		yield 'a control a template adds by a name of no constant' => [
+			['panel' => "{var \$f = \$control['edit']}{do \$f->addText(uniqid())}\n{form \$f}{input gone}{/form}"],
+			['panel:2 ' . $added('gone', '$f', $application)],
+		];
+
 		yield 'names given by values in a known form' => [
 			['panel' => "{foreach ['a', 'b'] as \$name}\n{form edit}{input \$name}{/form}\n{form \$control['edit']}{input \$name}{/form}\n{/foreach}"],
 			[],

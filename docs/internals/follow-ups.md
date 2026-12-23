@@ -157,9 +157,9 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   block — an outlet of the overriding block in `FormFrames`, joined over `TemplateEdgeIndex`'s layouts.
 - **A form a template property holds has no shape** — `$template->form = $this['edit']` types `$form` as the form's class
   or `mixed`, so `{form $form}` is `formOpaque` — the renderer variables carry types as strings (`ScopeValueTyper`).
-- **A control the template adds is missing** — `{do $control['edit']->addText('late')}{form edit}{input late}` reports
-  `late`, as `$form['late']` in the template does — the adds of a template as those of PHP code (`FormReadJudge::addedBefore()`
-  reads `.php` files only).
+- **A control the template adds, read by an offset** — `{do $form->addText('late')}{$form['late']}` reports `late`, and so
+  does a tag in a named form judged at the end of the run — the adds of a template as those of PHP code
+  (`FormReadJudge::addedBefore()` reads `.php` files only), `TemplateAddCollector` in the judgement at the end.
 - **A name in a form one renderer lacks** — `{form edit}{input nmae}` where another renderer has no `edit` is possibly
   missing, though the `{form}` fails there first — the renderers of `MissingFormCollector` in `ReferenceJudge`.
 - **A link of a partial one renderer of which is unknown** — a finding of the known renderers keeps its certain

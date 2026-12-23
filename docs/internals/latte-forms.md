@@ -136,6 +136,10 @@ on every Latte line.
   are one joined form, and a line opening two values is not told apart: otherwise `formOpaque`. The renderer and name of
   the component are not known, so a name only code outside the building method may add is possibly missing at once, not
   judged at the end of the run. The value types nothing: `Helpers::formField()` in it stays wide.
+- **A control a template adds** (`{do $form->addText('x')}`, `$form['x'] = …`, `TemplateAddCollector`) is possibly missing
+  only: the names are those of every template, as an includer may add before the include; an add by a name that is no
+  constant counts for the names in its template and in the forms it opens. A form handed to a function in a template
+  is not followed.
 - **A form where only a computed include renders the template** (`OpenedForm::isPossible()`) is asked after the others:
   where the certain ones decide, they decide alone, else its findings are the possible ones. A template opening a form
   itself pairs it with such renderers apart from the certain ones (`FormPairing`, `$possible`).

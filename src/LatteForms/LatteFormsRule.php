@@ -30,6 +30,7 @@ use function array_slice;
 use function array_unique;
 use function array_values;
 use function count;
+use function explode;
 use function implode;
 use function ksort;
 use function sort;
@@ -155,6 +156,7 @@ final class LatteFormsRule implements Rule
 
 		$rowKeys = self::rowKeyLines($node);
 		$checked = self::checkedForms($node);
+		$adds = self::templateAdds($node);
 		$this->judge = $this->judge->withValues(self::values($node));
 		$missing = [];
 		foreach ($node->get(MissingFormCollector::class) as $perFile) {
@@ -205,7 +207,8 @@ final class LatteFormsRule implements Rule
 					}
 
 					foreach ($this->judge->judge($relPath, $opened, $reference, $rowKeys) as $outcome) {
-						$error = self::outcomeError($outcome, $file);
+						$added = self::isAddedByTemplate($outcome, $relPath, $opened, $adds);
+						$error = self::outcomeError($outcome, $added, $file);
 						if ($error !== null) {
 							$errors[] = $error;
 						}
@@ -372,7 +375,7 @@ final class LatteFormsRule implements Rule
 	 * @param Outcome $outcome
 	 * @return IdentifierRuleError|null null for a judgement at the end of the run
 	 */
-	private static function outcomeError(array $outcome, string $file): ?IdentifierRuleError
+	private static function outcomeError(array $outcome, bool $added, string $file): ?IdentifierRuleError
 	{
 		$reference = $outcome['reference'];
 		$formName = $outcome['formName'];
@@ -405,6 +408,10 @@ final class LatteFormsRule implements Rule
 		}
 
 		$tip = self::othersTip($outcome['others'], $outcome['chosenAtRuntime'], $outcome['possible']);
+		if ($added) {
+			$tip = ($tip === null ? '' : $tip . ' ') . 'A template adds a component of the name, or of one that is no constant.';
+		}
+
 		if ($subclassReason !== null) {
 			$tip = ($mismatch === null
 				? self::missingTip($outcome['renderers'])
@@ -770,6 +777,61 @@ final class LatteFormsRule implements Rule
 			self::renderers($mismatch['classes'], '|'),
 			$renderers,
 		);
+	}
+
+	/**
+	 * @return array{array<string, true>, array<string, true>} the names templates add to a container, and the templates adding one of no constant name
+	 */
+	private static function templateAdds(CollectedDataNode $node): array
+	{
+		$names = [];
+		$unknown = [];
+		foreach ($node->get(TemplateAddCollector::class) as $perFile) {
+			foreach ($perFile as [$relPath, $segments]) {
+				if ($segments === null) {
+					$unknown[$relPath] = true;
+				}
+
+				foreach ($segments ?? [] as $segment) {
+					$names[$segment] = true;
+				}
+			}
+		}
+
+		return [$names, $unknown];
+	}
+
+	/**
+	 * Whether a template may have added the component a finding of this rule calls missing.
+	 *
+	 * @param Outcome $outcome
+	 * @param array{array<string, true>, array<string, true>} $adds as of templateAdds()
+	 */
+	private static function isAddedByTemplate(
+		array $outcome,
+		string $relPath,
+		OpenedForms $opened,
+		array $adds
+	): bool
+	{
+		if ($outcome['kind'] !== ReferenceJudge::ABSENT) {
+			return false;
+		}
+
+		$path = [...$outcome['reference']->getContainerPath(), (string) $outcome['reference']->getName()];
+		foreach (explode('-', implode('-', $path)) as $segment) {
+			if (isset($adds[0][$segment])) {
+				return true;
+			}
+		}
+
+		foreach ($opened->getForms() as $form) {
+			if (isset($adds[1][$form->getTemplate()])) {
+				return true;
+			}
+		}
+
+		return isset($adds[1][$relPath]);
 	}
 
 	/**
