@@ -8,6 +8,7 @@ use Nette\ComponentModel\Container as ComponentContainer;
 use Nette\Forms\Container;
 use Nette\Forms\Form;
 use PHPUnit\Framework\TestCase;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Forms\Support\RowsAddedAhead;
 use Tests\OriPhpstan\Nette\Unit\Forms\Support\RowsCreatedWhenRead;
 use Tests\OriPhpstan\Nette\Unit\Forms\Support\RowsRefusedWhenRead;
@@ -19,6 +20,8 @@ use function array_map;
  */
 final class CreatedRowRuntimeParityTest extends TestCase
 {
+
+	use VersionGroupGate;
 
 	/**
 	 * @return iterable<string, array{callable(callable(Container): void): (Container|Multiplier<Container>), string, bool, bool}>
