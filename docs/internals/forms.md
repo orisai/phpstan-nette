@@ -811,6 +811,8 @@ the access directly (`via`: the receiver of an `add*` call or the target of an o
 `TracedFormShapes::withOutsideAdds()` folds the sites of the queried (owning class, component name) into the answer, so
 `$this['x']` reads, handler parameters and template pairing all see them.
 
+- **A `setItems()`** on a control of the component is a site too (`RegistrationFact::VIA_ITEMS`), for the keys of the
+  control alone: it adds no name and opens nothing where it cannot be followed.
 - **Which sites belong.** The owning class is the one the fact names (`$this['x']`) or the class the factory of the
   component it hops through declares (`$this['ctrl']['x']`); it belongs when it matches the queried class up or down
   the hierarchy, as the bridge's mutation gate does.
@@ -991,7 +993,24 @@ reported: that is a feature request, and the control degrades meanwhile.
 model by `ChoiceModel::getReadType()`, and a read type the class writes itself is only compared with it
 (`FormTypeTagRule`, `choiceTypeContradiction`; `null` is ignored for an open single choice). The items narrow the keys:
 literal ones by `ChoiceItemKeyResolver`, others by the key type of their PHPStan type (`FieldRecord` keeps it beside the
-expression, `ChoiceKeys::ofItems()`) met with the tag's; items foreign to the tag leave the tag's keys.
+expression, `ChoiceKeys::ofItems()`) met with the tag's; items foreign to the tag leave the tag's keys. The read type
+holds every key the control may read, wider where unsure, never `*NEVER*` (`ChoiceKeysRuntimeParityTest` submits each
+key of `ChoiceKeysAsNetteReadsThem` on every line and compares the value read with the type asserted there):
+
+- A key is what PHP's array makes of it: `'5'` is `5`, `null` is `''`, and so are the values of `setItems($values,
+  false)`, where an unknown string may be either (`int|string`). The key type of an array is trusted as PHPStan has it:
+  under `array<string, string>` a decimal string key is read as an `int` and typed `string`.
+- `[null => null] + $items` is an unsealed array shape under bleeding edge (`array{'': null, ...<int, string>}`): the
+  keys beside the listed ones (`getUnsealedTypes()`) count too.
+- An array among the items is a group in `SelectBox` and `MultiSelectBox`, which flatten it, and an item of its own key
+  in a radio or a checkbox list (`ChoiceModel::groupsItems()`).
+- `setItems()` replaces the items where the call is on this control for certain, else it adds to them. A call from
+  outside the builder, by a literal path from `$this` or a local copy of it, joins its items as possible ones
+  (`RegistrationFact::VIA_ITEMS`, [outside adds](#fields-added-from-outside-the-builder)) and opens nothing.
+- `ChoiceControl::isFilled()` is `getValue() !== null`: a key `''` passes `setRequired()`
+  (`ComponentSlot::isEmptyFilled()`). A disabled item keeps its key in the type, an item outside `checkDefaultValue()`
+  is read as `null`.
+- An enum rule none of the keys fits narrows nothing.
 
 **Stubs** (`stubs/forms-control-value-types.stub`):
 

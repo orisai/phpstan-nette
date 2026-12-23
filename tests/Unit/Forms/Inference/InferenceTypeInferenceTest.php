@@ -8,6 +8,7 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
 use function basename;
 use function glob;
+use function is_string;
 
 final class InferenceTypeInferenceTest extends TypeInferenceTestCase
 {
@@ -59,6 +60,9 @@ final class InferenceTypeInferenceTest extends TypeInferenceTestCase
 
 		foreach ($this->gatherAssertTypes($file) as $args) {
 			$this->assertFileAsserts(...$args);
+			if (is_string($args[3])) {
+				self::assertStringNotContainsString('*NEVER*', $args[3]);
+			}
 		}
 	}
 

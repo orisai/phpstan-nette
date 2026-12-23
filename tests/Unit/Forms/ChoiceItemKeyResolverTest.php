@@ -73,6 +73,26 @@ final class ChoiceItemKeyResolverTest extends PHPStanTestCase
 		self::assertSame("'x'|'y'", $this->describe($type));
 	}
 
+	public function testDecimalStringsAreIntegerKeys(): void
+	{
+		$keys = $this->resolver()->resolveKeyUnion(
+			$this->parseExpr("['5' => 'Five', '05' => 'Zero five']"),
+			true,
+			null,
+		);
+		self::assertSame("5|'05'", $this->describe($keys));
+		$values = $this->resolver()->resolveKeyUnion($this->parseExpr("['1', '01']"), false, null);
+		self::assertSame("1|'01'", $this->describe($values));
+	}
+
+	public function testGroupsOfAClassConstantAreFlattenedWhereTheControlDoes(): void
+	{
+		$expr = $this->parseExpr('\\' . ChoiceConstHolder::class . '::GROUPS');
+		self::assertSame("5|'a'|'b'", $this->describe($this->resolver()->resolveKeyUnion($expr, true, null, true)));
+		self::assertSame("'b'|'g'", $this->describe($this->resolver()->resolveKeyUnion($expr, true, null, false)));
+		self::assertNull($this->resolver()->resolveKeyUnion($expr, true, null));
+	}
+
 	public function testUseKeysFalseFromAssocUsesValues(): void
 	{
 		$type = $this->resolver()->resolveKeyUnion($this->parseExpr("['k1' => 'x', 'k2' => 'y']"), false, null);

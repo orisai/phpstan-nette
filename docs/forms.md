@@ -15,8 +15,9 @@ The shape of every form — its children, their classes and values — is inferr
 - validation – `setRequired()` and rules narrow values in `onSuccess` and after `isValid()`/`isSuccess()`; an
   `:integer`/`:float` rule (and `addInteger()`/`addFloat()`) converts the value only there, elsewhere it may still be
   the submitted `string`. Calling `$form->validate()` or `$form->fireEvents()` narrows nothing: check `isValid()`
-- choice controls – `setItems()` narrows the value to the item keys; `Form::Enum` (nette/forms 3.3) to the enum's
-  backing values; date controls – `setFormat()` selects the value type
+- choice controls – the items narrow the value to their keys, as PHP keys an array (`'5'` is `5`); a key `''` passes
+  `setRequired()` in Nette, so it stays in the type: use `setPrompt()` for "nothing chosen". `Form::Enum` (nette/forms
+  3.3) narrows to the enum's backing values; date controls – `setFormat()` selects the value type
 - uploads – once submitted `FileUpload` and `list<FileUpload>`; before, nette/forms 3.1 gives `null`, 3.2+ an empty
   `FileUpload` (also for a multi-upload) or `null` with `setNullable()`
 - containers, replicators (kdyby/forms-replicator and its `setFactory()`), wizards; `setMappedType(Dto::class)` and
@@ -248,6 +249,10 @@ assertFormValues($form, 'Nette\Utils\ArrayHash{name: string}');
   itself (`$this->process($this['form'])`); a helper typed `function (Form $form)` is analysed once for all callers.
 - A form overriding `createComponent()` may create any name: a `getComponent()` read opens its shape.
 - A container pulled into a variable and passed around opens the whole form's shape.
+- The key type of items is trusted: with `array<string, string>` the value is `string`, though PHP turns a decimal
+  string key into an `int`. Declare such items `array<int, string>` or `array<int|string, string>`.
+- Items set outside the builder (`$this['form']['x']->setItems()` in an action) join the builder's; through a
+  parameter, a loop over the rows of a replicator or another object they are not seen.
 - A default written outside the builder (`setDefaults($row)` in an action) is checked but does not widen the read type.
 - A field another class adds is always optional; an addition through a local copy, a getter, a helper, a closure or
   an unknown receiver opens the shape, and a nested container mutated from outside is not followed.

@@ -64,19 +64,22 @@ final class ChoiceKeysTest extends PHPStanTestCase
 	/**
 	 * @dataProvider provideItems
 	 */
-	public function testKeysOfItems(string $items, bool $useKeys, ?string $expected): void
+	public function testKeysOfItems(string $items, bool $useKeys, ?string $expected, ?bool $groups = true): void
 	{
-		$keys = ChoiceKeys::ofItems(self::type($items), $useKeys);
+		$keys = ChoiceKeys::ofItems(self::type($items), $useKeys, $groups);
 		self::assertSame($expected, $keys === null ? null : $keys->describe(VerbosityLevel::precise()));
 	}
 
 	/**
-	 * @return iterable<array{string, bool, string|null}>
+	 * @return iterable<array{0: string, 1: bool, 2: string|null, 3?: bool|null}>
 	 */
 	public static function provideItems(): iterable
 	{
 		yield ['array<int, string>', true, 'int'];
-		yield ['array<int, string>', false, 'string'];
+		yield ['array<int, string>', false, 'int|string'];
+		yield ["array<int, 'x'|'y'>", false, "'x'|'y'"];
+		yield ['array<int, numeric-string>', false, 'int|numeric-string'];
+		yield ["array<int, '5'|'a'>", false, "5|'a'"];
 		yield ['array<int>', false, 'int'];
 		yield ["array<'a'|'b'>", false, "'a'|'b'"];
 		yield ['array<string>', true, null];
@@ -87,6 +90,14 @@ final class ChoiceKeysTest extends PHPStanTestCase
 		yield ['array{g: array{a: string}, b: string}', true, "'a'|'b'"];
 		yield ['array{a: string, b: mixed}', true, null];
 		yield ['array{}', true, null];
+		yield ["array{'': string, ...<int, string>}", true, "''|int"];
+		yield ["array{'': string, ...<int, string>}", false, 'int|string'];
+		yield ["array{'': string, ...<int, array<string, string>>}", true, 'string'];
+		yield ['array{a: string, ...}', true, null];
+		yield ['array{g: array{a: string}, b: string}', true, "'b'|'g'", false];
+		yield ['array{g: array{a: string}, b: string}', true, null, null];
+		yield ['array<string, mixed>', true, 'string', false];
+		yield ['array<array<string>>', false, null, false];
 		yield ['string', true, null];
 		yield ['array<int, string>|null', true, null];
 	}

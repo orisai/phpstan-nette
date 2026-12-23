@@ -361,7 +361,7 @@ final class FieldValues
 				$lexical !== '' && $this->reflectionProvider->hasClass($lexical)
 					? $this->reflectionProvider->getClass($lexical)
 					: null,
-				ChoiceModel::groupsItems((string) $controlClass),
+				ChoiceModel::groupsItems($controlClass),
 			) ?? ($typed === null ? null : ChoiceKeys::within($typed, $model->getKeyDomain()));
 			if ($known === null) {
 				$keys = [];

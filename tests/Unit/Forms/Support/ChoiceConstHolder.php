@@ -11,6 +11,8 @@ final class ChoiceConstHolder
 
 	public const STRING_VALUES = ['x', 'y', 'z'];
 
+	public const GROUPS = ['g' => ['a' => 'A', 5 => 'Five'], 'b' => 'B'];
+
 	public const NOT_AN_ARRAY = 'scalar';
 
 	public const FLOAT_VALUES = [1.5];

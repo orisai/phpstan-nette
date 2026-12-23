@@ -468,6 +468,7 @@ final class TraceDumpRuleTest extends RuleTestCase
 					true,
 					'',
 					null,
+					true,
 				),
 				'known' => FieldRecord::created(null, null, self::class),
 			],

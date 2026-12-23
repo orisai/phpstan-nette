@@ -24,8 +24,8 @@ use const PHP_BINARY;
 use const PREG_SET_ORDER;
 
 /**
- * Runs every dumpType fixture of a test class in one PHPStan analysis and asserts its `// => Type` comments; a fixture
- * with `// !! message` comments expects exactly those errors, each on its line.
+ * Runs every dumpType fixture in one PHPStan analysis and asserts its `// => Type` comments, its errors by `// !! message`
+ * ones, and that no type is `*NEVER*` without a `// never: reason`.
  */
 abstract class BatchedDumpTypeTestCase extends BaseTestCase
 {
@@ -74,6 +74,14 @@ abstract class BatchedDumpTypeTestCase extends BaseTestCase
 			self::dumpedTypes()[basename($file)] ?? [],
 			sprintf('dumpType mismatch in %s', basename($file)),
 		);
+
+		foreach (strpos($source, '// never:') === false ? $expected : [] as $type) {
+			self::assertStringNotContainsString(
+				'*NEVER*',
+				$type,
+				sprintf('A type of %s holds no value: mark it `// never:` where that is so', basename($file)),
+			);
+		}
 
 		$expectedReported = [];
 		foreach (explode("\n", $source) as $index => $line) {

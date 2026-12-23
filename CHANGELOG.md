@@ -65,7 +65,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   that differs is reported at the class (`orisai.nette.forms.choiceTypeContradiction`), a written value no key can be
   whatever the items (`orisai.nette.forms.writeType`, `possiblyWriteType`), items with other keys
   (`orisai.nette.forms.choiceItemType`, `possiblyChoiceItemType`); items that are not a literal narrow the read keys by
-  their type (`array<int, string>` reads `int|null`); `@orisai-nette-form-choice-open` takes a bound (`of`). A union
+  their type (`array<int, string>` reads `int|null`), as PHP keys an array, a key `''` of a required choice and the items
+  another method sets (`$this['form']['x']->setItems()`) included; `@orisai-nette-form-choice-open` takes a bound (`of`). A union
   value only partly without an item is `possiblyWriteType`.
 - The values of a form a method builds in a local are validated under an `isValid()`, `isSuccess()` or `!hasErrors()`
   condition, as those of `$this['form']` are; an explicit `validate()` or `fireEvents()` alone validates nothing.
