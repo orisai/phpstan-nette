@@ -18,7 +18,7 @@ use const SORT_STRING;
  *
  * @phpstan-type Group array{form: OpenedForm, forms: list<ResolvedForm>, unresolved: list<string>, reference: ControlReference, rowsProven: bool}
  * @phpstan-type Other array{formName: string, renderers: list<string>, present: bool}
- * @phpstan-type Outcome array{kind: self::ABSENT|self::MISMATCH|self::PENDING|self::POSSIBLY, formName: string, reference: ControlReference, renderers: list<string>, questions: list<array{string, string, string}>, mismatch: Mismatch|null, evidence: Evidence|null, others: list<Other>, chosenAtRuntime: bool, override: array{string, string, bool}|null}
+ * @phpstan-type Outcome array{kind: self::ABSENT|self::MISMATCH|self::PENDING|self::POSSIBLY, formName: string, reference: ControlReference, renderers: list<string>, questions: list<array{string, string, string}>, mismatch: Mismatch|null, evidence: Evidence|null, others: list<Other>, chosenAtRuntime: bool, override: array{string, string, bool, bool}|null}
  * @phpstan-import-type Mismatch from MacroVerdict
  * @phpstan-import-type Evidence from MacroVerdict
  */
@@ -110,7 +110,7 @@ final class ReferenceJudge
 	 * The override of offsetGet() that may give the reference another component than the forms hold.
 	 *
 	 * @param array<string, array<int, array<string, bool>>>|null $rowKeyLines
-	 * @return array{string, string, bool}|null
+	 * @return array{string, string, bool, bool}|null as of MacroVerdict::overrideOf()
 	 */
 	public function overrideOf(
 		string $template,
@@ -124,18 +124,30 @@ final class ReferenceJudge
 
 	/**
 	 * @param array<string, Group> $groups
-	 * @return array{string, string, bool}|null
+	 * @return array{string, string, bool, bool}|null as of MacroVerdict::overrideOf()
 	 */
 	private function overrideIn(array $groups): ?array
 	{
+		$ofSubclass = null;
 		foreach ($groups as $group) {
-			$override = $this->verdict->overrideOf($group['forms'], $group['reference'], $group['rowsProven']);
-			if ($override !== null && !$this->leaves($group)) {
+			$override = $this->verdict->overrideOf(
+				$group['forms'],
+				$group['reference'],
+				$group['rowsProven'],
+				$group['unresolved'],
+			);
+			if ($override === null || $this->leaves($group)) {
+				continue;
+			}
+
+			if (!$override[3]) {
 				return $override;
 			}
+
+			$ofSubclass ??= $override;
 		}
 
-		return null;
+		return $ofSubclass;
 	}
 
 	/**

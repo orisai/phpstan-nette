@@ -26,9 +26,9 @@ use function array_merge;
 use function array_slice;
 use function array_unique;
 use function array_values;
+use function assert;
 use function count;
 use function implode;
-use function in_array;
 use function ksort;
 use function sort;
 use function sprintf;
@@ -356,7 +356,7 @@ final class LatteFormsRule implements Rule
 		$line = $reference->getLine();
 		$path = self::dottedPath($reference->getContainerPath(), (string) $reference->getName());
 		$override = $outcome['override'];
-		if ($override !== null) {
+		if ($override !== null && !$override[3]) {
 			return ExistenceVerdict::overridden(
 				(string) $reference->getName(),
 				$override[0],
@@ -367,6 +367,17 @@ final class LatteFormsRule implements Rule
 		}
 
 		$mismatch = $outcome['mismatch'];
+		$subclassReason = $override === null ? null : OffsetGetOverride::subclassReason($override[1]);
+		if ($override !== null && $mismatch === null) {
+			return self::missingUnlessOfSubclass(
+				(string) $reference->getName(),
+				$override[0],
+				[$subclassReason],
+				$file,
+				$line,
+			);
+		}
+
 		if ($outcome['evidence'] !== null) {
 			return self::possiblyError(
 				$mismatch === null
@@ -376,10 +387,17 @@ final class LatteFormsRule implements Rule
 				$formName,
 				$file,
 				$line,
+				$subclassReason,
 			);
 		}
 
 		$tip = self::othersTip($outcome['others'], $outcome['chosenAtRuntime']);
+		if ($subclassReason !== null) {
+			$tip = sprintf(self::MISMATCH_TIPS[$mismatch['kind']], self::formsOf($mismatch['renderers']))
+				. ($tip === null ? '' : ' ' . $tip)
+				. sprintf(' The form may be another one: %s.', $subclassReason);
+		}
+
 		if ($mismatch !== null) {
 			$error = RuleErrorBuilder::message(self::mismatchMessage(
 				$mismatch,

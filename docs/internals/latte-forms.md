@@ -69,7 +69,9 @@ construction, so an automated edit would delete correct markup.
   path overrides `offsetGet()`, a reference that would be a finding is one `orisai.nette.component.childReadOpaque`
   instead (`MacroVerdict::overrideOf()`), `unknownForm` too, and no error type is given. A name the form holds and that
   fits the macro stays typed and silent. An override on one of several forms open at the tag makes the reference's one
-  finding `childReadOpaque` (`ReferenceJudge::withOverride()`).
+  finding `childReadOpaque` (`ReferenceJudge::withOverride()`). Where only a renderer extending another concrete one of
+  the template has the override, a missing name is `orisai.nette.component.possiblyNoSuchComponent` and a component of the wrong kind the
+  macro's possible finding (`possiblyContainerAsControl` and the like).
 - A nested reference prints its path with dots, a value in it (a replicator row) as `*`: `'address.street'`,
   `'rows.*.nmae'`. A component handed to a macro as a value (`{input $row}`) gets the type-aware findings too:
   `Component App\RowContainer given to a form macro is a container, not a control.`
