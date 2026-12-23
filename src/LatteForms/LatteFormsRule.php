@@ -164,7 +164,7 @@ final class LatteFormsRule implements Rule
 							continue;
 						}
 
-						$notForm = $this->pairing->renderersProvingNoForm($relPath, $form->getFormName());
+						$notForm = $this->pairing->renderersWithoutForm($relPath, $form->getFormName());
 						if ($notForm === []) {
 							continue;
 						}

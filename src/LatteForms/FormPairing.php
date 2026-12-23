@@ -90,16 +90,11 @@ final class FormPairing
 	}
 
 	/**
-	 * @return list<string> the linked renderer classes on which the component is provably not a form; empty unless every linked renderer resolved it and none to a form
+	 * @return list<string> the linked renderer classes on which the component is provably not a form
 	 */
-	public function renderersProvingNoForm(string $templateRelPath, string $formName): array
+	public function renderersWithoutForm(string $templateRelPath, string $formName): array
 	{
-		$resolved = $this->resolve($templateRelPath, $formName);
-		if ($resolved['unresolved'] !== [] || $resolved['forms'] !== []) {
-			return [];
-		}
-
-		return $resolved['notForm'];
+		return $this->resolve($templateRelPath, $formName)['notForm'];
 	}
 
 	/**
