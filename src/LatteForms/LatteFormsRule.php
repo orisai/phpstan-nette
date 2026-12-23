@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\ReachingRenderers;
+use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Rule\LatteAnalyzedFileMarkerCollector;
 use OriPhpstan\Trace\Support\RerunValueExtension;
 use PhpParser\Node;
@@ -164,7 +165,8 @@ final class LatteFormsRule implements Rule
 							continue;
 						}
 
-						$notForm = $this->pairing->renderersWithoutForm($relPath, $form->getFormName());
+						$possible = $form->isOfPossibleRenderers();
+						$notForm = $this->pairing->renderersWithoutForm($relPath, $form->getFormName(), $possible);
 						if ($notForm === []) {
 							continue;
 						}
@@ -172,8 +174,9 @@ final class LatteFormsRule implements Rule
 						$errors[] = $this->notFormError(
 							$form->getFormName(),
 							$notForm,
-							$this->pairing->formsFor($relPath, $form->getFormName()),
-							$this->pairing->unresolvedRenderers($relPath, $form->getFormName()),
+							$this->pairing->formsFor($relPath, $form->getFormName(), $possible),
+							$this->pairing->unresolvedRenderers($relPath, $form->getFormName(), $possible),
+							$possible,
 							$file,
 							$site->getLine(),
 						);
@@ -252,8 +255,8 @@ final class LatteFormsRule implements Rule
 		foreach ($opened->getForms() as $form) {
 			$opening = $form->getTemplate();
 			$name = $form->getFormName();
-			$unresolved = $this->pairing->unresolvedRenderers($opening, $name);
-			if ($this->pairing->formsFor($opening, $name) !== []) {
+			$unresolved = $this->pairing->unresolvedRenderers($opening, $name, $form->isOfPossibleRenderers());
+			if ($this->pairing->formsFor($opening, $name, $form->isOfPossibleRenderers()) !== []) {
 				$known = true;
 			} elseif ($unresolved !== []) {
 				$unnamed[$name] = array_merge($unnamed[$name] ?? [], $unresolved);
@@ -366,7 +369,7 @@ final class LatteFormsRule implements Rule
 			);
 		}
 
-		$tip = self::othersTip($outcome['others'], $outcome['chosenAtRuntime']);
+		$tip = self::othersTip($outcome['others'], $outcome['chosenAtRuntime'], $outcome['possible']);
 		if ($subclassReason !== null) {
 			$tip = ($mismatch === null
 				? self::missingTip($outcome['renderers'])
@@ -405,7 +408,7 @@ final class LatteFormsRule implements Rule
 	 *
 	 * @param list<Other> $others
 	 */
-	private static function othersTip(array $others, bool $chosenAtRuntime): ?string
+	private static function othersTip(array $others, bool $chosenAtRuntime, bool $possible): ?string
 	{
 		$why = [];
 		foreach ($others as $other) {
@@ -418,6 +421,10 @@ final class LatteFormsRule implements Rule
 
 		if ($chosenAtRuntime) {
 			$why[] = 'The block is rendered by a tag whose target is not a constant.';
+		}
+
+		if ($possible) {
+			$why[] = TemplateEdgeIndex::POSSIBLE_TIP;
 		}
 
 		return $why === [] ? null : implode(' ', $why);
@@ -456,6 +463,7 @@ final class LatteFormsRule implements Rule
 		array $notForm,
 		array $forms,
 		array $unresolved,
+		bool $possible,
 		string $file,
 		int $line
 	): IdentifierRuleError
@@ -483,6 +491,10 @@ final class LatteFormsRule implements Rule
 
 		if ($override !== null) {
 			$why[] = sprintf('The component may be another one: %s.', OffsetGetOverride::subclassReason($override[1]));
+		}
+
+		if ($possible) {
+			$why[] = TemplateEdgeIndex::POSSIBLE_TIP;
 		}
 
 		// Never "does not exist": the claim is about a component the renderers resolved.

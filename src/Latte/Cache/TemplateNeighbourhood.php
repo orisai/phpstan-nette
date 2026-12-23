@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\MentionedVariables;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use function array_keys;
+use function array_map;
 use function array_pop;
 use function array_values;
 use function explode;
@@ -42,7 +43,7 @@ final class TemplateNeighbourhood
 	/** @var array<string, string> component id => digest */
 	private array $digests = [];
 
-	/** @var array<string, array{ancestors: list<string>, records: list<array{class: string, kind: string, view: string|null, template: string}>}> */
+	/** @var array<string, array{ancestors: array<string, bool>, records: list<array{class: string, kind: string, view: string|null, template: string, possible: bool}>}> */
 	private array $upward = [];
 
 	public function __construct(
@@ -113,14 +114,24 @@ final class TemplateNeighbourhood
 	 */
 	public function ancestors(string $relativePath): array
 	{
-		return $this->upward($relativePath)['ancestors'];
+		return array_map('strval', array_keys($this->upward($relativePath)['ancestors']));
+	}
+
+	/**
+	 * The includers only a tag whose target is computed may reach the template from.
+	 *
+	 * @return list<string>
+	 */
+	public function possibleAncestors(string $relativePath): array
+	{
+		return array_map('strval', array_keys($this->upward($relativePath)['ancestors'], true, true));
 	}
 
 	/**
 	 * The discovery records of the renderers whose engine renders this template: its own and those of every template
 	 * above it.
 	 *
-	 * @return list<array{class: string, kind: string, view: string|null, template: string}> each with the template carrying it
+	 * @return list<array{class: string, kind: string, view: string|null, template: string, possible: bool}> each with the template carrying it; `possible` where only a tag whose target is computed may reach this one from it
 	 */
 	public function renderingRecordsReaching(string $relativePath): array
 	{
@@ -150,7 +161,7 @@ final class TemplateNeighbourhood
 	}
 
 	/**
-	 * @return array{ancestors: list<string>, records: list<array{class: string, kind: string, view: string|null, template: string}>}
+	 * @return array{ancestors: array<string, bool>, records: list<array{class: string, kind: string, view: string|null, template: string, possible: bool}>} `ancestors`: template => whether only possible
 	 */
 	private function upward(string $relativePath): array
 	{
@@ -161,8 +172,19 @@ final class TemplateNeighbourhood
 		$ancestors = [];
 		$records = [];
 		$queue = [$relativePath];
-		while ($queue !== []) {
-			$current = array_pop($queue);
+		$possibleQueue = [];
+		while ($queue !== [] || $possibleQueue !== []) {
+			// What is certain first, so a template reached both ways is walked as certain.
+			$possible = $queue === [];
+			$current = $possible ? array_pop($possibleQueue) : array_pop($queue);
+			if ($possible) {
+				if (isset($ancestors[$current])) {
+					continue;
+				}
+
+				$ancestors[$current] = true;
+			}
+
 			foreach ($this->edgeIndex->incomingEdges($current) as $edge) {
 				$includer = $edge['includer'];
 				if ($edge['site']->getKind() === IncludeTarget::KIND_DISCOVERY) {
@@ -173,6 +195,7 @@ final class TemplateNeighbourhood
 						'kind' => $parts[0],
 						'view' => $parts[1] ?? null,
 						'template' => $current,
+						'possible' => $possible,
 					];
 
 					continue;
@@ -182,13 +205,18 @@ final class TemplateNeighbourhood
 					continue;
 				}
 
-				$ancestors[$includer] = true;
+				if ($possible || $edge['site']->isPossible()) {
+					$possibleQueue[] = $includer;
+
+					continue;
+				}
+
+				$ancestors[$includer] = false;
 				$queue[] = $includer;
 			}
 		}
 
-		$ancestors = array_keys($ancestors);
-		sort($ancestors, SORT_STRING);
+		ksort($ancestors, SORT_STRING);
 		ksort($records, SORT_STRING);
 
 		return $this->upward[$relativePath] = ['ancestors' => $ancestors, 'records' => array_values($records)];
@@ -234,6 +262,7 @@ final class TemplateNeighbourhood
 						$site->getKind(),
 						$site->getRawTarget(),
 						$site->getBlock() ?? '',
+						$site->isPossible() ? 'possible' : '',
 						$site->getProvided() === null ? '' : sha1(serialize($site->getProvided())),
 					],
 				);

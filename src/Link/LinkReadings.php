@@ -41,6 +41,7 @@ final class LinkReadings
 	 * @param bool $test whether the call only compares the destination with the current request
 	 * @param Scope&DependencyTracker $scope
 	 * @param string|null $unparsed the method taking the destination, where it does not parse its URL parts
+	 * @param string|null $possible why the readers may be none of the link
 	 * @return list<IdentifierRuleError>
 	 */
 	public function judge(
@@ -50,7 +51,8 @@ final class LinkReadings
 		LinkArguments $arguments,
 		bool $test,
 		Scope $scope,
-		?string $unparsed = null
+		?string $unparsed = null,
+		?string $possible = null
 	): array
 	{
 		$mappings = $this->mappings->get() ?? [null];
@@ -147,6 +149,7 @@ final class LinkReadings
 				$finding,
 				($kindCounts[$finding->getKind()] ?? 0) >= $readings,
 				array_keys($assumptions[$key] ?? []),
+				$possible,
 			);
 		}
 
@@ -180,15 +183,20 @@ final class LinkReadings
 		Node $node,
 		LinkFinding $finding,
 		bool $certain,
-		array $assumptions
+		array $assumptions,
+		?string $possible
 	): IdentifierRuleError
 	{
 		$builder = RuleErrorBuilder::message($finding->getMessage())
-			->identifier(self::PREFIX . self::identifier($finding->getKind(), $certain))
+			->identifier(self::PREFIX . self::identifier($finding->getKind(), $certain && $possible === null))
 			->line($node->getStartLine());
 		$tip = $finding->getTip();
 		if (!$certain) {
 			$builder->addTip('Not every destination, linking class or container the link may have reads it so.');
+		}
+
+		if ($possible !== null) {
+			$builder->addTip($possible);
 		}
 
 		if ($tip !== null) {

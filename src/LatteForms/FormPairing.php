@@ -13,6 +13,7 @@ use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\QuestionMemo;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Type\ObjectType;
+use function array_diff_key;
 use function array_keys;
 use function ltrim;
 
@@ -65,52 +66,53 @@ final class FormPairing
 	}
 
 	/**
+	 * @param bool $possible of the renderers only a tag computing its target may reach the template from, not of the others
 	 * @return list<ResolvedForm> empty for no linked renderer, no renderer declaring the component, or none resolving it to a form
 	 */
-	public function formsFor(string $templateRelPath, string $formName): array
+	public function formsFor(string $templateRelPath, string $formName, bool $possible = false): array
 	{
-		return $this->resolve($templateRelPath, $formName)['forms'];
+		return $this->resolve($templateRelPath, $formName, $possible)['forms'];
 	}
 
 	/**
 	 * Whether some linked renderer declares no such component or one of a class the analyser cannot place: then the
 	 * resolved forms are a subset, and no name is proven absent from them.
 	 */
-	public function hasUnresolvedRenderer(string $templateRelPath, string $formName): bool
+	public function hasUnresolvedRenderer(string $templateRelPath, string $formName, bool $possible = false): bool
 	{
-		return $this->resolve($templateRelPath, $formName)['unresolved'] !== [];
+		return $this->resolve($templateRelPath, $formName, $possible)['unresolved'] !== [];
 	}
 
 	/**
 	 * @return list<string>
 	 */
-	public function unresolvedRenderers(string $templateRelPath, string $formName): array
+	public function unresolvedRenderers(string $templateRelPath, string $formName, bool $possible = false): array
 	{
-		return $this->resolve($templateRelPath, $formName)['unresolved'];
+		return $this->resolve($templateRelPath, $formName, $possible)['unresolved'];
 	}
 
 	/**
 	 * @return list<string> the linked renderer classes on which the component is provably not a form
 	 */
-	public function renderersWithoutForm(string $templateRelPath, string $formName): array
+	public function renderersWithoutForm(string $templateRelPath, string $formName, bool $possible = false): array
 	{
-		return $this->resolve($templateRelPath, $formName)['notForm'];
+		return $this->resolve($templateRelPath, $formName, $possible)['notForm'];
 	}
 
 	/**
 	 * @return array{forms: list<ResolvedForm>, notForm: list<string>, unresolved: list<string>}
 	 */
-	private function resolve(string $templateRelPath, string $formName): array
+	private function resolve(string $templateRelPath, string $formName, bool $possible): array
 	{
 		// A rule asks for the same (template, form) once per reference.
 		$recorder = $this->cache->recorder();
 		$computed = false;
 		[$resolved, $dependencies] = $this->memo->remember(
-			"\0pairing\0" . $templateRelPath . "\0" . $formName,
-			function () use ($recorder, $templateRelPath, $formName, &$computed): array {
+			"\0pairing\0" . $templateRelPath . "\0" . $formName . ($possible ? "\0possible" : ''),
+			function () use ($recorder, $templateRelPath, $formName, $possible, &$computed): array {
 				$computed = true;
 
-				return $recorder->capture(fn (): array => $this->compute($templateRelPath, $formName));
+				return $recorder->capture(fn (): array => $this->compute($templateRelPath, $formName, $possible));
 			},
 		);
 		if (!$computed) {
@@ -123,18 +125,26 @@ final class FormPairing
 	/**
 	 * @return array{forms: list<ResolvedForm>, notForm: list<string>, unresolved: list<string>}
 	 */
-	private function compute(string $templateRelPath, string $formName): array
+	private function compute(string $templateRelPath, string $formName, bool $possible): array
 	{
 		$classes = [];
+		$including = $this->reaching === null
+			? ['certain' => [], 'unknown' => [], 'possible' => []]
+			: $this->reaching->includingRenderers($templateRelPath);
+		$own = [];
 		foreach ($this->store->recordsForTemplate($templateRelPath) as $record) {
-			$classes[$record['class']] = true;
+			$own[$record['class']] = true;
 		}
 
-		$including = $this->reaching === null
-			? ['certain' => [], 'unknown' => []]
-			: $this->reaching->includingRenderers($templateRelPath);
-		foreach ($including['certain'] as $class) {
+		foreach ($including[$possible ? 'possible' : 'certain'] as $class) {
 			$classes[$class] = true;
+		}
+
+		if ($possible) {
+			$classes = array_diff_key($classes, $own);
+			$including['unknown'] = [];
+		} else {
+			$classes = $own + $classes;
 		}
 
 		$forms = [];

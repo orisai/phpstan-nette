@@ -29,6 +29,10 @@ final class OpenedForm
 	/** @var list<list<string>|null> */
 	private array $guards;
 
+	private bool $possible;
+
+	private bool $ofPossibleRenderers;
+
 	/**
 	 * @param list<string> $containerPath
 	 * @param list<array{string, int, string}> $dynamicNames template, line and name pattern of each tag naming a container dynamically
@@ -39,7 +43,9 @@ final class OpenedForm
 		string $formName,
 		array $containerPath = [],
 		array $dynamicNames = [],
-		array $guards = []
+		array $guards = [],
+		bool $possible = false,
+		bool $ofPossibleRenderers = false
 	)
 	{
 		$this->template = $template;
@@ -47,6 +53,42 @@ final class OpenedForm
 		$this->containerPath = $containerPath;
 		$this->dynamicNames = $dynamicNames;
 		$this->guards = $guards;
+		$this->possible = $possible;
+		$this->ofPossibleRenderers = $ofPossibleRenderers;
+	}
+
+	public static function ofPossibleRenderers(string $template, string $formName): self
+	{
+		return new self($template, $formName, [], [], [], true, true);
+	}
+
+	/**
+	 * Whether only a tag computing its target may render the tags in the form.
+	 */
+	public function isPossible(): bool
+	{
+		return $this->possible;
+	}
+
+	public function asPossible(): self
+	{
+		return new self(
+			$this->template,
+			$this->formName,
+			$this->containerPath,
+			$this->dynamicNames,
+			$this->guards,
+			true,
+			$this->ofPossibleRenderers,
+		);
+	}
+
+	/**
+	 * Whether the form is of the renderers only a tag computing its target may reach the opening template from.
+	 */
+	public function isOfPossibleRenderers(): bool
+	{
+		return $this->ofPossibleRenderers;
 	}
 
 	public function getTemplate(): string
@@ -92,6 +134,8 @@ final class OpenedForm
 				),
 			],
 			[...$this->guards, ...$outlet->getGuards()],
+			$this->possible,
+			$this->ofPossibleRenderers,
 		);
 	}
 
@@ -106,6 +150,8 @@ final class OpenedForm
 			[...$this->containerPath, ...$path],
 			$this->dynamicNames,
 			$this->guards,
+			$this->possible,
+			$this->ofPossibleRenderers,
 		);
 	}
 
@@ -142,6 +188,8 @@ final class OpenedForm
 			$this->containerPath,
 			$this->dynamicNames,
 			$this->guards,
+			$this->possible,
+			$this->ofPossibleRenderers,
 		]);
 	}
 

@@ -371,7 +371,7 @@ final class TemplateTypeChecker
 	}
 
 	/**
-	 * The templates reached from the ones a PHP renderer renders, through static include, import and layout edges and
+	 * The templates reached from the ones a PHP renderer renders, through include, import and layout edges and
 	 * the auto-layout edges, computed once per run.
 	 *
 	 * @return array<string, true>
@@ -522,8 +522,13 @@ final class TemplateTypeChecker
 			$targets[$resolvedPath] = true;
 		}
 
-		foreach ($this->index->autoLayoutAncestors($projectRelativePath) as $layoutRel) {
-			$targets[$layoutRel] = true;
+		foreach (
+			[
+				...$this->index->autoLayoutAncestors($projectRelativePath),
+				...$this->index->possibleTargets($projectRelativePath),
+			] as $target
+		) {
+			$targets[$target] = true;
 		}
 
 		$list = array_keys($targets);

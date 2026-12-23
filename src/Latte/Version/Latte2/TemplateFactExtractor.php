@@ -10,6 +10,7 @@ use Latte\Token;
 use OriPhpstan\Nette\Latte\Includes\BlockBodyTracker;
 use OriPhpstan\Nette\Latte\Includes\IncludePath;
 use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
+use OriPhpstan\Nette\Latte\Includes\PathPattern;
 use OriPhpstan\Nette\Latte\Includes\TemplateFacts;
 use function in_array;
 use function ltrim;
@@ -237,7 +238,17 @@ final class TemplateFactExtractor
 		}
 
 		if (strpos($name, '$') !== false || strpos($name, '(') !== false) {
-			return new IncludeTarget($tag, IncludeTarget::KIND_DYNAMIC, trim($name), null, $argsSource, $token->line);
+			return new IncludeTarget(
+				$tag,
+				IncludeTarget::KIND_DYNAMIC,
+				trim($name),
+				null,
+				$argsSource,
+				$token->line,
+				null,
+				null,
+				$isBlockMode ? [] : self::patterns(trim($name)),
+			);
 		}
 
 		if ($isBlockMode) {
@@ -266,6 +277,15 @@ final class TemplateFactExtractor
 		);
 	}
 
+	/**
+	 * @return list<string>
+	 */
+	private static function patterns(string $word): array
+	{
+		// PhpWriter::formatWord() takes any other word as the inside of a double-quoted string.
+		return PathPattern::ofExpression(preg_match('~^[$([]|[\'" ]~', $word) === 1 ? $word : '"' . $word . '"');
+	}
+
 	private function blockFromSite(
 		string $tag,
 		string $block,
@@ -276,7 +296,17 @@ final class TemplateFactExtractor
 	): IncludeTarget
 	{
 		if (strpos($block . $file, '$') !== false || strpos($block . $file, '(') !== false) {
-			return new IncludeTarget($tag, IncludeTarget::KIND_DYNAMIC, $file, null, $argsSource, $line);
+			return new IncludeTarget(
+				$tag,
+				IncludeTarget::KIND_DYNAMIC,
+				$file,
+				null,
+				$argsSource,
+				$line,
+				null,
+				null,
+				self::patterns($file),
+			);
 		}
 
 		$literal = $this->dequote($file);

@@ -297,7 +297,7 @@ final class RenderTimeCustoms
 	 * The renders of a renderer reaching the record's template; when no path of the renderer renders the template,
 	 * what it registers anywhere, each as maybe.
 	 *
-	 * @param array{class: string, kind: string, view: string|null, template: string} $record
+	 * @param array{class: string, kind: string, view: string|null, template: string, possible: bool} $record
 	 * @return list<RenderContextFact>
 	 */
 	private static function contextsReaching(string $className, PhpRenderFacts $facts, array $record): array

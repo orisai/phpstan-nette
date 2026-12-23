@@ -113,6 +113,9 @@ final class OpenForms
 
 		if (!$site->isScope()) {
 			$opened->add(new OpenedForm($template, $name));
+			if ($this->neighbourhood !== null && $this->neighbourhood->possibleAncestors($template) !== []) {
+				$opened->add(OpenedForm::ofPossibleRenderers($template, $name));
+			}
 
 			return $opened;
 		}
@@ -196,7 +199,20 @@ final class OpenForms
 			} elseif ($site->getProvided() !== null) {
 				$opened->addUnknown(OpenedForms::OF_LIBRARY, $template);
 			} elseif (in_array($site->getTag(), self::LAYOUT_TAGS, true)) {
-				$opened->merge($this->ofRegion($edge['includer'], null, $visited));
+				$around = $this->ofRegion($edge['includer'], null, $visited);
+				$opened->merge($site->isPossible() ? $around->asPossible() : $around);
+			} elseif ($site->isPossible()) {
+				$possibly = new OpenedForms();
+				$this->place(
+					$edge['includer'],
+					static fn (IncludeTarget $computed): bool => $computed->getKind() === IncludeTarget::KIND_DYNAMIC
+						&& $computed->getBlock() === $site->getBlock()
+						&& $computed->getLatteLine() === $site->getLatteLine()
+						&& $computed->getRawTarget() === $site->getRawTarget(),
+					$possibly,
+					$visited,
+				);
+				$opened->merge($possibly->asPossible());
 			} else {
 				$includers[$edge['includer']] = true;
 			}

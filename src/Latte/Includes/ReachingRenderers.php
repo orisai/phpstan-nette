@@ -7,7 +7,9 @@ use OriPhpstan\Nette\Latte\Cache\LatteTemplateValueExtension;
 use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
 use OriPhpstan\Nette\Latte\Declarations\CommonClassAncestor;
 use PHPStan\Analyser\DependencyTracker;
+use function array_diff;
 use function array_shift;
+use function array_values;
 use function ltrim;
 use function sort;
 use const SORT_STRING;
@@ -64,10 +66,37 @@ final class ReachingRenderers
 	 */
 	public function ofProvider(string $template): array
 	{
+		return $this->factoryRenderers([
+			$template,
+			...array_diff(
+				$this->neighbourhood->ancestors($template),
+				$this->neighbourhood->possibleAncestors($template),
+			),
+		]);
+	}
+
+	/**
+	 * The other classes of the provider: a tag whose target is computed may reach the template from what they render.
+	 *
+	 * @return list<string>
+	 */
+	public function possiblyOfProvider(string $template): array
+	{
+		$possible = $this->neighbourhood->possibleAncestors($template);
+
+		return $possible === []
+			? []
+			: array_values(array_diff($this->factoryRenderers($possible), $this->ofProvider($template)));
+	}
+
+	/**
+	 * @param array<string> $templates
+	 * @return list<string>
+	 */
+	private function factoryRenderers(array $templates): array
+	{
 		$classes = [];
-		$reaching = $this->neighbourhood->ancestors($template);
-		$reaching[] = $template;
-		foreach ($reaching as $rendered) {
+		foreach ($templates as $rendered) {
 			foreach ($this->factoryProvidedVars->factoryRendererClassesFor($rendered) as $class) {
 				$classes[$class] = $class;
 			}
@@ -102,12 +131,13 @@ final class ReachingRenderers
 	/**
 	 * The classes of the records of the templates including this one whose control `{form x}` reads here.
 	 *
-	 * @return array{certain: list<string>, unknown: list<string>} `unknown`: a class that may create its template for another control
+	 * @return array{certain: list<string>, unknown: list<string>, possible: list<string>} `unknown`: a class that may create its template for another control; `possible`: one of whose templates only a tag computing its target may reach this one
 	 */
 	public function includingRenderers(string $template): array
 	{
 		$certain = [];
 		$unknown = [];
+		$possible = [];
 		foreach ($this->neighbourhood->renderingRecordsReaching($template) as $record) {
 			if ($record['template'] === $template) {
 				continue;
@@ -115,16 +145,37 @@ final class ReachingRenderers
 
 			$control = $this->factoryProvidedVars->templateControlOf($record['class']);
 			if ($control === PhpRenderFacts::CONTROL_SELF) {
-				$certain[$record['class']] = $record['class'];
+				if ($record['possible']) {
+					$possible[$record['class']] = $record['class'];
+				} else {
+					$certain[$record['class']] = $record['class'];
+				}
 			} elseif ($control !== PhpRenderFacts::CONTROL_NONE) {
 				$unknown[$record['class']] = $record['class'];
 			}
 		}
 
+		$possible = array_diff($possible, $certain);
 		sort($certain, SORT_STRING);
 		sort($unknown, SORT_STRING);
+		sort($possible, SORT_STRING);
 
-		return ['certain' => $certain, 'unknown' => $unknown];
+		return ['certain' => $certain, 'unknown' => $unknown, 'possible' => $possible];
+	}
+
+	/**
+	 * Whether only a tag computing its target may reach the template from what the known renderers render.
+	 */
+	public function isPossible(string $template): bool
+	{
+		$records = $this->neighbourhood->renderingRecordsReaching($template);
+		foreach ($records as $record) {
+			if (!$record['possible']) {
+				return false;
+			}
+		}
+
+		return $records !== [];
 	}
 
 	/**

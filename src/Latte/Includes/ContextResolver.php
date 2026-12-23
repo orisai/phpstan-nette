@@ -62,6 +62,9 @@ final class ContextResolver
 	/** @var array<string, string>|null */
 	private ?array $relativeToAbsolute = null;
 
+	/** @var array<string, true> the templates a site computing its target reaches, itself or through another */
+	private array $possiblyReached = [];
+
 	/** @var array<string, array{includer: string, latteLine: int, target: string}> */
 	private array $cutEdges = [];
 
@@ -236,6 +239,10 @@ final class ContextResolver
 			$includerResult = $this->resolveTracked($includerRel);
 			if ($includerResult['tainted']) {
 				$tainted = true;
+			}
+
+			if ($site->isPossible() || isset($this->possiblyReached[$includerRel])) {
+				$this->possiblyReached[$rel] = true;
 			}
 
 			$entry = [
@@ -737,14 +744,34 @@ final class ContextResolver
 			$provenance,
 			$maybe,
 			[],
-			$scope['opener'] !== null
-				? self::siteReason($includerRel, $site, $scope['opener'])
-					. ', so the variables of this template are not known completely'
-				: null,
+			$this->openReason($includerRel, $site, $context, $scope['opener']),
 			$joined,
 			$omitted,
 			$this->edgeRenderers($site, $context, $includerAbsolute, $scope['namedKeys'], $vars),
 		);
+	}
+
+	/**
+	 * Why the target may have variables the edge does not give it; a site only possibly naming its target opens those of
+	 * every template below too.
+	 */
+	private function openReason(
+		string $includerRel,
+		IncludeTarget $site,
+		TemplateContext $context,
+		?string $opener
+	): ?string
+	{
+		if ($opener === null && $site->isPossible()) {
+			$opener = 'computes its target, which may be another template';
+		}
+
+		if ($opener !== null) {
+			return self::siteReason($includerRel, $site, $opener)
+				. ', so the variables of this template are not known completely';
+		}
+
+		return isset($this->possiblyReached[$includerRel]) ? $context->getOpen() : null;
 	}
 
 	/**

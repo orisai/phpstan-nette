@@ -192,7 +192,7 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 					if (
 						$outcome['kind'] !== ReferenceJudge::MISMATCH
 						|| $outcome['others'] !== []
-						|| $outcome['chosenAtRuntime']
+						|| ReferenceJudge::isPossible($outcome)
 						|| $outcome['mismatch'] === null
 						|| $outcome['mismatch']['kind'] !== $kind
 					) {

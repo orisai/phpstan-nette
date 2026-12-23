@@ -32,6 +32,9 @@ use const SORT_STRING;
 final class TemplateEdgeIndex
 {
 
+	/** Why a finding on a template reached only by a site computing its target is possible. */
+	public const POSSIBLE_TIP = 'The template is included by a tag whose target is not a constant.';
+
 	private const LAYOUT_CHAIN_TAGS = ['import', 'layout', 'extends', 'includeblock'];
 
 	private TemplateClassProperties $templateClassProperties;
@@ -62,6 +65,12 @@ final class TemplateEdgeIndex
 
 	/** @var array<string, list<array{includer: string, site: IncludeTarget}>> */
 	private array $discoveryIncoming = [];
+
+	/** @var array<string, list<array{includer: string, site: IncludeTarget}>> */
+	private array $possibleIncoming = [];
+
+	/** @var array<string, array<string, true>> */
+	private array $possibleTargets = [];
 
 	/** @var array<string, list<string>> */
 	private array $autoLayoutAncestors = [];
@@ -113,7 +122,7 @@ final class TemplateEdgeIndex
 			fn (): array => $this->readAndExtract($absoluteFile)->toArray(),
 		);
 
-		/** @var array{includeSites: list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}>, blockNames: list<string>, defineNames: list<string>, topLevelVars: array<string, string>, topLevelDefaults: list<string>, blockDeclaredVars: array<string, array<string, string>>, blockDeclaredVarLines: array<string, array<string, int>>, lineMacros: array<int, list<array{name: string, column: int}>>, layoutMode: TemplateFacts::LAYOUT_MODE_*|null} $data */
+		/** @var array{includeSites: list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null, patterns: list<string>, possible: bool}>, blockNames: list<string>, defineNames: list<string>, topLevelVars: array<string, string>, topLevelDefaults: list<string>, blockDeclaredVars: array<string, array<string, string>>, blockDeclaredVarLines: array<string, array<string, int>>, lineMacros: array<int, list<array{name: string, column: int}>>, layoutMode: TemplateFacts::LAYOUT_MODE_*|null} $data */
 		return TemplateFacts::fromArray($data);
 	}
 
@@ -142,17 +151,44 @@ final class TemplateEdgeIndex
 	}
 
 	/**
+	 * The ways the template is known to be reached, or, without any, the sites whose computed target may name it.
+	 *
 	 * @return list<array{includer: string, site: IncludeTarget}>
 	 */
 	public function incomingEdges(string $projectRelativePath): array
 	{
 		$this->build();
-
-		return array_merge(
+		$known = array_merge(
 			$this->incoming[$projectRelativePath] ?? [],
 			$this->outsideIncoming[$projectRelativePath] ?? [],
 			$this->discoveryIncoming[$projectRelativePath] ?? [],
 		);
+
+		return $known === [] ? $this->possibleEdges($projectRelativePath) : $known;
+	}
+
+	/**
+	 * The sites whose computed target may name the template.
+	 *
+	 * @return list<array{includer: string, site: IncludeTarget}>
+	 */
+	public function possibleEdges(string $projectRelativePath): array
+	{
+		$this->build();
+
+		return $this->possibleIncoming[$projectRelativePath] ?? [];
+	}
+
+	/**
+	 * The templates a computed target of the template may name.
+	 *
+	 * @return list<string>
+	 */
+	public function possibleTargets(string $projectRelativePath): array
+	{
+		$this->build();
+
+		return array_map('strval', array_keys($this->possibleTargets[$projectRelativePath] ?? []));
 	}
 
 	/**
@@ -392,11 +428,12 @@ final class TemplateEdgeIndex
 			? $this->fold()
 			: $this->cache->rememberByManifest('latte-edgeidx', $this->manifest(), fn (): array => $this->fold());
 
-		/** @var array{incoming: array<string, list<array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}}>>, outgoing: array<string, list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}>>} $maps */
+		/** @var array{incoming: array<string, list<array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null, patterns: list<string>, possible: bool}}>>, outgoing: array<string, list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null, patterns: list<string>, possible: bool}>>} $maps */
 		$this->incoming = $this->hydrateIncoming($maps['incoming']);
 		$this->outgoing = $this->hydrateOutgoing($maps['outgoing']);
 
-		// Not cached with the folded maps: their key holds neither the outside templates nor a store record.
+		// Not cached with the folded maps: their key holds neither a template class, an outside template nor a store record.
+		$this->ingestPossible();
 		$this->ingestOutside();
 		$this->ingestDiscovery();
 	}
@@ -455,15 +492,7 @@ final class TemplateEdgeIndex
 			}
 		}
 
-		foreach ($incoming as &$edges) {
-			usort($edges, static function (array $a, array $b): int {
-				$byIncluder = $a['includer'] <=> $b['includer'];
-
-				return $byIncluder !== 0 ? $byIncluder : $a['site']->getLatteLine() <=> $b['site']->getLatteLine();
-			});
-		}
-
-		unset($edges);
+		$incoming = self::sortedEdges($incoming);
 		ksort($incoming);
 
 		$this->outsideIncoming = $incoming;
@@ -485,7 +514,7 @@ final class TemplateEdgeIndex
 	}
 
 	/**
-	 * @return array{incoming: array<string, list<array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}}>>, outgoing: array<string, list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}>>}
+	 * @return array{incoming: array<string, list<array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null, patterns: list<string>, possible: bool}}>>, outgoing: array<string, list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null, patterns: list<string>, possible: bool}>>}
 	 */
 	private function fold(): array
 	{
@@ -509,6 +538,18 @@ final class TemplateEdgeIndex
 			}
 		}
 
+		return [
+			'incoming' => $this->lowerIncoming(self::sortedEdges($incoming)),
+			'outgoing' => $this->lowerOutgoing($outgoing),
+		];
+	}
+
+	/**
+	 * @param array<string, list<array{includer: string, site: IncludeTarget}>> $incoming
+	 * @return array<string, list<array{includer: string, site: IncludeTarget}>>
+	 */
+	private static function sortedEdges(array $incoming): array
+	{
 		foreach ($incoming as &$edges) {
 			usort($edges, static function (array $a, array $b): int {
 				$byIncluder = $a['includer'] <=> $b['includer'];
@@ -519,10 +560,59 @@ final class TemplateEdgeIndex
 
 		unset($edges);
 
-		return [
-			'incoming' => $this->lowerIncoming($incoming),
-			'outgoing' => $this->lowerOutgoing($outgoing),
-		];
+		return $incoming;
+	}
+
+	private function ingestPossible(): void
+	{
+		$templates = null;
+		$possible = [];
+		foreach ($this->outgoing as $rel => $sites) {
+			$rel = (string) $rel;
+			foreach ($sites as $site) {
+				if ($site->getPatterns() === []) {
+					continue;
+				}
+
+				$templates ??= array_map(
+					fn (string $file): string => $this->universe->relativePath($file),
+					$this->universe->files(),
+				);
+				$constants = $this->constantStrings($rel, $site->getPatterns());
+				foreach (PathPattern::matching($site->getPatterns(), $constants, $rel, $templates) as $target) {
+					$possible[$target][] = ['includer' => $rel, 'site' => $site->possiblyTo($target)];
+					$this->possibleTargets[$rel][$target] = true;
+				}
+			}
+		}
+
+		$this->possibleIncoming = self::sortedEdges($possible);
+	}
+
+	/**
+	 * The strings of the variables of the patterns only literals give a value.
+	 *
+	 * @param list<string> $patterns
+	 * @return array<string, list<string>>
+	 */
+	private function constantStrings(string $template, array $patterns): array
+	{
+		$constants = [];
+		foreach ($patterns as $pattern) {
+			foreach (PathPattern::variables($pattern) as $name) {
+				$file = $this->universe->projectRoot() . '/' . $template;
+				$declarations = $this->declarationsFor($file);
+				$class = $declarations->getTemplateTypeClass();
+				$type = $declarations->getHeaderVarTypes()[$name]
+					?? ($class === null ? null : ($this->templateClassProperties->of($class)[$name] ?? null));
+				$strings = ConstantVariable::strings(FileSystem::read($file), $name, $type);
+				if ($strings !== null) {
+					$constants[$name] = $strings;
+				}
+			}
+		}
+
+		return $constants;
 	}
 
 	/**
@@ -891,7 +981,7 @@ final class TemplateEdgeIndex
 
 	/**
 	 * @param array<string, list<array{includer: string, site: IncludeTarget}>> $incoming
-	 * @return array<string, list<array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}}>>
+	 * @return array<string, list<array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null, patterns: list<string>, possible: bool}}>>
 	 */
 	private function lowerIncoming(array $incoming): array
 	{
@@ -908,7 +998,7 @@ final class TemplateEdgeIndex
 
 	/**
 	 * @param array<string, list<IncludeTarget>> $outgoing
-	 * @return array<string, list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}>>
+	 * @return array<string, list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null, patterns: list<string>, possible: bool}>>
 	 */
 	private function lowerOutgoing(array $outgoing): array
 	{
@@ -921,7 +1011,7 @@ final class TemplateEdgeIndex
 	}
 
 	/**
-	 * @param array<string, list<array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}}>> $lowered
+	 * @param array<string, list<array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null, patterns: list<string>, possible: bool}}>> $lowered
 	 * @return array<string, list<array{includer: string, site: IncludeTarget}>>
 	 */
 	private function hydrateIncoming(array $lowered): array
@@ -935,7 +1025,7 @@ final class TemplateEdgeIndex
 	}
 
 	/**
-	 * @param array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}} $edge
+	 * @param array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null, patterns: list<string>, possible: bool}} $edge
 	 * @return array{includer: string, site: IncludeTarget}
 	 */
 	private function hydrateEdge(array $edge): array
@@ -944,7 +1034,7 @@ final class TemplateEdgeIndex
 	}
 
 	/**
-	 * @param array<string, list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}>> $lowered
+	 * @param array<string, list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null, patterns: list<string>, possible: bool}>> $lowered
 	 * @return array<string, list<IncludeTarget>>
 	 */
 	private function hydrateOutgoing(array $lowered): array

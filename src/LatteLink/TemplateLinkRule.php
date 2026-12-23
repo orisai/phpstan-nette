@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\LatteLink;
 
 use Nette\Application\UI\Presenter;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Nette\LatteComponent\TemplateRenderers;
@@ -27,6 +28,8 @@ use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use function array_diff;
+use function array_diff_key;
+use function array_map;
 use function array_merge;
 use function array_slice;
 use function array_values;
@@ -142,9 +145,66 @@ final class TemplateLinkRule implements Rule
 				: [self::dynamic($node)];
 		}
 
+		$readers = $this->readers($this->renderers->linkingClassesOf($scope), $ofPresenter);
+		$possibleReaders = $this->readers($this->renderers->possiblyLinkingClassesOf($scope), $ofPresenter);
+		$roots = $this->renderers->rootsWithoutRenderer($scope);
+		if ($ofPresenter && ($readers === [] || $roots !== [])) {
+			$readers[''] = [LinkContext::PRESENTER, null];
+		}
+
+		if ($readers === [] && $possibleReaders === []) {
+			return $this->unknownControl($node, $destinations, $scope, $roots);
+		}
+
+		$test = in_array($helper, self::TESTS, true);
+		$linkArguments = LinkArgumentReader::component($arguments, $scope);
+		$unparsed = $test && $this->unparsedDestinations ? 'isLinkCurrent' : null;
+		$errors = $readers === []
+			? []
+			: $this->readings->judge(
+				$node,
+				array_values($readers),
+				$destinations,
+				$linkArguments,
+				$test,
+				$scope,
+				$unparsed,
+			);
+
+		$possibleReaders = array_diff_key($possibleReaders, $readers);
+		if ($possibleReaders !== []) {
+			$messages = array_map(static fn (IdentifierRuleError $error): string => $error->getMessage(), $errors);
+			$possible = $this->readings->judge(
+				$node,
+				array_values($possibleReaders),
+				$destinations,
+				$linkArguments,
+				$test,
+				$scope,
+				$unparsed,
+				TemplateEdgeIndex::POSSIBLE_TIP,
+			);
+			foreach ($possible as $error) {
+				if (!in_array($error->getMessage(), $messages, true)) {
+					$errors[] = $error;
+				}
+			}
+		}
+
+		return $ofPresenter || $roots === []
+			? $errors
+			: array_merge($errors, $this->unknownControl($node, $destinations, $scope, $roots));
+	}
+
+	/**
+	 * @param list<string> $classes
+	 * @return array<string, array{LinkContext::*, ClassReflection|null}> class => the context it links in, empty for any presenter
+	 */
+	private function readers(array $classes, bool $ofPresenter): array
+	{
 		/** @var array<string, array{LinkContext::*, ClassReflection|null}> $readers */
 		$readers = [];
-		foreach ($this->renderers->linkingClassesOf($scope) as $class) {
+		foreach ($classes as $class) {
 			$reflection = $this->reflectionProvider->getClass($class);
 			if ($reflection->is(Presenter::class)) {
 				$readers[$class] = [LinkContext::PRESENTER, $reflection];
@@ -155,32 +215,7 @@ final class TemplateLinkRule implements Rule
 			}
 		}
 
-		$roots = $this->renderers->rootsWithoutRenderer($scope);
-		if ($readers === []) {
-			if (!$ofPresenter) {
-				return $this->unknownControl($node, $destinations, $scope, $roots);
-			}
-
-			$readers[''] = [LinkContext::PRESENTER, null];
-		} elseif ($ofPresenter && $roots !== []) {
-			$readers[''] = [LinkContext::PRESENTER, null];
-		}
-
-		$test = in_array($helper, self::TESTS, true);
-
-		$errors = $this->readings->judge(
-			$node,
-			array_values($readers),
-			$destinations,
-			LinkArgumentReader::component($arguments, $scope),
-			$test,
-			$scope,
-			$test && $this->unparsedDestinations ? 'isLinkCurrent' : null,
-		);
-
-		return $ofPresenter || $roots === []
-			? $errors
-			: array_merge($errors, $this->unknownControl($node, $destinations, $scope, $roots));
+		return $readers;
 	}
 
 	/**

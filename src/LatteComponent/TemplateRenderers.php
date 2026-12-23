@@ -67,13 +67,33 @@ final class TemplateRenderers
 	}
 
 	/**
-	 * The linking classes whose object certainly is the control `{control}` reads.
+	 * The other linking classes: a tag whose target is computed may reach the template from what they render.
+	 *
+	 * @return list<string>
+	 */
+	public function possiblyLinkingClassesOf(Scope $scope): array
+	{
+		return $this->concrete($this->reaching->possiblyOfProvider($this->templateOf($scope)));
+	}
+
+	/**
+	 * The linking classes whose object certainly is the control `{control}` reads, the possible ones without any other.
 	 *
 	 * @return list<string> empty where a renderer may create its template for another control
 	 */
 	public function controlClassesOf(Scope $scope): array
 	{
-		return $this->reaching->certainControls($this->linkingClassesOf($scope));
+		$linking = $this->linkingClassesOf($scope);
+
+		return $this->reaching->certainControls($linking === [] ? $this->possiblyLinkingClassesOf($scope) : $linking);
+	}
+
+	/**
+	 * Whether only a tag computing its target may render the template.
+	 */
+	public function isPossible(Scope $scope): bool
+	{
+		return $this->reaching->isPossible($this->templateOf($scope));
 	}
 
 	/**

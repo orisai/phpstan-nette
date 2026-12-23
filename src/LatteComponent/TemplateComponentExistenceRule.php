@@ -231,7 +231,8 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 				$partials,
 				LatteProvenanceTipRule::tipOf($node, $scope, $this->edges),
 				$caught,
-				...($override === null ? [] : [$override]),
+				$override,
+				$this->renderers->isPossible($scope),
 			]);
 
 			return [];
@@ -250,6 +251,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 			null,
 			ChildExistence::closedTips(array_values($partials)),
 			$override,
+			$this->renderers->isPossible($scope),
 		);
 
 		return $error === null ? [] : [$error];

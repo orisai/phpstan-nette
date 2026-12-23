@@ -63,6 +63,20 @@ final class OpenedForms
 	}
 
 	/**
+	 * The same, each form open only where a tag computing its target may render the template.
+	 */
+	public function asPossible(): self
+	{
+		$possible = clone $this;
+		$possible->forms = [];
+		foreach ($this->forms as $form) {
+			$possible->add($form->asPossible());
+		}
+
+		return $possible;
+	}
+
+	/**
 	 * Marks the answer as one of an include cycle, complete only for the template it started at.
 	 */
 	public function cut(): void

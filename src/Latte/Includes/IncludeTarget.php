@@ -39,7 +39,14 @@ final class IncludeTarget
 	/** @var Provided|null */
 	private ?array $provided;
 
+	/** @var list<string> */
+	private array $patterns;
+
+	private bool $possible;
+
 	/**
+	 * @param list<string> $patterns the paths a file target known at runtime only may name, as of PathPattern
+	 * @param bool $possible whether the site only may name the target, by one of its patterns
 	 * @param Provided|null $provided what the site passes, typed by a model of the code including the target instead of
 	 *        its arguments
 	 */
@@ -51,7 +58,9 @@ final class IncludeTarget
 		string $argsSource,
 		int $latteLine,
 		?string $block = null,
-		?array $provided = null
+		?array $provided = null,
+		array $patterns = [],
+		bool $possible = false
 	)
 	{
 		$this->tag = $tag;
@@ -62,10 +71,12 @@ final class IncludeTarget
 		$this->latteLine = $latteLine;
 		$this->block = $block;
 		$this->provided = $provided;
+		$this->patterns = $patterns;
+		$this->possible = $possible;
 	}
 
 	/**
-	 * @param array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null} $data
+	 * @param array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null, patterns: list<string>, possible: bool} $data
 	 */
 	public static function fromArray(array $data): self
 	{
@@ -77,6 +88,9 @@ final class IncludeTarget
 			$data['argsSource'],
 			$data['latteLine'],
 			$data['block'],
+			null,
+			$data['patterns'],
+			$data['possible'],
 		);
 	}
 
@@ -127,7 +141,39 @@ final class IncludeTarget
 	}
 
 	/**
-	 * @return array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}
+	 * @return list<string>
+	 */
+	public function getPatterns(): array
+	{
+		return $this->patterns;
+	}
+
+	public function isPossible(): bool
+	{
+		return $this->possible;
+	}
+
+	/**
+	 * The site as an edge to a template it may name.
+	 */
+	public function possiblyTo(string $path): self
+	{
+		return new self(
+			$this->tag,
+			self::KIND_STATIC_FILE,
+			$this->rawTarget,
+			$path,
+			$this->argsSource,
+			$this->latteLine,
+			$this->block,
+			null,
+			$this->patterns,
+			true,
+		);
+	}
+
+	/**
+	 * @return array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null, patterns: list<string>, possible: bool}
 	 */
 	public function toArray(): array
 	{
@@ -139,6 +185,8 @@ final class IncludeTarget
 			'argsSource' => $this->argsSource,
 			'latteLine' => $this->latteLine,
 			'block' => $this->block,
+			'patterns' => $this->patterns,
+			'possible' => $this->possible,
 		];
 	}
 

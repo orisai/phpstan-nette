@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use function array_diff;
 use function array_filter;
+use function array_intersect_key;
 use function array_unique;
 use function array_values;
 use function implode;
@@ -14,11 +15,12 @@ use const SORT_STRING;
 
 /**
  * Judges a reference against every form it may find open: certain where each of them says so, else a possible
- * finding naming the others.
+ * finding naming the others. A form open only where a tag computing its target may render the template is asked after
+ * the others, and gives no certain finding.
  *
  * @phpstan-type Group array{form: OpenedForm, forms: list<ResolvedForm>, unresolved: list<string>, reference: ControlReference, rowsProven: bool}
  * @phpstan-type Other array{formName: string, renderers: list<string>, present: bool}
- * @phpstan-type Outcome array{kind: self::ABSENT|self::MISMATCH|self::PENDING|self::POSSIBLY, formName: string, reference: ControlReference, renderers: list<string>, questions: list<array{string, string, string}>, mismatch: Mismatch|null, evidence: Evidence|null, others: list<Other>, chosenAtRuntime: bool, override: array{string, string, bool, bool}|null}
+ * @phpstan-type Outcome array{kind: self::ABSENT|self::MISMATCH|self::PENDING|self::POSSIBLY, formName: string, reference: ControlReference, renderers: list<string>, questions: list<array{string, string, string}>, mismatch: Mismatch|null, evidence: Evidence|null, others: list<Other>, chosenAtRuntime: bool, possible: bool, override: array{string, string, bool, bool}|null}
  * @phpstan-import-type Mismatch from MacroVerdict
  * @phpstan-import-type Evidence from MacroVerdict
  */
@@ -62,19 +64,20 @@ final class ReferenceJudge
 		}
 
 		$groups = self::unguarded($this->groups($template, $opened, $reference, $rowKeyLines));
+		$known = array_filter($groups, static fn (array $group): bool => !$group['form']->isPossible());
 		$certain = [];
-		$all = !$opened->isChosenAtRuntime();
+		$all = $known !== [] && !$opened->isChosenAtRuntime();
 		foreach ($groups as $path => $group) {
 			$outcome = $this->certain($group);
 			if ($outcome !== null) {
 				$certain[$path] = $outcome;
-			} elseif (!$this->leaves($group)) {
+			} elseif (isset($known[$path]) && !$this->leaves($group)) {
 				$all = false;
 			}
 		}
 
 		if ($all) {
-			return $this->withOverride(array_values($certain), $groups);
+			return $this->withOverride(array_values(array_intersect_key($certain, $known)), $known);
 		}
 
 		$outcomes = [];
@@ -83,6 +86,7 @@ final class ReferenceJudge
 				$outcome = $certain[$path];
 				$outcome['others'] = $this->others($groups, $path);
 				$outcome['chosenAtRuntime'] = $opened->isChosenAtRuntime();
+				$outcome['possible'] = $group['form']->isPossible();
 				$outcomes[] = $outcome;
 
 				continue;
@@ -225,15 +229,25 @@ final class ReferenceJudge
 	{
 		$groups = [];
 		foreach ($opened->getForms() as $form) {
-			$forms = $this->pairing->formsFor($form->getTemplate(), $form->getFormName());
+			$forms = $this->pairing->formsFor(
+				$form->getTemplate(),
+				$form->getFormName(),
+				$form->isOfPossibleRenderers(),
+			);
 			if ($forms === []) {
 				continue;
 			}
 
 			$resolved = $form->resolve($reference);
-			$path = $form->path() . ($resolved->isGuarded() ? "\0guarded" : '');
+			$path = $form->path()
+				. ($resolved->isGuarded() ? "\0guarded" : '')
+				. ($form->isPossible() ? "\0possible" : '');
 			$rowsProven = $rowKeyLines === null || self::rowsProven($template, $form, $reference, $rowKeyLines);
-			$unresolved = $this->pairing->unresolvedRenderers($form->getTemplate(), $form->getFormName());
+			$unresolved = $this->pairing->unresolvedRenderers(
+				$form->getTemplate(),
+				$form->getFormName(),
+				$form->isOfPossibleRenderers(),
+			);
 			if (!isset($groups[$path])) {
 				$groups[$path] = [
 					'form' => $form,
@@ -384,7 +398,17 @@ final class ReferenceJudge
 		return $outcome['kind'] === self::PENDING
 			&& $outcome['override'] === null
 			&& $outcome['others'] === []
-			&& !$outcome['chosenAtRuntime'];
+			&& !self::isPossible($outcome);
+	}
+
+	/**
+	 * Whether another template or block than the one of the reference may be the one rendered.
+	 *
+	 * @param Outcome $outcome
+	 */
+	public static function isPossible(array $outcome): bool
+	{
+		return $outcome['chosenAtRuntime'] || $outcome['possible'];
 	}
 
 	/**
@@ -405,6 +429,7 @@ final class ReferenceJudge
 			'evidence' => null,
 			'others' => [],
 			'chosenAtRuntime' => false,
+			'possible' => false,
 			'override' => null,
 		];
 	}

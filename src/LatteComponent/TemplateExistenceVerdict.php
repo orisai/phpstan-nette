@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\LatteComponent;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
+use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\RuleErrorBuilder;
 use function array_keys;
@@ -33,6 +34,7 @@ final class TemplateExistenceVerdict
 	 * @param array<string, array{Certainty::*, list<string>}> $answers
 	 * @param list<string> $closedTips
 	 * @param array{string, bool}|null $override as of ExistenceVerdict::read()
+	 * @param bool $possible whether only a tag computing its target may render the template
 	 */
 	public static function error(
 		string $name,
@@ -46,10 +48,11 @@ final class TemplateExistenceVerdict
 		?string $tip = null,
 		?string $file = null,
 		array $closedTips = [],
-		?array $override = null
+		?array $override = null,
+		bool $possible = false
 	): ?IdentifierRuleError
 	{
-		$never = $presence === Certainty::NEVER && $reasons === [];
+		$never = $presence === Certainty::NEVER && $reasons === [] && !$possible;
 		// A read inside {try} handles the failure, unless it can never succeed.
 		if ($presence === Certainty::HAPPENS || ($caught && !$never)) {
 			return null;
@@ -110,6 +113,10 @@ final class TemplateExistenceVerdict
 				. implode('; ', $reasons) . '.';
 		} elseif ($paths) {
 			$why[] = 'It is added on some paths only.';
+		}
+
+		if ($possible) {
+			$why[] = TemplateEdgeIndex::POSSIBLE_TIP;
 		}
 
 		$typed = in_array(ChildExistence::SUBCLASS, $reasons, true);

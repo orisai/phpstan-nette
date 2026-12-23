@@ -15,6 +15,7 @@ use Latte\Essential\Nodes\IncludeFileNode;
 use Latte\Sandbox\Nodes\SandboxNode;
 use OriPhpstan\Nette\Latte\Includes\IncludePath;
 use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
+use OriPhpstan\Nette\Latte\Includes\PathPattern;
 use OriPhpstan\Nette\Latte\Includes\TemplateFacts;
 use function in_array;
 use function ltrim;
@@ -91,11 +92,21 @@ final class IncludeSiteReader
 			$tag = 'includeblock';
 		}
 
+		$isBlockMode = $node instanceof IncludeBlockNode || ($node instanceof EmbedNode && $node->mode === 'block');
 		if (strpos($word, '$') !== false || strpos($word, '(') !== false) {
-			return new IncludeTarget($tag, IncludeTarget::KIND_DYNAMIC, $word, null, $argsSource, $record->getLine());
+			return new IncludeTarget(
+				$tag,
+				IncludeTarget::KIND_DYNAMIC,
+				$word,
+				null,
+				$argsSource,
+				$record->getLine(),
+				null,
+				null,
+				$isBlockMode ? [] : self::patterns(self::nameExpression($node)),
+			);
 		}
 
-		$isBlockMode = $node instanceof IncludeBlockNode || ($node instanceof EmbedNode && $node->mode === 'block');
 		if ($isBlockMode) {
 			return new IncludeTarget(
 				$tag,
@@ -149,6 +160,9 @@ final class IncludeSiteReader
 				null,
 				$argsSource,
 				$record->getLine(),
+				null,
+				null,
+				self::patterns($from),
 			);
 		}
 
@@ -202,7 +216,14 @@ final class IncludeSiteReader
 		return $expression === null ? null : $expression->print(new PrintContext());
 	}
 
-	/** @codeCoverageIgnore the fallback of a name measureNameExpression() always measures */
+	/**
+	 * @return list<string>
+	 */
+	private static function patterns(?ExpressionNode $path): array
+	{
+		return $path === null ? [] : PathPattern::ofExpression($path->print(new PrintContext()));
+	}
+
 	private static function nameExpression(Node $node): ?ExpressionNode
 	{
 		if ($node instanceof IncludeFileNode || $node instanceof ImportNode || $node instanceof SandboxNode) {
