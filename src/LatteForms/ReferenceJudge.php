@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\LatteForms;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use function array_diff;
+use function array_filter;
 use function array_unique;
 use function array_values;
 use function implode;
@@ -60,7 +61,7 @@ final class ReferenceJudge
 			return [];
 		}
 
-		$groups = $this->groups($template, $opened, $reference, $rowKeyLines);
+		$groups = self::unguarded($this->groups($template, $opened, $reference, $rowKeyLines));
 		$certain = [];
 		$all = !$opened->isChosenAtRuntime();
 		foreach ($groups as $path => $group) {
@@ -118,7 +119,7 @@ final class ReferenceJudge
 		?array $rowKeyLines
 	): ?array
 	{
-		return $this->overrideIn($this->groups($template, $opened, $reference, $rowKeyLines));
+		return $this->overrideIn(self::unguarded($this->groups($template, $opened, $reference, $rowKeyLines)));
 	}
 
 	/**
@@ -198,7 +199,7 @@ final class ReferenceJudge
 	}
 
 	/**
-	 * The forms the reference may find open, those of one form at one path together.
+	 * The forms the reference may find open, those of one form at one path together, apart where a check guards it.
 	 *
 	 * @param array<string, array<int, array<string, bool>>>|null $rowKeyLines
 	 * @return array<string, Group>
@@ -217,8 +218,8 @@ final class ReferenceJudge
 				continue;
 			}
 
-			$path = $form->path();
 			$resolved = $form->resolve($reference);
+			$path = $form->path() . ($resolved->isGuarded() ? "\0guarded" : '');
 			$rowsProven = $rowKeyLines === null || self::rowsProven($template, $form, $reference, $rowKeyLines);
 			$unresolved = $this->pairing->unresolvedRenderers($form->getTemplate(), $form->getFormName());
 			if (!isset($groups[$path])) {
@@ -247,14 +248,21 @@ final class ReferenceJudge
 
 			$group['unresolved'] = array_values(array_unique([...$group['unresolved'], ...$unresolved]));
 			$group['rowsProven'] = $group['rowsProven'] && $rowsProven;
-			if ($resolved->isGuarded()) {
-				$group['reference'] = $resolved;
-			}
-
 			$groups[$path] = $group;
 		}
 
 		return $groups;
+	}
+
+	/**
+	 * The groups a missing component fails on: a place checking the component first says nothing of the others.
+	 *
+	 * @param array<string, Group> $groups
+	 * @return array<string, Group>
+	 */
+	private static function unguarded(array $groups): array
+	{
+		return array_filter($groups, static fn (array $group): bool => !$group['reference']->isGuarded());
 	}
 
 	/**
@@ -264,7 +272,7 @@ final class ReferenceJudge
 	private function certain(array $group): ?array
 	{
 		$name = $group['reference']->getName();
-		if ($group['unresolved'] !== [] || $name === null || $group['reference']->isGuarded()) {
+		if ($group['unresolved'] !== [] || $name === null) {
 			return null;
 		}
 

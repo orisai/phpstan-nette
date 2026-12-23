@@ -213,12 +213,24 @@ final class FormsAcrossIncludesSpawnTest extends BaseTestCase
 
 		yield 'an existence check around the include or in the partial' => [
 			[
-				'panel' => "{form edit}{ifset \$form['zip']}{include '_part.latte'}{/ifset}"
+				'panel' => "{form edit}{ifset \$form['zip']}{include '_part.latte', form: \$form}{/ifset}"
 					. "{formContainer address}{include '_inner.latte', form: \$form}{/formContainer}{/form}",
-				'_part' => '{input zip}',
+				'_part' => "{input zip}{ifset \$form['zap']}{input zap}{/ifset}",
 				'_inner' => "<input n:name=\"zip\" n:ifset=\"\$form['address']['zip']\">",
 			],
 			[
+				"panel:1 orisai.nette.component.constantExistenceCheck Form component 'zip' in isset() never exists."
+					. ' | The form declares no createComponentZip(), so the check cannot build one either.',
+			],
+		];
+
+		yield 'an existence check around one of two includes' => [
+			[
+				'panel' => "{form edit}{include '_part.latte'}{ifset \$form['zip']}{include '_part.latte'}{/ifset}{/form}",
+				'_part' => '{input zip}',
+			],
+			[
+				'_part:1 ' . self::unknown('zip', 'edit'),
 				"panel:1 orisai.nette.component.constantExistenceCheck Form component 'zip' in isset() never exists."
 					. ' | The form declares no createComponentZip(), so the check cannot build one either.',
 			],
@@ -244,6 +256,19 @@ final class FormsAcrossIncludesSpawnTest extends BaseTestCase
 		];
 
 		if (InstalledVersionsGuard::latteMajor() === 3) {
+			yield 'a name of an expression under a check' => [
+				[
+					'panel' => "{form edit}{include '_part.latte', form: \$form}{/form}",
+					'_part' => "{ifset \$form['name']}{input 1 + 1}{/ifset}",
+				],
+				[],
+			];
+
+			yield 'a check of the content of an element' => [
+				['panel' => "{form edit}<div n:name=\"gone\" n:inner-ifset=\"\$form['gone']\">a</div>{/form}"],
+				['panel:1 ' . self::unknown('gone', 'edit')],
+			];
+
 			yield 'a container of an expression around the include' => [
 				[
 					'panel' => "{form edit}{formContainer 1 + 1}{include '_part.latte'}{block a}{input gone}{/block}{/formContainer}"
@@ -449,8 +474,9 @@ PHP);
 
 		$this->control('Panel', self::forms());
 		$this->templates([
-			'panel' => "{form edit}{include '_part.latte'}{/form}\n{form scope edit}{input gone1}{/form}\n"
-				. '{block a}{form scope other}{input gone2}{/form}{/block}',
+			'panel' => "{varType string \$name}{form edit}{include '_part.latte'}{/form}\n{form scope edit}{input gone1}{/form}\n"
+				. "{block a}{form scope other}{input gone2}{/form}{/block}\n"
+				. '{form edit}{include "$name"}{define field}{form scope address}{input gone3}{/form}{/define}{/form}',
 			'_part' => '{form scope address}{input street}{input name}{/form}',
 		]);
 
@@ -459,6 +485,9 @@ PHP);
 				'_part:1 ' . self::unknown('address.name', 'edit'),
 				'panel:2 ' . self::unknown('gone1', 'edit'),
 				'panel:3 ' . self::unknown('gone2', 'other'),
+				'panel:4 orisai.nette.latte.dynamicInclude Include target cannot be determined statically.',
+				"panel:4 possiblyUnknownControl Control 'address.gone3' may not exist on form 'edit' (Panel)."
+					. ' | The block is rendered by a tag whose target is not a constant.',
 			],
 			$this->analyse(),
 		);

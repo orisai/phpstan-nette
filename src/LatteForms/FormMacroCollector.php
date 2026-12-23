@@ -121,17 +121,20 @@ final class FormMacroCollector
 			function () use ($source, $templateRelPath): array {
 				[$sites, $regions] = $this->scan($source, $templateRelPath);
 
-				return [
-					'sites' => array_map(static fn (FormSite $site): array => $site->toArray(), $sites),
-					'regions' => array_map(static fn (FormRegion $region): array => $region->toArray(), $regions),
-				];
+				$siteData = array_map(static fn (FormSite $site): array => $site->toArray(), $sites);
+				$regionData = array_map(static fn (FormRegion $region): array => $region->toArray(), $regions);
+
+				return ['sites' => $siteData, 'regions' => $regionData];
 			},
 		);
 
-		return [
-			array_map(static fn (array $site): FormSite => FormSite::fromArray($site), $entry['sites']),
-			array_map(static fn (array $region): FormRegion => FormRegion::fromArray($region), $entry['regions']),
-		];
+		$sites = array_map(static fn (array $site): FormSite => FormSite::fromArray($site), $entry['sites']);
+		$regions = array_map(
+			static fn (array $region): FormRegion => FormRegion::fromArray($region),
+			$entry['regions'],
+		);
+
+		return [$sites, $regions];
 	}
 
 	/**

@@ -109,7 +109,8 @@ on every Latte line.
 - **A form belongs to the template opening it**: its renderers are those of that template, and the renderers of the
   templates including it (`ReachingRenderers::includingRenderers()`).
 - **Several forms** are judged as several renderers of one form are: certain where every one lacks the name, possible
-  otherwise, the tip naming the form as the message names one. A block only a computed `{include $name}` can render
+  otherwise, the tip naming the form as the message names one. A place guarded by an existence check counts for no reference
+  another place reads unguarded. A block only a computed `{include $name}` can render
   makes every finding a possible one.
 - **A way with no form known** (a root no renderer is known for, a render with no form open, a form named by a value, a
   component library's template) adds `formOpaque`. A template nothing reaches at all is `orphanTemplate`'s.
