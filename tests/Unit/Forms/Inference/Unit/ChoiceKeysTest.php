@@ -7,10 +7,13 @@ use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\Type\Type;
 use PHPStan\Type\VerbosityLevel;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\Support\EnumRuleSize;
 
 final class ChoiceKeysTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	/**
 	 * @dataProvider provideWrittenValues
