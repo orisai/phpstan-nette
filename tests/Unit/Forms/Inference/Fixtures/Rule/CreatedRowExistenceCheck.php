@@ -6,10 +6,7 @@ use Nette\Application\UI\Control;
 use Nette\Forms\Container;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
-use Tests\OriPhpstan\Nette\Unit\Forms\Support\RowsAddedAhead;
-use Tests\OriPhpstan\Nette\Unit\Forms\Support\RowsCheckedByAnOverride;
 use Tests\OriPhpstan\Nette\Unit\Forms\Support\RowsCreatedWhenRead;
-use Tests\OriPhpstan\Nette\Unit\Forms\Support\RowsRefusedWhenRead;
 use function rand;
 
 final class CreatedRowExistenceCheck extends Control
@@ -99,23 +96,6 @@ final class CreatedRowExistenceCheck extends Control
 		$own = isset($form['rows'][5]['name']);
 		$ownNamed = isset($form['rows']['head']['title']);
 		$ownNamedWithout = isset($form['rows']['head']['name']);
-	}
-
-	/** The class may give no row, or its subclass alone creates one */
-	public function notCreated(): void
-	{
-		$form = new AppForm();
-		$factory = static function (Container $row): void {
-			$row->addText('name');
-		};
-		$form['ahead'] = new RowsAddedAhead($factory);
-		$form['refused'] = new RowsRefusedWhenRead($factory);
-		$form['checked'] = new RowsCheckedByAnOverride($factory);
-		$ahead = isset($form['ahead'][0]);
-		$aheadBelow = isset($form['ahead'][0]['name']);
-		$refused = isset($form['refused'][0]);
-		$refusedBelow = isset($form['refused'][0]['name']);
-		$checked = isset($form['checked'][0]);
 	}
 
 	protected function createComponentForm(): AppForm

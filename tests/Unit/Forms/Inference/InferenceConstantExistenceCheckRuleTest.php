@@ -155,29 +155,34 @@ final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 		$tip = self::CREATED_ROW_TIP;
 
 		$this->analyse([__DIR__ . '/Fixtures/Rule/CreatedRowExistenceCheck.php'], [
-			["Form component '0' in isset() always exists.", 20, $tip],
-			["Form component '0' in empty() always exists.", 21, $tip],
-			["Form component '1' on left side of ?? always exists.", 22, $tip],
-			["Form component 'first' in offsetExists() always exists.", 24, $tip],
-			["Form component 'name' in isset() always exists.", 25, $tip],
-			["Form component 'name' in empty() always exists.", 26, $tip],
-			["Form component 'name' on left side of ?? always exists.", 27, $tip],
+			["Form component '0' in isset() always exists.", 17, $tip],
+			["Form component '0' in empty() always exists.", 18, $tip],
+			["Form component '1' on left side of ?? always exists.", 19, $tip],
+			["Form component 'first' in offsetExists() always exists.", 21, $tip],
+			["Form component 'name' in isset() always exists.", 22, $tip],
+			["Form component 'name' in empty() always exists.", 23, $tip],
+			["Form component 'name' on left side of ?? always exists.", 24, $tip],
 			[
 				"Form component 'nope' in isset() never exists.",
-				28,
+				25,
 				'The form declares no createComponentNope(), so the check cannot build one either.',
 			],
-			["Form component '2' in isset() always exists.", 30, $tip],
-			["Form component '3' in isset() always exists.", 31, $tip],
-			["Form component '0' in isset() always exists.", 42, $tip],
-			["Form component 'name' in isset() always exists.", 43, $tip],
-			["Form component 'title' in isset() always exists.", 100],
+			["Form component '2' in isset() always exists.", 27, $tip],
+			["Form component '3' in isset() always exists.", 28, $tip],
+			["Form component '0' in isset() always exists.", 39, $tip],
+			["Form component 'name' in isset() always exists.", 40, $tip],
+			["Form component 'title' in isset() always exists.", 97],
 			[
 				"Form component 'name' in isset() never exists.",
-				101,
+				98,
 				'The form declares no createComponentName(), so the check cannot build one either.',
 			],
 		]);
+	}
+
+	public function testARowTheReplicatorMayNotCreateIsNotJudged(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/UncreatedRowExistenceCheck.php'], []);
 	}
 
 	public function testASpreadNameIsNotJudgedAndARowReadThroughALocalIs(): void
