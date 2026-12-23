@@ -1635,6 +1635,10 @@ the component tree's answers and the scope passes.
   computed with each other unknown whichever is asked first. A cut form is an open, empty form with the reason `cycle`
   (`UnknownReason::CYCLE`), so a read of it says why. A scope pass records the questions it consulted and is valid only
   where they are cut as they were when it ran.
+- **Nodes.** Forms compares a node of the scope with the nodes of its file by identity (the closure a parameter belongs
+  to, the position of a read). It may, as the core serves one tree of a file for as long as anything holds it, whatever
+  PHPStan's AST cache evicted
+  ([tracing.md](https://github.com/orisai/phpstan-trace/blob/v1.x/docs/internals/tracing.md)).
 - **Provisional answers.** The answer to a question asked again while it is open, and one computed while a question
   other than itself was open beneath it, depend on who asked first: they are provisional, kept only until the outermost
   open question is answered; a frame reusing one is provisional too (`OpenQuestions::taint()`). One computed with no

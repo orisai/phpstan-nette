@@ -8,6 +8,7 @@ use PHPStan\Node\FileNode;
 use PHPStan\Rules\Rule;
 use function file_put_contents;
 use function getenv;
+use function getmypid;
 use const FILE_APPEND;
 use const LOCK_EX;
 
@@ -32,7 +33,7 @@ final class AnalysedFileLogRule implements Rule
 	{
 		$log = getenv(self::ENV);
 		if ($log !== false && $log !== '') {
-			file_put_contents($log, $scope->getFile() . "\n", FILE_APPEND | LOCK_EX);
+			file_put_contents($log, getmypid() . "\t" . $scope->getFile() . "\n", FILE_APPEND | LOCK_EX);
 		}
 
 		return [];

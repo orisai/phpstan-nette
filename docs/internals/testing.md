@@ -51,6 +51,11 @@ misses the members nobody probed and a shape resolving open where it should be c
   state, the frame, the hooks made per trace, configuration and reflection, never a static; a process-wide memo keys
   by every input (`AttachmentTracer::$traces`: class, file, position, project type). `AttachmentOrderSpawnTest` pins
   the attachment trace in both file orders, one process and workers, cold and warm.
+- An analysis of a few files does not show what a project's size changes: PHPStan's AST cache keeps 256 files, so only
+  a larger set evicts a tree somebody still uses. A test of order or of workers sets `cache.nodesByStringCountMax` to 1,
+  as `WorkerAndOrderParitySpawnTest` does: every finding, dumped type and typed read of the fixtures of Forms,
+  components, Latte and links, in one process and by workers starting with other files.
+  `InferenceDynamicFormSnapshotTest` pins one evicted file with no worker involved.
 - The fix pipeline deduplicates fixes of one node by their printed hash, so an "attach once" invariant cannot be
   tested through `fix()`.
 - Type extensions never receive first-class-callable nodes: the scope short-circuits them to a `Closure` type. Pin

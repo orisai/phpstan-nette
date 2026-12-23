@@ -46,14 +46,10 @@ final class AnalysedFileLog
 	 */
 	public function read(string $baseDir): array
 	{
-		if (!is_file($this->logPath)) {
-			return [];
-		}
-
 		$files = [];
-		foreach (explode("\n", FileSystem::read($this->logPath)) as $file) {
-			if ($file !== '') {
-				$files[str_replace($baseDir . '/', '', $file)] = true;
+		foreach ($this->orders($baseDir) as $order) {
+			foreach ($order as $file) {
+				$files[$file] = true;
 			}
 		}
 
@@ -61,6 +57,26 @@ final class AnalysedFileLog
 		sort($files);
 
 		return $files;
+	}
+
+	/**
+	 * @return array<int, list<string>> per process the files in the order it analysed them, relative to $baseDir
+	 */
+	public function orders(string $baseDir): array
+	{
+		if (!is_file($this->logPath)) {
+			return [];
+		}
+
+		$orders = [];
+		foreach (explode("\n", FileSystem::read($this->logPath)) as $line) {
+			if ($line !== '') {
+				[$process, $file] = explode("\t", $line, 2);
+				$orders[(int) $process][] = str_replace($baseDir . '/', '', $file);
+			}
+		}
+
+		return $orders;
 	}
 
 }

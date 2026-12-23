@@ -35,7 +35,7 @@ final class IsolatedPhpstanConfig
 	 * @param string|null $tmpDir reuse a caller-owned directory instead of minting a fresh per-call
 	 * one - the only way two separate create() calls (one per spawn in a warm/cold result-cache
 	 * scenario) can share the same resultCachePath, which defaults under tmpDir.
-	 * @param array<string, bool|int|string|list<string>|array<string, string>> $extraParameters additional `parameters:`
+	 * @param array<string, bool|int|string|list<string>|array<string, string>|null> $extraParameters additional `parameters:`
 	 * entries, keyed by the DOTTED path a NEON `%…%` reference would use (e.g.
 	 * `orisai.nette.forms.enabled`) so a scenario can vary a namespaced NEON parameter
 	 * between two spawns of the same corpus - every dotted key sharing a prefix is grouped under one
@@ -76,7 +76,7 @@ final class IsolatedPhpstanConfig
 	/**
 	 * Folds a flat `dotted.path => value` map into nested `parameters:` entries; a key with no dot stays top-level.
 	 *
-	 * @param array<string, bool|int|string|list<string>|array<string, string>> $parameters
+	 * @param array<string, bool|int|string|list<string>|array<string, string>|null> $parameters
 	 * @return array<string, mixed>
 	 */
 	private static function groupParameters(array $parameters): array
@@ -92,7 +92,7 @@ final class IsolatedPhpstanConfig
 	/**
 	 * @param array<string, mixed> $into
 	 * @param list<string> $path
-	 * @param bool|int|string|list<string>|array<string, string> $value
+	 * @param bool|int|string|list<string>|array<string, string>|null $value
 	 * @return array<string, mixed>
 	 */
 	private static function nest(array $into, array $path, $value): array

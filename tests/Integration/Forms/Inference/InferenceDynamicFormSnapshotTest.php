@@ -9,6 +9,7 @@ use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function array_diff;
+use function array_map;
 use function array_values;
 use function assert;
 use function dirname;
@@ -20,6 +21,7 @@ use function rtrim;
 use function sort;
 use function sprintf;
 use function str_replace;
+use function strpos;
 use const PHP_BINARY;
 use const PHP_VERSION_ID;
 
@@ -71,6 +73,26 @@ final class InferenceDynamicFormSnapshotTest extends FormShapeTestCase
 		}
 	}
 
+	/**
+	 * PHPStan's AST cache keeping one file evicts the form's file while it is analysed, as a project of more files than
+	 * the cache keeps does.
+	 */
+	public function testTheAnswerIsTheSameWhereAnotherFileReadMeanwhileEvictsTheFormsFile(): void
+	{
+		$projectRoot = dirname(__DIR__, 4);
+		$form = [];
+		foreach (explode("\n", $this->normalize(
+			self::analyse(['cache.nodesByStringCountMax' => 1], 'DynamicForm.php', 'Integration.php'),
+			$projectRoot,
+		)) as $line) {
+			if (strpos($line, 'tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:') === 0) {
+				$form[] = $line;
+			}
+		}
+
+		self::assertSame($this->normalize(self::expected(), $projectRoot), implode("\n", $form) . "\n");
+	}
+
 	private static function expected(): string
 	{
 		$expected = FileSystem::read(
@@ -96,7 +118,7 @@ final class InferenceDynamicFormSnapshotTest extends FormShapeTestCase
 	/**
 	 * @param array<string, mixed> $parameters
 	 */
-	private static function analyse(array $parameters): string
+	private static function analyse(array $parameters, string ...$files): string
 	{
 		$projectRoot = dirname(__DIR__, 4);
 		$isolated = IsolatedPhpstanConfig::create(
@@ -116,7 +138,10 @@ final class InferenceDynamicFormSnapshotTest extends FormShapeTestCase
 					'--error-format=raw',
 					'-c',
 					$isolated->getConfigPath(),
-					self::fixtures() . '/DynamicForm.php',
+					...array_map(
+						static fn (string $file): string => self::fixtures() . '/' . $file,
+						$files === [] ? ['DynamicForm.php'] : $files,
+					),
 				],
 				$projectRoot,
 			);
