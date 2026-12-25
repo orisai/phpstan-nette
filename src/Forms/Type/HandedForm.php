@@ -13,6 +13,7 @@ use PHPStan\PhpDoc\TypeNodeResolverExtension;
 use PHPStan\PhpDocParser\Ast\ConstExpr\ConstExprStringNode;
 use PHPStan\PhpDocParser\Ast\Type\ConstTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\GenericTypeNode;
+use PHPStan\PhpDocParser\Ast\Type\IdentifierTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\TypeNode;
 use PHPStan\Type\Type;
 use function array_keys;
@@ -39,8 +40,7 @@ final class HandedForm implements TypeNodeResolverExtension
 		$types = [];
 		$shape = self::shape($form->getFormShape(), $types);
 
-		return HandedType::class . "<'" . base64_encode(serialize([
-			$form->getClassName(),
+		return HandedType::class . '<' . $form->getClassName() . ", '" . base64_encode(serialize([
 			$form->isValidated(),
 			$form->getRenderer(),
 			array_keys($types),
@@ -53,29 +53,31 @@ final class HandedForm implements TypeNodeResolverExtension
 		if (
 			!$typeNode instanceof GenericTypeNode
 			|| ltrim($typeNode->type->name, '\\') !== HandedType::class
-			|| count($typeNode->genericTypes) !== 1
+			|| count($typeNode->genericTypes) !== 2
+			|| !$typeNode->genericTypes[0] instanceof IdentifierTypeNode
 		) {
 			return null;
 		}
 
-		$argument = $typeNode->genericTypes[0];
+		$argument = $typeNode->genericTypes[1];
 		if (!$argument instanceof ConstTypeNode || !$argument->constExpr instanceof ConstExprStringNode) {
 			return null;
 		}
 
+		$class = ltrim($typeNode->genericTypes[0]->name, '\\');
 		$written = $argument->constExpr->value;
 
-		return $this->read[$written] ??= self::read($written);
+		return $this->read[$class . ' ' . $written] ??= self::read($class, $written);
 	}
 
-	private static function read(string $written): ?FormShapeType
+	private static function read(string $class, string $written): ?FormShapeType
 	{
 		$data = @unserialize((string) base64_decode($written, true));
 		if (!is_array($data)) {
 			return null;
 		}
 
-		[$class, $validated, $renderer, $types, $shape] = $data;
+		[$validated, $renderer, $types, $shape] = $data;
 		foreach ($types as $index => $type) {
 			$types[$index] = unserialize($type);
 		}

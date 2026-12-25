@@ -17,6 +17,7 @@ use OriPhpstan\Nette\Latte\Compile\BlockMethodName;
 use OriPhpstan\Nette\Latte\Customs\CustomsHarvester;
 use OriPhpstan\Nette\Latte\Customs\HarvestedCustoms;
 use OriPhpstan\Nette\Latte\Customs\TemplateTypeCustoms;
+use OriPhpstan\Nette\Latte\Declarations\HandedTypeDescriptions;
 use OriPhpstan\Nette\Latte\Includes\ContextResolver;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\TemplateContext;
@@ -333,7 +334,7 @@ final class LatteDebugDumpRule implements Rule
 				$lines[] = sprintf(
 					'$%s: %s (%s) @ %s',
 					$var,
-					$assignment->getTypeString(),
+					HandedTypeDescriptions::readable($assignment->getTypeString()),
 					$assignment->getCertainty(),
 					$this->describeSites($assignment->getSites()),
 				);
@@ -422,7 +423,7 @@ final class LatteDebugDumpRule implements Rule
 
 			$variables = [];
 			foreach ($context->getVariables() as $name => $assignment) {
-				$variables[] = '$' . $name . ': ' . $assignment['type']
+				$variables[] = '$' . $name . ': ' . HandedTypeDescriptions::readable($assignment['type'])
 					. ($assignment['always'] ? '' : ' (maybe: ' . ($assignment['reason'] ?? '') . ')');
 			}
 
@@ -873,7 +874,8 @@ final class LatteDebugDumpRule implements Rule
 			return 'mixed';
 		}
 
-		return $context->getVars()[$name] . (isset($context->getMaybe()[$name]) ? ' (possibly undefined)' : '');
+		return HandedTypeDescriptions::readable($context->getVars()[$name])
+			. (isset($context->getMaybe()[$name]) ? ' (possibly undefined)' : '');
 	}
 
 	private function error(string $message, FuncCall $node): IdentifierRuleError

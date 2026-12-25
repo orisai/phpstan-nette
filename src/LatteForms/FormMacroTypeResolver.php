@@ -24,6 +24,7 @@ use PHPStan\Type\ExpressionTypeResolverExtension;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\UnionType;
 use function array_unique;
 use function assert;
 use function count;
@@ -39,6 +40,8 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 {
 
 	private const METHOD_FORM = 'form';
+
+	private const METHOD_FORM_VALUE = 'formObject';
 
 	private const METHOD_FIELD = 'formField';
 
@@ -249,12 +252,26 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 			|| !$call->name instanceof Identifier
 			|| count($call->args) !== 1
 			|| !$call->args[0] instanceof Arg
-			|| !$call->args[0]->value instanceof String_
 		) {
 			return null;
 		}
 
 		$method = $call->name->toString();
+		if ($method === self::METHOD_FORM_VALUE) {
+			$form = TypeCombinator::removeNull($scope->getType($call->args[0]->value));
+			foreach ($form instanceof UnionType ? $form->getTypes() : [$form] as $type) {
+				if (!$type instanceof FormShapeType) {
+					return null;
+				}
+			}
+
+			return $form;
+		}
+
+		if (!$call->args[0]->value instanceof String_) {
+			return null;
+		}
+
 		if (!in_array(
 			$method,
 			[self::METHOD_FORM, self::METHOD_FIELD, self::METHOD_FIELD_PART, self::METHOD_CONTAINER],

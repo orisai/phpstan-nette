@@ -870,11 +870,11 @@ final class LatteFormsRule implements Rule
 					$unknown[$relPath][$line] = true;
 				}
 
-				foreach ($shapes ?? [] as [$class, $written]) {
+				foreach ($shapes ?? [] as [$owner, $written]) {
 					$shape = FormOpeningCollector::readShape($written);
 					$names[$relPath][$line] = $name;
-					$other = $joined[$relPath][$line][$class] ?? null;
-					$joined[$relPath][$line][$class] = $other === null ? $shape : $other->joinBranch($shape);
+					$other = $joined[$relPath][$line][$owner] ?? null;
+					$joined[$relPath][$line][$owner] = $other === null ? $shape : $other->joinBranch($shape);
 				}
 			}
 		}
@@ -888,8 +888,8 @@ final class LatteFormsRule implements Rule
 
 				$forms = [];
 				ksort($shapes, SORT_STRING);
-				foreach ($shapes as $class => $shape) {
-					$forms[] = new ResolvedForm($class, $names[$relPath][$line], $shape);
+				foreach ($shapes as $owner => $shape) {
+					$forms[] = new ResolvedForm($owner, $names[$relPath][$line], $shape);
 				}
 
 				$values[$relPath][$line] = [$names[$relPath][$line], $forms];

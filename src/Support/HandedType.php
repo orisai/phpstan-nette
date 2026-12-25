@@ -6,7 +6,7 @@ use PHPStan\Type\Type;
 
 /**
  * A type of a value PHP code hands to a template that knows more than its class. It reaches the template as a PHPDoc
- * type `HandedType<'…'>`, which a TypeNodeResolverExtension of its area reads back.
+ * type `HandedType<Its\Class, '…'>`, which a TypeNodeResolverExtension of its area reads back.
  */
 interface HandedType
 {

@@ -1008,6 +1008,7 @@ services:
 			rendererVariables: @latteRendererVariables
 			orphans: @latteOrphanTemplates
 			typeUnion: OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion()
+			handedTypes: OriPhpstan\Nette\Latte\Declarations\HandedTypeDescriptions()
 		autowired: false
 
 	# typeStringResolver is deliberately not listed: PHPStan\PhpDoc\TypeStringResolver is a core

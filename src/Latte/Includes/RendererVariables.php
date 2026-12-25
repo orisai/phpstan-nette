@@ -17,6 +17,7 @@ use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateParameterJoin;
 use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\OutsideTemplateWrites;
+use OriPhpstan\Nette\Latte\Declarations\HandedTypeDescriptions;
 use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\PhpDoc\TypeStringResolver;
@@ -52,6 +53,8 @@ final class RendererVariables
 	private Container $container;
 
 	private ?TypeDescriptionUnion $typeUnion = null;
+
+	private ?HandedTypeDescriptions $handedTypes = null;
 
 	private DiscoveryStore $store;
 
@@ -299,20 +302,57 @@ final class RendererVariables
 	): array
 	{
 		$engine = [];
-		$other = false;
+		$others = [];
 		foreach (self::contextsReaching($className, $facts, $kind, $view, $template) as $context) {
 			if ($context->isEngine()) {
 				$engine[] = $context;
 			} else {
-				$other = true;
+				$others[] = $context;
 			}
 		}
 
-		if ($other || $engine === []) {
-			$engine[] = self::interfaceContext($className, $this->factoryProvidedVars->declaredVariablesOf($className));
+		if ($others !== [] || $engine === []) {
+			$declared = $this->factoryProvidedVars->declaredVariablesOf($className);
+			if ($declared !== null && $declared[1] !== null) {
+				$declared[1] = $this->withTraced($declared[1], $others);
+			}
+
+			$engine[] = self::interfaceContext($className, $declared);
 		}
 
 		return $engine;
+	}
+
+	/**
+	 * The declared variables, each with what the values the renders write to it know more than the declaration.
+	 *
+	 * @param array<string, string> $declared
+	 * @param list<RenderContextFact> $contexts
+	 * @return array<string, string>
+	 */
+	private function withTraced(array $declared, array $contexts): array
+	{
+		foreach ($declared as $name => $type) {
+			$types = [];
+			$always = true;
+			foreach ($contexts as $context) {
+				$assignment = $context->getVariables()[$name] ?? null;
+				$always = $always && $assignment !== null && $assignment['always'] && $context->getOpenings() === [];
+				if ($assignment !== null) {
+					$types[$assignment['type']] = true;
+				}
+			}
+
+			if ($types !== []) {
+				$value = $this->typeUnion()->ofKeys($types);
+				$declared[$name] = $this->handedTypes()->declared(
+					$type,
+					$always ? $value : $this->handedTypes()->replaceable($value),
+				);
+			}
+		}
+
+		return $declared;
 	}
 
 	/**
@@ -428,7 +468,7 @@ final class RendererVariables
 			$defining = null;
 			$lacking = null;
 			$maybe = null;
-			foreach ($contexts as [, $context]) {
+			foreach ($contexts as [$className, $context]) {
 				$assignment = $context->getVariables()[$name] ?? null;
 				if ($assignment === null) {
 					$lacking ??= $context;
@@ -437,7 +477,7 @@ final class RendererVariables
 				}
 
 				$defining ??= $context;
-				$types[$assignment['type']] = true;
+				$types[$this->handedTypes()->ofRenderer($assignment['type'], $className)] = true;
 				if (!$assignment['always']) {
 					$maybe ??= [$context, $assignment['reason'] ?? 'conditionally'];
 				}
@@ -492,7 +532,13 @@ final class RendererVariables
 			foreach ($className === '' ? [] : $this->outsideWrites->writesOnto(
 				$className,
 			) as $name => [$owner, $site]) {
-				if (isset($resolved['vars'][$name]) || in_array($name, self::RESERVED, true)) {
+				if (isset($resolved['vars'][$name])) {
+					$resolved['vars'][$name] = $this->handedTypes()->replaceable($resolved['vars'][$name]);
+
+					continue;
+				}
+
+				if (in_array($name, self::RESERVED, true)) {
 					continue;
 				}
 
@@ -520,7 +566,13 @@ final class RendererVariables
 	private function withWritesAnywhere(array $resolved): array
 	{
 		foreach ($resolved['open'] !== null ? [] : $this->outsideWrites->writesAnywhere() as $name => $reason) {
-			if (isset($resolved['vars'][$name]) || in_array($name, self::RESERVED, true)) {
+			if (isset($resolved['vars'][$name])) {
+				$resolved['vars'][$name] = $this->handedTypes()->replaceable($resolved['vars'][$name]);
+
+				continue;
+			}
+
+			if (in_array($name, self::RESERVED, true)) {
 				continue;
 			}
 
@@ -638,6 +690,11 @@ final class RendererVariables
 		}
 
 		return $this->judge;
+	}
+
+	private function handedTypes(): HandedTypeDescriptions
+	{
+		return $this->handedTypes ??= new HandedTypeDescriptions($this->container->getByType(TypeStringResolver::class));
 	}
 
 	private function typeUnion(): TypeDescriptionUnion

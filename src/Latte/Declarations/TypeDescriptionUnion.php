@@ -7,7 +7,6 @@ use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
-use PHPStan\Type\VerbosityLevel;
 use Throwable;
 use function array_key_exists;
 use function array_keys;
@@ -67,7 +66,7 @@ final class TypeDescriptionUnion
 		}
 
 		$joined = TypeCombinator::union(...$types);
-		$union = $joined->describe(VerbosityLevel::precise());
+		$union = ScopeValueTyper::spell($joined);
 
 		return strpos($union, '*') === false
 			&& strpos($union, '@') === false

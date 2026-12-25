@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Includes;
 
+use OriPhpstan\Nette\Latte\Declarations\HandedTypeDescriptions;
 use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
 use OriPhpstan\Nette\Latte\Declarations\TemplateClassProperties;
 use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
@@ -107,7 +108,7 @@ final class ArgTyper
 					? '$' . $arg->getVariable()
 					: (string) preg_replace('~^\s*(?:\.\.\.|\(expand\))\s*~', '', $arg->getSource());
 				if ($shapes === null) {
-					$opener ??= sprintf('unpacks %s (%s), whose keys are not known', $unpacked, $type);
+					$opener ??= sprintf('unpacks %s (%s), whose keys are not known', $unpacked, HandedTypeDescriptions::readable($type));
 					self::openUp($vars, $maybe);
 
 					continue;
@@ -140,7 +141,12 @@ final class ArgTyper
 						$key,
 						DeclarationInjector::flatUnion($types),
 						$always,
-						sprintf('unpacks %s (%s), which might not have the key \'%s\'', $unpacked, $type, $key),
+						sprintf(
+							'unpacks %s (%s), which might not have the key \'%s\'',
+							$unpacked,
+							HandedTypeDescriptions::readable($type),
+							$key,
+						),
 					);
 				}
 			} elseif ($arg->isDynamicKey()) {

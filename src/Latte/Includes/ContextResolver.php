@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Includes;
 
 use OriPhpstan\Nette\Latte\Declarations\CommonClassAncestor;
+use OriPhpstan\Nette\Latte\Declarations\HandedTypeDescriptions;
 use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
 use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
 use function array_intersect_key;
@@ -31,6 +32,9 @@ final class ContextResolver
 
 	private const DECLARED_PROVENANCE_PREFIX = 'declared:';
 
+	/** A declared variable the way to the template passes a value of its own. */
+	private const PASSED_PROVENANCE_SUFFIX = ' (passed)';
+
 	private const RENDERER_PROVENANCE = 'renderer:php';
 
 	private TemplateEdgeIndex $index;
@@ -54,6 +58,8 @@ final class ContextResolver
 	private bool $includeIsolation;
 
 	private ?TypeDescriptionUnion $typeUnion;
+
+	private ?HandedTypeDescriptions $handedTypes;
 
 	/** @var array<string, array{main: TemplateContext, outgoing: TemplateContext, blocks: array<string, TemplateContext>}> */
 	private array $memo = [];
@@ -81,9 +87,11 @@ final class ContextResolver
 		?FactoryProvidedVars $factoryProvidedVars = null,
 		?RendererVariables $rendererVariables = null,
 		?OrphanTemplates $orphans = null,
-		?TypeDescriptionUnion $typeUnion = null
+		?TypeDescriptionUnion $typeUnion = null,
+		?HandedTypeDescriptions $handedTypes = null
 	)
 	{
+		$this->handedTypes = $handedTypes;
 		$this->orphans = $orphans;
 		$this->typeUnion = $typeUnion;
 		$this->index = $index;
@@ -555,7 +563,8 @@ final class ContextResolver
 
 	/**
 	 * Adds what the template's renderers assign in PHP, after the factory's variables, unless the template declares
-	 * `{templateType}`, which states its whole variable set.
+	 * `{templateType}`, which states its whole variable set. A declared variable keeps its declared class and has what
+	 * the assigned value knows more.
 	 *
 	 * @param list<TemplateContext> $contexts
 	 * @return list<TemplateContext>
@@ -563,11 +572,6 @@ final class ContextResolver
 	private function overlayRendererVars(string $rel, ?string $absolute, array $contexts): array
 	{
 		if ($this->rendererVariables === null || $absolute === null) {
-			return $contexts;
-		}
-
-		$declarations = $this->index->declarationsFor($absolute);
-		if ($declarations->getTemplateTypeClass() !== null) {
 			return $contexts;
 		}
 
@@ -582,13 +586,30 @@ final class ContextResolver
 			$assigned['late'] = array_intersect_key($assigned['late'], $mentioned);
 		}
 
+		$whole = $this->index->declarationsFor($absolute)->getTemplateTypeClass() !== null;
 		$overlaid = [];
 		foreach ($contexts as $context) {
 			$vars = $context->getVars();
 			$provenance = $context->getProvenance();
 			$maybe = $context->getMaybe();
+			$open = $context->getOpen() ?? $assigned['open'];
 			foreach ($assigned['vars'] as $name => $type) {
+				if ($open !== null && $this->handedTypes !== null) {
+					$type = $this->handedTypes->replaceable($type);
+				}
+
 				if (array_key_exists($name, $vars)) {
+					if ($this->handedTypes !== null && self::isDeclaredOnly($provenance[$name] ?? '')) {
+						$vars[$name] = $this->handedTypes->declared(
+							$vars[$name],
+							isset($assigned['maybe'][$name]) ? $this->handedTypes->replaceable($type) : $type,
+						);
+					}
+
+					continue;
+				}
+
+				if ($whole) {
 					continue;
 				}
 
@@ -597,6 +618,12 @@ final class ContextResolver
 				if (isset($assigned['maybe'][$name])) {
 					$maybe[$name] = $assigned['maybe'][$name];
 				}
+			}
+
+			if ($whole) {
+				$overlaid[] = $context->withVars($vars);
+
+				continue;
 			}
 
 			$late = $context->getLate();
@@ -612,7 +639,7 @@ final class ContextResolver
 				$provenance,
 				$maybe,
 				$late,
-				$context->getOpen() ?? $assigned['open'],
+				$open,
 				$context->getJoined(),
 				$context->getOmitted(),
 				$context->getRenderers(),
@@ -620,6 +647,12 @@ final class ContextResolver
 		}
 
 		return $overlaid;
+	}
+
+	private static function isDeclaredOnly(string $provenance): bool
+	{
+		return strpos($provenance, self::DECLARED_PROVENANCE_PREFIX) === 0
+			&& strpos($provenance, self::PASSED_PROVENANCE_SUFFIX) === false;
 	}
 
 	private function recordCutEdge(string $includerRel, int $latteLine, string $target): void
@@ -695,9 +728,14 @@ final class ContextResolver
 				}
 			}
 		} else {
-			$vars = array_merge($vars, $declaredTarget);
-			foreach (array_keys($declaredTarget) as $name) {
+			foreach ($declaredTarget as $name => $type) {
+				$passed = $vars[$name] ?? null;
+				$vars[$name] = $type;
 				$provenance[$name] = $declaredProvenance[$name] ?? 'declared:varType';
+				if ($passed !== null && $this->handedTypes !== null) {
+					$vars[$name] = $this->handedTypes->declared($type, $passed);
+					$provenance[$name] .= self::PASSED_PROVENANCE_SUFFIX;
+				}
 			}
 		}
 

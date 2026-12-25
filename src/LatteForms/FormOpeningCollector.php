@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\LatteForms;
 use LogicException;
 use Nette\Forms\Form;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Forms\Cache\TypeCanonicalizer;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
@@ -28,6 +29,7 @@ use PHPStan\Collectors\Collector;
 use PHPStan\Node\Printer\ExprPrinter;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\UnionType;
 use function base64_decode;
 use function base64_encode;
@@ -125,7 +127,7 @@ final class FormOpeningCollector implements Collector
 	}
 
 	/**
-	 * The class and the shape of each form the value may be. Without the instance a read is on, names only code outside
+	 * The renderer handing over each form the value may be, else its class, and the form's shape; a null is left out. Without the instance a read is on, names only code outside
 	 * the building method adds open the shape.
 	 *
 	 * @return list<array{string, string}> empty where one has no shape
@@ -133,6 +135,7 @@ final class FormOpeningCollector implements Collector
 	private static function shapes(Type $type): array
 	{
 		$shapes = [];
+		$type = TypeCombinator::removeNull($type);
 		foreach ($type instanceof UnionType ? $type->getTypes() : [$type] as $form) {
 			if (!$form instanceof FormShapeType || !(new ObjectType(Form::class))->isSuperTypeOf($form)->yes()) {
 				return [];
@@ -143,7 +146,7 @@ final class FormOpeningCollector implements Collector
 				$shape = $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED);
 			}
 
-			$shapes[] = [$form->getClassName(), base64_encode(serialize($shape))];
+			$shapes[] = [$form->getRenderer() ?? $form->getClassName(), base64_encode(serialize(TypeCanonicalizer::canonicalizeShape($shape)))];
 		}
 
 		return $shapes;

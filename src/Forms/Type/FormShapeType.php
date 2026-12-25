@@ -17,6 +17,7 @@ use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeTraverser;
+use PHPStan\Type\UnionType;
 use PHPStan\Type\VerbosityLevel;
 use function array_map;
 use function count;
@@ -142,6 +143,25 @@ final class FormShapeType extends ObjectType implements HandedType
 	public function isValidated(): bool
 	{
 		return $this->validated;
+	}
+
+	/**
+	 * The shape of a value that is one of several forms, each known: what every one has is certain in it.
+	 *
+	 * @return FormShape|null null where the value may be anything else
+	 */
+	public static function joinedShape(Type $type): ?FormShape
+	{
+		$joined = null;
+		foreach ($type instanceof UnionType ? $type->getTypes() : [$type] as $form) {
+			if (!$form instanceof self) {
+				return null;
+			}
+
+			$joined = $joined === null ? $form->shape : $joined->joinBranch($form->shape);
+		}
+
+		return $joined;
 	}
 
 	/**

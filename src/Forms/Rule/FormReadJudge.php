@@ -281,8 +281,9 @@ final class FormReadJudge
 
 	private function resolvedShape(Expr $receiver, Expr $read, Type $base, Scope $scope): ?FormShape
 	{
-		if ($base instanceof FormShapeType) {
-			return $base->getFormShape();
+		$carried = FormShapeType::joinedShape($base);
+		if ($carried !== null) {
+			return $carried;
 		}
 
 		if (!$this->container->isSuperTypeOf($base)->yes()) {

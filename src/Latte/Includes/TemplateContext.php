@@ -178,6 +178,24 @@ final class TemplateContext
 	}
 
 	/**
+	 * @param array<string, string> $vars
+	 */
+	public function withVars(array $vars): self
+	{
+		return new self(
+			$vars,
+			$this->chain,
+			$this->provenance,
+			$this->maybe,
+			$this->late,
+			$this->open,
+			$this->joined,
+			$this->omitted,
+			$this->renderers,
+		);
+	}
+
+	/**
 	 * The context with only the given variables, a set known completely.
 	 *
 	 * @param array<string, true> $names
