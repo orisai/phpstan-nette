@@ -985,7 +985,7 @@ final class TracedFormShapes implements FormShapes
 			$joined = $next;
 		}
 
-		return $joined === null
+		return $joined === null || $ids === []
 			? $shape
 			: $shape->joinBranch($this->projection($hooks)->project($joined, $ids, ''));
 	}

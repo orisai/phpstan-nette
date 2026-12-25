@@ -5,7 +5,6 @@ namespace OriPhpstan\Nette\Latte\Declarations;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
 use OriPhpstan\Nette\Support\HandedType;
 use PHPStan\PhpDoc\TypeStringResolver;
-use PHPStan\Type\NullType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeTraverser;
@@ -85,7 +84,7 @@ final class HandedTypeDescriptions
 		$refined = [];
 		$used = [];
 		foreach (self::members($this->resolver->resolve($value)) as $held) {
-			if ($held instanceof NullType) {
+			if ($held->isNull()->yes()) {
 				continue;
 			}
 

@@ -27,6 +27,7 @@ use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeFinder;
+use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Analyser\ValueDependencyCollector;
 use PHPStan\DependencyInjection\Container;
@@ -630,6 +631,7 @@ final class ScopeValueTyper implements ExpressionTypes
 
 			$key = get_class($node) . '@' . $start . '-' . $end;
 			if (isset($wanted[$key])) {
+				assert($scope instanceof DependencyTracker);
 				$collected[$key][] = $this->valueType($node, $scope);
 			}
 		};
@@ -695,6 +697,9 @@ final class ScopeValueTyper implements ExpressionTypes
 		)], $stage];
 	}
 
+	/**
+	 * @param Scope&DependencyTracker $scope
+	 */
 	private function valueType(Expr $value, Scope $scope): Type
 	{
 		if ($this->handed === null) {

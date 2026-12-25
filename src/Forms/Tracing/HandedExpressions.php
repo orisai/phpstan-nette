@@ -11,6 +11,7 @@ use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
+use function assert;
 use function is_string;
 
 /**
@@ -34,6 +35,7 @@ final class HandedExpressions
 				continue;
 			}
 
+			assert($holder instanceof Assign || $holder instanceof ArrayItem || $holder instanceof Arg);
 			$value = $holder instanceof Assign ? $holder->expr : $holder->value;
 			while ($value instanceof Assign) {
 				$value = $value->expr;

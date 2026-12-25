@@ -55,7 +55,7 @@ final class HandedForm implements TypeNodeResolverExtension
 	{
 		if (
 			!$typeNode instanceof GenericTypeNode
-			|| ltrim($typeNode->type->name, '\\') !== HandedType::class
+			|| ltrim((string) $typeNode->type, '\\') !== HandedType::class
 			|| count($typeNode->genericTypes) !== 2
 			|| !$typeNode->genericTypes[0] instanceof IdentifierTypeNode
 		) {
