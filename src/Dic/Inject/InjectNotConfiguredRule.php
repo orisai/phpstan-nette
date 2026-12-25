@@ -12,6 +12,8 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Rules\TipRuleError;
 use function array_slice;
+use function array_unique;
+use function array_values;
 use function count;
 use function implode;
 use function in_array;
@@ -48,8 +50,8 @@ final class InjectNotConfiguredRule implements Rule
 
 		$instantiations = [];
 		foreach ($node->get(InjectInstantiationCollector::class) as $file => $entries) {
-			foreach ($entries as [$names, $where, $line]) {
-				$instantiations[] = [$names, $where, $file, $line];
+			foreach ($entries as [$names, $where]) {
+				$instantiations[] = [$names, $where, $file];
 			}
 		}
 
@@ -66,7 +68,7 @@ final class InjectNotConfiguredRule implements Rule
 						}
 
 						$tip = sprintf(
-							'No analysed container creates %s; it is created at %s, where nothing injects it.',
+							'No analysed container creates %s; it is created in %s, where nothing injects it.',
 							$className,
 							self::listed($created),
 						);
@@ -102,19 +104,19 @@ final class InjectNotConfiguredRule implements Rule
 	}
 
 	/**
-	 * @param list<array{list<string>, string, string, int}> $instantiations
+	 * @param list<array{list<string>, string, string}> $instantiations
 	 * @return list<string>
 	 */
 	private static function createdAt(string $className, array $instantiations): array
 	{
 		$at = [];
-		foreach ($instantiations as [$names, $where, $file, $line]) {
+		foreach ($instantiations as [$names, $where, $file]) {
 			if (in_array(strtolower($className), $names, true)) {
-				$at[] = ($where !== '' ? $where . ' in ' : '') . $file . ':' . $line;
+				$at[] = ($where !== '' ? $where . ' in ' : '') . $file;
 			}
 		}
 
-		return $at;
+		return array_values(array_unique($at));
 	}
 
 	/**

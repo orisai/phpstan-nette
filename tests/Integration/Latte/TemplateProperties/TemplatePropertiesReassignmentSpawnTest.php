@@ -284,13 +284,13 @@ PHP),
 			}
 
 			self::assertSame([
-				'LoneControl Runner.php:16 renders LoneControl outside a presenter, where the template factory assigns no'
+				'LoneControl Runner.php renders LoneControl outside a presenter, where the template factory assigns no'
 					. ' $presenter.',
-				'OneBranchControl Runner.php:65 renders OneBranchControl outside a presenter, where the template factory'
+				'OneBranchControl Runner.php renders OneBranchControl outside a presenter, where the template factory'
 					. ' assigns no $presenter.',
-				'ReplacedControl Runner.php:35 renders ReplacedControl outside a presenter, where the template factory'
+				'ReplacedControl Runner.php renders ReplacedControl outside a presenter, where the template factory'
 					. ' assigns no $presenter.',
-				'Runner Runner.php:35 renders a new ReplacedControl no path attaches before the render, and the template'
+				'Runner Runner.php renders a new ReplacedControl no path attaches before the render, and the template'
 					. ' factory assigns $presenter only to a control attached to a presenter.',
 			], $tips);
 			self::assertSame(0, $scenario->run()->getReanalysedFiles());

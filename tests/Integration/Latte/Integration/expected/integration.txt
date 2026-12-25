@@ -23,7 +23,7 @@ tests/Integration/Latte/Integration/Fixtures/declaration-consistency/file-narrow
 tests/Integration/Latte/Integration/Fixtures/declared-parameters.latte:7:Parameter #1 (mixed) of echo cannot be converted to string.
 tests/Integration/Latte/Integration/Fixtures/declared-parameters.latte:7:Undefined variable: $virtualOnly
 tests/Integration/Latte/Integration/Fixtures/define-param-collision.latte:4:Parameter #1 (mixed) of echo cannot be converted to string.
-tests/Integration/Latte/Integration/Fixtures/deprecated-ifcontent.latte:2:Unnecessary n:ifcontent on empty element <br> (on line 2)
+tests/Integration/Latte/Integration/Fixtures/deprecated-ifcontent.latte:2:Unnecessary n:ifcontent on empty element <br>
 tests/Integration/Latte/Integration/Fixtures/errors.latte:10:Parameter #1 (mixed) of echo cannot be converted to string.
 tests/Integration/Latte/Integration/Fixtures/errors.latte:10:Unknown Latte filter 'whatsappFormat'.
 tests/Integration/Latte/Integration/Fixtures/errors.latte:12:Unknown Latte macro or attribute 'g_'.

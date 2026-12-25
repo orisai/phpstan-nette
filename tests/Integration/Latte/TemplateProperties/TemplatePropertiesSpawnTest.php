@@ -53,7 +53,7 @@ final class TemplatePropertiesSpawnTest extends BaseTestCase
 		'BarePresenter' => 'It is assigned conditionally in BarePresenter::beforeRender().'
 			. ' No renderPreview() or actionPreview() method of BarePresenter in its own code handles the view,'
 			. ' so this is reported at actionEdit(), which the request enters by.',
-		'TraitedControl' => 'TraitedControl::render() renders the template in RendersTemplate.php:12, code of no class of'
+		'TraitedControl' => 'TraitedControl::render() renders the template in RendersTemplate.php, code of no class of'
 			. ' its own, so this is reported at the class.',
 	];
 

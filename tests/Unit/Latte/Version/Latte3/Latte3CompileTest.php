@@ -64,7 +64,7 @@ final class Latte3CompileTest extends BaseTestCase
 
 		self::assertNull($result->getPhpSource());
 		self::assertSame(
-			[['orisai.nette.latte.parseError', 'Unexpected {/if}, expecting {/foo} (on line 1 at column 13)', 1]],
+			[['orisai.nette.latte.parseError', 'Unexpected {/if}, expecting {/foo}', 1]],
 			self::describe($result->getDiagnostics()),
 		);
 	}
@@ -76,7 +76,7 @@ final class Latte3CompileTest extends BaseTestCase
 		self::assertNull($result->getPhpSource());
 		self::assertSame('LatteTpl_test', $result->getClassName());
 		self::assertSame(
-			[['orisai.nette.latte.parseError', 'Unexpected tag {includeblock} (on line 2 at column 1)', 2]],
+			[['orisai.nette.latte.parseError', 'Unexpected tag {includeblock}', 2]],
 			self::describe($result->getDiagnostics()),
 		);
 	}
@@ -87,7 +87,7 @@ final class Latte3CompileTest extends BaseTestCase
 
 		self::assertNull($result->getPhpSource());
 		self::assertSame(
-			[['orisai.nette.latte.parseError', 'Unexpected end (on line 2 at column 10)', 2]],
+			[['orisai.nette.latte.parseError', 'Unexpected end', 2]],
 			self::describe($result->getDiagnostics()),
 		);
 	}
@@ -97,22 +97,22 @@ final class Latte3CompileTest extends BaseTestCase
 	 */
 	public static function provideMisplacedKnownNames(): iterable
 	{
-		yield 'intermediate tag outside its pair' => ["{else}\n", 'Unexpected tag {else} (on line 1 at column 1)'];
+		yield 'intermediate tag outside its pair' => ["{else}\n", 'Unexpected tag {else}'];
 		yield 'intermediate tag after its last place' => [
 			"{if 1}{else}{elseif \$a}{/if}\n",
-			'Unexpected tag {elseif} (on line 1 at column 13)',
+			'Unexpected tag {elseif}',
 		];
 
-		yield 'case outside switch' => ["{case}\n", 'Unexpected tag {case} (on line 1 at column 1)'];
-		yield 'attribute-only name as a tag' => ["<html>{ifcontent}\n", 'Unexpected tag {ifcontent} (on line 1 at column 7)'];
+		yield 'case outside switch' => ["{case}\n", 'Unexpected tag {case}'];
+		yield 'attribute-only name as a tag' => ["<html>{ifcontent}\n", 'Unexpected tag {ifcontent}'];
 		yield 'known attribute with a prefix it does not support' => [
 			"<form n:inner-name></form>\n",
-			'Unexpected attribute n:inner-name, did you mean n:inner-label? (on line 1 at column 7)',
+			'Unexpected attribute n:inner-name, did you mean n:inner-label?',
 		];
 
 		yield 'brace in a script' => [
 			"<script>if (true) {return}</script>\n",
-			'Unexpected tag {return} (in JavaScript or CSS, try to put a space after bracket or use n:syntax=off) (on line 1 at column 19)',
+			'Unexpected tag {return} (in JavaScript or CSS, try to put a space after bracket or use n:syntax=off)',
 		];
 	}
 
@@ -170,19 +170,19 @@ final class Latte3CompileTest extends BaseTestCase
 	{
 		yield 'between unknown pairs' => [
 			"{ifAllowed \$x}a{/ifAllowed}\n{else}\n{ifAllowed \$y}b{/ifAllowed}\n",
-			'Unexpected tag {else} (on line 2 at column 1)',
+			'Unexpected tag {else}',
 			2,
 		];
 
 		yield 'after an unknown pair that had one' => [
 			"{ifAllowed \$x}a{else}b{/ifAllowed}\n{else}\n",
-			'Unexpected tag {else} (on line 2 at column 1)',
+			'Unexpected tag {else}',
 			2,
 		];
 
 		yield 'inside a known tag inside an unknown pair' => [
 			"{ifAllowed \$x}{block foo}a{else}b{/block}{/ifAllowed}\n",
-			'Unexpected tag {else} (on line 1 at column 27)',
+			'Unexpected tag {else}',
 			1,
 		];
 	}
@@ -241,7 +241,7 @@ final class Latte3CompileTest extends BaseTestCase
 
 		self::assertNull($result->getPhpSource());
 		self::assertSame(
-			[['orisai.nette.latte.parseError', "Unexpected '{' (on line 2 at column 1)", 2]],
+			[['orisai.nette.latte.parseError', "Unexpected '{'", 2]],
 			self::describe($result->getDiagnostics()),
 		);
 	}
@@ -292,7 +292,7 @@ final class Latte3CompileTest extends BaseTestCase
 
 		self::assertNull($result->getPhpSource());
 		self::assertSame(
-			[['orisai.nette.latte.parseError', '{templateType} is allowed only in template header (on line 2 at column 1)', 2]],
+			[['orisai.nette.latte.parseError', '{templateType} is allowed only in template header', 2]],
 			self::describe($result->getDiagnostics()),
 		);
 	}
@@ -305,8 +305,8 @@ final class Latte3CompileTest extends BaseTestCase
 
 		// nette/forms 3.3.1 words it through Latte's TagParser::consumeCommaBeforeArguments().
 		$message = InstalledVersionsGuard::satisfies('nette/forms', '>=3.3.1')
-			? 'Missing comma before tag arguments on line 2 at column 9.'
-			: 'Missing comma before arguments in {form} tag on line 2 at column 9.';
+			? 'Missing comma before tag arguments.'
+			: 'Missing comma before arguments in {form} tag.';
 
 		self::assertNotNull($result->getPhpSource());
 		self::assertSame(

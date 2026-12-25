@@ -16,7 +16,7 @@ use function is_string;
  * A template variable read without a check of its existence that some include sites leave out, per such site:
  * [includer, line, the site's target, variable, template, line of the read].
  *
- * @implements Collector<Variable, list<array{string, int, string, string, string, int}>>
+ * @implements Collector<Variable, list<array{string, int, string, string, string}>>
  */
 final class IncludeSiteVariableCollector implements Collector
 {
@@ -40,7 +40,7 @@ final class IncludeSiteVariableCollector implements Collector
 
 	/**
 	 * @param Variable $node
-	 * @return list<array{string, int, string, string, string, int}>|null
+	 * @return list<array{string, int, string, string, string}>|null
 	 */
 	public function processNode(Node $node, Scope $scope)
 	{
@@ -72,7 +72,7 @@ final class IncludeSiteVariableCollector implements Collector
 
 		$entries = [];
 		foreach ($context->getOmitted()[$node->name] ?? [] as [$includer, $line, $target]) {
-			$entries[] = [$includer, $line, $target, $node->name, $template, $node->getStartLine()];
+			$entries[] = [$includer, $line, $target, $node->name, $template];
 		}
 
 		return $entries === [] ? null : $entries;

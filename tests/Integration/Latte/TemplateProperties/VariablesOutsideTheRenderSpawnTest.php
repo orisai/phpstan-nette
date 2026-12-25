@@ -290,19 +290,19 @@ PHP,
 			],
 			[
 				'card.latte:1 :: variable.undefined :: Variable $decorated might not be defined.'
-					. ' | It is assigned on a template of BaseCardControl in {dir}/CardDecorator.php:15, outside the render'
+					. ' | It is assigned on a template of BaseCardControl in {dir}/CardDecorator.php, outside the render'
 					. ' paths the analysis follows.',
 				'card.latte:2 :: variable.undefined :: Variable $fromAnything might not be defined.'
-					. ' | It is assigned on a template of an object of no known class in {dir}/CardDecorator.php:16, outside'
+					. ' | It is assigned on a template of an object of no known class in {dir}/CardDecorator.php, outside'
 					. ' the render paths the analysis follows.',
 				'child.latte:1 :: variable.undefined :: Variable $fromFactory might not be'
-					. ' defined. | It is assigned on a template of ChildControl in {dir}/HostPresenter.php:20, outside the'
+					. ' defined. | It is assigned on a template of ChildControl in {dir}/HostPresenter.php, outside the'
 					. ' render paths the analysis follows.',
 				'child.latte:2 :: variable.undefined :: Undefined variable: $typo',
 				'child.latte:3 :: variable.undefined :: Undefined variable: $fromOwn',
 				'child.latte:4 :: variable.undefined :: Undefined variable: $onSibling',
 				'sibling.latte:1 :: variable.undefined :: Variable $onSibling might not be'
-					. ' defined. | It is assigned on a template of SiblingControl in {dir}/HostPresenter.php:37, outside the'
+					. ' defined. | It is assigned on a template of SiblingControl in {dir}/HostPresenter.php, outside the'
 					. ' render paths the analysis follows.',
 				'typo.latte:1 :: variable.undefined :: Undefined variable: $tpyo',
 			],

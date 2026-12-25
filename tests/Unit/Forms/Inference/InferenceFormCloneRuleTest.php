@@ -366,19 +366,19 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 	{
 		$possible = self::possible(Holding::class);
 		$this->analyse([self::typed('Cloning'), self::typed('RemovesExactly')], [
-			[$possible, 10, self::removedAt('RemovesExactly.php:10')],
+			[$possible, 10, self::removedAt('RemovesExactly.php')],
 		]);
 		$this->analyse([self::typed('Cloning'), self::typed('RemovesBySupertype')], [
-			[$possible, 10, self::removedAt('RemovesBySupertype.php:13')],
+			[$possible, 10, self::removedAt('RemovesBySupertype.php')],
 		]);
 		$this->analyse([self::typed('Cloning'), self::typed('RemovalHelper'), self::typed('RemovesInTrait')], [
-			[$possible, 10, self::removedAt('RemovalHelper.php:10')],
+			[$possible, 10, self::removedAt('RemovalHelper.php')],
 		]);
 		$this->analyse([self::typed('Cloning'), self::typed('RemovesDynamically')], [
-			[$possible, 10, self::removedAt('RemovesDynamically.php:10')],
+			[$possible, 10, self::removedAt('RemovesDynamically.php')],
 		]);
 		$this->analyse([self::typed('Cloning'), self::typed('DetachesForm')], [
-			[$possible, 10, self::removedAt('DetachesForm.php:12')],
+			[$possible, 10, self::removedAt('DetachesForm.php')],
 		]);
 		$this->analyse([self::typed('Cloning'), self::typed('RemovesUnrelated')], [
 			[self::certain(Holding::class), 10, self::constructed(Holding::class)],
@@ -396,25 +396,25 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		$this->analyse([self::typed('Cloning'), self::typed('RemovesData')], [$certain]);
 		$this->analyse([self::typed('Cloning'), self::typed('UntypedHelper')], [$certain]);
 		$this->analyse([self::typed('Cloning'), self::typed('RemovesWithEvidence')], [
-			[$possible, 10, self::removedAt('RemovesWithEvidence.php:12')],
+			[$possible, 10, self::removedAt('RemovesWithEvidence.php')],
 		]);
 		$this->analyse([self::typed('Cloning'), self::typed('UntypedHelper'), self::typed('GivesComponent')], [
 			[
 				$possible,
 				10,
 				self::removedAt(
-					'UntypedHelper.php:10 (an untyped parameter given a component at ' . self::fixture(
-						'GivesComponent.php:12',
+					'UntypedHelper.php (an untyped parameter given a component in ' . self::fixture(
+						'GivesComponent.php',
 					) . ')',
 				),
 			],
 		]);
 		$this->analyse([self::typed('Cloning'), self::typed('RemovesByWideTypes')], [
-			[$possible, 10, self::removedAt('RemovesByWideTypes.php:13', 2)],
+			[$possible, 10, self::removedAt('RemovesByWideTypes.php', 2)],
 		]);
 		$this->analyse([self::typed('Cloning'), self::typed('RemovesFromComponentProperty')], [$certain]);
 		$this->analyse([self::typed('Cloning'), self::typed('NamesInArray')], [
-			[$possible, 10, self::removedAt('NamesInArray.php:14')],
+			[$possible, 10, self::removedAt('NamesInArray.php')],
 		]);
 	}
 
@@ -428,7 +428,7 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		$certain = [self::certain(Holding::class), 10, self::constructed(Holding::class)];
 		$this->analyse([self::typed('Cloning'), self::typed('UntypedDataProperties')], [$certain]);
 		$this->analyse([self::typed('Cloning'), self::typed('UntypedComponentProperties')], [
-			[$possible, 10, self::removedAt('UntypedComponentProperties.php:42', 8)],
+			[$possible, 10, self::removedAt('UntypedComponentProperties.php', 8)],
 		]);
 		$this->analyse([self::typed('Cloning'), self::typed('UntypedPropertySetter')], [$certain]);
 		$this->analyse(
@@ -438,8 +438,8 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 					$possible,
 					10,
 					self::removedAt(
-						'UntypedPropertySetter.php:19 (an untyped parameter given a component at ' . self::fixture(
-							'GivesPropertyComponent.php:10',
+						'UntypedPropertySetter.php (an untyped parameter given a component in ' . self::fixture(
+							'GivesPropertyComponent.php',
 						) . ')',
 					),
 				],
@@ -457,7 +457,7 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		$certain = [self::certain(Holding::class), 10, self::constructed(Holding::class)];
 		$this->analyse([self::typed('Cloning'), self::typed('CollectionsOfComponents')], [$certain]);
 		$this->analyse([self::typed('Cloning'), self::typed('ElementsOfCollections')], [
-			[$possible, 10, self::removedAt('ElementsOfCollections.php:21', 10)],
+			[$possible, 10, self::removedAt('ElementsOfCollections.php', 10)],
 		]);
 		$this->analyse([self::typed('Cloning'), self::typed('ElementHelper')], [$certain]);
 		$this->analyse([self::typed('Cloning'), self::typed('ElementHelper'), self::typed('GivesElements')], [
@@ -465,8 +465,8 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 				$possible,
 				10,
 				self::removedAt(
-					'ElementHelper.php:11 (an untyped parameter given a collection of components at ' . self::fixture(
-						'GivesElements.php:15',
+					'ElementHelper.php (an untyped parameter given a collection of components in ' . self::fixture(
+						'GivesElements.php',
 					) . ')',
 					1,
 				),
@@ -488,8 +488,8 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 				self::possible(Holding::class),
 				10,
 				self::removedAt(
-					'DeepHelper.php:13 (an untyped parameter given a component at ' . self::fixture(
-						'GivesDeep.php:14',
+					'DeepHelper.php (an untyped parameter given a component in ' . self::fixture(
+						'GivesDeep.php',
 					) . ')',
 					2,
 				),
@@ -509,8 +509,8 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 					self::possible(Holding::class),
 					10,
 					self::removedAt(
-						'ElementHelper.php:18 (an untyped parameter given a component at ' . self::fixture(
-							'GivesComponentToElementHelper.php:12',
+						'ElementHelper.php (an untyped parameter given a component in ' . self::fixture(
+							'GivesComponentToElementHelper.php',
 						) . ')',
 					),
 				],
@@ -525,7 +525,7 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		}
 
 		$this->analyse([self::typed('Cloning'), self::typed('UntypedPromotedProperty')], [
-			[self::possible(Holding::class), 10, self::removedAt('UntypedPromotedProperty.php:16')],
+			[self::possible(Holding::class), 10, self::removedAt('UntypedPromotedProperty.php')],
 		]);
 	}
 
@@ -677,7 +677,7 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 	private static function removedAt(string $site, int $more = 0): string
 	{
 		return sprintf(
-			'A component-model container clones its attached children, and %s is attached on every path by the constructor of the final %s, but the code at %s%s may remove it.',
+			'A component-model container clones its attached children, and %s is attached on every path by the constructor of the final %s, but the code in %s%s may remove it.',
 			UiForm::class,
 			Holding::class,
 			self::fixture($site),

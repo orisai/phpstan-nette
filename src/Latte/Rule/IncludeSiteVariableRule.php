@@ -11,6 +11,7 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use function ksort;
 use function sprintf;
+use function strcmp;
 
 /**
  * Reports at an include site each variable it leaves out that the template it reaches reads without a check of its
@@ -44,11 +45,10 @@ final class IncludeSiteVariableRule implements Rule
 		$reads = [];
 		foreach ($node->get(IncludeSiteVariableCollector::class) as $entries) {
 			foreach ($entries as $nodeEntries) {
-				foreach ($nodeEntries as [$includer, $line, $target, $name, $template, $readLine]) {
+				foreach ($nodeEntries as [$includer, $line, $target, $name, $template]) {
 					$key = sprintf("%s\0%09d\0%s\0%s", $includer, $line, $target, $name);
-					$read = sprintf("%s\0%09d", $template, $readLine);
-					if (!isset($reads[$key]) || $read < $reads[$key][4]) {
-						$reads[$key] = [$includer, $line, $target, $name, $read, $template, $readLine];
+					if (!isset($reads[$key]) || strcmp($template, $reads[$key][4]) < 0) {
+						$reads[$key] = [$includer, $line, $target, $name, $template];
 					}
 				}
 			}
@@ -56,7 +56,7 @@ final class IncludeSiteVariableRule implements Rule
 
 		ksort($reads);
 		$errors = [];
-		foreach ($reads as [$includer, $line, $target, $name, , $template, $readLine]) {
+		foreach ($reads as [$includer, $line, $target, $name, $template]) {
 			$file = $this->universe->absolutePath($includer);
 			if (!$this->universe->contains($file)) {
 				continue;
@@ -68,7 +68,7 @@ final class IncludeSiteVariableRule implements Rule
 				$name,
 			))
 				->identifier(self::MISSING)
-				->tip(sprintf("'%s' reads it on line %d without checking that it exists.", $template, $readLine))
+				->tip(sprintf("'%s' reads it without checking that it exists.", $template))
 				->file($file)
 				->line($line)
 				->build();

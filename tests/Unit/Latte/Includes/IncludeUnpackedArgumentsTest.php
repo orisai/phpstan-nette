@@ -273,7 +273,7 @@ final class IncludeUnpackedArgumentsTest extends PHPStanTestCase
 		);
 		self::assertSame(
 			[
-				'b' => "the {include} in 'page.latte' on line 2 unpacks \$args (array{a: int, b?: string}), which might not"
+				'b' => "the {include} in 'page.latte' unpacks \$args (array{a: int, b?: string}), which might not"
 					. " have the key 'b'",
 			],
 			$context->getMaybe(),
@@ -293,7 +293,7 @@ final class IncludeUnpackedArgumentsTest extends PHPStanTestCase
 
 		self::assertSame(['args' => 'mixed', 'n' => 'mixed'], $context->getVars());
 		self::assertSame(
-			"the {include} in 'page.latte' on line 3 unpacks \$args (array<string, int>), whose keys are not known, so the"
+			"the {include} in 'page.latte' unpacks \$args (array<string, int>), whose keys are not known, so the"
 				. ' variables of this template are not known completely',
 			$context->getOpen(),
 		);

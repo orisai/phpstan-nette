@@ -132,11 +132,11 @@ final class Latte3FactsEdgeCasesTest extends BaseTestCase
 	public function testTemplatesLatteRejectsFailTheCompile(): void
 	{
 		self::assertSame(
-			[1, '{parameters} is allowed only in template header (on line 1 at column 6)'],
+			[1, '{parameters} is allowed only in template header'],
 			$this->failure('text {parameters $a}'),
 		);
-		self::assertSame([1, 'Unexpected end in {var} (on line 1 at column 7)'], $this->failure('{var 1}'));
-		self::assertSame([1, 'Forbidden variable $GLOBALS (on line 1 at column 2)'], $this->failure('{$GLOBALS}'));
+		self::assertSame([1, 'Unexpected end in {var}'], $this->failure('{var 1}'));
+		self::assertSame([1, 'Forbidden variable $GLOBALS'], $this->failure('{$GLOBALS}'));
 	}
 
 	public function testUnknownTagsPastTheRetryLimitFailTheCompile(): void

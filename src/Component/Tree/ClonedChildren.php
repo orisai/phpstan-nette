@@ -40,7 +40,7 @@ use function usort;
  * What a clone copies of the children attached to the object it clones, as the component trace of the body holding it
  * or the construction of the value's final class answers; at the end of the run, which removals may detach them.
  *
- * @phpstan-type RemovalSite array{string, Removal}
+ * @phpstan-type RemovalSite array{string, Removal, string}
  * @phpstan-import-type Described from ComponentRemovals
  * @phpstan-import-type Removal from ComponentRemovals
  * @phpstan-import-type Subclass from HierarchyAnswer
@@ -651,7 +651,7 @@ final class ClonedChildren
 			foreach ($list as [$argument, $file]) {
 				$sited[$key][] = [
 					$argument,
-					($argument[5] ?? false ? 'a collection of components at ' : 'a component at ') . $file . ':' . $argument[4],
+					($argument[5] ?? false ? 'a collection of components in ' : 'a component in ') . $file,
 				];
 			}
 		}
@@ -662,13 +662,12 @@ final class ClonedChildren
 				foreach ($entry as $removal) {
 					$at = $removal[4] ?? $file;
 					foreach (ComponentRemovals::fed($removal, $sited) as [$variant, $given]) {
-						$site = $at . ':' . $variant[1];
 						$removals[] = [
 							$at,
 							$variant[1],
-							$given === null ? $site : sprintf(
+							$given === null ? $at : sprintf(
 								'%s (an untyped parameter given %s)',
-								$site,
+								$at,
 								$given,
 							),
 							$variant,
@@ -684,15 +683,15 @@ final class ClonedChildren
 		);
 
 		$sites = [];
-		foreach ($removals as [, , $site, $removal]) {
-			$sites[] = [$site, $removal];
+		foreach ($removals as [, $line, $site, $removal]) {
+			$sites[] = [$site, $removal, $line . ':' . $site];
 		}
 
 		return $sites;
 	}
 
 	/**
-	 * The sites of the removals that may detach a form from an object of the cloned classes or a child between.
+	 * The file of each removal that may detach a form from an object of the cloned classes or a child between.
 	 *
 	 * @param list<RemovalSite> $removals
 	 * @param list<Described> $holders the cloned classes and the children between
@@ -702,13 +701,13 @@ final class ClonedChildren
 	public static function removedAt(array $removals, array $holders, array $held): array
 	{
 		$sites = [];
-		foreach ($removals as [$site, $removal]) {
+		foreach ($removals as [$site, $removal, $place]) {
 			if (ComponentRemovals::concerns($removal, $holders, $held)) {
-				$sites[] = $site;
+				$sites[$place] = $site;
 			}
 		}
 
-		return array_values(array_unique($sites));
+		return array_values($sites);
 	}
 
 	/**

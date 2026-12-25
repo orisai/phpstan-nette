@@ -433,7 +433,7 @@ final class TemplatePropertyJudge
 			}
 		}
 
-		return [$renderer->getName(), null, sprintf('The site is %s:%d.', basename($file), $line)];
+		return [$renderer->getName(), null, sprintf('The site is in %s.', basename($file))];
 	}
 
 	/**
@@ -1175,7 +1175,8 @@ final class TemplatePropertyJudge
 		$findings = [];
 		foreach ($sites as [$file, $line, $class]) {
 			$location = $class === null ? null : $this->ownedLine($class, $file, $line);
-			$findings[] = [$location[0] ?? $renderer, [
+			// Renders in one file reported at the class are one finding.
+			$findings[$location === null ? $file : $file . "\0" . $line] = [$location[0] ?? $renderer, [
 				'kind' => TemplatePropertyStore::KIND_UNATTACHED_RENDER,
 				'template' => $templateClass,
 				'property' => $property,
@@ -1185,16 +1186,15 @@ final class TemplatePropertyJudge
 				'path' => '',
 				'others' => 0,
 				'tip' => sprintf(
-					'%s:%d renders a new %s no path attaches before the render, and the template factory assigns $presenter'
+					'%s renders a new %s no path attaches before the render, and the template factory assigns $presenter'
 					. ' only to a control attached to a presenter.',
 					basename($file),
-					$line,
 					$renderer,
 				),
 			]];
 		}
 
-		return $findings;
+		return array_values($findings);
 	}
 
 	/**
@@ -1338,7 +1338,7 @@ final class TemplatePropertyJudge
 
 		$sites = [];
 		foreach ($context->getCreations() as $creation) {
-			$sites[] = sprintf('%s:%d', basename($creation['file']), $creation['line']);
+			$sites[] = basename($creation['file']);
 		}
 
 		$sites = array_values(array_unique($sites));
@@ -1432,10 +1432,9 @@ final class TemplatePropertyJudge
 		}
 
 		return [$renderer, null, sprintf(
-			'%s renders the template in %s:%d, code of no class of its own, so this is reported at the class.',
+			'%s renders the template in %s, code of no class of its own, so this is reported at the class.',
 			$context->getLabel(),
 			basename($site['file']),
-			$site['line'],
 		)];
 	}
 
@@ -1836,7 +1835,7 @@ final class TemplatePropertyJudge
 							continue;
 						}
 
-						$outside[] = sprintf('%s:%d', basename($file), $use['line']);
+						$outside[] = basename($file);
 						if ($use['fresh'] === $lower) {
 							$fresh[] = [$file, $use['line'], $use['class']];
 						} else {
@@ -2062,7 +2061,7 @@ final class TemplatePropertyJudge
 
 				foreach ($this->useClasses->resolved($use['classes']) as $class) {
 					if (isset($types[$class]) || $class === FileUses::UNKNOWN && $named) {
-						$sites[] = [$file, $use['line']];
+						$sites[] = $file;
 
 						break;
 					}
@@ -2074,9 +2073,9 @@ final class TemplatePropertyJudge
 			return null;
 		}
 
-		usort($sites, static fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+		sort($sites, SORT_STRING);
 
-		return sprintf('%s:%d', basename($sites[0][0]), $sites[0][1]);
+		return basename($sites[0]);
 	}
 
 	private static function shortName(string $class): string

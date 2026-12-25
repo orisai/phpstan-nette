@@ -26,6 +26,7 @@ use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\UnionType;
+use function array_unique;
 use function implode;
 use function in_array;
 use function sprintf;
@@ -289,7 +290,7 @@ final class FormValueReadRule implements Rule
 		if ($scoped !== []) {
 			$causes[] = sprintf(
 				'The validation scope of %s leaves it out; $button->isSubmittedBy() checks which button submitted the form.',
-				implode(', ', $scoped),
+				implode(', ', array_unique($scoped)),
 			);
 		}
 

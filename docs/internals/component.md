@@ -836,8 +836,8 @@ fed through an untyped variable, a framework callback or reflection is not seen;
   component deeper, and a removal or add two or more levels below waits for any such call), a variable copied from the
   parameter (the origins follow the assignment), a callback of an array function over it (`array_map()`,
   `array_filter()`, `array_walk()`, `array_walk_recursive()`, `array_reduce()`, `usort()`, `uasort()`: the callback's
-  parameter is an element). The tips: "(an untyped parameter given a component at …)", "(an untyped parameter given a
-  collection of components at …)".
+  parameter is an element). The tips: "(an untyped parameter given a component in …)", "(an untyped parameter given a
+  collection of components in …)".
 - **Every consumer of the adds is judged at the end of the run** (component existence, `{control}`, the Latte forms,
   the forms instance reads), so a fed add reaches each; the form shapes open on the hand-over site as before. The clone
   proof reads the removals, not the adds.

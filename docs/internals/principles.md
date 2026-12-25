@@ -862,9 +862,10 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
 
 ## Findings
 
-- **No line numbers in messages.** A message never names a line or a `file:line` of another site; it refers to a class
-  and a method, because a shifted line would invalidate the baselined message. A tip may name lines: tips are not part
-  of the baseline.
+- **No line numbers in messages and tips.** A line moves with every edit above it and says nothing about the problem, so
+  a text names another site by its class and method, or by its file and the construct in it (`MessageShapeTest`). The
+  position the Latte engine puts into its own messages is left out (`EngineMessage`), the finding's line has it. Output a debug
+  function is asked for names lines.
 - **The message is the claim, the tip is the explanation.** Which path assigns a variable, or why something is only
   possible, goes into the tip, not after a dash in the message.
 - **Application decisions come through an interface the application implements.** Where an application decides

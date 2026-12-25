@@ -220,10 +220,10 @@ final class IncludedTemplateLinksSpawnTest extends BaseTestCase
 		self::assertSame(
 			[
 				'_boxed.latte:1 variable.undefined Undefined variable: $control',
-				'_part.latte:1 variable.undefined Variable $control might not be defined. | The {sandbox} in \'src/panel.latte\' on line 2 does'
-					. ' not pass it, while the {include} in \'src/panel.latte\' on line 1 does.',
+				'_part.latte:1 variable.undefined Variable $control might not be defined. | The {sandbox} in \'src/panel.latte\' does'
+					. ' not pass it, while the {include} in \'src/panel.latte\' does.',
 				"panel.latte:2 orisai.nette.latte.includeMissingVariable Include target 'src/_part.latte' requires variable"
-					. " \$control that is not provided. | 'src/_part.latte' reads it on line 1 without checking that it exists.",
+					. " \$control that is not provided. | 'src/_part.latte' reads it without checking that it exists.",
 			],
 			$this->analyse(),
 		);

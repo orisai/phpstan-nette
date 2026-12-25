@@ -180,7 +180,7 @@ final class CrossClassEventHandlersInvalidationTest extends LatteInvalidationMat
 			self::OTHER_DEAD,
 			'grid.latte:1 :: variable.undefined :: Variable $loaded might not be defined. | It is assigned on a template'
 				. ' of Nette\ComponentModel\IComponent in ' . $scenario->projectRelative('ScratchEventPresenter.php')
-				. ':18, outside the render paths the analysis follows.',
+				. ', outside the render paths the analysis follows.',
 		];
 		$this->assertScenario(
 			'cross-class-event-handler-tree',

@@ -17,6 +17,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Compile\CompileResult;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
+use OriPhpstan\Nette\Latte\Compile\EngineMessage;
 use OriPhpstan\Nette\Latte\Compile\GeneratedSyntaxCheck;
 use OriPhpstan\Nette\Latte\Compile\VendorCompileFailure;
 use OriPhpstan\Nette\Latte\Compile\VendorErrorContainment;
@@ -164,7 +165,11 @@ final class LatteCompiler
 				// attempt.
 				return CompileResult::failure(
 					$className,
-					new Diagnostic('orisai.nette.latte.parseError', $e->getMessage(), $line),
+					new Diagnostic(
+						'orisai.nette.latte.parseError',
+						EngineMessage::withoutPosition($e->getMessage()),
+						$line,
+					),
 				);
 			}
 
@@ -183,7 +188,7 @@ final class LatteCompiler
 						if ($severity === E_USER_DEPRECATED) {
 							$deprecations[] = new Diagnostic(
 								'orisai.nette.latte.deprecated',
-								$message,
+								EngineMessage::withoutPosition($message),
 								$this->recoverLine($compiler->getLine()),
 							);
 						}
@@ -210,7 +215,11 @@ final class LatteCompiler
 				if ($unknownName === null) {
 					return CompileResult::failure(
 						$className,
-						new Diagnostic('orisai.nette.latte.parseError', $e->getMessage(), $line),
+						new Diagnostic(
+							'orisai.nette.latte.parseError',
+							EngineMessage::withoutPosition($e->getMessage()),
+							$line,
+						),
 					);
 				}
 

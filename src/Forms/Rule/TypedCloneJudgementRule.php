@@ -79,7 +79,7 @@ final class TypedCloneJudgementRule implements Rule
 				))
 					->identifier('orisai.nette.forms.possiblyCloneNotSupported')
 					->tip(sprintf(
-						'%s, but the code at %s%s may remove it.%s',
+						'%s, but the code in %s%s may remove it.%s',
 						$attached,
 						$sites[0],
 						count($sites) > 1 ? sprintf(' (and %d more)', count($sites) - 1) : '',

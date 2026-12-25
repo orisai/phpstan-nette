@@ -94,7 +94,7 @@ final class InjectNotConfiguredRuleTest extends BaseTestCase
 					9,
 					'orisai.nette.dic.possiblyInjectNotConfigured',
 					'Property Unseen::$dep is marked to be injected, but Unseen is created where nothing may inject it.',
-					'• No analysed container creates Unseen; it is created at Maker::make() in ' . $p . '/Maker.php:7, where nothing'
+					'• No analysed container creates Unseen; it is created in Maker::make() in ' . $p . '/Maker.php, where nothing'
 						. " injects it.\n• " . sprintf(self::FIX, 'Unseen'),
 				],
 			],

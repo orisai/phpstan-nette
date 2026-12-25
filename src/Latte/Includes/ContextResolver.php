@@ -18,7 +18,9 @@ use function preg_replace;
 use function sort;
 use function sprintf;
 use function strcmp;
+use function strlen;
 use function strpos;
+use function substr;
 use function usort;
 use const SORT_STRING;
 
@@ -402,11 +404,9 @@ final class ContextResolver
 					$omitted[$name][] = $site;
 				}
 
-				$maybe[$name] ??= $late ?? $entryOpen ?? sprintf(
-					'%s does not pass it, while %s does',
-					$label,
-					$passing[$name],
-				);
+				$maybe[$name] ??= $late ?? $entryOpen ?? ($label === $passing[$name]
+					? 'one ' . substr($label, strlen('the ')) . ' does not pass it, while another does'
+					: sprintf('%s does not pass it, while %s does', $label, $passing[$name]));
 			}
 		}
 
@@ -472,7 +472,7 @@ final class ContextResolver
 
 	private static function siteLabel(string $includerRel, IncludeTarget $site): string
 	{
-		return sprintf("the {%s} in '%s' on line %d", $site->getTag(), $includerRel, $site->getLatteLine());
+		return sprintf("the {%s} in '%s'", $site->getTag(), $includerRel);
 	}
 
 	/**

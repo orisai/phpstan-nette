@@ -29,8 +29,8 @@ use const PREG_SET_ORDER;
  * and exposes, and each use of a value with its receiver classes as far as the file declares them, `?` when it does not.
  *
  * @phpstan-type Use array{kind: 'read'|'write'|'call'|'return'|'attach'|'other', member: string|null, classes: list<string>, line: int, class: string|null, method: string|null, variable: string|null, receivers: list<string>, flow: 'attached'|'fresh'|'open'|null, fresh: string|null}
- * @phpstan-type TemplateWrite array{names: list<string>, owners: list<string>, line: int}
- * @phpstan-type ParameterWrite array{names: list<string>, classes: list<string>, line: int}
+ * @phpstan-type TemplateWrite array{names: list<string>, owners: list<string>}
+ * @phpstan-type ParameterWrite array{names: list<string>, classes: list<string>}
  * @phpstan-type Creation array{kind: 'new'|'class'|'static', class: string, line: int, inClass: string|null, method: string|null}
  */
 final class FileUses
@@ -700,7 +700,7 @@ final class FileUses
 		if (in_array(self::TEMPLATE, $this->classesOf($receiver, $variables), true)) {
 			$owners = $this->templateOwners($receiver, $variables, $class);
 			if ($owners !== []) {
-				$this->templateWrites[] = ['names' => $names, 'owners' => $owners, 'line' => $node->getStartLine()];
+				$this->templateWrites[] = ['names' => $names, 'owners' => $owners];
 			}
 
 			return;
@@ -715,7 +715,6 @@ final class FileUses
 			$this->parameterWrites[strtolower($method)][] = [
 				'names' => $names,
 				'classes' => $variables[self::PARAMETER . $receiver->name],
-				'line' => $node->getStartLine(),
 			];
 		}
 	}

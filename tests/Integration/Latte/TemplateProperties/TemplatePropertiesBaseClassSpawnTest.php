@@ -74,7 +74,7 @@ final class TemplatePropertiesBaseClassSpawnTest extends BaseTestCase
 				['BaseTemplate' => $stored['answers']['classes']['BaseTemplate'] ?? [], 'PartialBaseTemplate' => $stored['answers']['classes']['PartialBaseTemplate'] ?? []],
 			);
 			self::assertSame(
-				'LegacyRunner.php:13 renders LooseControl outside a presenter, where the template factory assigns no $presenter.',
+				'LegacyRunner.php renders LooseControl outside a presenter, where the template factory assigns no $presenter.',
 				$stored['answers']['findings']['LooseControl'][0]['tip'] ?? null,
 			);
 			self::assertSame(0, $scenario->run()->getReanalysedFiles());

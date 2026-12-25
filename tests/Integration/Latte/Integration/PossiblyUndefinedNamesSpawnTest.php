@@ -102,7 +102,7 @@ PHP);
 			[
 				"mid.latte:1 orisai.nette.latte.includePossiblyMissingVariable Include target 'src/part.latte' requires"
 					. ' variable $title (string) that might not be provided. | This include passes it only when it is defined - the'
-					. " {include} in 'src/b.latte' on line 1 does not pass it, while the {include} in 'src/a.latte' on line 1 does, and"
+					. " {include} in 'src/b.latte' does not pass it, while the {include} in 'src/a.latte' does, and"
 					. ' it has no default.',
 				'widget.latte:1 orisai.nette.component.noSuchComponent Component \'child\' does not exist on OwnControl.',
 				'widget.latte:1 orisai.nette.latte.providerPossiblyUnavailable {control} needs the uiControl provider, which might be undefined here. | It is only available when createTemplate() receives a control, but renderer StandaloneControl creates this template standalone (no control argument), so this macro may fatal at runtime.',

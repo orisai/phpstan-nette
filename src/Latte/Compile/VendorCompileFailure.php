@@ -20,16 +20,18 @@ final class VendorCompileFailure
 	public static function message(Throwable $e): string
 	{
 		if ($e instanceof CompileException || $e instanceof SecurityViolationException) {
-			return $e->getMessage();
+			return EngineMessage::withoutPosition($e->getMessage());
 		}
 
 		if (strpos($e->getFile(), dirname(__DIR__, 2) . DIRECTORY_SEPARATOR) === 0) {
 			throw $e;
 		}
 
+		$message = EngineMessage::withoutPosition($e->getMessage());
+
 		return $e instanceof InvalidArgumentException
-			? $e->getMessage()
-			: "Thrown exception '" . $e->getMessage() . "'";
+			? $message
+			: "Thrown exception '" . $message . "'";
 	}
 
 }

@@ -61,14 +61,14 @@ final class TemplatePropertiesAtSiteSpawnTest extends BaseTestCase
 	private const TIPS = [
 		'DynamicControl:27 $dynamicClass ',
 		'EscapeControl:21 $handedOn ',
-		'LooseSiteControl:21 $presenter LooseRunner.php:14 renders LooseSiteControl outside a presenter, where the template'
-			. ' factory assigns no $presenter. The template is created in LooseSiteControl.php:20.',
-		'MailPresenter:23 $body The template is created in MailPresenter.php:21.',
-		'MissingControl:22 $title The template is created in MissingControl.php:20.',
-		'NewControl:22 $presenter The template is created in NewControl.php:20.',
-		'NoneControl:21 $control The template is created in NoneControl.php:20.',
+		'LooseSiteControl:21 $presenter LooseRunner.php renders LooseSiteControl outside a presenter, where the template'
+			. ' factory assigns no $presenter. The template is created in LooseSiteControl.php.',
+		'MailPresenter:23 $body The template is created in MailPresenter.php.',
+		'MissingControl:22 $title The template is created in MissingControl.php.',
+		'NewControl:22 $presenter The template is created in NewControl.php.',
+		'NoneControl:21 $control The template is created in NoneControl.php.',
 		'StoredControl:20 $handedOn ',
-		'TwiceControl:22 $second The template is created in TwiceControl.php:20.',
+		'TwiceControl:22 $second The template is created in TwiceControl.php.',
 	];
 
 	public function testTemplatesCreatedAtASiteAreJudgedAtTheirRenderCalls(): void

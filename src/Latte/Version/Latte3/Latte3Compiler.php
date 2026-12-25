@@ -20,6 +20,7 @@ use Nette\Caching\Storages\DevNullStorage;
 use Nette\Utils\Strings;
 use OriPhpstan\Nette\Latte\Compile\CompileResult;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
+use OriPhpstan\Nette\Latte\Compile\EngineMessage;
 use OriPhpstan\Nette\Latte\Compile\VendorCompileFailure;
 use OriPhpstan\Nette\Latte\Compile\VendorErrorContainment;
 use OriPhpstan\Nette\Latte\Customs\CustomsHarvester;
@@ -129,8 +130,8 @@ final class Latte3Compiler
 						if ($severity === E_USER_DEPRECATED) {
 							$deprecations[] = new Diagnostic(
 								'orisai.nette.latte.deprecated',
-								$message,
-								self::lineOf($message),
+								EngineMessage::withoutPosition($message),
+								EngineMessage::lineOf($message),
 							);
 						}
 					},
@@ -162,7 +163,11 @@ final class Latte3Compiler
 
 				$unknown = $this->matchUnknown($message, $engine);
 				if ($unknown === null) {
-					return ParsedTemplate::failed(new Diagnostic('orisai.nette.latte.parseError', $message, $line));
+					return ParsedTemplate::failed(new Diagnostic(
+						'orisai.nette.latte.parseError',
+						EngineMessage::withoutPosition($message),
+						$line,
+					));
 				}
 
 				[$name, $isAttribute] = $unknown;
@@ -226,8 +231,8 @@ final class Latte3Compiler
 					if ($severity === E_USER_DEPRECATED) {
 						$deprecations[] = new Diagnostic(
 							'orisai.nette.latte.deprecated',
-							$message,
-							self::lineOf($message),
+							EngineMessage::withoutPosition($message),
+							EngineMessage::lineOf($message),
 						);
 					} elseif (
 						$severity === E_USER_WARNING
@@ -249,7 +254,7 @@ final class Latte3Compiler
 				$className,
 				new Diagnostic(
 					'orisai.nette.latte.parseError',
-					$e->getMessage(),
+					EngineMessage::withoutPosition($e->getMessage()),
 					$e->position !== null ? $e->position->line : 1,
 				),
 			);
@@ -532,11 +537,6 @@ final class Latte3Compiler
 		});
 
 		return $lines;
-	}
-
-	private static function lineOf(string $message): int
-	{
-		return preg_match('~on line (\d+)~', $message, $m) === 1 ? (int) $m[1] : 1;
 	}
 
 }

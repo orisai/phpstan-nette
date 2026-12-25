@@ -29,8 +29,8 @@ final class InferenceValueReadRuleTest extends InferenceRuleTest
 	public function testAMissingValueIsReportedWhereItIsRead(): void
 	{
 		$guard = ' Read it inside isset() or ??, or after a condition checking it.';
-		$quick = "The validation scope of button 'quick' (line 25) leaves it out; \$button->isSubmittedBy() checks which button submitted the form.";
-		$cancel = "The validation scope of button 'cancel' (line 26) leaves it out; \$button->isSubmittedBy() checks which button submitted the form.";
+		$quick = "The validation scope of button 'quick' leaves it out; \$button->isSubmittedBy() checks which button submitted the form.";
+		$cancel = "The validation scope of button 'cancel' leaves it out; \$button->isSubmittedBy() checks which button submitted the form.";
 		$disabled = ' The control is disabled or omitted on some paths only.';
 		$this->analyse(
 			[__DIR__ . '/Fixtures/Rule/ValueReads.php'],

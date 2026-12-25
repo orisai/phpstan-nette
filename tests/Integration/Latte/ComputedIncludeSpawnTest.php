@@ -71,7 +71,7 @@ final class ComputedIncludeSpawnTest extends BaseTestCase
 				'_field.text:3 component.possiblyNoSuchComponent Component \'gone\' may not exist on'
 					. ' Nette\Application\UI\Control. | ' . self::TIP . ' Check {ifset $control[\'gone\']} before reading it.',
 				'_field.text:4 variable.undefined Variable $missing might not be defined. | The {include} in'
-					. ' \'src/panel.latte\' on line 1 computes its target, which may be another template, so the variables of'
+					. ' \'src/panel.latte\' computes its target, which may be another template, so the variables of'
 					. ' this template are not known completely.',
 			],
 		];

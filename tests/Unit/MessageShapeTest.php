@@ -25,6 +25,7 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
 use function count;
 use function dirname;
+use function explode;
 use function file_get_contents;
 use function implode;
 use function in_array;
@@ -65,6 +66,40 @@ final class MessageShapeTest extends PHPStanTestCase
 		'a second sentence' => '~[.!?] [A-Z]~',
 		'a line number' => '~\b(on )?line \d+|\bline %d|\.(php|latte):\d+|:%d\b~i',
 	];
+
+	private const LINE = '~\blines? (?:%[ds]|\d)|%s:%d|\.(?:php|latte):\d~i';
+
+	/** Texts written on request, and keys no finding shows. */
+	private const NAMING_LINES = [
+		'src/Latte/Rule/LatteDebugDumpRule.php',
+		'src/Latte/Version/Latte2/DeterministicCacheMacro.php',
+	];
+
+	/** A line moves with every edit above it, so neither a message nor a tip names one: the file and the construct do. */
+	public function testNoTextNamesALine(): void
+	{
+		$violations = [];
+		$root = dirname(__DIR__, 2);
+		foreach (self::phpFiles($root . '/src') as $file) {
+			$path = str_replace($root . '/', '', $file);
+			foreach (in_array($path, self::NAMING_LINES, true) ? [] : self::joinedStrings($file) as $string) {
+				if (preg_match(self::LINE, $string) === 1) {
+					$violations[] = $path . ': ' . $string;
+				}
+			}
+		}
+
+		foreach (self::phpFiles($root . '/tests') as $file) {
+			foreach (self::joinedStrings($file) as $string) {
+				$tip = explode(' | ', $string, 2)[1] ?? '';
+				if (preg_match(self::LINE, $tip) === 1) {
+					$violations[] = str_replace($root . '/', '', $file) . ': ' . $tip;
+				}
+			}
+		}
+
+		self::assertSame([], $violations, implode("\n", $violations));
+	}
 
 	/**
 	 * A tip says why: a space before its stop or a comma, an empty quoted name or a double space is a value that went

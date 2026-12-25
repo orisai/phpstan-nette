@@ -58,10 +58,10 @@ final class IncludeSitesUnionSpawnTest extends BaseTestCase
 
 		self::assertSame(
 			[
-				"_def.latte:4 variable.undefined Variable \$w might not be defined. | The {include} in 'src/two.latte' on"
-					. " line 2 does not pass it, while the {include} in 'src/one.latte' on line 1 does.",
+				"_def.latte:4 variable.undefined Variable \$w might not be defined. | The {include} in 'src/two.latte'"
+					. " does not pass it, while the {include} in 'src/one.latte' does.",
 				"two.latte:2 orisai.nette.latte.includeMissingVariable Include target 'src/_def.latte' requires variable"
-					. " \$w that is not provided. | 'src/_def.latte' reads it on line 4 without checking that it exists.",
+					. " \$w that is not provided. | 'src/_def.latte' reads it without checking that it exists.",
 			],
 			$this->analyse(),
 		);
@@ -114,9 +114,9 @@ final class IncludeSitesUnionSpawnTest extends BaseTestCase
 		self::assertSame(
 			[
 				"blocks.latte:3 variable.undefined Variable \$x might not be defined. | The {include} in 'src/two.latte'"
-					. " on line 1 does not pass it, while the {include} in 'src/one.latte' on line 3 does.",
+					. " does not pass it, while the {include} in 'src/one.latte' does.",
 				"two.latte:1 orisai.nette.latte.includeMissingVariable Include target 'src/blocks.latte#same' requires"
-					. " variable \$x that is not provided. | 'src/blocks.latte' reads it on line 3 without checking that it"
+					. " variable \$x that is not provided. | 'src/blocks.latte' reads it without checking that it"
 					. ' exists.',
 			],
 			$this->analyse(),
@@ -131,10 +131,10 @@ final class IncludeSitesUnionSpawnTest extends BaseTestCase
 
 		self::assertSame(
 			[
-				"_twice.latte:1 variable.undefined Variable \$a might not be defined. | The {include} in 'src/one.latte'"
-					. " on line 2 does not pass it, while the {include} in 'src/one.latte' on line 1 does.",
+				"_twice.latte:1 variable.undefined Variable \$a might not be defined. | One {include} in 'src/one.latte'"
+					. ' does not pass it, while another does.',
 				"one.latte:2 orisai.nette.latte.includeMissingVariable Include target 'src/_twice.latte' requires"
-					. " variable \$a that is not provided. | 'src/_twice.latte' reads it on line 1 without checking that it"
+					. " variable \$a that is not provided. | 'src/_twice.latte' reads it without checking that it"
 					. ' exists.',
 			],
 			$this->analyse(),

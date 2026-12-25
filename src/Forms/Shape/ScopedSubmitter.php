@@ -25,8 +25,6 @@ final class ScopedSubmitter
 
 	private bool $clearsOnSuccess;
 
-	private int $line;
-
 	private bool $scopeKnown;
 
 	/**
@@ -48,7 +46,6 @@ final class ScopedSubmitter
 		$this->buttonClass = $buttonClass;
 		$this->endsRequest = $endsRequest;
 		$this->clearsOnSuccess = $clearsOnSuccess;
-		$this->line = $line;
 		$this->scopeKnown = $scopeKnown;
 	}
 
@@ -92,9 +89,7 @@ final class ScopedSubmitter
 
 	public function describe(): string
 	{
-		return $this->name === null
-			? sprintf('the button on line %d', $this->line)
-			: sprintf("button '%s' (line %d)", $this->name, $this->line);
+		return $this->name === null ? 'a button of an unknown name' : sprintf("button '%s'", $this->name);
 	}
 
 }

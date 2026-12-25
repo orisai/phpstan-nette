@@ -89,13 +89,13 @@ final class TemplatePropertiesOutsideSpawnTest extends BaseTestCase
 	private static function expectedTips(): array
 	{
 		$tips = [
-			'EarlyRenderControl::$presenter EarlyRunner.php:13 renders EarlyRenderControl outside a presenter, where the'
+			'EarlyRenderControl::$presenter EarlyRunner.php renders EarlyRenderControl outside a presenter, where the'
 				. ' template factory assigns no $presenter.',
-			'EarlyRunner::$presenter EarlyRunner.php:13 renders a new EarlyRenderControl no path attaches before the render, and the template'
+			'EarlyRunner::$presenter EarlyRunner.php renders a new EarlyRenderControl no path attaches before the render, and the template'
 				. ' factory assigns $presenter only to a control attached to a presenter.',
 			'HeadlineControl::$headline ',
-			'HintedControl::$hinted Hinter.php:12, outside the render paths, may write $hinted on a template.',
-			'LegacyRunner::$presenter LegacyRunner.php:13 renders a new StandaloneControl no path attaches before the render, and the template'
+			'HintedControl::$hinted Hinter.php, outside the render paths, may write $hinted on a template.',
+			'LegacyRunner::$presenter LegacyRunner.php renders a new StandaloneControl no path attaches before the render, and the template'
 				. ' factory assigns $presenter only to a control attached to a presenter.',
 		];
 		if (version_compare((string) InstalledVersions::getVersion('nette/application'), '3.2.7', '<')) {
@@ -103,12 +103,12 @@ final class TemplatePropertiesOutsideSpawnTest extends BaseTestCase
 				. ' of type OtherControl.';
 		}
 
-		$tips[] = 'ReassignedControl::$presenter Reassigner.php:15 renders ReassignedControl outside a presenter, where'
+		$tips[] = 'ReassignedControl::$presenter Reassigner.php renders ReassignedControl outside a presenter, where'
 			. ' the template factory assigns no $presenter.';
-		$tips[] = 'Reassigner::$presenter Reassigner.php:15 renders a new ReassignedControl no path attaches before the'
+		$tips[] = 'Reassigner::$presenter Reassigner.php renders a new ReassignedControl no path attaches before the'
 			. ' render, and the template factory assigns $presenter only to a control attached to a presenter.';
 		$tips[] = 'ShopPresenter::$item ';
-		$tips[] = 'StandaloneControl::$presenter LegacyRunner.php:13 renders StandaloneControl outside a presenter, where'
+		$tips[] = 'StandaloneControl::$presenter LegacyRunner.php renders StandaloneControl outside a presenter, where'
 			. ' the template factory assigns no $presenter.';
 
 		return $tips;

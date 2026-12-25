@@ -19,7 +19,7 @@ use function strtolower;
  * Where first-party code creates an object of a class that has inject members, which no container injects: `new C(…)`
  * and `$container->createInstance(C::class)`; test code of a project is not counted.
  *
- * @phpstan-type Instantiation array{0: list<string>, 1: string, 2: int}
+ * @phpstan-type Instantiation array{list<string>, string}
  *
  * @implements Collector<Node, Instantiation>
  */
@@ -69,7 +69,7 @@ final class InjectInstantiationCollector implements Collector
 			$where = $scope->getClassReflection()->getDisplayName() . '::' . $scope->getFunctionName() . '()';
 		}
 
-		return [$names, $where, $node->getStartLine()];
+		return [$names, $where];
 	}
 
 	private function created(New_ $new, Scope $scope): ?ClassReflection

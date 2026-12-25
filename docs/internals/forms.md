@@ -1554,7 +1554,7 @@ For the final-class proof, removals anywhere in the analysed files are judged fr
   another rule's error, so `FormCloneRule` reports nothing for this proof: it emits the clone site
   (`PendingTypedCloneCollector`, not registered, like the other pending collectors) with what the message needs, and
   `TypedCloneJudgementRule` reports once at the clone's line: certain where no collected removal may concern it,
-  possible naming the first removal that may (`file:line`, and how many more; `ClonedChildren::removedAt()`). PHPStan
+  possible naming the file of the first removal that may (and how many more; `ClonedChildren::removedAt()`). PHPStan
   applies `@phpstan-ignore` and the baseline to collected-data errors by file and line (`AnalyserResultFinalizer`); the
   judgement reads only collected data, so PHPStan may reuse its errors (`featureToggles.reuseCollectedDataRuleErrors`)
   and it needs no `RerunValueExtension`. The other clone proofs stay per-node findings.

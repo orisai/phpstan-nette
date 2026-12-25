@@ -180,7 +180,7 @@ PHP);
 		$uses = $this->uses("<?php\n\n\$control = make();\n\$control->template->x = 1;\n");
 
 		self::assertSame(
-			[['names' => ['x'], 'owners' => [FileUses::UNKNOWN], 'line' => 4]],
+			[['names' => ['x'], 'owners' => [FileUses::UNKNOWN]]],
 			$uses->templateWrites(),
 		);
 	}
@@ -235,9 +235,9 @@ PHP);
 		);
 		self::assertSame(
 			[
-				['names' => ['a'], 'classes' => ['app\\template'], 'line' => 23],
-				['names' => ['b'], 'classes' => ['app\\mixed'], 'line' => 24],
-				['names' => ['d'], 'classes' => ['app\\template'], 'line' => 29],
+				['names' => ['a'], 'classes' => ['app\\template']],
+				['names' => ['b'], 'classes' => ['app\\mixed']],
+				['names' => ['d'], 'classes' => ['app\\template']],
 			],
 			$uses->parameterWrites('fill'),
 		);

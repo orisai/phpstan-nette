@@ -110,7 +110,7 @@ final class OutsideTemplateWriteIndex
 			foreach ($uses->templateWrites() as $write) {
 				foreach ($this->useClasses->resolved($write['owners']) as $owner) {
 					foreach ($write['names'] as $name) {
-						$byOwner[$owner][$name] ??= sprintf('%s:%d', $site, $write['line']);
+						$byOwner[$owner][$name] ??= $site;
 					}
 				}
 			}
@@ -185,7 +185,7 @@ final class OutsideTemplateWriteIndex
 
 				foreach ($uses->parameterWrites($name) as $write) {
 					foreach ($this->mayBeATemplate($write['classes']) ? $write['names'] : [] as $variable) {
-						$writes[$variable] ??= sprintf('%s:%d', $this->universe->relativePath($file), $write['line']);
+						$writes[$variable] ??= $this->universe->relativePath($file);
 					}
 				}
 
