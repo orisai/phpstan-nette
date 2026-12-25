@@ -17,9 +17,10 @@ use PHPStan\Rules\LineRuleError;
 use function array_column;
 use function in_array;
 use function is_string;
+use function max;
 use function preg_match;
-use function preg_replace;
 use function preg_replace_callback;
+use function sprintf;
 use function strlen;
 use function strncmp;
 use function strpos;
@@ -82,6 +83,7 @@ final class HelperWording
 		'attrs' => 'n:attr',
 		'htmlAttributes' => 'n:attr',
 		'convertTo' => 'the filtered content',
+		'safeUrl' => '|checkUrl',
 	];
 
 	/** The method of the template => the tags compiled to its call, named only where the line has one of them. */
@@ -155,10 +157,7 @@ final class HelperWording
 			return $text;
 		}
 
-		if ($this->takesFilterInfo()) {
-			// The position counts the content type the compiled call passes first.
-			$reworded = (string) preg_replace('~\bParameter #\d+ (?=\$)~', 'Parameter ', $reworded);
-		}
+		$reworded = $this->countedAsWritten($reworded);
 
 		return preg_match('~^(?:function|the) ~', $reworded) === 1 ? ucfirst($reworded) : $reworded;
 	}
@@ -256,16 +255,61 @@ final class HelperWording
 		return false;
 	}
 
-	private function takesFilterInfo(): bool
+	/**
+	 * The numbers of a finding on a call with the arguments the compiled code passes before those of the template left
+	 * out: the filtered value is the first argument.
+	 */
+	private function countedAsWritten(string $text): string
+	{
+		$added = $this->addedArguments();
+		if ($added === 0) {
+			return $text;
+		}
+
+		$written = static fn (string $number): string => (string) max(0, (int) $number - $added);
+		$text = (string) preg_replace_callback(
+			'~\b(Parameter|parameter) #(\d+)(?= (?:\.{3})?\$)~',
+			static fn (array $match): string => $match[1] . ' #' . $written($match[2]),
+			$text,
+		);
+
+		return (string) preg_replace_callback(
+			'~ invoked with (\d+) parameters?, (?:(at least )?(\d+)(?:-(\d+))?) required\.$~',
+			static function (array $match) use ($written): string {
+				$passed = $written($match[1]);
+
+				return sprintf(
+					' invoked with %s parameter%s, %s%s%s required.',
+					$passed,
+					$passed === '1' ? '' : 's',
+					$match[2],
+					$written($match[3]),
+					isset($match[4]) ? '-' . $written($match[4]) : '',
+				);
+			},
+			$text,
+		);
+	}
+
+	/**
+	 * How many arguments the compiled code passes before those of the template: the content type, and to a conversion of
+	 * the filtered content the type it converts to.
+	 */
+	private function addedArguments(): int
 	{
 		$first = $this->node instanceof CallLike ? $this->node->getRawArgs()[0] ?? null : null;
+		if (
+			!$first instanceof Arg
+			|| !$first->value instanceof StaticCall
+			|| !$first->value->class instanceof Name
+			|| $first->value->class->toString() !== Helpers::class
+			|| !$first->value->name instanceof Identifier
+			|| $first->value->name->toString() !== 'filterInfo'
+		) {
+			return 0;
+		}
 
-		return $first instanceof Arg
-			&& $first->value instanceof StaticCall
-			&& $first->value->class instanceof Name
-			&& $first->value->class->toString() === Helpers::class
-			&& $first->value->name instanceof Identifier
-			&& $first->value->name->toString() === 'filterInfo';
+		return self::callableOf($this->node) === null ? 2 : 1;
 	}
 
 }

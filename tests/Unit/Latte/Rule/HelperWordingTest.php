@@ -141,15 +141,63 @@ final class HelperWordingTest extends BaseTestCase
 		self::assertFalse(HelperWording::concerns('Static method App\Filters::upper() has x.'));
 	}
 
-	public function testThePositionOfAParameterBehindTheContentType(): void
+	/**
+	 * @dataProvider provideNumbers
+	 */
+	public function testTheArgumentsOfTheTemplateAreCounted(string $expected, string $message): void
 	{
 		$info = new StaticCall(new FullyQualified(Helpers::class), new Identifier('filterInfo'));
 		$call = self::call('trim', [FilterRewriter::FILTER_PROVENANCE_ATTRIBUTE => 'trim'], [$info, new Variable('n')]);
 
+		self::assertSame($expected, self::wordingOf($call)->reword($message));
+	}
+
+	/**
+	 * @return iterable<string, array{string, string}>
+	 */
+	public static function provideNumbers(): iterable
+	{
+		$method = 'tatic method Latte\Essential\Filters::trim()';
+
+		yield 'a parameter' => [
+			'Parameter #1 $s of |trim expects string.',
+			"Parameter #2 \$s of s$method expects string.",
+		];
+
+		yield 'a variadic parameter' => [
+			'Parameter #2 ...$args of |trim expects string.',
+			"Parameter #3 ...\$args of s$method expects string.",
+		];
+
+		yield 'a parameter inside the sentence' => [
+			'Constant A is not allowed for parameter #2 $flags of |trim.',
+			"Constant A is not allowed for parameter #3 \$flags of s$method.",
+		];
+
+		yield 'an exact count' => [
+			'|trim invoked with 1 parameter, 2 required.',
+			"S$method invoked with 2 parameters, 3 required.",
+		];
+
+		yield 'a range' => [
+			'|trim invoked with 4 parameters, 1-3 required.',
+			"S$method invoked with 5 parameters, 2-4 required.",
+		];
+
+		yield 'a least count' => [
+			'|trim invoked with 1 parameter, at least 2 required.',
+			"S$method invoked with 2 parameters, at least 3 required.",
+		];
+	}
+
+	public function testTheNumberOfTheFilteredContent(): void
+	{
+		$info = new StaticCall(new FullyQualified(Helpers::class), new Identifier('filterInfo'));
+
 		self::assertSame(
-			'Parameter $s of |trim expects string.',
-			self::wordingOf($call)->reword(
-				'Parameter #2 $s of static method Latte\Essential\Filters::trim() expects string.',
+			'Parameter #1 $s of the filtered content expects string.',
+			self::wordingOf(self::call('convertTo', [], [$info, new String_('html'), new Variable('n')]))->reword(
+				'Parameter #3 $s of static method Latte\Runtime\Filters::convertTo() expects string.',
 			),
 		);
 	}

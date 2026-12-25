@@ -1445,8 +1445,12 @@ guide; the rules:
   provenance attributes; a control reference by the tag `FormTagMarker` reads from what is called on it (`attributes()`
   is `n:name`); any other tag by the tags of the line, the attribute where the line has none of them (`{link}`,
   `n:href`). `{include}`, `{sandbox}` and `{ifset}` stand for the template's methods only where the line has the tag, a
-  helper of Latte the author calls keeps its name. The position is left out where the call passes the content type
-  first. A new helper taking a written value gets a title there; `HelperWordingTest` lists those that have none.
+  helper of Latte the author calls keeps its name. A new helper taking a written value gets a title there;
+  `HelperWordingTest` lists those that have none.
+- Numbers of parameters and arguments in the finding of a filter or a function count as the template does: the filtered
+  value is the first, the arguments after `:` follow. The content type the compiled call passes first is left out
+  (`HelperWording::addedArguments()`); `FilterPositionsSpawnTest` checks every stock filter and function. A finding naming
+  the author's own callable keeps the numbers of its PHP signature.
 - Dropped as never about the template: the arguments of `{cache}`'s macro class, and `*.internalClass` of the class of
   a filter, of the iterator and of a node without a line.
 - Messages hold no hash and no path, so they are the same on every machine and after a move of the template.

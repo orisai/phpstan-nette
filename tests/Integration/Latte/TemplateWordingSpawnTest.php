@@ -260,13 +260,18 @@ final class TemplateWordingSpawnTest extends BaseTestCase
 
 		yield 'a filter' => [
 			'mixed',
-			"{='a'|truncate: 1, 'b', 3}\n{='a'|slice}\n{='a'|repeat: 'b'}\n{='a'|bytes: 'b'}\n",
+			"{='a'|truncate: 1, 'b', 3}\n{='a'|slice}\n{='a'|repeat: 'b'}\n{='a'|bytes: 'b'}\n{='a'|repeat}\n"
+				. "{='a'|striptags: 1}\n{='a'|replace: \$n, \$n|noescape}\n",
 			[
 				'2 arguments.count |truncate invoked with 4 parameters, 2-3 required.',
 				'3 arguments.count |slice invoked with 1 parameter, 2-4 required.',
-				'4 argument.type Parameter $count of |repeat expects int, string given.',
+				'4 argument.type Parameter #2 $count of |repeat expects int, string given.',
 				'5 argument.type Parameter #1 $bytes of |bytes expects float, string given.',
 				'5 argument.type Parameter #2 $precision of |bytes expects int, string given.',
+				'6 arguments.count |repeat invoked with 1 parameter, 2 required.',
+				'7 arguments.count |striptags invoked with 2 parameters, 1 required.',
+				'8 argument.type Parameter #2 $search of |replace expects array<string>|string, mixed given.',
+				'8 argument.type Parameter #3 $replace of |replace expects array<string>|string|null, mixed given.',
 			],
 		];
 	}
