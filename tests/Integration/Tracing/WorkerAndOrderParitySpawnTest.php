@@ -3,16 +3,19 @@
 namespace Tests\OriPhpstan\Nette\Integration\Tracing;
 
 use Nette\Utils\Json;
+use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\AnalysedFileLog;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function array_diff;
 use function array_map;
 use function array_values;
 use function count;
 use function dirname;
+use function glob;
 use function implode;
 use function is_array;
 use function preg_match;
@@ -35,6 +38,8 @@ final class WorkerAndOrderParitySpawnTest extends BaseTestCase
 		'tests/Unit/Link/Fixtures',
 	];
 
+	private const RENDERED = 'tests/Integration/LatteForms/Fixtures/HandedForms/*.latte';
+
 	public function testTheFindingsAreTheSameWhateverTheWorkersAndTheOrder(): void
 	{
 		if (VendorDirectory::name() !== 'vendor') {
@@ -44,6 +49,7 @@ final class WorkerAndOrderParitySpawnTest extends BaseTestCase
 		[$expected, $sorted] = self::analyse(null, 256, 5);
 		self::assertCount(1, $sorted);
 		self::assertGreaterThan(3_000, count($expected));
+		self::assertStringContainsString('orisai.nette.latte.renderPossibleTypeMismatch', implode("\n", $expected));
 
 		$firsts = [self::firsts($sorted)];
 		foreach ([2 => 3, 4 => 5] as $workers => $jobSize) {
@@ -82,14 +88,25 @@ final class WorkerAndOrderParitySpawnTest extends BaseTestCase
 	{
 		$root = dirname(__DIR__, 3);
 		$paths = array_map(static fn (string $path): string => $root . '/' . $path, self::PATHS);
+		$tmpDir = TempDirectory::path('worker-order-parity');
+		$templates = glob($root . '/' . self::RENDERED);
+		DiscoveryStore::bootstrap(
+			$tmpDir . '/discovery',
+			array_map(
+				static fn (string $template): string => str_replace($root . '/', '', $template),
+				$templates === false ? [] : $templates,
+			),
+		);
 		$isolated = IsolatedPhpstanConfig::create(
 			$root . '/tests/Integration/Component/Tree/Narrowing/narrowing.neon',
 			$paths,
-			null,
+			$tmpDir,
 			[
 				'fileExtensions' => ['php', 'latte'],
 				'cache.nodesByStringCountMax' => $cachedTrees,
 				'orisai.nette.latte.enabled' => true,
+				'orisai.nette.latte.discovery.enabled' => true,
+				'orisai.nette.latte.discovery.storePath' => $tmpDir . '/discovery',
 				'parallel.jobSize' => $jobSize,
 				'parallel.loadLimit' => null,
 				'parallel.maximumNumberOfProcesses' => $workers ?? 1,
