@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Inference;
 
 use Nette\Forms\Container;
+use Nette\Forms\Form;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
@@ -64,18 +65,22 @@ final class HandedFormValues implements HandedValues
 	 */
 	public function typeOf(Expr $value, Scope $scope): ?Type
 	{
-		if (
-			!$this->enabled
-			|| !(
-				$value instanceof Variable
-				|| $value instanceof CallLike
-				|| $value instanceof PropertyFetch
-			)
-		) {
+		if (!$this->enabled) {
 			return null;
 		}
 
-		$type = $scope->getType($value);
+		$held = $scope->getType($value);
+		$type = TypeCombinator::removeNull($held);
+		$form = $this->formOf($value, $type, $scope);
+
+		return $form === null || $held->isNull()->no() ? $form : TypeCombinator::addNull($form);
+	}
+
+	/**
+	 * @param Scope&DependencyTracker $scope
+	 */
+	private function formOf(Expr $value, Type $type, Scope $scope): ?Type
+	{
 		if (
 			$value instanceof Variable
 			&& is_string($value->name)
@@ -99,7 +104,7 @@ final class HandedFormValues implements HandedValues
 		foreach ($this->cache->trackDependencies($scope, fn (): array => $this->shapes($value, $scope)) as $shape) {
 			$class = $shape->getClassName();
 			if (ReturnShapeSupport::isClassNameUnresolved($class)) {
-				return null;
+				return self::untraced($declared);
 			}
 
 			$forms[] = new FormShapeType(
@@ -110,7 +115,17 @@ final class HandedFormValues implements HandedValues
 			);
 		}
 
-		return $forms === [] ? null : TypeCombinator::union(...$forms);
+		return $forms === [] ? self::untraced($declared) : TypeCombinator::union(...$forms);
+	}
+
+	/**
+	 * A form the trace does not know: a name read from it may not exist.
+	 */
+	private static function untraced(string $class): ?Type
+	{
+		return (new ObjectType(Form::class))->isSuperTypeOf(new ObjectType($class))->yes()
+			? new FormShapeType($class, FormShape::empty($class)->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN))
+			: null;
 	}
 
 	/**
@@ -163,6 +178,10 @@ final class HandedFormValues implements HandedValues
 			}
 
 			return $answer->getForms() === [] ? [$shape] : $answer->getForms();
+		}
+
+		if (!$value instanceof Variable && !$value instanceof CallLike) {
+			return [];
 		}
 
 		if (!$value instanceof Variable) {

@@ -413,16 +413,28 @@ The same join types the compiled template:
   while the template reads the form when it renders, so `Support\HandedValues` (`HandedFormValues`) asks the trace:
   for a local the form there joined with the same form where the body is left (a later `$form->addText()` is possible,
   never certainly missing), for a call its result where the body is left, on the paths that ran it, for `$this->form`
-  the property's form. Only a form the body creates is taken, else the class alone.
+  the property's form. Only a form the body creates is taken; another `Form` is an open one holding nothing
+  (`UNRESOLVED_ORIGIN`): `{form $form}` is `formOpaque`, a name read from it possibly missing.
+- **Different forms on different paths stay apart.** An assignment on some paths, a ternary, `??`, `?:` and `match`
+  (`ChosenValues`), a local or a property holding one of several objects and a call returning one of them give a union
+  with a member per form, each with the code it is written as (`HandedType::writtenAs()`). `{input}` judges each member:
+  a name in none is missing, one in some is possibly missing, the tip naming the code of both, or that it is there on
+  some paths only where the code is the same. A member the trace does not know makes the whole `{form}` `formOpaque`.
+  A field added in a condition to one form is present, as in `{form name}`; so is one of a factory returning one of
+  several forms.
+- **A form known by its class alone is no member beside a shaped one**: the shape answers it is a supertype of its class
+  (the union of all dynamic return types must keep it), so a union drops one of the two by their order. `HandedUnion`
+  joins the types handed over, giving the plain one an open shape first; for a local joining a component with such a
+  form the trace tells (`HandedFormValues::besideUnknown()`).
 - **The template is an object of the trace** (`TemplateObject`): what is written to `$this->template`, by a property,
   `add()` or `setParameters()` with literal names, is kept in it, so `$this->template->form->addText()` is followed,
   and rendering the template opens nothing. A form written by a name that is no literal is out of sight. The trace runs
   the handing method alone: where another method of the class or of a subclass takes a value out of the template to change
   it, or hands the template on (`TemplateFormAccess`), the form is open.
 - **Renderers.** `RendererVariables` stamps each form with the class handing it over; forms of two renderers stay two
-  members of the union. A name outside code may write, or a set of variables that is not known completely, makes the
+  members of the union, and a form one hands over open makes a name the other has possibly missing. A name outside code may write, or a set of variables that is not known completely, makes the
   form possibly another one (`UNRESOLVED_ORIGIN`): a missing name is only possible. A renderer handing over a form
-  without a shape makes the union its class: `formOpaque`.
+  the trace does not know makes it `formOpaque`.
 - **Declarations.** `{varType Form $form}`, `{parameters Form $form}`, `{templateType}` and a property of a template
   class bound the class and say nothing of the fields, so a form of that class or a subclass does not contradict them:
   the variable keeps the declared class and has the fields of the form handed over

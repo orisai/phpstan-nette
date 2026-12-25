@@ -14,6 +14,8 @@ final class ChoiceControl extends Control
 
 	private Form $held;
 
+	private ?Form $none = null;
+
 	public function __construct(bool $second)
 	{
 		$this->held = $second ? self::small() : self::large();
@@ -27,6 +29,7 @@ final class ChoiceControl extends Control
 	public function useSecond(): void
 	{
 		$this->second = true;
+		$this->none = self::large();
 	}
 
 	public function render(Form $untraced): void
@@ -50,8 +53,11 @@ final class ChoiceControl extends Control
 
 		$template->one = $one;
 		$template->held = $this->held;
+		$template->nullable = $this->none;
 		$template->certain = $this['large'] ?? $this['small'];
 		$template->kinds = $this->second ? $this['large'] : $this['container'];
+		$kind = $this->second ? $this['large'] : $this['container'];
+		$template->kind = $kind;
 		$template->untraced = $this->second ? $large : $untraced;
 		$some = self::large();
 		if ($this->second) {

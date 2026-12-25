@@ -502,7 +502,8 @@ A form given by a value (`{form $form}`) is checked where the type of the value 
 `{var $form = $control['edit']}`, `{form $control['edit']}` or a form the renderer assigns
 (`$this->template->form = $this['edit']`), also where the template declares it (`{varType Nette\Application\UI\Form $form}`). A template drawing any form has no names to check: a
 literal name inside is reported as not checked (`formOpaque`). Name the form by a constant, or ignore the identifier in
-that file.
+that file. Where the renderer assigns different forms on different paths, a control only some of them have may not
+exist; where the analysis does not know one of them, the `{form}` is `formOpaque`.
 
 Where only some renderers have a form of the name, check it:
 

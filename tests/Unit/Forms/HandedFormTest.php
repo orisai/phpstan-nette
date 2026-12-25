@@ -15,6 +15,7 @@ use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\HandedForm;
 use OriPhpstan\Nette\Support\HandedType;
+use OriPhpstan\Nette\Support\HandedUnion;
 use PHPStan\Analyser\NameScope;
 use PHPStan\PhpDocParser\Lexer\Lexer;
 use PHPStan\PhpDocParser\Parser\ConstExprParser;
@@ -26,6 +27,7 @@ use PHPStan\Type\IntegerType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
+use PHPStan\Type\UnionType;
 use PHPStan\Type\VerbosityLevel;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
@@ -56,11 +58,12 @@ final class HandedFormTest extends PHPStanTestCase
 			new ComponentSlot('', new StringType(), Certainty::HAPPENS, []),
 		);
 
-		$form = (new FormShapeType(Form::class, $shape, true))->ofRenderer('Panel');
+		$form = (new FormShapeType(Form::class, $shape, true))->writtenAs("\$this['edit']")->ofRenderer('Panel');
 		$read = self::read($form->spelled()->describe(VerbosityLevel::precise()));
 
 		self::assertInstanceOf(FormShapeType::class, $read);
 		self::assertSame('Panel', $read->getRenderer());
+		self::assertSame("\$this['edit']", $read->getExpression());
 		self::assertTrue($read->isValidated());
 		self::assertTrue($form->equals($read));
 		self::assertSame(self::written($form), self::written($read));
@@ -71,6 +74,24 @@ final class HandedFormTest extends PHPStanTestCase
 		$form = new FormShapeType(Form::class, self::fullShape(), false, true);
 
 		self::assertSame(Form::class, $form->spelled()->describe(VerbosityLevel::precise()));
+	}
+
+	public function testAFormKnownByItsClassAloneStandsBesideAHandedOne(): void
+	{
+		$form = new FormShapeType(Form::class, self::fullShape());
+		$plain = new ObjectType(Form::class);
+
+		foreach ([[$form, $plain], [$plain, $form]] as $types) {
+			$union = HandedUnion::of($types);
+			self::assertInstanceOf(UnionType::class, $union);
+			self::assertCount(2, $union->getTypes());
+		}
+
+		self::assertSame($plain, HandedUnion::of([$plain]));
+		self::assertSame(
+			Form::class . '|string',
+			HandedUnion::of([$form, new StringType()])->describe(VerbosityLevel::typeOnly()),
+		);
 	}
 
 	/**

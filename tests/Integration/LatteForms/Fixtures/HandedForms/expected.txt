@@ -10,14 +10,22 @@ ChoiceControl.latte:11 Form component 'extra' may not exist.
 ChoiceControl.latte:11 The form is not named by a constant: the names in it are not checked.
 ChoiceControl.latte:12 Form component 'extra' may not exist.
 ChoiceControl.latte:12 The form is not named by a constant: the names in it are not checked.
+ChoiceControl.latte:13 Form component 'extra' may not exist.
 ChoiceControl.latte:13 The form is not named by a constant: the names in it are not checked.
+ChoiceControl.latte:14 Form component 'extra' may not exist.
 ChoiceControl.latte:14 The form is not named by a constant: the names in it are not checked.
+ChoiceControl.latte:15 Control 'extra' may not exist on form '$fallback' (~ChoiceControl).
+ChoiceControl.latte:15 Control 'gone' does not exist on form '$fallback' (~ChoiceControl).
 ChoiceControl.latte:15 Form component 'extra' may not exist.
-ChoiceControl.latte:15 The form is not named by a constant: the names in it are not checked.
 ChoiceControl.latte:16 Control 'gone' does not exist on form '$conditional' (~ChoiceControl).
 ChoiceControl.latte:16 Form component 'extra' may not exist.
 ChoiceControl.latte:17 Form component 'extra' may not exist.
 ChoiceControl.latte:17 The form is not named by a constant: the names in it are not checked.
+ChoiceControl.latte:18 Control 'gone' does not exist on form '$nullable' (~ChoiceControl).
+ChoiceControl.latte:18 Form component 'gone' does not exist.
+ChoiceControl.latte:18 Only booleans are allowed in an if condition, Nette\Application\UI\Form|null given.
+ChoiceControl.latte:19 Component 'extra' on form '$kind' may be a container, not a control (~ChoiceControl).
+ChoiceControl.latte:19 Control 'gone' does not exist on form '$kind' (~ChoiceControl).
 ChoiceControl.latte:2 Control 'extra' may not exist on form '$locals' (~ChoiceControl).
 ChoiceControl.latte:2 Control 'gone' does not exist on form '$locals' (~ChoiceControl).
 ChoiceControl.latte:2 Form component 'extra' may not exist.

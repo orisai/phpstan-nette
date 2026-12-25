@@ -160,8 +160,9 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 - **`{include parent}` hands the form on** — a layout's block rendered only by it is read where the layout places the
   block — an outlet of the overriding block in `FormFrames`, joined over `TemplateEdgeIndex`'s layouts.
 - **Forms handed to a template the trace does not follow** — a parameter of the rendering method (`show(Form $form)`), a
-  clone, a value chosen of locals in the expression (`$a ? $first : $second`, `??`, `match`), an array local a loop fills
-  and a replicator reach the template by their class, so `{form $form}` is `formOpaque` — `Forms\Inference\HandedFormValues`.
+  clone and an array local a loop fills are open forms holding nothing: `{form $form}` is `formOpaque`, a name read from
+  it possibly missing. A container or replicator so given is its class alone, a name read from it silent —
+  `Forms\Inference\HandedFormValues`.
 - **A form taken from the template by another method is open** — where any other method of the class or a subclass takes
   a value out of the template to change it, every form the class's bodies hand over has only possible findings — a trace
   of the whole lifecycle in place of one body (`TracedFormShapes::templateFormsMayChange()`).
