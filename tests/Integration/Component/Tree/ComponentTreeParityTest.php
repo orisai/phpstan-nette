@@ -40,6 +40,10 @@ final class ComponentTreeParityTest extends BaseTestCase
 		'Doubles/Component/BranchOutcomes/RefusedArmsControl.php:41:held' => '~Doubles\\Component\\BranchOutcomes\\RefusedArmsChild ->  maybe',
 		'Doubles/Component/Existence/ExistencePresenter.php:29:Grid' => 'Nette\\Application\\UI\\Control ->  maybe',
 		'Doubles/Component/Existence/NumericNamesControl.php:23:1' => 'Nette\\Application\\UI\\Control ->  maybe',
+		'Doubles/Component/Multiplier/ChecksControl.php:25:rows-name'
+			=> 'mixed -> Nette\\ComponentModel\\IComponent maybe',
+		'Doubles/Component/Multiplier/ChecksControl.php:34:rows-5'
+			=> 'mixed -> Nette\\ComponentModel\\IComponent maybe',
 		// A child the reading method assigns itself: the class-level answer sees no add before the read.
 		'Doubles/Component/Tracing/NamedChildrenFixture.php:28:held' => 'Nette\\Application\\UI\\Control ->  maybe',
 		// A component of the class an override of offsetGet() declares, and its child: the tree knows the factory's.

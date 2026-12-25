@@ -233,10 +233,10 @@ parameters:
 			identifiers: [phpstanApi.class, phpstanApi.method]
 			path: ../src/Forms/Type/FormValuesWriteIgnoreExtension.php
 
-		# A constant isset() or ?? is reported on the nodes carrying the results, which the ignore extension has to read.
+		# A constant isset() or ?? is reported on the nodes carrying the results, which the ignore extensions have to read.
 		-
 			identifiers: [phpstanApi.class, phpstanApi.method, instanceof.internalClass, method.internalClass]
-			path: ../src/Forms/Rule/FormExistenceCheckIgnoreExtension.php
+			path: ../src/Component/Shape/CheckedOffsets.php
 		-
 			identifier: phpstanApi.classConstant
 			path: ../tests/Unit/Forms/Inference/InferenceDecidedExistenceCheckRuleTest.php

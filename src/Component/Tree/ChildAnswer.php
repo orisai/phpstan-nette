@@ -8,7 +8,7 @@ use PHPStan\Analyser\Scope;
 use function in_array;
 
 /**
- * @phpstan-type Data array{list<string>, Certainty::*, list<string>, list<string>, Certainty::*|null, list<string>, bool, list<array{string, string}>, list<string>}
+ * @phpstan-type Data array{list<string>, Certainty::*, list<string>, list<string>, Certainty::*|null, list<string>, bool, list<array{string, string}>, list<string>, bool}
  */
 final class ChildAnswer
 {
@@ -39,6 +39,8 @@ final class ChildAnswer
 	/** @var list<string> */
 	private array $closedTips;
 
+	private bool $creatingEveryChild;
+
 	/**
 	 * @param list<string> $classes
 	 * @param Certainty::* $presence
@@ -58,9 +60,11 @@ final class ChildAnswer
 		array $instanceClasses = [],
 		bool $created = false,
 		array $valueDependencies = [],
-		array $closedTips = []
+		array $closedTips = [],
+		bool $creatingEveryChild = false
 	)
 	{
+		$this->creatingEveryChild = $creatingEveryChild;
 		$this->valueDependencies = $valueDependencies;
 		$this->closedTips = $closedTips;
 		$this->classes = $classes;
@@ -79,7 +83,18 @@ final class ChildAnswer
 	 */
 	public static function fromArray(array $data): self
 	{
-		return new self($data[0], $data[1], $data[2], $data[3], $data[4], $data[5], $data[6], $data[7], $data[8]);
+		return new self(
+			$data[0],
+			$data[1],
+			$data[2],
+			$data[3],
+			$data[4],
+			$data[5],
+			$data[6],
+			$data[7],
+			$data[8],
+			$data[9],
+		);
 	}
 
 	/**
@@ -145,6 +160,23 @@ final class ChildAnswer
 	public function isCreated(): bool
 	{
 		return $this->created;
+	}
+
+	/**
+	 * Whether every object the child may be is a multiplier whose factory never gives null, so that reading or checking
+	 * a child of it creates the child.
+	 */
+	public function isCreatingEveryChild(): bool
+	{
+		return $this->creatingEveryChild;
+	}
+
+	public function withCreatingEveryChild(bool $creatingEveryChild): self
+	{
+		$answer = clone $this;
+		$answer->creatingEveryChild = $creatingEveryChild;
+
+		return $answer;
 	}
 
 	/**
@@ -218,6 +250,7 @@ final class ChildAnswer
 			$this->created,
 			$this->valueDependencies,
 			$this->closedTips,
+			$this->creatingEveryChild,
 		];
 	}
 

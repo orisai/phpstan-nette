@@ -2,20 +2,13 @@
 
 namespace OriPhpstan\Nette\Forms\Rule;
 
+use OriPhpstan\Nette\Component\Shape\CheckedOffsets;
 use PhpParser\Node;
-use PhpParser\Node\Expr\ArrayDimFetch;
-use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Error;
 use PHPStan\Analyser\IgnoreErrorExtension;
 use PHPStan\Analyser\Scope;
 use PHPStan\DependencyInjection\Container;
-use PHPStan\Node\CoalesceExpressionNode;
-use PHPStan\Node\EmptyExpressionNode;
-use PHPStan\Node\IssetExpressionNode;
-use PHPStan\Type\VerbosityLevel;
-use function sprintf;
-use function strpos;
 
 /**
  * Ignores PHPStan's own finding of a constant `isset($form['x'])`, `empty($form['x'])` or `$form['x'] ?? …` where
@@ -37,36 +30,8 @@ final class FormExistenceCheckIgnoreExtension implements IgnoreErrorExtension
 			return false; // @codeCoverageIgnore PHPStan's scope tracks dependencies
 		}
 
-		if ($error->getIdentifier() === 'nullCoalesce.offset' && $node instanceof CoalesceExpressionNode) {
-			$check = $node->getOriginalExpr();
-
-			return $check instanceof Coalesce
-				&& $check->left instanceof ArrayDimFetch
-				&& $this->rule()->decides($check->left, $scope);
-		}
-
-		if ($error->getIdentifier() === 'empty.offset' && $node instanceof EmptyExpressionNode) {
-			$check = $node->getExprResult()->getExpr();
-
-			return $check instanceof ArrayDimFetch && $this->rule()->decides($check, $scope);
-		}
-
-		if ($error->getIdentifier() !== 'isset.offset' || !$node instanceof IssetExpressionNode) {
-			return false;
-		}
-
-		foreach ($node->getVarResults() as $result) {
-			$check = $result->getExpr();
-			if (
-				$check instanceof ArrayDimFetch
-				&& $check->dim !== null
-				&& strpos($error->getMessage(), sprintf(
-					'Offset %s on %s in isset()',
-					$scope->getType($check->dim)->describe(VerbosityLevel::value()),
-					$scope->getType($check->var)->describe(VerbosityLevel::value()),
-				)) === 0
-				&& $this->rule()->decides($check, $scope)
-			) {
+		foreach (CheckedOffsets::reportedByPhpstan($error, $node, $scope) as $check) {
+			if ($this->rule()->decides($check, $scope)) {
 				return true;
 			}
 		}

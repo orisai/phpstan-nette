@@ -271,7 +271,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				'values' => 'collected data of the run, set on a copy for one judgement at the end of the run, no memo',
 			],
 			'NetteTracing/ComponentTree/ComponentTreeModel.php' => array_fill_keys(
-				['writes', 'definitions', 'stores', 'typedFiles'],
+				['writes', 'definitions', 'stores', 'changed', 'typedFiles'],
 				self::PER_TRACE,
 			),
 			'NetteTracing/ComponentTree/ComponentTreeTraceHooks.php' => array_fill_keys(
@@ -279,6 +279,10 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				self::PER_TRACE,
 			),
 			'NetteTracing/ComponentTree/EnumCases.php' => ['readFiles' => self::PER_TRACE],
+			'NetteTracing/ComponentTree/MultiplierFactories.php' => array_fill_keys(
+				['creating', 'readFiles'],
+				self::PER_TRACE,
+			),
 			'NetteTracing/HierarchyOverrides.php' => array_fill_keys(
 				['valueDependencies', 'tips', 'packageOverrides'],
 				self::PER_TRACE,

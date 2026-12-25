@@ -79,7 +79,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `unresolved_row_factory`. A row read by a literal name (`$form['rows'][0]`, `$form['rows-0-name']`) exists
   where the replicator creates it on the read (its class overrides `createComponent()`, as Kdyby's does), and the field
   below it is checked on the row; `isset()`, `empty()`, `??` and `offsetExists()` of such a row create it, so they are
-  constant (`orisai.nette.component.constantExistenceCheck`; not for a `createComponent()` that may return null); on
+  constant (`orisai.nette.component.constantExistenceCheck`; not for a `createComponent()` that may return null), and so
+  are those of a child of `Nette\Application\UI\Multiplier` whose factory never gives null, in templates too; on
   any other replicator it may not exist (`orisai.nette.component.possiblyNoSuchComponent`) unless it is iterated,
   checked or created before the read.
 

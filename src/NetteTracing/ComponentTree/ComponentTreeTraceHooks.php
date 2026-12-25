@@ -435,6 +435,8 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 	): ?PathState
 	{
 		if ($class->is(IContainer::class)) {
+			$this->tree->getMultipliers()->created($call, $id, $frame);
+
 			return ComponentTreeModel::allocated($class, $id, $state);
 		}
 
@@ -463,6 +465,16 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 				$domain->getComponentTree()->withParent($made, ComponentTreeState::UNREAD_CREATOR),
 			),
 		);
+	}
+
+	/**
+	 * Whether every object held is a multiplier that creates the child of any name it is asked for.
+	 *
+	 * @param array<string, true> $ids
+	 */
+	public function createEveryChild(array $ids): bool
+	{
+		return $this->tree->getMultipliers()->createEveryChild($ids) === true;
 	}
 
 	/**

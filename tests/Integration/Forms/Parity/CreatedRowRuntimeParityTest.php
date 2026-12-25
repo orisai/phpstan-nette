@@ -8,10 +8,12 @@ use Nette\ComponentModel\Container as ComponentContainer;
 use Nette\Forms\Container;
 use Nette\Forms\Form;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Forms\Support\RowsAddedAhead;
 use Tests\OriPhpstan\Nette\Unit\Forms\Support\RowsCreatedWhenRead;
 use Tests\OriPhpstan\Nette\Unit\Forms\Support\RowsRefusedWhenRead;
+use TypeError;
 use function array_map;
 
 /**
@@ -105,6 +107,40 @@ final class CreatedRowRuntimeParityTest extends TestCase
 				array_map(static fn (): bool => $expected, $constructs),
 				array_map(static fn (callable $check): bool => $check(self::rows($create)), $constructs),
 			);
+		}
+	}
+
+	/**
+	 * A factory giving null: createComponent() of nette/application declaring no null in its return type throws, a later
+	 * one leaves the name free. The names createComponent() is never asked for are the same on both.
+	 */
+	public function testTheChecksOfAMultiplierWhoseFactoryGivesNull(): void
+	{
+		$type = (new ReflectionMethod(Multiplier::class, 'createComponent'))->getReturnType();
+		$checks = [
+			static fn (Multiplier $rows): bool => isset($rows['5']),
+			// @phpstan-ignore empty.notAllowed
+			static fn (Multiplier $rows): bool => !empty($rows['5']),
+			static fn (Multiplier $rows): bool => ($rows['5'] ?? null) !== null,
+			// @phpstan-ignore method.alreadyNarrowedType
+			static fn (Multiplier $rows): bool => $rows->offsetExists('5'),
+			static fn (Multiplier $rows): bool => isset($rows['5']['name']),
+		];
+		foreach ($checks as $check) {
+			$rows = new Multiplier(static fn (): ?Container => null);
+			self::assertFalse(isset($rows['no.pe']));
+			if ($type !== null && !$type->allowsNull()) {
+				try {
+					$check($rows);
+					self::fail('The check has to throw.');
+				} catch (TypeError $error) {
+					self::assertStringContainsString('createComponent()', $error->getMessage());
+				}
+
+				continue;
+			}
+
+			self::assertFalse($check($rows));
 		}
 	}
 

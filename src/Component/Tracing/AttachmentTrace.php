@@ -26,7 +26,7 @@ final class AttachmentTrace
 	/** @var list<string> */
 	private array $readFiles;
 
-	/** @var array<string, array{Certainty::*, list<string>, bool}> */
+	/** @var array<string, array{Certainty::*, list<string>, bool, bool|null, bool}> */
 	private array $reads;
 
 	/** @var array<string, array{non-empty-list<string>, list<string>}|null> */
@@ -46,7 +46,7 @@ final class AttachmentTrace
 	/**
 	 * @param array<int, AttachmentVerdict> $verdicts
 	 * @param list<string> $readFiles
-	 * @param array<string, array{Certainty::*, list<string>, bool}> $reads
+	 * @param array<string, array{Certainty::*, list<string>, bool, bool|null, bool}> $reads
 	 * @param array<string, array{non-empty-list<string>, list<string>}|null> $clones
 	 * @param list<array{string, string}> $valueDependencies
 	 * @param list<string> $closedTips
@@ -105,9 +105,10 @@ final class AttachmentTrace
 	}
 
 	/**
-	 * @return array{Certainty::*, list<string>, bool}|null whether the receiver holds the child once the read has run
-	 *   on every path, the reasons it may hold children the trace does not name, and whether the receiver is the traced
-	 *   object alone
+	 * @return array{Certainty::*, list<string>, bool, bool|null, bool}|null whether the receiver holds the child once the read
+	 *   has run on every path, the reasons it may hold children the trace does not name, whether the receiver is the
+	 *   traced object alone, whether it creates the child of any name, null where it may be no multiplier the trace
+	 *   created, and whether a call the trace read adds or removes a child of the name
 	 */
 	public function readAt(Expr $receiver, string $name): ?array
 	{

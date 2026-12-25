@@ -145,6 +145,7 @@ final class ExistenceVerdict
 	/**
 	 * @param Certainty::* $presence
 	 * @param list<string> $reasons
+	 * @param string|null $why the tip where neither a factory of the name nor a path decides
 	 */
 	public static function check(
 		string $name,
@@ -153,7 +154,8 @@ final class ExistenceVerdict
 		string $presence,
 		array $reasons,
 		?string $file = null,
-		int $line = 0
+		int $line = 0,
+		?string $why = null
 	): ?IdentifierRuleError
 	{
 		$exists = $presence === Certainty::HAPPENS;
@@ -163,7 +165,7 @@ final class ExistenceVerdict
 
 		return self::at(RuleErrorBuilder::message(
 			sprintf(
-				"Component '%s' in %s %s exists on %s.",
+				"Component '%s' %s %s exists on %s.",
 				$name,
 				$spelling,
 				$exists ? 'always' : 'never',
@@ -172,9 +174,9 @@ final class ExistenceVerdict
 		)
 			->identifier('orisai.nette.component.constantExistenceCheck')
 			->tip(
-				$exists
+				$why ?? ($exists
 					? 'The check runs the factory itself, so it holds the component afterwards on every path.'
-					: 'No path holds it here, and no factory creates it.',
+					: 'No path holds it here, and no factory creates it.'),
 			), $file, $line);
 	}
 

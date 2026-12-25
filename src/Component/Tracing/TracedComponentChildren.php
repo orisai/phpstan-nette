@@ -320,6 +320,7 @@ final class TracedComponentChildren implements ComponentChildren
 			$answer->isCreated(),
 			array_values($values),
 			array_values($tips),
+			$answer->isCreatingEveryChild(),
 		);
 	}
 
@@ -366,7 +367,7 @@ final class TracedComponentChildren implements ComponentChildren
 			return null;
 		}
 
-		$tree = $this->traced($class, $segments, $files, $values, $tips, $exact);
+		[$tree, $hooks] = $this->traced($class, $segments, $files, $values, $tips, $exact);
 		if ($tree === null) {
 			return new ChildAnswer([], Certainty::NEVER, [], $this->firstParty($files));
 		}
@@ -378,6 +379,7 @@ final class TracedComponentChildren implements ComponentChildren
 		$instance = [];
 		$instanceClosed = true;
 		$created = true;
+		$creating = true;
 		foreach ($segments as $index => $segment) {
 			$last = $index === count($segments) - 1;
 			$next = [];
@@ -424,6 +426,7 @@ final class TracedComponentChildren implements ComponentChildren
 						$files[$file] = true;
 					}
 
+					$creating = $creating && $inner->isCreatingEveryChild();
 					$step = $step === null ? $inner->getPresence() : self::joined($step, $inner->getPresence());
 					$reasons = self::merged($reasons, $inner->getOpenReasons());
 
@@ -434,6 +437,7 @@ final class TracedComponentChildren implements ComponentChildren
 				$step = $step === null ? $childPresence : self::joined($step, $childPresence);
 				$reasons = self::merged($reasons, $tree->openReasons($parent));
 				$held = $tree->held($parent, $segment);
+				$creating = $creating && (!$last || $hooks->createEveryChild($held));
 				$unknown = $held === [];
 				foreach ($held as $id => $_) {
 					if (ValueId::isAllocation($id)) {
@@ -496,6 +500,9 @@ final class TracedComponentChildren implements ComponentChildren
 			$closed,
 			[],
 			$created && $classes !== [],
+			[],
+			[],
+			$creating && $classes !== [],
 		);
 	}
 
@@ -558,6 +565,7 @@ final class TracedComponentChildren implements ComponentChildren
 		}
 
 		$subclasses = [];
+		$creating = $answer->isCreatingEveryChild();
 		foreach ($changing[0] as $subclass) {
 			$inner = $this->childOf($subclass, $path);
 			$innerKey = $subclass . "\0" . $path;
@@ -576,6 +584,7 @@ final class TracedComponentChildren implements ComponentChildren
 			}
 
 			$subclasses[$subclass] = $inner;
+			$creating = $creating && $inner !== null && $inner->isCreatingEveryChild();
 			foreach ($inner === null || $strict ? [] : $inner->getClasses() as $innerClass) {
 				$classes[$innerClass] = true;
 			}
@@ -642,7 +651,7 @@ final class TracedComponentChildren implements ComponentChildren
 		}
 
 		if (!$differs || $presence === null) {
-			return $answer;
+			return $answer->withCreatingEveryChild($creating && !$changing[1]);
 		}
 
 		return new ChildAnswer(
@@ -714,12 +723,13 @@ final class TracedComponentChildren implements ComponentChildren
 
 	/**
 	 * The tree an object of the class holds after its constructor and a read of the path, joined over the paths
-	 * returning from the read; null when no path does.
+	 * returning from the read, null when no path does, with the hooks that traced it.
 	 *
 	 * @param non-empty-list<string> $segments
 	 * @param array<string, true> $files
 	 * @param array<string, array{string, string}> $values
 	 * @param array<string, string> $tips
+	 * @return array{ComponentTreeState|null, ComponentTreeTraceHooks}
 	 */
 	private function traced(
 		ClassReflection $class,
@@ -728,7 +738,7 @@ final class TracedComponentChildren implements ComponentChildren
 		array &$values,
 		array &$tips,
 		bool $exact
-	): ?ComponentTreeState
+	): array
 	{
 		$this->traced[] = ($exact ? self::EXACT : '') . $class->getName() . "\0" . implode('-', $segments);
 		$factory = ContainerLazyRead::factoryMethodFor($segments[0]);
@@ -806,9 +816,12 @@ final class TracedComponentChildren implements ComponentChildren
 			$tips[$tip] = $tip;
 		}
 
-		return $tree !== null && $composer->getSpent() !== null
-			? $tree->withEveryOpened(ComponentTreeState::BUDGET)
-			: $tree;
+		return [
+			$tree !== null && $composer->getSpent() !== null
+				? $tree->withEveryOpened(ComponentTreeState::BUDGET)
+				: $tree,
+			$hooks,
+		];
 	}
 
 	/**

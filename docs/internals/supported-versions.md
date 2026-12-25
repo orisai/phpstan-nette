@@ -431,6 +431,8 @@ with their package.
 - With Latte 2, `TemplateFactory` registers `isLinkCurrent()` and `isModuleCurrent()` for a presenter; with Latte 3
   from 3.2, `UIExtension` registers `|absoluteUrl` (`Helpers::absoluteUrl()`). Both have typed stand-ins
   (`PresenterTemplateCallablesParityTest`, which runs the registrations on the installed release).
+- `Multiplier::createComponent()` returns `IComponent` up to 3.2.3 (a factory giving null is a `TypeError`) and
+  `?IComponent` from 3.2.4 (the child does not exist); `MultiplierRows` reads the installed declaration.
 - 3.3: `TemplateFactory` does not add `UIExtension`; `Latte3EngineReader` appends `UIExtension(null)` to a harvested
   engine without one only below 3.3, so `{link}`/`{control}` with a `LatteFactory` not adding it are reported.
 - 3.3: `UI\Component` uses `SmartObject` itself (component-model 4 dropped it; `NetteModelFreshnessTest` reads every

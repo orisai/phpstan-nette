@@ -14,8 +14,8 @@ use OriPhpstan\Nette\Component\Tracing\AttachmentTrace;
 use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
-use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
 use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
+use OriPhpstan\Nette\Component\Tree\MultiplierRows;
 use OriPhpstan\Nette\Component\Tree\OffsetGetOverride;
 use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
@@ -28,7 +28,6 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\CollectedDataEmitter;
-use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
@@ -65,6 +64,8 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 
 	private OverriddenReads $overridden;
 
+	private ?MultiplierRows $multipliers;
+
 	public function __construct(
 		ConfigurationGuard $guard,
 		AttachmentTracer $tracer,
@@ -72,7 +73,8 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		ReflectionProvider $reflectionProvider,
 		ChildExistence $existence,
 		bool $enabled,
-		?OverriddenReads $overridden = null
+		?OverriddenReads $overridden = null,
+		?MultiplierRows $multipliers = null
 	)
 	{
 		$guard->validate();
@@ -82,6 +84,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		$this->reflectionProvider = $reflectionProvider;
 		$this->existence = $existence;
 		$this->enabled = $enabled;
+		$this->multipliers = $multipliers;
 	}
 
 	public function getNodeType(): string
@@ -105,7 +108,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			$errors = [];
 			foreach ($node->vars as $var) {
 				if ($var instanceof ArrayDimFetch && $var->dim !== null) {
-					$errors = array_merge($errors, $this->check($node, $var->var, $var->dim, 'isset()', $scope));
+					$errors = array_merge($errors, $this->check($node, $var->var, $var->dim, 'in isset()', $scope));
 				}
 			}
 
@@ -118,7 +121,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			return $checked instanceof ArrayDimFetch
 				&& $checked->dim !== null
 				&& ($this->containers($checked->var, 'offsetGet', $scope)[1] ?? null) === null
-				? $this->check($node, $checked->var, $checked->dim, 'empty()', $scope)
+				? $this->check($node, $checked->var, $checked->dim, 'in empty()', $scope)
 				: [];
 		}
 
@@ -130,7 +133,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			&& isset($node->getArgs()[0])
 			&& !$node->getArgs()[0]->unpack
 		) {
-			return $this->check($node, $node->var, $node->getArgs()[0]->value, 'offsetExists()', $scope);
+			return $this->check($node, $node->var, $node->getArgs()[0]->value, 'in offsetExists()', $scope);
 		}
 
 		if ($node->getAttribute(ExistenceCheckMarkingNodeVisitor::ATTRIBUTE) === true) {
@@ -333,6 +336,14 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			}
 		}
 
+		if (
+			$judged[0] === Certainty::HAPPENS
+			&& $this->multipliers !== null
+			&& $this->multipliers->mayLack($receiver, $scope)
+		) {
+			return [];
+		}
+
 		$error = ExistenceVerdict::check($name, $owner, $spelling, $judged[0], $judged[1]);
 
 		return $error === null ? [] : [$error];
@@ -496,19 +507,9 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 	 */
 	private function observed(Expr $receiver, string $name, Scope $scope): ?array
 	{
-		$trace = $this->tracer->traceAt($scope);
+		$trace = $this->tracer->trackedTraceAt($scope);
 		if ($trace === null) {
 			return null;
-		}
-
-		foreach ($trace->getReadFiles() as $file) {
-			if (
-				$file !== $scope->getFile()
-				&& $this->tracer->isFirstParty($file)
-				&& $scope instanceof DependencyTracker
-			) {
-				$scope->trackValueDependency(ComponentTreeValueExtension::class, $file);
-			}
 		}
 
 		$read = $trace->readAt($receiver, $name);

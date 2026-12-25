@@ -149,7 +149,7 @@ final class AttachmentTraceHooks implements
 	/** @var array<int, AttachmentVerdict> */
 	private array $verdicts = [];
 
-	/** @var array<string, array{Certainty::*, list<string>, bool}> */
+	/** @var array<string, array{Certainty::*, list<string>, bool, bool|null, bool}> */
 	private array $reads = [];
 
 	/** @var array<string, array{non-empty-list<string>, list<string>}|null> */
@@ -226,11 +226,21 @@ final class AttachmentTraceHooks implements
 	}
 
 	/**
-	 * @return array<string, array{Certainty::*, list<string>, bool}>
+	 * @return array<string, array{Certainty::*, list<string>, bool, bool|null, bool}>
 	 */
 	public function getReads(): array
 	{
 		return $this->reads;
+	}
+
+	/**
+	 * The files of the declarations the reads rest on beside the bodies the trace entered.
+	 *
+	 * @return list<string>
+	 */
+	public function getReadFiles(): array
+	{
+		return $this->tree->getMultipliers()->getReadFiles();
 	}
 
 	/**
@@ -1087,6 +1097,8 @@ final class AttachmentTraceHooks implements
 			return $class->getNativeReflection()->getConstructor() === null ? $state : null;
 		}
 
+		$this->tree->getMultipliers()->created($call, $id, $frame);
+
 		return ComponentTreeModel::allocated($class, $id, $state->withDomain(self::domain($state)->withAllocated($id)));
 	}
 
@@ -1558,7 +1570,7 @@ final class AttachmentTraceHooks implements
 			return;
 		}
 
-		[$presence, $reasons, $onThis, $name] = $read;
+		[$presence, $reasons, $onThis, $name, $creates, $changed] = $read;
 		$key = AttachmentTrace::readKey($call->var, $name);
 		$known = $this->reads[$key] ?? null;
 		if ($known !== null) {
@@ -1572,9 +1584,11 @@ final class AttachmentTraceHooks implements
 			}
 
 			$onThis = $onThis && $known[2];
+			$creates = $creates === null || $known[3] === null ? null : $creates && $known[3];
+			$changed = $changed || $known[4];
 		}
 
-		$this->reads[$key] = [$presence, $reasons, $onThis];
+		$this->reads[$key] = [$presence, $reasons, $onThis, $creates, $changed];
 	}
 
 	/**

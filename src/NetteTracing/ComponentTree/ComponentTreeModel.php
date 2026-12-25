@@ -141,6 +141,11 @@ final class ComponentTreeModel
 
 	private EnumCases $enums;
 
+	private MultiplierFactories $multipliers;
+
+	/** @var array<string, array<string, true>> the names calls add to or remove from a container, '' for one not known */
+	private array $changed = [];
+
 	/** @var list<string> */
 	private array $typedFiles = [];
 
@@ -161,6 +166,15 @@ final class ComponentTreeModel
 		$this->types = $boundary === null ? null : $types;
 		$this->boundary = $boundary;
 		$this->enums = new EnumCases($reflectionProvider, $summaries);
+		$this->multipliers = new MultiplierFactories($reflectionProvider);
+	}
+
+	/**
+	 * What the trace keeps of the multipliers it creates.
+	 */
+	public function getMultipliers(): MultiplierFactories
+	{
+		return $this->multipliers;
 	}
 
 	/**
@@ -170,7 +184,7 @@ final class ComponentTreeModel
 	 */
 	public function getReadFiles(): array
 	{
-		return [...$this->typedFiles, ...$this->enums->getReadFiles()];
+		return [...$this->typedFiles, ...$this->enums->getReadFiles(), ...$this->multipliers->getReadFiles()];
 	}
 
 	public static function tree(PathState $state): ComponentTreeState
@@ -396,6 +410,10 @@ final class ComponentTreeModel
 
 		if ($kind === ComponentTree::ADD) {
 			foreach ($parents as $parent => $_) {
+				foreach ($names ?? [''] as $one) {
+					$this->changed[$parent][$one] = true;
+				}
+
 				foreach ($names ?? [] as $one) {
 					$held = $component === [] ? self::unknownChild($parent, $one) : $component;
 					$tree = $exact && $name !== null
@@ -413,6 +431,7 @@ final class ComponentTreeModel
 
 		if ($kind === ComponentTree::REMOVE) {
 			foreach ($parents as $parent => $_) {
+				$this->changed[$parent][''] = true;
 				$tree = self::removed($tree, $parent, $component, $exact);
 			}
 
@@ -422,6 +441,7 @@ final class ComponentTreeModel
 		if ($name === null || ComponentTree::isJoined($name)) {
 			if ($kind === ComponentTree::UNSET) {
 				foreach ($parents as $parent => $_) {
+					$this->changed[$parent][''] = true;
 					foreach ($tree->children($parent) as $child => $__) {
 						$tree = $tree->withMaybeAbsent($parent, (string) $child);
 					}
@@ -484,6 +504,7 @@ final class ComponentTreeModel
 			}
 
 			if ($kind === ComponentTree::UNSET) {
+				$this->changed[$parent][$name] = true;
 				$tree = $tree->withGuardsWeakenedByRemoval($parent, $name);
 				$tree = $exact ? $tree->withAbsent($parent, $name) : $tree->withMaybeAbsent($parent, $name);
 			}
@@ -1093,10 +1114,12 @@ final class ComponentTreeModel
 	 * not follow.
 	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
-	 * @return array{Certainty::*, list<string>, bool, string}|null whether each container the receiver may be holds the
-	 *   child once the lazy read has run, the reasons one may hold children the path does not name, whether the
-	 *   receiver is the traced object alone and the path did nothing under the name (the class answers that read), and
-	 *   the name; null for a call that reads no named child
+	 * @return array{Certainty::*, list<string>, bool, string, bool|null, bool}|null whether each container the receiver
+	 *   may be holds the child once the lazy read has run, the reasons one may hold children the path does not name,
+	 *   whether the receiver is the traced object alone and the path did nothing under the name (the class answers that
+	 *   read), the name, whether the read creates the child whatever its name, null where the receiver may be no
+	 *   multiplier the trace created, and whether a call the trace read adds or removes a child of the name; null for a
+	 *   call that reads no named child
 	 */
 	public function readPresence(
 		ReflectionMethod $target,
@@ -1133,10 +1156,16 @@ final class ComponentTreeModel
 		if (ComponentTree::isJoined($name)) {
 			$hops = self::hops($name, $ids, $tree);
 			if ($hops === null) {
-				return [Certainty::UNKNOWN, [], false, $name];
+				return [Certainty::UNKNOWN, [], false, $name, null, false];
 			}
 
 			[$ids, $segment] = $hops;
+		}
+
+		$creates = $this->multipliers->createEveryChild($ids);
+		$changed = false;
+		foreach ($ids as $id => $_) {
+			$changed = $changed || isset($this->changed[$id][$segment]) || isset($this->changed[$id]['']);
 		}
 
 		/** @var Certainty::*|null $presence */
@@ -1146,7 +1175,7 @@ final class ComponentTreeModel
 		foreach ($ids as $id => $_) {
 			$class = $tree->tracks($id) ? $this->classOf($id, $frame) : null;
 			if ($class === null) {
-				return [Certainty::UNKNOWN, [], false, $name];
+				return [Certainty::UNKNOWN, [], false, $name, $creates, $changed];
 			}
 
 			$factory = ContainerLazyRead::factoryOf($class, $segment);
@@ -1166,8 +1195,8 @@ final class ComponentTreeModel
 		}
 
 		return $presence === null
-			? [Certainty::UNKNOWN, [], false, $name]
-			: [$presence, array_keys($reasons), $onThis, $name];
+			? [Certainty::UNKNOWN, [], false, $name, $creates, $changed]
+			: [$presence, array_keys($reasons), $onThis, $name, $creates, $changed];
 	}
 
 	/**

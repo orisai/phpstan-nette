@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Component\Tracing;
 
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
 use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
+use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\NetteTracing\SubclassUniverse;
 use OriPhpstan\Nette\Support\DeclaredNames;
@@ -44,6 +45,8 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionMethod;
+use function array_unique;
+use function array_values;
 use function in_array;
 use function is_array;
 use function realpath;
@@ -176,6 +179,25 @@ final class AttachmentTracer
 		return $body === null
 			? null
 			: $this->trace($scope->isInClass() ? $scope->getClassReflection() : null, $body[0], $body[1], $scope);
+	}
+
+	/**
+	 * The trace of the body at the scope, whose file depends on every other first-party file the trace read.
+	 */
+	public function trackedTraceAt(Scope $scope): ?AttachmentTrace
+	{
+		$trace = $this->traceAt($scope);
+		foreach ($trace === null ? [] : $trace->getReadFiles() as $file) {
+			if (
+				$file !== $scope->getFile()
+				&& $this->isFirstParty($file)
+				&& $scope instanceof DependencyTracker
+			) {
+				$scope->trackValueDependency(ComponentTreeValueExtension::class, $file);
+			}
+		}
+
+		return $trace;
 	}
 
 	/**
@@ -416,7 +438,7 @@ final class AttachmentTracer
 
 		return $this->traces[$key] = new AttachmentTrace(
 			$hooks->getVerdicts(),
-			$composer->getReadFiles(),
+			array_values(array_unique([...$composer->getReadFiles(), ...$hooks->getReadFiles()])),
 			$hooks->getReads(),
 			$hooks->getClones(),
 			$hooks->getValueDependencies(),

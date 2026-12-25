@@ -316,6 +316,29 @@ services:
 			sources: tagged(orisai.nette.component.overrideSource)
 		autowired: false
 
+	# The children a multiplier creates when they are read or checked, for its own rule and the checks of form fields below.
+	orisai.nette.component.multiplierRows:
+		class: OriPhpstan\Nette\Component\Tree\MultiplierRows
+		arguments:
+			children: @orisai.nette.component.children
+			tracer: @orisai.nette.component.attachmentTracer
+			overridden: @orisai.nette.component.overriddenReads
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Component\MultiplierRowCheckRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			rows: @orisai.nette.component.multiplierRows
+			enabled: @orisai.nette.configuration::get(component.enabled)
+		tags:
+			- phpstan.rules.rule
+
+	-
+		class: OriPhpstan\Nette\Component\MultiplierRowCheckIgnoreExtension
+		tags:
+			- phpstan.ignoreErrorExtension
+
 	-
 		class: OriPhpstan\Nette\Component\ComponentExistenceRule
 		arguments:
@@ -325,6 +348,7 @@ services:
 			existence: @orisai.nette.component.childExistence
 			enabled: @orisai.nette.configuration::get(component.enabled)
 			overridden: @orisai.nette.component.overriddenReads
+			multipliers: @orisai.nette.component.multiplierRows
 		tags:
 			- phpstan.rules.rule
 

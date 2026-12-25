@@ -379,6 +379,21 @@ holds it on a closed container (one the method creates) or on a class nothing ca
 `empty()` on a class overriding `offsetGet()`, which it runs. Forms keep their own
 check (`FormExistenceCheckConstantRule`) under the same identifier.
 
+**A row of a multiplier is created by its check** (`Multiplier::createComponent()` runs the factory on
+`offsetExists()`, `CreatedRowRuntimeParityTest`), so `isset()`, `empty()`, `??` and `offsetExists()` on a constant valid
+name of it are always true, in PHP and in templates (`MultiplierRowCheckRule`; `MultiplierRowCheckIgnoreExtension`
+drops PHPStan's own answer to the same check, which knows no lazy creation).
+
+- The check is constant only where the factory never gives null: `Multiplier::createComponent()` declares a non-null
+  return, so null is a `TypeError` (nette/application up to 3.2.3), or `MultiplierFactories` proves it of the factory of
+  every object the multiplier may be (a declared return, or every return of the closure). A factory that may give null
+  is what the check asks, so the check is silent, and so is one below the row.
+- Silent too: a multiplier held on some paths, a computed or invalid name, a joined path (`rows-5`), and a multiplier
+  the reading method adds itself unless its creation is seen.
+- Assumption: the multiplier under a name is the one the factory or the constructor of its class gives; another
+  multiplier added under the name from elsewhere is not looked for.
+- `Multiplier` is final, so no override of `createComponent()` is to be read.
+
 ## Guards
 
 - `isset($c['x'])`, `$c['x'] ?? …` and `empty($c['x'])` mark the read as an existence check
@@ -1322,7 +1337,7 @@ Of the existence judgement and the outside adds (those of attachment and the tre
 - Existence is judged from the tree for every container but a form; inside forms the Forms shape decides.
 - In a template only a read on the renderer variables and the control provider is judged: a read on another template
   value (`$grid['filter']` of a variable PHP assigned a grid) is typed per class of its type and not judged; an
-  `isset()` whose answer the tree proves (`constantExistenceCheck`) is not reported; a `{control x:part}` naming a
+  `isset()` whose answer the tree proves (`constantExistenceCheck`) is reported for a row of a multiplier only; a `{control x:part}` naming a
   `render<Part>()` the child does not declare is not reported; `getComponent('x', false)` on a renderer without the
   factory is phpstan-nette's `mixed`, so a union with it is `mixed`.
 - A factory-less name read on `$this` is certain only where no first-party code can add it: a parameter of a method or

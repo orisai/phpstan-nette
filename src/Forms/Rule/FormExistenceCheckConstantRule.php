@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Forms\Rule;
 
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\CheckedOffsets;
 use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
@@ -14,7 +15,6 @@ use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\Empty_;
 use PhpParser\Node\Expr\Isset_;
 use PhpParser\Node\Expr\MethodCall;
-use PhpParser\Node\Identifier;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ReflectionProvider;
@@ -33,8 +33,6 @@ use function substr;
  */
 final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 {
-
-	private const OFFSET_EXISTS = 'offsetExists';
 
 	private bool $enabled;
 
@@ -72,60 +70,14 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		if ($node instanceof Isset_) {
-			$errors = [];
-			foreach ($node->vars as $var) {
-				if (!$var instanceof ArrayDimFetch || $var->dim === null) {
-					continue;
-				}
-
-				foreach ($this->classifyChain(
-					$var->var,
-					$var->dim,
-					$node,
-					'in isset()',
-					$scope,
-					$var->getStartLine(),
-				) as $error) {
-					$errors[] = $error;
-				}
+		$errors = [];
+		foreach (CheckedOffsets::of($node) as [$receiver, $offset, $spelling, $line]) {
+			foreach ($this->classifyChain($receiver, $offset, $node, $spelling, $scope, $line) as $error) {
+				$errors[] = $error;
 			}
-
-			return $errors;
 		}
 
-		if ($node instanceof Empty_) {
-			$checked = $node->expr;
-
-			return $checked instanceof ArrayDimFetch && $checked->dim !== null
-				? $this->classifyChain($checked->var, $checked->dim, $node, 'in empty()', $scope)
-				: [];
-		}
-
-		if ($node instanceof Coalesce) {
-			$left = $node->left;
-			if (!$left instanceof ArrayDimFetch || $left->dim === null) {
-				return [];
-			}
-
-			return $this->classifyChain($left->var, $left->dim, $node, 'on left side of ??', $scope);
-		}
-
-		if (
-			!$node instanceof MethodCall
-			|| $node->isPartialFunctionApplication()
-			|| !$node->name instanceof Identifier
-			|| $node->name->toString() !== self::OFFSET_EXISTS
-		) {
-			return [];
-		}
-
-		$args = $node->getArgs();
-		if (!isset($args[0]) || $args[0]->unpack) {
-			return [];
-		}
-
-		return $this->classifyChain($node->var, $args[0]->value, $node, 'in offsetExists()', $scope);
+		return $errors;
 	}
 
 	/**
@@ -141,7 +93,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 		Expr $check,
 		string $spelling,
 		Scope $scope,
-		?int $line = null
+		int $line
 	): array
 	{
 		$judged = $this->judged($receiver, $offset, $check, $scope);
@@ -153,7 +105,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 				$spelling,
 				$judged[1] === Certainty::HAPPENS,
 				$judged[3],
-				$line ?? $check->getStartLine(),
+				$line,
 			);
 	}
 
