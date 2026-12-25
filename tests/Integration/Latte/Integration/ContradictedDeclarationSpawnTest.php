@@ -453,6 +453,89 @@ PHP);
 		);
 	}
 
+	public function testAValueNotKnownToGetToTheTemplateIsNoCertainContradiction(): void
+	{
+		$this->project->write('src/Exporter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Exporter
+{
+
+	/** @var Latte\Engine */
+	private $latte;
+
+	public function __construct(Latte\Engine $latte)
+	{
+		$this->latte = $latte;
+	}
+
+	public function export(string $type): string
+	{
+		return $this->latte->renderToString(__DIR__ . '/export/list-' . $type . '.latte', ['x' => 5]);
+	}
+
+}
+
+PHP);
+		$this->project->write(
+			'src/export/list-csv.latte',
+			"{varType string \$x}\n{varType string \$presenter}\n{\$x}\n",
+		);
+		$this->presenter('Home', <<<'PHP'
+	public function actionGone(): void
+	{
+		$this->template->x = 5;
+		$this->redirect('default');
+	}
+
+	public function renderDefault(): void
+	{
+		$this->template->x = 5;
+	}
+PHP, '');
+		$this->project->write('src/templates/Home/gone.latte', "{varType string \$x}\n{\$x}\n");
+		$this->project->write(
+			'src/templates/Home/default.latte',
+			"{varType HomePresenter&Countable \$presenter}\n{varType array< \$x}\n",
+		);
+
+		self::assertSame(
+			[
+				"HomePresenter.php:11 unsentTemplateSetup Template variable \$x is assigned on paths that send no template. | Every path of action 'gone' running it redirects or sends another response.",
+				"export/list-csv.latte:1 renderPossibleTypeMismatch Variable \$x (string) might not accept int. | It gets int from `\$this->latte->renderToString(…, ['x' => …])` in Exporter::export() (src/Exporter.php).",
+			],
+			$this->analyse(['bootstrapFiles' => [
+				dirname(__DIR__, 4) . '/tests/autoload.php',
+				$this->project->path('src/types.php'),
+				$this->project->path('src/HomePresenter.php'),
+			]]),
+		);
+	}
+
+	public function testANullAssignedOnSomePathsIsReportedFromTheLevelCheckingNullOn(): void
+	{
+		$this->presenter('Home', <<<'PHP'
+	public function renderDefault(): void
+	{
+		$this->template->cat = new Cat();
+		if ($this->getParameter('none') !== null) {
+			$this->template->setParameters(['cat' => null]);
+		}
+	}
+PHP);
+		$this->project->write('src/templates/Home/default.latte', "{varType Cat \$cat}\n{\$cat->meow()}\n");
+
+		self::assertSame([], $this->analyse(['level' => 7]));
+		$from = ' in HomePresenter::renderDefault() (src/HomePresenter.php).';
+		self::assertSame(
+			[
+				'templates/Home/default.latte:1 renderPossibleTypeMismatch Variable $cat (Cat) might not accept null. | • It gets null from `$this->template->setParameters([\'cat\' => …])`'
+					. $from . "\n• It gets Cat, which it accepts, from `\$this->template->cat = …`" . $from,
+			],
+			$this->analyse(['level' => 8]),
+		);
+	}
+
 	public function testAnElementWrittenIntoAnArrayLeavesItsTypeOpen(): void
 	{
 		$this->presenter('Home', <<<'PHP'
@@ -477,7 +560,7 @@ PHP);
 		);
 	}
 
-	private function presenter(string $name, string $body): void
+	private function presenter(string $name, string $body, string $modifier = 'final '): void
 	{
 		$this->project->write('src/' . $name . 'Presenter.php', <<<PHP
 <?php declare(strict_types = 1);
@@ -485,7 +568,7 @@ PHP);
 /**
  * @property-read Nette\\Bridges\\ApplicationLatte\\DefaultTemplate \$template
  */
-final class {$name}Presenter extends Nette\\Application\\UI\\Presenter
+{$modifier}class {$name}Presenter extends Nette\\Application\\UI\\Presenter
 {
 
 {$body}
@@ -527,6 +610,7 @@ PHP);
 				|| strncmp($identifier, 'missingType.', 12) === 0
 				|| strncmp($identifier, 'property.', 9) === 0
 				|| $identifier === 'nullCoalesce.variable'
+				|| $identifier === 'phpDoc.parseError'
 			) {
 				continue;
 			}

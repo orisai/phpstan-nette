@@ -26,6 +26,7 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\Type;
 use PHPStan\Type\VerbosityLevel;
+use function array_keys;
 use function in_array;
 use function sprintf;
 use function strtolower;
@@ -79,7 +80,14 @@ final class TemplateWriteTypeRule implements Rule
 		}
 
 		[$template, $values] = self::writesOf($node);
-		if ($template === null || $values === []) {
+		$type = $template === null || $values === [] ? null : $scope->getType($template);
+		foreach (array_keys($values) as $name) {
+			if ($type === null || self::declares($type, $name)) {
+				unset($values[$name]);
+			}
+		}
+
+		if ($values === []) {
 			return [];
 		}
 
@@ -96,7 +104,7 @@ final class TemplateWriteTypeRule implements Rule
 		$scope->trackClassDependency($declared[0]);
 		$errors = [];
 		foreach ($values as $name => $value) {
-			if (!isset($declared[1][$name]) || self::declares($scope->getType($template), $name)) {
+			if (!isset($declared[1][$name])) {
 				continue;
 			}
 
