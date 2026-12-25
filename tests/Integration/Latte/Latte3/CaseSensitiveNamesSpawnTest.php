@@ -8,7 +8,6 @@ use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
-use function preg_quote;
 use function realpath;
 use const PHP_VERSION_ID;
 
@@ -69,16 +68,13 @@ final class CaseSensitiveNamesSpawnTest extends BaseTestCase
 
 		$errors = $this->analyse();
 		if (InstalledVersionsGuard::latteLine() === '3.0') {
-			// The vendor line moves between patch releases.
-			self::assertCount(1, $errors);
-			self::assertMatchesRegularExpression(
-				'~^' . preg_quote(
+			self::assertSame(
+				[
 					"1 orisai.nette.latte.parseError Thrown exception 'Latte\\Compiler\\Nodes\\Php\\Expression\\AuxiliaryNode::__construct(): "
 					. 'Argument #2 ($nodes) must be of type array, null given, called in '
-					. realpath($latteDir) . '/src/Latte/Essential/Passes.php on line ',
-					'~',
-				) . "\\d+'$~",
-				$errors[0],
+					. realpath($latteDir) . '/src/Latte/Essential/Passes.php\'',
+				],
+				$errors,
 			);
 
 			return;

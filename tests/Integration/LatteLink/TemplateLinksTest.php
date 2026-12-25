@@ -229,7 +229,7 @@ LATTE);
 	private static function deprecated(int $line): string
 	{
 		return "page.latte:$line :: orisai.nette.latte.deprecated :: Tag {ifCurrent} is deprecated, use "
-			. "{if isLinkCurrent('...')} instead (on line $line)";
+			. "{if isLinkCurrent('...')} instead";
 	}
 
 	/**

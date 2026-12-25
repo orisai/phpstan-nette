@@ -7,6 +7,7 @@ use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Doubles\Component\Multiplier\FactoriesControl;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_map;
 use function assert;
 use function dirname;
@@ -19,6 +20,8 @@ use function substr;
  */
 final class MultiplierChildrenTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	private const NULLABLE = ' maybe: the factory of the multiplier may return null';
 

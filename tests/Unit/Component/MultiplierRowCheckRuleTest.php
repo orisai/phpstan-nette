@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Component\MultiplierRowCheckRule;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use ReflectionMethod;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_map;
 use function range;
 
@@ -15,6 +16,8 @@ use function range;
  */
 final class MultiplierRowCheckRuleTest extends RuleTestCase
 {
+
+	use VersionGroupGate;
 
 	private const FIXTURES = __DIR__ . '/../../Doubles/Component/Multiplier';
 
