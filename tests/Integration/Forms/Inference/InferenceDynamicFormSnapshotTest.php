@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Inference;
 
 use Nette\Utils\FileSystem;
 use Symfony\Component\Process\Process;
+use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use Tests\OriPhpstan\Nette\Toolkit\FormShapeTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
@@ -32,6 +33,9 @@ use const PHP_VERSION_ID;
 final class InferenceDynamicFormSnapshotTest extends FormShapeTestCase
 {
 
+	private const MULTIPLIER_CHILD = 'tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:411:Dumped type: '
+		. AppForm::class;
+
 	public function testADynamicFormDegradesToTheOpenTypesAndClaimsNothingCertainAboutItsFields(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
@@ -42,8 +46,8 @@ final class InferenceDynamicFormSnapshotTest extends FormShapeTestCase
 	}
 
 	/**
-	 * With phpstan/phpstan-nette's component-model extension off the answer differs only in the getComponent('code')
-	 * reads it types as mixed~null.
+	 * With phpstan/phpstan-nette's component-model extension off the answer differs only in the reads it types as
+	 * mixed~null: a getComponent('code') and the child of a multiplier, whose class alone the component tree gives then.
 	 */
 	public function testTheLibrarysAnswerAloneDiffersOnlyInTheReadsPhpstanNetteTypes(): void
 	{
@@ -59,10 +63,17 @@ final class InferenceDynamicFormSnapshotTest extends FormShapeTestCase
 		self::assertNotSame([], $onlyBoth);
 		self::assertSame(
 			$onlyAlone,
-			str_replace('Dumped type: mixed~null', 'Dumped type: Nette\\ComponentModel\\IComponent', $onlyBoth),
+			str_replace(
+				['Dumped type: mixed~null', self::MULTIPLIER_CHILD],
+				['Dumped type: Nette\\ComponentModel\\IComponent', self::MULTIPLIER_CHILD . '{amount: string}'],
+				$onlyBoth,
+			),
 		);
+		self::assertContains(self::MULTIPLIER_CHILD, $onlyBoth);
 		foreach ($onlyBoth as $line) {
-			self::assertStringEndsWith(':Dumped type: mixed~null', $line);
+			if ($line !== self::MULTIPLIER_CHILD) {
+				self::assertStringEndsWith(':Dumped type: mixed~null', $line);
+			}
 		}
 
 		if (PHP_VERSION_ID >= 80_200) {

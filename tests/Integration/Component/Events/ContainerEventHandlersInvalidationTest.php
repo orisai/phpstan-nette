@@ -33,7 +33,7 @@ final class ContainerEventHandlersInvalidationTest extends LatteInvalidationMatr
 			self::DEAD_RELOAD,
 			'grid.latte:1 :: variable.undefined :: Variable $loaded might not be defined. | It is'
 				. ' assigned on a template of ScratchDicGrid in ' . $scenario->projectRelative('ScratchDicHandler.php')
-				. ':8, outside the render paths the analysis follows.',
+				. ', outside the render paths the analysis follows.',
 		];
 		$this->assertScenario(
 			'container-event-handler',

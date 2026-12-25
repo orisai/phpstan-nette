@@ -43,6 +43,12 @@ parameters:
 			message: '#^Class Nette\\Application\\Attributes\\Requires not found\.$#'
 			path: ../src/NetteTracing/Lifecycle.php
 			reportUnmatched: false
+		# A multiplier's createComponent() gives no null in nette/application 3.1, so its child exists in each check.
+		-
+			identifiers: [argument.type, orisai.nette.component.constantExistenceCheck]
+			message: '#Nette\\Application\\UI\\Multiplier#'
+			path: ../tests/Integration/Forms/Parity/CreatedRowRuntimeParityTest.php
+			reportUnmatched: false
 		# (string) substr() for PHP 7.4, see phpstan.common.neon.
 		-
 			identifier: cast.useless

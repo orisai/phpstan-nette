@@ -9,6 +9,7 @@ use function array_intersect_key;
 use function array_keys;
 use function assert;
 use function implode;
+use function in_array;
 use function ksort;
 use function strlen;
 use function strncmp;
@@ -26,6 +27,10 @@ final class ComponentTreeState implements ComponentTreeHolder
 	public const ESCAPED = 'the container is handed to code the trace does not read';
 
 	public const OVERRIDE = 'createComponent() is overridden';
+
+	public const NULLABLE = 'the factory of the multiplier may return null';
+
+	public const UNREAD_FACTORY = 'what the factory of the multiplier returns is not known';
 
 	public const LATER = 'a method running after the constructor may add a child';
 
@@ -203,6 +208,24 @@ final class ComponentTreeState implements ComponentTreeHolder
 	public function children(string $parent): array
 	{
 		return $this->children[$parent] ?? [];
+	}
+
+	/**
+	 * Why a read may find no child in the container: a multiplier lacks only one its factory gives no component for.
+	 *
+	 * @return list<string>
+	 */
+	public function reasonsOfRead(string $parent): array
+	{
+		$reasons = $this->openReasons($parent);
+
+		foreach ([self::NULLABLE, self::UNREAD_FACTORY] as $reason) {
+			if (in_array($reason, $reasons, true)) {
+				return [$reason];
+			}
+		}
+
+		return $reasons;
 	}
 
 	/**

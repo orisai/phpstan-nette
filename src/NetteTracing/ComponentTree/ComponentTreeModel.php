@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\NetteTracing\ComponentTree;
 
+use Nette\Application\UI\Multiplier;
 use Nette\ComponentModel\Component as ModelComponent;
 use Nette\ComponentModel\Container;
 use Nette\ComponentModel\IContainer;
@@ -30,6 +31,7 @@ use PhpParser\Node\ClosureUse;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
@@ -38,6 +40,7 @@ use PhpParser\Node\Expr\BinaryOp\Equal;
 use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\BinaryOp\NotEqual;
 use PhpParser\Node\Expr\BinaryOp\NotIdentical;
+use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Cast\String_ as StringCast;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
@@ -117,6 +120,12 @@ use function strtolower;
  */
 final class ComponentTreeModel
 {
+
+	/** Why a multiplier may give no child for a name, by what is known of its factory. */
+	private const REASONS = [
+		MultiplierFactories::NULLABLE => ComponentTreeState::NULLABLE,
+		MultiplierFactories::UNKNOWN => ComponentTreeState::UNREAD_FACTORY,
+	];
 
 	private const MAX_NAMES = 8;
 
@@ -220,6 +229,7 @@ final class ComponentTreeModel
 			return $state;
 		}
 
+		$state = self::withArrowResult($stmt, $frame, $state, $hooks);
 		$stored = [];
 		foreach ($this->stores($stmt) as $assign) {
 			if (KeptItems::ofAssignment($assign, $frame->getNode())) {
@@ -255,6 +265,22 @@ final class ComponentTreeModel
 		}
 
 		return $stored === [] ? $state : self::opened($stored, $state);
+	}
+
+	/** What the expression of an arrow function gives is the result of the call running it. */
+	private static function withArrowResult(Stmt $stmt, Frame $frame, PathState $state, TraceHooks $hooks): PathState
+	{
+		$function = $frame->getNode();
+		$caller = $frame->getCaller();
+		$call = $frame->getCall();
+
+		return $function instanceof ArrowFunction
+			&& $stmt instanceof Expression
+			&& $stmt->expr === $function->expr
+			&& $caller !== null
+			&& $call !== null
+				? self::withResult($call, $caller, $state, Values::of($function->expr, $frame, $state, $hooks))
+				: $state;
 	}
 
 	/**
@@ -466,12 +492,19 @@ final class ComponentTreeModel
 		$held = $returned;
 		foreach ($parents as $parent => $class) {
 			$read = ComponentTree::lazyRead(self::tree($state), $parent, $name, $class);
+			$noneReturned = false;
+			$given = $read === ComponentTree::OVERRIDDEN && $class->getName() === Multiplier::class
+				? $this->multipliers->givenIn($parent)
+				: null;
 			if ($read === ComponentTree::FACTORY || $read === ComponentTree::OVERRIDDEN) {
 				$throws = false;
+				$creates = $read === ComponentTree::FACTORY || $given !== null;
 				// A factory that may return no component adds none: the read throws, a check finds none.
-				$noneReturned = $read === ComponentTree::FACTORY
+				$noneReturned = $creates
 					&& $tree->presence($parent, $name) !== Certainty::HAPPENS
-					&& self::factoryMayReturnNone($class, $name);
+					&& ($given === null
+						? self::factoryMayReturnNone($class, $name)
+						: $given !== MultiplierFactories::ALWAYS);
 				$mayThrow = $mayThrow || $noneReturned;
 				$absentOnSome = $noneReturned && !$throwing;
 				$later = $this->lazyReadsYieldLaterAdds
@@ -489,7 +522,7 @@ final class ComponentTreeModel
 						: $tree->withPresent($parent, $name, $returned + $prior + $later);
 					$held += $prior + $later;
 				} elseif ($tree->presence($parent, $name) !== Certainty::HAPPENS) {
-					$tree = $read === ComponentTree::FACTORY
+					$tree = $creates
 						? ($absentOnSome
 							? $tree->withMaybePresent($parent, $name, self::unknownChild($parent, $name))
 							: $tree->withPresent($parent, $name, self::unknownChild($parent, $name)))
@@ -501,6 +534,10 @@ final class ComponentTreeModel
 				$throws = $throws && $presence === Certainty::NEVER;
 			} else {
 				$throws = false;
+			}
+
+			if ($noneReturned && $given !== null && $given !== MultiplierFactories::ALWAYS) {
+				$tree = $tree->withOpened($parent, self::REASONS[$given]);
 			}
 
 			if ($kind === ComponentTree::UNSET) {
@@ -862,10 +899,9 @@ final class ComponentTreeModel
 	}
 
 	/**
-	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 * @param array<string, true> $ids
 	 */
-	private static function withResult($call, Frame $frame, PathState $state, array $ids): PathState
+	private static function withResult(CallLike $call, Frame $frame, PathState $state, array $ids): PathState
 	{
 		return $ids === [] ? $state : $state->withLocal($frame->activation(), ValueId::result($call), $ids);
 	}
@@ -1178,17 +1214,23 @@ final class ComponentTreeModel
 				return [Certainty::UNKNOWN, [], false, $name, $creates, $changed];
 			}
 
+			$reason = null;
 			$factory = ContainerLazyRead::factoryOf($class, $segment);
+			if ($class->getName() === Multiplier::class) {
+				$reason = self::REASONS[$this->multipliers->givenIn($id)] ?? null;
+				$factory = $reason === null ? Certainty::HAPPENS : Certainty::UNKNOWN;
+			}
+
 			$held = ContainerLazyRead::holdsChildAfterRead($segment, $tree->presence($id, $segment), $factory);
 			$presence = $presence === null || $presence === $held ? $held : Certainty::MAYBE;
 			// A name the path took out or a check found absent is absent whatever else the container may hold.
 			$taken = $held === Certainty::NEVER && isset($tree->children($id)[$segment]);
-			foreach ($taken ? [] : $tree->openReasons($id) as $reason) {
-				$reasons[$reason] = true;
+			foreach ($taken || $reason !== null ? [] : $tree->openReasons($id) as $open) {
+				$reasons[$open] = true;
 			}
 
 			if ($factory === Certainty::UNKNOWN) {
-				$reasons[ComponentTreeState::OVERRIDE] = true;
+				$reasons[$reason ?? ComponentTreeState::OVERRIDE] = true;
 			}
 
 			$onThis = $onThis && $id === ValueId::ENTRY && !isset($tree->children($id)[$segment]);

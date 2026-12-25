@@ -180,7 +180,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 				if (
 					$outer === null
 					|| ChildExistence::isPending($outer)
-					|| $this->existence->resolved($outer, null)[0] !== Certainty::HAPPENS
+					|| ChildExistence::ofRead($this->existence->resolved($outer, null))[0] !== Certainty::HAPPENS
 				) {
 					return [];
 				}
@@ -211,7 +211,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 
 			$pending = $pending || ChildExistence::isPending($partial);
 			$partials[$class] = $partial;
-			$answers[$class] = $this->existence->resolved($partial, null);
+			$answers[$class] = ChildExistence::ofRead($this->existence->resolved($partial, null));
 		}
 
 		[$presence, $reasons] = ChildExistence::joined(array_values($answers));

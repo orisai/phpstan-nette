@@ -4723,8 +4723,11 @@ final class ComponentAdds implements ChildAdds
 				return $inner === null ? null : $inner->getOffsetValueType(new MixedType());
 			case 'iter':
 				$inner = $this->typeOfOrigin(array_slice($origin, 1), $owner, $depth + 1);
+				$item = $inner === null ? null : $inner->getIterableValueType();
 
-				return $inner === null ? null : $inner->getIterableValueType();
+				return $item instanceof MixedType && $this->readsChild($origin, $owner)
+					? new ObjectType(IComponent::class)
+					: $item;
 			case 'dims':
 				// Any number of element reads and iterations of the value: their types joined until they stop growing.
 				$inner = $this->typeOfOrigin(array_slice($origin, 1), $owner, $depth + 1);

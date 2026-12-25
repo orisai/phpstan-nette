@@ -40,10 +40,6 @@ final class ComponentTreeParityTest extends BaseTestCase
 		'Doubles/Component/BranchOutcomes/RefusedArmsControl.php:41:held' => '~Doubles\\Component\\BranchOutcomes\\RefusedArmsChild ->  maybe',
 		'Doubles/Component/Existence/ExistencePresenter.php:29:Grid' => 'Nette\\Application\\UI\\Control ->  maybe',
 		'Doubles/Component/Existence/NumericNamesControl.php:23:1' => 'Nette\\Application\\UI\\Control ->  maybe',
-		'Doubles/Component/Multiplier/ChecksControl.php:25:rows-name'
-			=> 'mixed -> Nette\\ComponentModel\\IComponent maybe',
-		'Doubles/Component/Multiplier/ChecksControl.php:34:rows-5'
-			=> 'mixed -> Nette\\ComponentModel\\IComponent maybe',
 		// A child the reading method assigns itself: the class-level answer sees no add before the read.
 		'Doubles/Component/Tracing/NamedChildrenFixture.php:28:held' => 'Nette\\Application\\UI\\Control ->  maybe',
 		// A component of the class an override of offsetGet() declares, and its child: the tree knows the factory's.
@@ -79,8 +75,6 @@ final class ComponentTreeParityTest extends BaseTestCase
 		// A read the scope narrowed by `instanceof`: the narrowing stands, the tree answers every branch of a join.
 		'Unit/Forms/Component/Fixtures/DumpTypeSubclassClosed/MAbstractFactoryRead.php:59:form' => 'Nette\\Application\\UI\\Form -> Nette\\ComponentModel\\IComponent happens',
 		'Unit/Forms/Component/Fixtures/DumpTypeSubclassClosed/MAbstractFactoryRead.php:270:form' => 'Nette\\Application\\UI\\Form -> Nette\\ComponentModel\\IComponent happens',
-		// A row of a multiplier read by a literal name: phpstan-nette's mixed stays where the tree knows only IComponent.
-		'Unit/Forms/Inference/Fixtures/DynamicForm.php:411:items-5' => 'mixed -> Nette\\ComponentModel\\IComponent maybe',
 		// A child the reading method assigns itself (the `unset()` after a guard).
 		'Unit/Forms/Inference/Fixtures/Rule/FormCloneBranchOutcomes.php:160:plain' => '~Unit\\Forms\\Inference\\Fixtures\\Rule\\FormCloneHolding ->  maybe',
 		// A field an event handler adds: the Forms trace types it, the tree knows it only as possibly there.

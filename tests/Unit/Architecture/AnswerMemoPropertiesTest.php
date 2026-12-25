@@ -280,7 +280,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 			),
 			'NetteTracing/ComponentTree/EnumCases.php' => ['readFiles' => self::PER_TRACE],
 			'NetteTracing/ComponentTree/MultiplierFactories.php' => array_fill_keys(
-				['creating', 'readFiles'],
+				['given', 'classes', 'readFiles'],
 				self::PER_TRACE,
 			),
 			'NetteTracing/HierarchyOverrides.php' => array_fill_keys(

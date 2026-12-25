@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Tracing;
 
+use Nette\Application\UI\Multiplier;
 use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
 use Nette\Forms\Container;
@@ -2535,7 +2536,8 @@ final class TracedFormShapes implements FormShapes
 			$holder = $position < count($segments) - 1
 				? $this->componentClassOf($ids) ?? $this->declaredComponentClass($holderClass, $segment, $ids)
 				: null;
-			if ($holder !== null) {
+			// What a multiplier gives is known where it was created, not by its class.
+			if ($holder !== null && $holder !== Multiplier::class) {
 				[$shape, $holderRead, $absent] = $this->compute(
 					$holder,
 					implode('-', array_slice($segments, $position + 1)),
@@ -2585,9 +2587,19 @@ final class TracedFormShapes implements FormShapes
 
 		$shape = $this->projection($hooks)->project($state, $forms, $class->getName());
 		$read = array_merge($read, $this->takeRowFiles());
-		if (count($segments) === 1) {
-			[$shape, $outside] = $this->withOutsideAdds($class, $segments[0], $shape);
+		$holding = count($segments) === 1
+			? $class
+			: ($parentClass === Multiplier::class ? $this->reflectionProvider->getClass(Multiplier::class) : null);
+		if ($holding !== null) {
+			[$shape, $outside] = $this->withOutsideAdds($holding, $segments[count($segments) - 1], $shape);
 			$read = array_merge($read, $outside);
+			if (
+				$holding !== $class
+				&& in_array(UnknownReason::EXTERNAL_MUTATION_UNMODELLED, $shape->getUnknown()->getReasons(), true)
+			) {
+				// An add to a child read by a computed name has no type the adds of the project are matched by.
+				$shape = $shape->withUnknownReason(UnknownReason::UNFOLLOWED_CALL);
+			}
 		}
 
 		return [

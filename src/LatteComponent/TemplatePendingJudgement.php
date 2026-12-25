@@ -43,7 +43,7 @@ final class TemplatePendingJudgement implements PendingJudgement
 			$seen[$key] = true;
 			$answers = [];
 			foreach ($partials as $class => $partial) {
-				$answers[$class] = $this->existence->resolved($partial, $adds);
+				$answers[$class] = ChildExistence::ofRead($this->existence->resolved($partial, $adds));
 			}
 
 			[$presence, $reasons] = ChildExistence::joined(array_values($answers));

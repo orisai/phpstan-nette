@@ -309,7 +309,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   such a subclass may give may not exist either; such a read of a class
   itself overriding `offsetGet()`, or inheriting an override, or from a component such an override gives, in PHP, in a
   template and by a form macro, is reported as not checked, `orisai.nette.component.childReadOpaque`; the component has
-  the class the override declares where that is another than the factory's),
+  the class the override declares where that is another than the factory's; a child of
+  `Nette\Application\UI\Multiplier` read by a literal name exists, unless the factory may return null, and what is read
+  below it is judged by what the factory builds, a form's fields included),
   guarded by `isset()`, `offsetExists()`, a
   checked `getComponent('x', false)` and, where it may exist, a `try` (`{try}` in a template) catching what a missing
   component throws (`Nette\InvalidArgumentException` or a supertype), and an `isset()` whose answer the tree proves (always with a factory, never on a
@@ -381,7 +383,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   parse among them, e.g. `|>` below PHP 8.5, without hiding the other templates' findings), unknown tags, deprecations
   and `$this` access to the compiled class reported; messages name what the template writes (`File has parameter $x …`,
   `Block row has parameter $item …`, `Variable $x …`, `Parameter #1 $name of {input} expects …`, `… of n:class …`,
-  `… of |truncate …`) instead of the compiled class, its methods and the helpers it calls, so baseline entries naming
+  `… of |truncate …`, numbered as the template writes the arguments, the filtered value being #1) instead of the compiled class, its methods and the helpers it calls, so baseline entries naming
   `LatteTpl_*`, `Runtime\Helpers` or `Latte\Essential\Filters` no longer match: regenerate them
 - Latte: `{templateType}`, `{varType}`, `{parameters}` and typed `{define}` declarations type a template, with checks
   of their consistency (`latte.templateTypeRequired`, `latte.allowNarrowingOverride`,

@@ -377,7 +377,7 @@ PHP));
 				['<templates>', ''],
 				$text,
 			),
-			"~<templates>/[a-z_]+\\.latte' on line \\d+~",
+			"~<templates>/[a-z_]+\\.latte'~",
 			"<site>'",
 		);
 	}

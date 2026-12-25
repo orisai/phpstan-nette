@@ -101,8 +101,7 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:392:Dumped type: mixed~null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:392:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:395:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:399:Method Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\DynamicMethodGuards::createComponentItems() return type with generic class Nette\Application\UI\Multiplier does not specify its types: T
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:411:Component '5' may not exist on Nette\Application\UI\Multiplier.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:411:Dumped type: mixed~null
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:411:Dumped type: Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:428:Dumped type: bool|float|int|non-empty-string|Stringable
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:430:Dumped type: bool|float|int|non-empty-string|Stringable
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:434:Dumped type: bool|float|int|string|Stringable|null

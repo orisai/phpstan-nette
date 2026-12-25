@@ -1121,7 +1121,8 @@ overrides) keeps its declared type.
 - The snapshot shows what a user with phpstan-nette's component typing and this library gets. From PHPStan 2.4.0
   (`TypeCombinator::union()` keeps the later of two types each the other's supertype) the library's answer for
   `$this['form']` wins over phpstan-nette's plain class. `testTheLibrarysAnswerAloneDiffersOnlyInTheReadsPhpstanNetteTypes`
-  runs the file with `netteComponentModelDynamicReturnType: false`: only the `getComponent('code')` reads differ. The
+  runs the file with `netteComponentModelDynamicReturnType: false`: only the `getComponent('code')` reads and the
+  child of a multiplier (its class without the shape) differ. The
   two `has no matching property on mapped type DynamicFormDto` findings are correct (the factory certainly adds
   `extra` and `lines`, the DTO declares neither).
 
@@ -1340,6 +1341,9 @@ out of the validation scope of a button that may have submitted, an open shape).
   return, a `try` catching the exception) or created before the read (`createOne('0')`, a write of the child). A row
   of an iteration and a computed name are not judged. A guard spelled as another path (`isset($form['rows-0'])` around
   `$form['rows'][0]`) is not recognised.
+- **A form a multiplier's factory builds has its shape** under a literal name (`$this['forms']['5']['title']`,
+  `ContainerModel::componentAt()`), joined with what other methods add below any child of the multiplier: an add under a
+  computed name opens the shape. How sure the child itself is: [component.md](component.md).
 - **A row is read by any non-constant name**: `$replicator[$k]` and `getComponent($k)` with a key PHPStan types as
   `int`, `string` or their union is the row. The key is not joined with the own non-row children (an
   `addSubmit('add')`): that would type every `$replicator[$id]['name']` as a button or a row and report the offset on

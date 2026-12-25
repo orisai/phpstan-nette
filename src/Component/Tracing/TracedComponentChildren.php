@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Tracing;
 
+use Nette\Application\UI\Multiplier;
 use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
@@ -57,6 +58,9 @@ use function strtolower;
  */
 final class TracedComponentChildren implements ComponentChildren
 {
+
+	/** A child of a multiplier whose factory the analysis does not know. */
+	public const UNREAD_FACTORY = ComponentTreeState::UNREAD_FACTORY;
 
 	private const UNKNOWN_CLASS = 'the class of a container on the path is not known';
 
@@ -435,7 +439,12 @@ final class TracedComponentChildren implements ComponentChildren
 
 				$childPresence = $tree->presence($parent, $segment);
 				$step = $step === null ? $childPresence : self::joined($step, $childPresence);
-				$reasons = self::merged($reasons, $tree->openReasons($parent));
+				$reasons = self::merged(
+					$reasons,
+					$parentClass === Multiplier::class && $childPresence === Certainty::HAPPENS
+						? []
+						: $tree->reasonsOfRead($parent),
+				);
 				$held = $tree->held($parent, $segment);
 				$creating = $creating && (!$last || $hooks->createEveryChild($held));
 				$unknown = $held === [];
@@ -448,7 +457,11 @@ final class TracedComponentChildren implements ComponentChildren
 				}
 
 				$created = $created && !$unknown;
-				$declared = $unknown ? $this->declaredClasses($parentClass, $segment, $files, $absent) : [];
+				$declared = $unknown ? $hooks->classesOfMultiplier($parent) : [];
+				if ($unknown && $declared === []) {
+					$declared = $this->declaredClasses($parentClass, $segment, $files, $absent);
+				}
+
 				$child = ComponentTree::childId($parent, $segment);
 				foreach ($child === null ? [] : $declared as $declaredClass) {
 					$next[$child . "\0" . $declaredClass] = $declaredClass;

@@ -26,7 +26,7 @@ final class OutsideTemplateWritesInvalidationTest extends LatteInvalidationMatri
 				. ' | It is assigned on a template of ' . self::CHILD . ' in '
 				. $scenario->projectRelative(
 					self::HOST . '.php',
-				) . ':10, outside the render paths the analysis follows.',
+				) . ', outside the render paths the analysis follows.',
 		];
 		$this->assertScenario(
 			'outside-template-writes',

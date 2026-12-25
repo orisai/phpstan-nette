@@ -310,7 +310,7 @@ it. Reason: shapes are treated as closed (a name the analysis does not know is r
 runtime) because a component another package adds is handled by that package explicitly; but any package may add a
 child, so a computed name is likely to read one of another type. Nette's component model has no visibility scope (like
 C++ friends) that would say which code may add a child, so this trade-off cannot be resolved. A finite union of
-constant strings is a set of explicit keys, each answered and joined. A replicator or multiplier row read by a computed
+constant strings is a set of explicit keys, each answered and joined. A replicator row read by a computed
 index keeps its row type ([forms.md](forms.md)).
 
 ### `orisai.nette.component.possiblyNoSuchComponent`
@@ -321,8 +321,27 @@ A name held on some paths only, or a child set that may hold children the trace 
 name, handed to unread code, an unreadable `createComponent()` override, a later method, a subclass); the tip says
 which. It is also the Forms rule's identifier for a field an open form shape does not know: a literal name on a shape
 open because components are added dynamically is possibly missing in the builder, its handlers and any other method
-reading the form; a literal read on a multiplier stays possible, on the assumption that nobody reads a dynamically added
-component by an explicit name.
+reading the form.
+
+**A child of a multiplier exists where it is read** (`$this['rows'][5]`, `getComponent('rows-5')`, `{control rows-5}`):
+`Multiplier` hands any valid name to its factory. The trace runs a model of the class
+(`models/NetteApplicationMultiplier.php`, [body models](tracing.md#body-models)), so the factory's result is held under the
+name like a child a `createComponent<Name>()` gives. `MultiplierFactories` says how sure that is:
+
+| The factory | A read of the child | Below the child |
+|---|---|---|
+| gives a component for every name: a declared return, or every return of the closure | exists | judged by what the factory builds: a missing name is `noSuchComponent` or `possiblyNoSuchComponent` as on any component of the class; a form's fields by its shape |
+| declares or returns null | `possiblyNoSuchComponent`, the tip names the factory | the same, what the child holds being no more certain than the child |
+| not known to do either (a callable from elsewhere, an untyped result) | trusted, not reported; `getComponent('5', false)` keeps its null and no check is constant | judged where the trace knows the class, else not |
+
+- Reason to trust an unknown factory: it is written to give the children, as the `createComponent()` of a row-creating
+  replicator ([forms.md](forms.md)).
+- A factory that declares null is possible on every nette/application: where `createComponent()` declares a non-null
+  return ([supported versions](supported-versions.md)) the read throws a `TypeError` instead.
+- A factory giving no component throws a `TypeError` for every read and check.
+- An invalid name stays `shapeInvalidComponentName`, a multiplier held on some paths is reported itself, and a computed
+  name is not judged, as on any container.
+- `MultiplierRowCheckIgnoreExtension` drops PHPStan's own missing offset error on a multiplier.
 
 ### `orisai.nette.component.childReadOpaque`
 

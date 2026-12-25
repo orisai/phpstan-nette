@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\NetteTracing\Model;
 
+use Nette\Application\UI\Multiplier;
 use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Controls\TextInput;
 use OriPhpstan\Nette\NetteTracing\Model\NetteBodyModels;
@@ -18,7 +19,7 @@ final class NetteFormsBodyModelTest extends BaseTestCase
 	public function testTheModelledClasses(): void
 	{
 		self::assertSame(
-			['Kdyby\Replicator\Container', BaseControl::class],
+			['Kdyby\Replicator\Container', Multiplier::class, BaseControl::class],
 			array_keys((new NetteBodyModels())->modelFiles()),
 		);
 	}

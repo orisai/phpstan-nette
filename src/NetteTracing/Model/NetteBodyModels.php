@@ -17,6 +17,7 @@ final class NetteBodyModels implements BodyModels
 
 		return [
 			'Kdyby\Replicator\Container' => $models . '/KdybyReplicatorContainer.php',
+			'Nette\Application\UI\Multiplier' => $models . '/NetteApplicationMultiplier.php',
 			'Nette\Forms\Controls\BaseControl' => $models . '/NetteFormsBaseControl.php',
 		];
 	}

@@ -236,7 +236,6 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 			return new TreeProbeChild();
 		});
 
-		// @phpstan-ignore orisai.nette.component.possiblyNoSuchComponent
 		$first = $multiplier['7'];
 		self::assertSame(TreeProbeChild::class, get_class($first));
 		self::assertSame($first, $multiplier->getComponent('7', false));

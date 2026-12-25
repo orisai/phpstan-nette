@@ -46,7 +46,9 @@ final class FormShapeProjection
 		self::STORED_CALLBACK => UnknownReason::CALLBACK_TIMING,
 		ComponentTreeState::DYNAMIC_NAME => UnknownReason::DYNAMIC_NAME,
 		ComponentTreeState::ESCAPED => UnknownReason::UNFOLLOWED_CALL,
+		ComponentTreeState::NULLABLE => UnknownReason::UNFOLLOWED_CALL,
 		ComponentTreeState::OVERRIDE => UnknownReason::UNFOLLOWED_CALL,
+		ComponentTreeState::UNREAD_FACTORY => UnknownReason::UNFOLLOWED_CALL,
 		ComponentTreeState::UNREAD_CREATOR => UnknownReason::UNRESOLVED_ORIGIN,
 		ComponentTreeState::BUDGET => UnknownReason::TRACE_BUDGET,
 	];

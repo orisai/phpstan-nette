@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\LatteComponent;
 
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Type\ComponentTypeNarrowing;
 use OriPhpstan\Nette\Component\Type\ReadNarrowing;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
@@ -64,7 +65,7 @@ final class RendererReadTypeResolver implements ExpressionTypeResolverExtension
 		$read = RendererRead::of($expr, $scope);
 		if (
 			$read === null
-			|| $scope->getType($read->getNameExpr())->getConstantStrings() === []
+			|| ComponentPath::offsetNames($scope->getType($read->getNameExpr())) === []
 			|| $scope->hasExpressionType($expr)->yes()
 		) {
 			return null;

@@ -19,6 +19,7 @@ use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\Clone_;
 use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\PropertyFetch;
@@ -45,16 +46,30 @@ use PhpParser\NodeVisitorAbstract;
 use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\MixedType;
+use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
+use function array_fill_keys;
+use function array_key_exists;
+use function array_keys;
 use function count;
 use function in_array;
 use function is_string;
 
 /**
- * Which multipliers a trace creates never get null from their factory, by what the factory declares or returns: each
- * creates the child of any name it is asked for.
+ * What the factories of the multipliers a trace creates give for a name, by what they declare or return.
  */
 final class MultiplierFactories
 {
+
+	/** The factory gives a component for every name. */
+	public const ALWAYS = 'always';
+
+	/** The factory declares or returns null. */
+	public const NULLABLE = 'nullable';
+
+	/** Nothing known of the factory says whether it gives null. */
+	public const UNKNOWN = 'unknown';
 
 	/** The effects leaving a local the value it has. */
 	private const KEEPING = [
@@ -69,8 +84,11 @@ final class MultiplierFactories
 
 	private ArgumentPassing $passing;
 
-	/** @var array<string, bool> */
-	private array $creating = [];
+	/** @var array<string, self::ALWAYS|self::NULLABLE|self::UNKNOWN> */
+	private array $given = [];
+
+	/** @var array<string, array<string, true>|null> null where a factory of the multiplier declares no class */
+	private array $classes = [];
 
 	/** @var array<string, true> */
 	private array $readFiles = [];
@@ -87,7 +105,16 @@ final class MultiplierFactories
 			return;
 		}
 
-		$this->creating[$id] = ($this->creating[$id] ?? true) && $this->neverGivesNull($call, $frame);
+		$factory = self::factoryOf($call);
+		$given = $factory === null ? self::UNKNOWN : $this->givenBy($factory, $frame);
+		$known = $this->given[$id] ?? $given;
+		$this->given[$id] = $known === self::NULLABLE || $given === self::NULLABLE
+			? self::NULLABLE
+			: ($known === $given ? $given : self::UNKNOWN);
+
+		$classes = $factory === null ? [] : $this->declaredBy($factory, $frame);
+		$joined = array_key_exists($id, $this->classes) ? $this->classes[$id] : [];
+		$this->classes[$id] = $classes === [] || $joined === null ? null : $joined + array_fill_keys($classes, true);
 	}
 
 	/**
@@ -98,14 +125,32 @@ final class MultiplierFactories
 	{
 		$creates = true;
 		foreach ($ids as $id => $_) {
-			if (!isset($this->creating[$id])) {
+			if (!isset($this->given[$id])) {
 				return null;
 			}
 
-			$creates = $creates && $this->creating[$id];
+			$creates = $creates && $this->given[$id] === self::ALWAYS;
 		}
 
 		return $ids === [] ? null : $creates;
+	}
+
+	/**
+	 * @return self::ALWAYS|self::NULLABLE|self::UNKNOWN
+	 */
+	public function givenIn(string $id): string
+	{
+		return $this->given[$id] ?? self::UNKNOWN;
+	}
+
+	/**
+	 * The classes the factory of the multiplier declares it returns.
+	 *
+	 * @return list<string> empty where it declares none
+	 */
+	public function classesIn(string $id): array
+	{
+		return array_keys($this->classes[$id] ?? []);
 	}
 
 	/**
@@ -121,50 +166,138 @@ final class MultiplierFactories
 		return $files;
 	}
 
-	private function neverGivesNull(New_ $call, Frame $frame): bool
+	private static function factoryOf(New_ $call): ?Expr
 	{
 		$arg = $call->isPartialFunctionApplication() ? null : ($call->getArgs()[0] ?? null);
 		if ($arg === null || $arg->unpack) {
-			return false;
+			return null;
 		}
 
 		$factory = $arg->value;
-		if (
-			$factory instanceof StaticCall
+
+		return $factory instanceof StaticCall
 			&& !$factory->isPartialFunctionApplication()
 			&& $factory->class instanceof Name
 			&& $factory->class->toLowerString() === 'closure'
 			&& $factory->name instanceof Identifier
 			&& $factory->name->toLowerString() === 'fromcallable'
 			&& isset($factory->getArgs()[0])
-		) {
-			$factory = $factory->getArgs()[0]->value;
-		}
+				? $factory->getArgs()[0]->value
+				: $factory;
+	}
 
-		if ($factory instanceof Array_ && count($factory->items) === 2) {
-			[$object, $name] = $factory->items;
-
-			return $name->value instanceof String_ && $this->methodGivesNoNull(
-				$object->value,
-				$name->value->value,
-				$frame,
-			);
-		}
-
-		if ($factory instanceof MethodCall) {
-			return $factory->isFirstClassCallable()
-				&& $factory->name instanceof Identifier
-				&& $this->methodGivesNoNull($factory->var, $factory->name->toString(), $frame);
+	/**
+	 * @return self::ALWAYS|self::NULLABLE|self::UNKNOWN
+	 */
+	private function givenBy(Expr $factory, Frame $frame): string
+	{
+		$method = self::methodOf($factory);
+		if ($method !== null) {
+			return self::nullIn($this->returnTypeOf($method[0], $method[1], $frame));
 		}
 
 		if (!$factory instanceof Closure && !$factory instanceof ArrowFunction) {
-			return false;
+			return self::UNKNOWN;
 		}
 
-		return self::excludesNull($factory->returnType)
-			|| ($factory instanceof ArrowFunction
-				? $this->isNoNull($factory->expr, $factory, $frame)
-				: $this->returnsNoNull($factory, $frame));
+		if (self::excludesNull($factory->returnType)) {
+			return self::ALWAYS;
+		}
+
+		if (self::includesNull($factory->returnType)) {
+			return self::NULLABLE;
+		}
+
+		if ($factory instanceof ArrowFunction) {
+			return $this->isNoNull($factory->expr, $factory, $frame)
+				? self::ALWAYS
+				: ($this->mayBeNull($factory->expr, $factory, $frame) ? self::NULLABLE : self::UNKNOWN);
+		}
+
+		return $this->returnsNoNull($factory, $frame)
+			? self::ALWAYS
+			: ($this->mayReturnNull($factory, $frame) ? self::NULLABLE : self::UNKNOWN);
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function declaredBy(Expr $factory, Frame $frame): array
+	{
+		$method = self::methodOf($factory);
+		if ($method === null && $factory instanceof ArrowFunction && $factory->returnType === null) {
+			$method = $factory->static ? null : self::calledIn($factory->expr);
+		}
+
+		if ($method !== null) {
+			$type = $this->returnTypeOf($method[0], $method[1], $frame);
+
+			return $type === null ? [] : TypeCombinator::removeNull($type)->getObjectClassNames();
+		}
+
+		if (!$factory instanceof Closure && !$factory instanceof ArrowFunction) {
+			return [];
+		}
+
+		$type = $factory->returnType instanceof NullableType ? $factory->returnType->type : $factory->returnType;
+
+		return $type instanceof Name && !$type->isSpecialClassName() ? [$type->toString()] : [];
+	}
+
+	/**
+	 * @return array{Expr, string}|null the object and the name of the method the callable is
+	 */
+	private static function methodOf(Expr $factory): ?array
+	{
+		if ($factory instanceof Array_ && count($factory->items) === 2) {
+			[$object, $name] = $factory->items;
+
+			return $name->value instanceof String_ ? [$object->value, $name->value->value] : null;
+		}
+
+		return $factory instanceof MethodCall
+			&& $factory->isFirstClassCallable()
+			&& $factory->name instanceof Identifier
+				? [$factory->var, $factory->name->toString()]
+				: null;
+	}
+
+	/**
+	 * @return array{Expr, string}|null the object and the name of the method the expression calls
+	 */
+	private static function calledIn(Expr $expr): ?array
+	{
+		return $expr instanceof MethodCall
+			&& !$expr->isPartialFunctionApplication()
+			&& $expr->name instanceof Identifier
+				? [$expr->var, $expr->name->toString()]
+				: null;
+	}
+
+	/**
+	 * @return self::ALWAYS|self::NULLABLE|self::UNKNOWN
+	 */
+	private static function nullIn(?Type $type): string
+	{
+		if ($type === null || $type instanceof MixedType) {
+			return self::UNKNOWN;
+		}
+
+		return $type->isNull()->no() ? self::ALWAYS : self::NULLABLE;
+	}
+
+	private static function includesNull(?Node $type): bool
+	{
+		if ($type instanceof UnionType) {
+			foreach ($type->types as $member) {
+				if (self::includesNull($member)) {
+					return true;
+				}
+			}
+		}
+
+		return $type instanceof NullableType
+			|| ($type instanceof Identifier && $type->toLowerString() === 'null');
 	}
 
 	private static function excludesNull(?Node $type): bool
@@ -204,6 +337,32 @@ final class MultiplierFactories
 		}
 
 		return true;
+	}
+
+	/**
+	 * Whether the body returns null in a statement of its own or ends in one that runs past its end.
+	 */
+	private function mayReturnNull(Closure $factory, Frame $frame): bool
+	{
+		$own = self::ownNodes($factory);
+		if ($own === null) {
+			return false;
+		}
+
+		foreach ($own as $node) {
+			if (
+				$node instanceof Return_
+				&& ($node->expr === null || $this->mayBeNull($node->expr, $factory, $frame))
+			) {
+				return true;
+			}
+		}
+
+		$last = $factory->stmts === [] ? null : $factory->stmts[count($factory->stmts) - 1];
+
+		return $last === null
+			|| ($last instanceof If_ && $last->else === null)
+			|| ($last instanceof Expression && $last->expr instanceof Assign);
 	}
 
 	/**
@@ -299,10 +458,10 @@ final class MultiplierFactories
 		}
 
 		if ($expr instanceof MethodCall) {
-			return !$expr->isPartialFunctionApplication()
-				&& $expr->name instanceof Identifier
-				&& !$factory->static
-				&& $this->methodGivesNoNull($expr->var, $expr->name->toString(), $frame);
+			$called = $factory->static ? null : self::calledIn($expr);
+
+			return $called !== null
+				&& self::nullIn($this->returnTypeOf($called[0], $called[1], $frame)) === self::ALWAYS;
 		}
 
 		return $locals
@@ -310,6 +469,30 @@ final class MultiplierFactories
 			&& is_string($expr->name)
 			&& $factory instanceof Closure
 			&& $this->isCreatedLocal($expr, $expr->name, $factory, $frame);
+	}
+
+	/**
+	 * @param Closure|ArrowFunction $factory
+	 */
+	private function mayBeNull(Expr $expr, $factory, Frame $frame): bool
+	{
+		if ($expr instanceof ConstFetch) {
+			return $expr->name->toLowerString() === 'null';
+		}
+
+		if ($expr instanceof Ternary) {
+			return ($expr->if !== null && $this->mayBeNull($expr->if, $factory, $frame))
+				|| $this->mayBeNull($expr->else, $factory, $frame);
+		}
+
+		if ($expr instanceof Coalesce) {
+			return $this->mayBeNull($expr->right, $factory, $frame);
+		}
+
+		$called = $factory->static ? null : self::calledIn($expr);
+
+		return $called !== null
+			&& self::nullIn($this->returnTypeOf($called[0], $called[1], $frame)) === self::NULLABLE;
 	}
 
 	/**
@@ -384,9 +567,9 @@ final class MultiplierFactories
 	}
 
 	/**
-	 * Whether the method, called on what `$this` of the factory's body is or holds, declares a return type without null.
+	 * The type a method called on what `$this` of the factory's body is or holds declares it returns.
 	 */
-	private function methodGivesNoNull(Expr $object, string $method, Frame $frame): bool
+	private function returnTypeOf(Expr $object, string $method, Frame $frame): ?Type
 	{
 		$root = $object;
 		while ($root instanceof PropertyFetch || $root instanceof MethodCall) {
@@ -394,12 +577,12 @@ final class MultiplierFactories
 		}
 
 		if (!$root instanceof Variable || $root->name !== 'this') {
-			return false;
+			return null;
 		}
 
 		$class = $this->declared->classOf($object, $frame);
 		if ($class === null || !$class->hasMethod($method)) {
-			return false;
+			return null;
 		}
 
 		$declaring = $class->getMethod($method, new OutOfClassScope());
@@ -408,7 +591,7 @@ final class MultiplierFactories
 			$this->readFiles[$file] = true;
 		}
 
-		return $declaring->getVariants()[0]->getReturnType()->isNull()->no();
+		return $declaring->getVariants()[0]->getReturnType();
 	}
 
 }

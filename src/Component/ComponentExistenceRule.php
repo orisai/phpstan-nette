@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component;
 
+use Nette\Application\UI\Multiplier;
 use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
 use OriPhpstan\Nette\Component\Shape\Certainty;
@@ -308,6 +309,11 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		}
 
 		$classes = $containers[0];
+		if (in_array(Multiplier::class, $classes, true)) {
+			// MultiplierRowCheckRule answers it.
+			return [];
+		}
+
 		$name = $names[0];
 		$owner = $receiver instanceof Variable && $receiver->name === 'this' && $scope->isInClass()
 			? $scope->getClassReflection()->getName()
@@ -378,7 +384,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			return $partials === null ? null : ['pending' => $partials];
 		}
 
-		return [...$this->resolved($partials), ChildExistence::closedTips($partials)];
+		return [...ChildExistence::ofRead($this->resolved($partials)), ChildExistence::closedTips($partials)];
 	}
 
 	/**
@@ -403,6 +409,10 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		}
 
 		$observed ??= $class;
+		if ($observed !== null) {
+			$observed = [...ChildExistence::ofRead([$observed[0], $observed[1]]), $observed[2]];
+		}
+
 		if (
 			$observed !== null
 			&& $observed[0] === Certainty::NEVER
@@ -534,7 +544,12 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			$class = $scope->getClassReflection();
 			if ($prefix !== '') {
 				$outer = $this->children->childOf($class->getName(), $prefix);
-				if ($outer === null || $outer->getPresence() !== Certainty::HAPPENS) {
+				if (
+					$outer === null
+					|| ChildExistence::ofRead(
+						[$outer->getPresence(), $outer->getOpenReasons()],
+					)[0] !== Certainty::HAPPENS
+				) {
 					return null;
 				}
 			}

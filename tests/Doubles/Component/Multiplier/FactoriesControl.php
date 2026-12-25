@@ -238,6 +238,49 @@ final class FactoriesControl extends Control
 		return new Multiplier(static fn (): Control => new MultiplierRow());
 	}
 
+	protected function createComponentChosenOrNull(): Multiplier
+	{
+		return new Multiplier(static fn (string $name) => $name === '1' ? new MultiplierRow() : null);
+	}
+
+	protected function createComponentReplacedByNull(): Multiplier
+	{
+		return new Multiplier(fn (string $name) => $this->rows->find($name) ?? null);
+	}
+
+	protected function createComponentNothing(): Multiplier
+	{
+		return new Multiplier(static function () {
+		});
+	}
+
+	protected function createComponentEndsInAssignment(): Multiplier
+	{
+		return new Multiplier(static function () {
+			$row = new MultiplierRow();
+		});
+	}
+
+	protected function createComponentUntyped(): Multiplier
+	{
+		return new Multiplier([$this, 'untypedRow']);
+	}
+
+	protected function createComponentUnpacked(): Multiplier
+	{
+		return new Multiplier(...[static fn (): Control => new MultiplierRow()]);
+	}
+
+	protected function createComponentNamedFunction(): Multiplier
+	{
+		return new Multiplier('createRow');
+	}
+
+	public function untypedRow()
+	{
+		return $this->rows->find('1');
+	}
+
 	public function createRow(): MultiplierRow
 	{
 		return new MultiplierRow();

@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Component;
 
 use Nette\Application\UI\Component as UiComponent;
+use Nette\Application\UI\Multiplier;
 use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
 use Nette\Forms\Container as NetteContainer;
@@ -502,7 +503,7 @@ final class ContainerModel
 			return null;
 		}
 
-		$shape = $this->classComponentShape($classes[0]->getName(), $chain[0]);
+		$shape = $this->componentAt($classes[0]->getName(), $chain);
 
 		return $shape === null ? null : $this->walk($shape, $chain, $scope);
 	}
@@ -583,7 +584,7 @@ final class ContainerModel
 				return null;
 			}
 
-			$thisShape = $this->classComponentShape($scope->getClassReflection()->getName(), $chain[0]);
+			$thisShape = $this->componentAt($scope->getClassReflection()->getName(), $chain);
 
 			return $thisShape === null ? null : $this->walk($thisShape, $chain, $scope);
 		}
@@ -610,7 +611,7 @@ final class ContainerModel
 		// A component owner the variable holds, never a form: a form's components are its own shape, not a component of it.
 		$isForm = (new ObjectType(NetteContainer::class))->isSuperTypeOf($type);
 		$classes = $isForm->no() ? $type->getObjectClassNames() : [];
-		$shape = count($classes) === 1 ? $this->classComponentShape($classes[0], $chain[0]) : null;
+		$shape = count($classes) === 1 ? $this->componentAt($classes[0], $chain) : null;
 		if ($shape !== null) {
 			return $this->walk($shape, $chain, $scope);
 		}
@@ -860,12 +861,13 @@ final class ContainerModel
 			return null;
 		}
 
-		$hopShape = $this->classComponentShape($current->getClassName(), $segment);
+		$chain = array_merge([$segment], $rest);
+		$hopShape = $this->componentAt($current->getClassName(), $chain);
 		if ($hopShape === null) {
 			return null;
 		}
 
-		return $this->walk($hopShape, array_merge([$segment], $rest), $scope, true, $ctx);
+		return $this->walk($hopShape, $chain, $scope, true, $ctx);
 	}
 
 	private function replicatorInnerShape(FormShape $current, string $name, RecursionCtx $ctx): ?FormShape
@@ -1383,10 +1385,7 @@ final class ContainerModel
 			return null;
 		}
 
-		$shape = $this->classComponentShape(
-			$scope->getClassReflection()->getName(),
-			$chain[0],
-		);
+		$shape = $this->componentAt($scope->getClassReflection()->getName(), $chain);
 		if ($shape === null) {
 			return null;
 		}
@@ -2239,6 +2238,30 @@ final class ContainerModel
 	private function handlerAnswer(string $class, string $method, int $index): ShapeAnswer
 	{
 		return $this->answer(fn (): ShapeAnswer => $this->shapes->handlerParam($class, $method, $index));
+	}
+
+	/**
+	 * The component the chain starts with, for a multiplier the child the chain reads from it: the chain then starts with
+	 * the child's name.
+	 *
+	 * @param list<string> $chain
+	 */
+	private function componentAt(string $ownerFqcn, array &$chain): ?FormShape
+	{
+		$shape = $this->classComponentShape($ownerFqcn, $chain[0]);
+		if (
+			$shape === null
+			|| $shape->getClassName() !== Multiplier::class
+			|| !isset($chain[1])
+			|| !ComponentPath::isValidSegment($chain[1])
+		) {
+			return $shape;
+		}
+
+		$path = $chain[0] . '-' . $chain[1];
+		$chain = array_slice($chain, 1);
+
+		return $this->answer(fn (): ShapeAnswer => $this->shapes->shapeOf($ownerFqcn, $path))->getShape();
 	}
 
 	private function classComponentShape(string $ownerFqcn, string $component): ?FormShape

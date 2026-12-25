@@ -478,6 +478,16 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 	}
 
 	/**
+	 * The classes the factory of the multiplier declares it returns.
+	 *
+	 * @return list<string>
+	 */
+	public function classesOfMultiplier(string $id): array
+	{
+		return $this->tree->getMultipliers()->classesIn($id);
+	}
+
+	/**
 	 * The files declaring the properties and methods whose declared types named a class, and those of the classes
 	 * named: the answer depends on them as on the bodies the trace read.
 	 *

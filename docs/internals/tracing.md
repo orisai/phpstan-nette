@@ -283,7 +283,9 @@ method and covers subclasses that do not override the method, and those that do 
   controls (caption, rules, value and the monitor loading the submitted value, without the `Html` elements), pinned per
   nette/forms line by `NetteFormsBodyModelTest`. `SubmitButton::setValidationScope()` is not modelled: the scope it keeps
   is what the validated values of a handler read, and nette/forms 3.1 throws on a name where 3.2 reads it, so one model
-  fits no line.
+  fits no line. `Nette\Application\UI\Multiplier`'s constructor and `createComponent()` run the factory kept as given,
+  so its callable is entered like any other (`NetteApplicationBodyModelTest`); `ComponentTreeModel::withArrowResult()`
+  gives the call of an arrow function its expression as the result.
 - `TraceHooks::replaces()`: the forms domain answers a first-party add method with one `@orisai-nette-form-adds` or a
   `@orisai-nette-form-replicator` (on the method, or on the replicator class it declares it returns:
   `ControlAnnotationValueTypeReader::replicatorMetaForMethod()`) for which the catalog's container factory exists

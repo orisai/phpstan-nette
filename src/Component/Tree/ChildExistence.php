@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Component\Adds\TypedAddSites;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
+use OriPhpstan\Nette\Component\Tracing\TracedComponentChildren;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Hierarchy\HierarchyAnswer;
 use PHPStan\Analyser\CollectedDataEmitter;
@@ -273,6 +274,19 @@ final class ChildExistence
 		}
 
 		return [$answered, $reasons];
+	}
+
+	/**
+	 * The answer as a read takes it: a multiplier is trusted to give the child where nothing is known of its factory.
+	 *
+	 * @param array{Certainty::*, list<string>} $answer
+	 * @return array{Certainty::*, list<string>}
+	 */
+	public static function ofRead(array $answer): array
+	{
+		return $answer === [Certainty::MAYBE, [TracedComponentChildren::UNREAD_FACTORY]]
+			? [Certainty::HAPPENS, []]
+			: $answer;
 	}
 
 	/**
