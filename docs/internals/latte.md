@@ -329,11 +329,11 @@ tests (`tests/Integration/Latte/RuntimeParity/`, `IncludeSemanticsParityTest`):
 | `{sandbox file}`                             | explicit args only                                                                              |
 
 **Declarations are a checked contract.** A file's `{templateType}`/`{varType}`/`{parameters}` are optional, but every
-edge into the file is checked against them, reporting only definite violations: a mismatch must hold for every type
-the site may pass. A declaration is the file's boundary: inside it the declared type stands whatever the sites pass,
+edge into the file is checked against them: a value no part of which fits is a mismatch, one that may fit a possible one. A declaration is the file's boundary: inside it the declared type stands whatever the sites pass,
 and only the site is reported.
 
-- a provided type not assignable to the declared one → `includeTypeMismatch` at the include site;
+- a provided type not assignable to the declared one → `includeTypeMismatch` at the include site, one that may not fit →
+  `includePossibleTypeMismatch` ([contradicted declarations](#contradicted-declarations));
 - a declared, defaultless variable the edge does not provide → `includeMissingVariable`;
 - one the includer has only possibly (some site reaching the includer does not pass it), or provided by some values
   of the arguments, or arguments that may provide any name → `includePossiblyMissingVariable`;
@@ -1940,6 +1940,45 @@ comes from its store file), so a template matched by a pattern appearing re-anal
 and the templates whose records change. A template with an error of its own is still re-analysed when any file
 appears (PHPStan's rule). The `ignoreErrors` entries for the generated members stay for a consumer turning the `@api`
 provider off.
+
+### Contradicted declarations
+
+A value that contradicts a declaration is always reported, and the declaration stays the bound: the template is typed by
+it whatever is passed, so nothing else is reported for the same cause (`ContextResolver::overlayRendererVars()`).
+
+- **Facts.** Each render context keeps, beside the joined type of a variable, the writes still live at the render
+  (`RenderContextFact::getWritesOf()`): the construct, the method, the file and the type, no line. A write replaces the
+  earlier ones, a conditional one and a join of paths add to them; an element written into an array leaves its type
+  open.
+- **Which values are known.** `ScopeValueTyper::describeStated()` marks a description in which `mixed` stands for a type
+  nothing states (an implicit `mixed`, an error) or one a PHPDoc cannot spell (a closure's signature); a stated `mixed`
+  is a value like any other. An unstated type is reported only where the rest of it excludes the declared one.
+- **The comparison** (`DeclaredTypeJudge`) is `RuleLevelHelper::accepts()`, so the rule level decides on null, unions
+  and `mixed` as for an argument. A refused value contradicts where the declared type and it share no value
+  (`isSuperTypeOf()` is no), else it may fit.
+- **Certain** (`renderTypeMismatch`) only where every value the variable may get contradicts: the trace knows the render
+  to be of this template (no path pattern, no unread file), the variable set is not open, no outside code writes the
+  name, and no includer hands on a value that may fit. Else a refused value is `renderPossibleTypeMismatch`; a render
+  not known to be of the template adds no value, only the doubt.
+- **Whose values.** `RendererVariables::waysTo()` gives the template's own renderers only: a value an includer hands on
+  is compared at the include site with the includer's declared type, so one cause has one finding. A renderer whose
+  template class declares the variable gives the declared type of the property; for `{templateType}` such renderers are
+  the pairing's (`templateTypeMismatch`).
+- **What the factory gives** (`$control`, `$presenter`, `$user`, `$flashes`) is compared too, but its type names an
+  ancestor of the object, so only a contradiction is reported.
+- **Includes.** `IncludeTypeMismatchRule` types the arguments and the inherited variables by the scope at the compiled
+  `createTemplate()` call, so a check around the include counts. An inherited variable the template reassigns is judged
+  by the type it was given, as `$this->params` keeps that. `IncludeContractChecker` reports what is known without a
+  scope; `reportsMismatch()` keeps the two apart. A type holding `mixed` is not judged, as a template's variable is
+  `mixed` where its type is not known.
+- **Template classes.** `TemplateWriteTypeRule` reports at the write, where PHPStan reports it for a `$template` typed
+  by the class.
+- **Forms.** The fields of a contradicted form are not known: `formOpaque` is not added, and reads of its fields are
+  errors PHPStan does not report on (`ContradictedDeclarations::contradictsForm()`). Of several forms, those the
+  declaration accepts keep their fields.
+- **A `{varType}` at the top of a `{block}`** types the variable in the block's method, not in the file's.
+
+`ContradictedDeclarationSpawnTest`, `ContradictedDeclarationInvalidationTest`.
 
 ### A template parameter
 

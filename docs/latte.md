@@ -168,6 +168,32 @@ public function actionDetail(int $id): void
   ([typed template properties](#typed-template-properties)).
 - A template rendered in several ways (a layout, a partial) has a variable defined only where every way assigns it.
 
+### Declarations that do not accept the values
+
+A declared variable keeps its declared type in the template, whatever PHP gives it. A value the declaration does not
+accept is reported at the declaration, the tip naming the code giving it:
+
+```latte
+{varType OtherForm $form}
+```
+
+> Variable $form (OtherForm) does not accept HomeForm.
+> It gets HomeForm from `$this->template->form = …` in HomePresenter::renderDefault() (app/HomePresenter.php).
+
+- `{varType}`, `{parameters}`, a typed `{default}`, a `{varType}` at the top of a `{block}` and the properties of a
+  `{templateType}` class are compared with every assignment, `add()`, `setParameters()` and render parameter.
+- `renderTypeMismatch`: every value the variable may get contradicts the declaration. `renderPossibleTypeMismatch`
+  ("might not accept"): only some renders give such a value, the value may fit (`Cat|null`, a parent class), or other
+  values are not known.
+- A value is accepted as an argument of a method would be at your rule level: a nullable one is reported since level
+  8, `mixed` since level 9. A value without any stated type is never reported.
+- A value given to a property of your own template class is reported where it is written, by PHPStan
+  (`assign.propertyType`) if `$template` is typed by the class, by `renderTypeMismatch` otherwise.
+- A value an include passes is reported at the include (`includeTypeMismatch`, `includePossibleTypeMismatch`), with
+  the type it has there: `{if $cat}{include 'cat.latte'}{/if}` passes no null.
+
+Fix the declaration or the PHP code; the fields of a form whose declaration is contradicted are not checked until then.
+
 ### Generic renders
 
 A method taking the template in a parameter (`show(Template $t)`) renders what its callers pass. In a project, and for
@@ -436,7 +462,8 @@ Open at the call:
 | Included file does not exist or is excluded | `orisai.nette.latte.unknownInclude` | a template outside `paths` is read, never reported in |
 | Included block in no reachable template / possibly in a template outside the analysis | `orisai.nette.latte.unknownBlock`, `orisai.nette.latte.possiblyUnknownBlock` | |
 | Include cycle | `orisai.nette.latte.includeCycle` | |
-| Include passing a type the target does not accept | `orisai.nette.latte.includeTypeMismatch` | |
+| Declaration not accepting what PHP renders the template with / with some values or renders | `orisai.nette.latte.renderTypeMismatch`, `orisai.nette.latte.renderPossibleTypeMismatch` | the rule level, as for an argument |
+| Include passing a type the target does not accept / may not accept | `orisai.nette.latte.includeTypeMismatch`, `orisai.nette.latte.includePossibleTypeMismatch` | the rule level, as for an argument |
 | Include missing a declared variable, or one the template reads without a check / on some paths | `orisai.nette.latte.includeMissingVariable`, `orisai.nette.latte.includePossiblyMissingVariable` | `includeIsolation` widens it |
 | `{varType}` repeating / narrowing / contradicting the native declaration | `orisai.nette.latte.duplicateDeclaration`, `orisai.nette.latte.narrowingOverride`, `orisai.nette.latte.impossibleOverride` | `allowNarrowingOverride` |
 | Mid-file `{varType}` not above an assignment / naming another variable / none of them | `orisai.nette.latte.varTypeMisplaced`, `orisai.nette.latte.varTypeDifferentVariable`, `orisai.nette.latte.varTypeVariableNotFound` | |

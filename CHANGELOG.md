@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Added
 
+- Latte: a declaration that does not accept the value the variable gets (`{varType}`, `{parameters}`, a typed `{default}`,
+  a property of a `{templateType}` class or of the control's own template class) is reported, against assignments,
+  `add()`, `setParameters()` and render parameters as `orisai.nette.latte.renderTypeMismatch` or
+  `orisai.nette.latte.renderPossibleTypeMismatch`, naming the code giving the value; an include passing a value that may
+  not fit is `orisai.nette.latte.includePossibleTypeMismatch`, its arguments typed where the include stands
 - Latte: a template handed to ublaboo/datagrid by its path (`Column::setTemplate()` on columns and actions,
   `Filter::setTemplate()`, `setItemsDetail()` and `ItemDetail::setTemplate()`) is checked with the variables the grid's
   templates pass it (`$row`, `$item`, `$filter`, `$input`, `$outer`, `$_form`, the variables handed with the path and

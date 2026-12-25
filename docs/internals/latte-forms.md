@@ -446,7 +446,8 @@ The same join types the compiled template:
 - **Declarations.** `{varType Form $form}`, `{parameters Form $form}`, `{templateType}` and a property of a template
   class bound the class and say nothing of the fields, so a form of that class or a subclass does not contradict them:
   the variable keeps the declared class and has the fields of the form handed over
-  (`HandedTypeDescriptions::declared()`). A value the declaration does not accept adds nothing; a member of a declared
+  (`HandedTypeDescriptions::declared()`). A value the declaration does not accept is reported
+  ([contradicted declarations](latte.md#contradicted-declarations)) and adds nothing; a member of a declared
   union no value matches stays, without a shape. An include argument decides alone, the renderers' values do not mix
   into it.
 

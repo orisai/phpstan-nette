@@ -166,9 +166,13 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 - **A form taken from the template by another method is open** — where any other method of the class or a subclass takes
   a value out of the template to change it, every form the class's bodies hand over has only possible findings — a trace
   of the whole lifecycle in place of one body (`TracedFormShapes::templateFormsMayChange()`).
-- **A `{varType}` contradicted by the value PHP assigns is not reported** — `{varType Grid $form}` with
-  `$template->form = $this['edit']`; only include arguments are compared — `ContextResolver::overlayRendererVars()`
-  has both types.
+- **A closure given to a template is compared by its class only** — `{varType Closure $c}` with a string is reported,
+  a declared signature the closure does not have is not — `ScopeValueTyper::describeStated()` marks a closure as a
+  type nothing states, its signature is not kept.
+- **A write to a property of a conventional template class outside its control** — `TemplateWriteTypeRule` compares
+  `$this->template->x = …` and the parameters of its `render()`; a write through a local (`$template->x`), by
+  `getTemplate()` of another object or in a trait is silent — the writes of the render facts
+  (`RenderContextFact::getWritesOf()`) know them, without a line.
 - **A component checked through a variable** — `{var $g = $control['grid']}{if $g instanceof Form}{form grid}` reports
   `{form grid}` — `FormOpeningCollector::isChecked()` looks up reads of the component, not variables holding it.
 - **A control the template adds, read by an offset** — `{do $form->addText('late')}{$form['late']}` reports `late`, and so
