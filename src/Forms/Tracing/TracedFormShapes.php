@@ -922,7 +922,7 @@ final class TracedFormShapes implements FormShapes
 			}
 		}
 
-		foreach (HandedExpressions::in($node->stmts ?? []) as $expr) {
+		foreach (TemplateFormAccess::namesTemplate($node) ? HandedExpressions::in($node->stmts ?? []) : [] as $expr) {
 			$handed = $keep($this->handed($hooks, $positions, $expr));
 			if ($handed === null) {
 				continue;

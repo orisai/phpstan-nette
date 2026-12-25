@@ -14,11 +14,14 @@ use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeFinder;
 use function in_array;
 use function is_string;
+use function stripos;
 use function strtolower;
 
 /**
@@ -32,6 +35,24 @@ final class TemplateFormAccess
 
 	private function __construct()
 	{
+	}
+
+	/**
+	 * Whether a body names a template: one that does not hands a form to none.
+	 *
+	 * @param ClassMethod|Function_ $body
+	 */
+	public static function namesTemplate($body): bool
+	{
+		return (new NodeFinder())->findFirst([$body], static function (Node $node): bool {
+			if ($node instanceof Variable) {
+				$name = $node->name;
+			} else {
+				$name = $node instanceof Identifier || $node instanceof Name ? $node->toString() : null;
+			}
+
+			return is_string($name) && stripos($name, self::NAME) !== false;
+		}) !== null;
 	}
 
 	public static function mayChange(ClassMethod $method): bool

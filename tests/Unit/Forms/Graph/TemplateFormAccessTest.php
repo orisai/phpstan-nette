@@ -4,24 +4,37 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Graph;
 
 use OriPhpstan\Nette\Forms\Graph\TemplateFormAccess;
 use PhpParser\Node\Stmt\Class_;
+use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\ParserFactory;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 
 final class TemplateFormAccessTest extends BaseTestCase
 {
 
+	public function testABodyNamesATemplate(): void
+	{
+		self::assertTrue(TemplateFormAccess::namesTemplate(self::method('$t = $this->getTemplate();')));
+		self::assertFalse(TemplateFormAccess::namesTemplate(self::method('$t->form = $x;', '$t')));
+		self::assertTrue(TemplateFormAccess::namesTemplate(self::method('$t->form = $x;', 'DefaultTemplate $t')));
+	}
+
 	/**
 	 * @dataProvider provideBodies
 	 */
 	public function testAFormIsTakenFromTheTemplate(bool $expected, string $body): void
 	{
+		self::assertSame($expected, TemplateFormAccess::mayChange(self::method($body)));
+	}
+
+	private static function method(string $body, string $parameters = '$template, $other'): ClassMethod
+	{
 		$statements = (new ParserFactory())->createForNewestSupportedVersion()->parse(
-			'<?php class A { function a($template, $other) { ' . $body . ' } }',
+			'<?php class A { function a(' . $parameters . ') { ' . $body . ' } }',
 		);
 		$class = $statements[0] ?? null;
 		self::assertInstanceOf(Class_::class, $class);
 
-		self::assertSame($expected, TemplateFormAccess::mayChange($class->getMethods()[0]));
+		return $class->getMethods()[0];
 	}
 
 	/**
