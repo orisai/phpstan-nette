@@ -132,13 +132,13 @@ on every Latte line.
   component library's template) adds `formOpaque`. A template nothing reaches at all is `orphanTemplate`'s.
 - **A form given by a value** is the shape its type carries at the `{form}` (`FormShapeType`, collected by
   `FormOpeningCollector` and joined by `ReferenceJudge::withValues()`), in the templates and blocks rendered inside too.
-  Findings name the value as written and the form's class. Every form the value may be needs a shape, forms of one class
-  are one joined form, and a line opening two values is not told apart: otherwise `formOpaque`. The name of
+  Findings name the value as written and the form's class. Every form the value may be needs a shape and is judged
+  on its own, a name only some of them have being possibly missing, and a line opening two values is not told apart: otherwise `formOpaque`. The name of
   the component is not known, so a name only code outside the building method may add is possibly missing at once, not
   judged at the end of the run. `Helpers::formObject()` has the type of the value; `Helpers::formField()` in it stays wide.
 - **A form PHP code hands to a template** (`$template->form = $this['edit']`) keeps its shape in the variable's type
   ([below](#forms-handed-to-a-template)); it knows its renderer, so findings and tips name renderers as those of
-  `{form name}` do. Forms of one renderer are one joined form.
+  `{form name}` do. Different forms of one renderer are judged each.
 - **A control a template adds** (`{do $form->addText('x')}`, `$form['x'] = …`, `TemplateAddCollector`) is possibly missing
   only: the names are those of every template, as an includer may add before the include; an add by a name that is no
   constant counts for the names in its template and in the forms it opens. A form handed to a function in a template

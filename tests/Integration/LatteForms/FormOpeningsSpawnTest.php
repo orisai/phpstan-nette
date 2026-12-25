@@ -94,12 +94,18 @@ final class FormOpeningsSpawnTest extends BaseTestCase
 			],
 		];
 
-		yield 'a value of two forms, a name of either is silent' => [
+		yield 'a value of two forms, a name of only one may be missing' => [
 			[
 				'panel' => "{var \$f = rand(0, 1) === 0 ? \$control['edit'] : \$control['second']}\n"
 					. '{form $f}{input name}{input only}{input gone}{/form}',
 			],
-			['panel:2 ' . self::unknown('gone', '$f')],
+			[
+				'panel:2 ' . self::unknown('gone', '$f'),
+				'panel:2 possiblyNoSuchComponent Control \'name\' may not exist on form \'$f\' (Nette\Application\UI\Form).'
+					. ' | It exists on the form of Nette\Application\UI\Form on some paths only.',
+				'panel:2 possiblyNoSuchComponent Control \'only\' may not exist on form \'$f\' (Nette\Application\UI\Form).'
+					. ' | It exists on the form of Nette\Application\UI\Form on some paths only.',
+			],
 		];
 
 		yield 'a value without a shape, and two values on a line' => [
