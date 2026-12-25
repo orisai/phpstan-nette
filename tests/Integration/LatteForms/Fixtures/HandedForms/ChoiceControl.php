@@ -58,6 +58,8 @@ final class ChoiceControl extends Control
 		$template->kinds = $this->second ? $this['large'] : $this['container'];
 		$kind = $this->second ? $this['large'] : $this['container'];
 		$template->kind = $kind;
+		$forms = $this->second ? ['form' => $this['large']] : ['form' => $this['small']];
+		$template->item = $forms['form'];
 		$template->untraced = $this->second ? $large : $untraced;
 		$some = self::large();
 		if ($this->second) {

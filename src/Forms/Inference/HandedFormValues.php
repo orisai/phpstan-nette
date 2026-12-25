@@ -104,7 +104,7 @@ final class HandedFormValues implements HandedValues
 		foreach ($this->cache->trackDependencies($scope, fn (): array => $this->shapes($value, $scope)) as $shape) {
 			$class = $shape->getClassName();
 			if (ReturnShapeSupport::isClassNameUnresolved($class)) {
-				return self::untraced($declared);
+				return self::untraced($type, $declared);
 			}
 
 			$forms[] = new FormShapeType(
@@ -115,15 +115,17 @@ final class HandedFormValues implements HandedValues
 			);
 		}
 
-		return $forms === [] ? self::untraced($declared) : TypeCombinator::union(...$forms);
+		return $forms === [] ? self::untraced($type, $declared) : TypeCombinator::union(...$forms);
 	}
 
 	/**
-	 * A form the trace does not know: a name read from it may not exist.
+	 * A form neither the trace nor PHPStan's type knows: a name read from it may not exist.
 	 */
-	private static function untraced(string $class): ?Type
+	private static function untraced(Type $type, string $class): ?Type
 	{
-		return (new ObjectType(Form::class))->isSuperTypeOf(new ObjectType($class))->yes()
+		return FormShapeType::joinedShape($type) === null && (new ObjectType(Form::class))->isSuperTypeOf(
+			new ObjectType($class),
+		)->yes()
 			? new FormShapeType($class, FormShape::empty($class)->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN))
 			: null;
 	}

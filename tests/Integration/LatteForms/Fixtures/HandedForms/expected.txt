@@ -29,6 +29,9 @@ ChoiceControl.latte:19 Control 'gone' does not exist on form '$kind' (~ChoiceCon
 ChoiceControl.latte:2 Control 'extra' may not exist on form '$locals' (~ChoiceControl).
 ChoiceControl.latte:2 Control 'gone' does not exist on form '$locals' (~ChoiceControl).
 ChoiceControl.latte:2 Form component 'extra' may not exist.
+ChoiceControl.latte:20 Control 'extra' may not exist on form '$item' (~ChoiceControl).
+ChoiceControl.latte:20 Control 'gone' does not exist on form '$item' (~ChoiceControl).
+ChoiceControl.latte:20 Form component 'extra' may not exist.
 ChoiceControl.latte:3 Control 'extra' may not exist on form '$calls' (~ChoiceControl).
 ChoiceControl.latte:3 Control 'gone' does not exist on form '$calls' (~ChoiceControl).
 ChoiceControl.latte:3 Form component 'extra' may not exist.
