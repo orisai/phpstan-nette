@@ -452,6 +452,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
 	{
 		$state = $this->tree->leaf($stmt, $frame, $this->heldInProperties($stmt, $frame, $state));
+		if ($frame->getCaller() === null) {
+			$state = $this->handedResults($stmt, $frame, $state);
+		}
+
 		if (!$stmt instanceof Expression || !$stmt->expr instanceof Assign) {
 			return $state;
 		}
@@ -525,6 +529,37 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		}
 
 		return $state->withDomain($domain);
+	}
+
+	/**
+	 * The calls whose result a statement of the traced body hands on keep it as locals of their own, those of the call
+	 * itself being gone with the statement.
+	 */
+	private function handedResults(Stmt $stmt, Frame $frame, PathState $state): PathState
+	{
+		foreach (HandedExpressions::inStatement($stmt) as $value) {
+			if (!$value instanceof CallLike) {
+				continue;
+			}
+
+			$forms = [];
+			foreach (Values::of($value, $frame, $state, $this) as $id => $_) {
+				if ($id !== ValueId::UNKNOWN) {
+					$forms[$id] = true;
+				}
+			}
+
+			$class = $forms === [] ? null : $this->receiverClass($value, $frame);
+			if ($class !== null && $class->is(Container::class)) {
+				$state = $state->withLocal(
+					$frame->activation(),
+					HandedExpressions::name($value),
+					Values::of($value, $frame, $state, $this),
+				);
+			}
+		}
+
+		return $state;
 	}
 
 	/**

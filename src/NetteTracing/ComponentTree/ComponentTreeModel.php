@@ -214,7 +214,7 @@ final class ComponentTreeModel
 
 	public static function holdsFields(string $id): bool
 	{
-		return ComponentTree::isChild($id);
+		return $id === TemplateObject::ID || ComponentTree::isChild($id);
 	}
 
 	/**
@@ -357,7 +357,7 @@ final class ComponentTreeModel
 		}
 
 		foreach ($ids as $id => $_) {
-			if (!ValueId::isHolder($id) && !ComponentTree::isChild($id)) {
+			if (!ValueId::isHolder($id) && !self::holdsFields($id)) {
 				return false;
 			}
 		}

@@ -8,6 +8,8 @@ use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Cache\LatteCodeVersion;
 use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
 use OriPhpstan\Nette\Support\DeclaredNames;
+use OriPhpstan\Nette\Support\HandedType;
+use OriPhpstan\Nette\Support\HandedValues;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Facts\ScopePass;
@@ -27,6 +29,7 @@ use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
 use PHPStan\Analyser\ValueDependencyCollector;
+use PHPStan\DependencyInjection\Container;
 use PHPStan\Parser\Parser;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Type\ArrayType;
@@ -71,7 +74,7 @@ use const SORT_STRING;
 final class ScopeValueTyper implements ExpressionTypes
 {
 
-	private const FORMAT_VERSION = 7;
+	private const FORMAT_VERSION = 8;
 
 	private const NODE_PREFIX = 'scope-values|';
 
@@ -114,6 +117,11 @@ final class ScopeValueTyper implements ExpressionTypes
 	/** @var array<string, Type> */
 	private array $parsed = [];
 
+	private ?Container $container;
+
+	/** @var list<HandedValues>|null */
+	private ?array $handed = null;
+
 	/** @var (PhpClosure(string): bool)|null */
 	private ?PhpClosure $isFirstParty = null;
 
@@ -128,9 +136,11 @@ final class ScopeValueTyper implements ExpressionTypes
 		?LatteAnalysisCache $cache = null,
 		?BootstrapFilesLoader $bootstrapFilesLoader = null,
 		?OpenQuestions $questions = null,
-		?FileHashes $fileHashes = null
+		?FileHashes $fileHashes = null,
+		?Container $container = null
 	)
 	{
+		$this->container = $container;
 		$this->questions = $questions ?? new OpenQuestions();
 		$this->fileHashes = $fileHashes ?? new FileHashes();
 		$this->walks = $walks;
@@ -204,6 +214,10 @@ final class ScopeValueTyper implements ExpressionTypes
 		}
 
 		$plain = TypeTraverser::map($type, static function (Type $type, callable $traverse): Type {
+			if ($type instanceof HandedType) {
+				return $type->spelled();
+			}
+
 			if ($type instanceof StaticType) {
 				return $type->getStaticObjectType();
 			}
@@ -249,6 +263,19 @@ final class ScopeValueTyper implements ExpressionTypes
 		}
 
 		return $description;
+	}
+
+	/**
+	 * PHPStan's precise description, a value's type that knows more than its class written as the type read back.
+	 */
+	public static function spell(Type $type): string
+	{
+		return TypeTraverser::map(
+			$type,
+			static fn (Type $type, callable $traverse): Type => $type instanceof HandedType
+				? $type->spelled()
+				: $traverse($type),
+		)->describe(VerbosityLevel::precise());
 	}
 
 	/**
@@ -590,7 +617,7 @@ final class ScopeValueTyper implements ExpressionTypes
 
 		$wanted = self::wanted($top === null ? $ast : [$top]);
 		$collected = [];
-		$callback = static function (Node $node, Scope $scope) use (&$collected, $wanted): void {
+		$callback = function (Node $node, Scope $scope) use (&$collected, $wanted): void {
 			if (!$node instanceof Expr) {
 				return;
 			}
@@ -603,7 +630,7 @@ final class ScopeValueTyper implements ExpressionTypes
 
 			$key = get_class($node) . '@' . $start . '-' . $end;
 			if (isset($wanted[$key])) {
-				$collected[$key][] = $scope->getType($node);
+				$collected[$key][] = $this->valueType($node, $scope);
 			}
 		};
 
@@ -666,6 +693,27 @@ final class ScopeValueTyper implements ExpressionTypes
 		return [['start' => $topStart, 'types' => $types, 'files' => $files, 'values' => array_values(
 			$values,
 		)], $stage];
+	}
+
+	private function valueType(Expr $value, Scope $scope): Type
+	{
+		if ($this->handed === null) {
+			$this->handed = [];
+			// Asked for late: what answers may itself be built with this typer.
+			foreach ($this->container === null ? [] : $this->container->getServicesByTag(HandedValues::TAG) as $service) {
+				assert($service instanceof HandedValues);
+				$this->handed[] = $service;
+			}
+		}
+
+		foreach ($this->handed as $values) {
+			$type = $values->typeOf($value, $scope);
+			if ($type !== null) {
+				return $type;
+			}
+		}
+
+		return $scope->getType($value);
 	}
 
 	/**

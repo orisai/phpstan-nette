@@ -97,8 +97,35 @@ services:
 			shapes: @orisai.nette.forms.tracedShapes
 			visible: @orisai.nette.forms.visibleAdds
 			judge: @orisai.nette.forms.readJudge
+			reads: @orisai.nette.forms.bodyReads
 		tags:
 			- phpstan.broker.expressionTypeResolverExtension
+
+	orisai.nette.forms.bodyReads:
+		class: OriPhpstan\Nette\Forms\Inference\BodyReads
+		arguments:
+			shapes: @orisai.nette.forms.tracedShapes
+			cache: @formShapeCache
+		autowired: false
+
+	# The forms PHP code hands to a template, with their shapes (docs/internals/latte-forms.md).
+	-
+		class: OriPhpstan\Nette\Forms\Inference\HandedFormValues
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			enabled: @orisai.nette.configuration::get(forms.enabled)
+			cache: @formShapeCache
+			shapes: @orisai.nette.forms.tracedShapes
+			reads: @orisai.nette.forms.bodyReads
+		tags:
+			- orisai.nette.handedValues
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Forms\Type\HandedForm
+		tags:
+			- phpstan.phpDoc.typeNodeResolverExtension
+		autowired: false
 
 	# The decision on a read of a form child by name: FormShapeUnknownAccessRule's findings, and the error type of a read
 	# it reports as certainly missing.

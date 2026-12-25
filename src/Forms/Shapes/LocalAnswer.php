@@ -18,6 +18,8 @@ final class LocalAnswer
 
 	private ?string $control;
 
+	private ?FormShape $handed;
+
 	/**
 	 * @param array<string, string> $dependencies
 	 */
@@ -26,7 +28,8 @@ final class LocalAnswer
 		array $dependencies,
 		bool $created = false,
 		?FormShape $rows = null,
-		?string $control = null
+		?string $control = null,
+		?FormShape $handed = null
 	)
 	{
 		$this->shape = $shape;
@@ -34,6 +37,7 @@ final class LocalAnswer
 		$this->created = $created;
 		$this->rows = $rows;
 		$this->control = $control;
+		$this->handed = $handed;
 	}
 
 	/**
@@ -69,6 +73,15 @@ final class LocalAnswer
 	public function getControl(): ?string
 	{
 		return $this->control;
+	}
+
+	/**
+	 * The form of a value the body stores or passes on, from there to where the body is left; null where the value is no
+	 * form the body created.
+	 */
+	public function getHanded(): ?FormShape
+	{
+		return $this->handed;
 	}
 
 	/**

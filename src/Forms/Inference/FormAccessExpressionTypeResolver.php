@@ -97,6 +97,8 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 	private FormReadJudge $judge;
 
+	private BodyReads $reads;
+
 	private ReflectionProvider $reflectionProvider;
 
 	/** @var array<string, array<string, true>> */
@@ -115,9 +117,11 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		FormShapes $shapes,
 		VisibleAdds $visible,
 		FormReadJudge $judge,
-		ReflectionProvider $reflectionProvider
+		ReflectionProvider $reflectionProvider,
+		BodyReads $reads
 	)
 	{
+		$this->reads = $reads;
 		$this->judge = $judge;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->catalog = $catalogReader;
@@ -382,7 +386,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 		$type = $this->isReceiver($expr, $scope) ? $this->declaredReturn($expr, $scope) : null;
 
-		return $type === null ? null : $this->heldType($expr, $type, $scope, fn (): ?LocalAnswer => $this->tracedRead(
+		return $type === null ? null : $this->heldType($expr, $type, $scope, fn (): ?LocalAnswer => $this->reads->read(
 			FormShapes::RESULT,
 			$expr->getEndFilePos(),
 			$scope,
@@ -543,38 +547,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			}
 		}
 
-		return $this->tracedRead($name, $expr->getStartFilePos(), $scope);
-	}
-
-	private function tracedRead(string $name, int $at, Scope $scope): ?LocalAnswer
-	{
-		if (!$scope->isInClass()) {
-			$function = $scope->getFunction();
-
-			return $this->replayed(
-				$function === null
-					? $this->shapes->script($scope->getFile(), $name, $at)
-					: $this->shapes->functionLocal($scope->getFile(), $function->getName(), $name, $at),
-			);
-		}
-
-		$class = $scope->getClassReflection();
-		$function = $scope->getFunction();
-		if ($class->isAnonymous() || !$function instanceof MethodReflection) {
-			return null;
-		}
-
-		return $this->replayed($this->shapes->local($class->getName(), $function->getName(), $name, $at));
-	}
-
-	/**
-	 * Replays the dependencies of the trace's answer into the active frames.
-	 */
-	private function replayed(LocalAnswer $answer): LocalAnswer
-	{
-		$this->cache->recorder()->replay($answer->getDependencies());
-
-		return $answer;
+		return $this->reads->read($name, $expr->getStartFilePos(), $scope);
 	}
 
 	/**

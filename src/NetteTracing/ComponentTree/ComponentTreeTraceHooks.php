@@ -78,6 +78,9 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 
 	private ?HierarchyOverrides $overrides;
 
+	/** @var array<string, true> the bodies whose next call hands a value to their own template */
+	private array $handing = [];
+
 	/**
 	 * @param list<ContainerFactories> $factories
 	 */
@@ -122,7 +125,7 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 	 */
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
 	{
-		return $this->tree->stored($stmt, $frame, $state, $this, $this->keptProperties);
+		return $this->tree->stored($stmt, $frame, TemplateObject::held($state), $this, $this->keptProperties);
 	}
 
 	public function skipsCall(ReflectionMethod $target, Frame $frame): bool
@@ -137,6 +140,7 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 	public function models(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
 		return $this->nette->models($target)
+			|| TemplateObject::models($target)
 			|| ComponentTree::operation($target) !== null
 			|| (FormFactories::claims($target) && !$this->overridesPackage($receiver, $frame))
 			|| $this->generated($target, $frame) !== null
@@ -147,6 +151,12 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 	{
 		if ($this->generated($target, $frame) !== null) {
 			return null;
+		}
+
+		if (TemplateObject::models($target)) {
+			unset($this->handing[$frame->activation()]);
+
+			return TemplateObject::call($target->getName(), $call, $frame, $state, $this);
 		}
 
 		$ancestor = $this->boundary !== null && $this->boundary->isFirstParty($frame->getStandingFile())
@@ -183,6 +193,12 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 			return null;
 		}
 
+		if (TemplateObject::writes($call, $frame, $state, $this)) {
+			unset($this->handing[$frame->activation()]);
+
+			return TemplateObject::call($call->name->toString(), $call, $frame, $state, $this);
+		}
+
 		$factory = $this->factoryOf($receiver, $call->name->toString(), null);
 
 		return $factory === null ? null : $this->tree->factoryCall($factory, $call, $frame, $state, $this);
@@ -200,7 +216,17 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 
 	public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array
 	{
-		return $this->tree->childValue($expr, $frame, $state, $this) ?? $this->madeValue($expr, $frame, $state);
+		$template = TemplateObject::read(
+			$expr,
+			$frame,
+			$state,
+			$this,
+			fn (Expr $receiver): ?ClassReflection => $this->receiverClass($receiver, $frame),
+		);
+
+		return $template !== []
+			? $template
+			: $this->tree->childValue($expr, $frame, $state, $this) ?? $this->madeValue($expr, $frame, $state);
 	}
 
 	public function iterated(Expr $expr, Frame $frame, PathState $state): array
@@ -276,7 +302,7 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 
 	public function escaped(array $ids, Frame $frame, PathState $state): PathState
 	{
-		return ComponentTreeModel::opened($ids, $state);
+		return isset($this->handing[$frame->activation()]) ? $state : ComponentTreeModel::opened($ids, $state);
 	}
 
 	public function exposed(array $ids, Stmt $stmt, Frame $frame, PathState $state): PathState
@@ -452,6 +478,11 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 
 	public function beforeCall(CallLike $call, Frame $frame, PathState $state): PathState
 	{
+		unset($this->handing[$frame->activation()]);
+		if (TemplateObject::writes($call, $frame, $state, $this)) {
+			$this->handing[$frame->activation()] = true;
+		}
+
 		$made = $this->madeId($call, $frame);
 		if ($made === null) {
 			return $state;
