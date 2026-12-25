@@ -26,14 +26,18 @@ use const PREG_SET_ORDER;
 final class HandedFormsSpawnTest extends BaseTestCase
 {
 
-	private const FIXTURES = 'tests/Integration/LatteForms/Fixtures/HandedForms';
+	private const FIXTURES = 'tests/Integration/LatteForms/Fixtures/';
 
-	private const PREFIX = 'Tests\OriPhpstan\Nette\Integration\LatteForms\Fixtures\HandedForms\\';
+	private const PREFIX = 'Tests\OriPhpstan\Nette\Integration\LatteForms\Fixtures\\';
 
-	public function testTheFieldsOfAHandedFormAreKnownInTheTemplate(): void
+	/**
+	 * @testWith ["HandedForms", "*.latte"]
+	 *           ["HandedPresenterForms", "templates/*.latte"]
+	 */
+	public function testTheFieldsOfAHandedFormAreKnownInTheTemplate(string $directory, string $templates): void
 	{
-		$expectedFile = __DIR__ . '/Fixtures/HandedForms/expected.txt';
-		$actual = implode("\n", self::analyse()) . "\n";
+		$expectedFile = __DIR__ . '/Fixtures/' . $directory . '/expected.txt';
+		$actual = implode("\n", self::analyse($directory, $templates)) . "\n";
 
 		if (getenv('UPDATE_SNAPSHOTS') === '1') {
 			FileSystem::write($expectedFile, $actual);
@@ -45,11 +49,11 @@ final class HandedFormsSpawnTest extends BaseTestCase
 	/**
 	 * @return list<string>
 	 */
-	private static function analyse(): array
+	private static function analyse(string $directory, string $pattern): array
 	{
 		$root = dirname(__DIR__, 3);
 		$templates = [];
-		$found = glob($root . '/' . self::FIXTURES . '/*.latte');
+		$found = glob($root . '/' . self::FIXTURES . $directory . '/' . $pattern);
 		foreach ($found === false ? [] : $found as $template) {
 			$templates[] = str_replace($root . '/', '', $template);
 		}
@@ -60,10 +64,12 @@ final class HandedFormsSpawnTest extends BaseTestCase
 		try {
 			$isolated = LattePhpstanConfig::create(
 				__DIR__ . '/Fixtures/form-renderer.neon',
-				[$root . '/' . self::FIXTURES],
+				[$root . '/' . self::FIXTURES . $directory],
 				$tmpDir,
 				[
 					'orisai.nette.latte.discovery.storePath' => $store,
+					'orisai.nette.latte.templateFactoryContainerLoader' =>
+						__DIR__ . '/Fixtures/handed-presenters-container-loader.php',
 				],
 			);
 			$process = new Process(
@@ -85,9 +91,9 @@ final class HandedFormsSpawnTest extends BaseTestCase
 			FileSystem::delete($tmpDir);
 		}
 
-		$prefix = preg_quote($root . '/' . self::FIXTURES . '/', '~');
+		$prefix = preg_quote($root . '/' . self::FIXTURES . $directory . '/', '~');
 		preg_match_all(
-			'~^' . $prefix . '(?<file>[^/]+\.latte):(?<line>\d+):(?<message>.*)$~m',
+			'~^' . $prefix . '(?<file>[^:]+\.latte):(?<line>\d+):(?<message>.*)$~m',
 			$out,
 			$matches,
 			PREG_SET_ORDER,
@@ -95,7 +101,7 @@ final class HandedFormsSpawnTest extends BaseTestCase
 		$findings = [];
 		foreach ($matches as $match) {
 			$findings[] = $match['file'] . ':' . $match['line'] . ' ' . str_replace(
-				self::PREFIX,
+				self::PREFIX . $directory . '\\',
 				'~',
 				$match['message'],
 			);

@@ -1,0 +1,6 @@
+templates/Inheriting.default.latte:1 Control 'gone' may not exist on form '$form' (~InheritingPresenter).
+templates/Inheriting.default.latte:1 Control 'late' may not exist on form '$form' (~InheritingPresenter).
+templates/Known.default.latte:1 Control 'gone' does not exist on form '$form' (~KnownPresenter).
+templates/Known.default.latte:2 Control 'gone' does not exist on form '$started' (~KnownPresenter).
+templates/Later.default.latte:1 Control 'gone' may not exist on form '$form' (~LaterPresenter).
+templates/Later.default.latte:1 Control 'late' may not exist on form '$form' (~LaterPresenter).
