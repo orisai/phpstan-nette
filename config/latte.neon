@@ -331,6 +331,56 @@ services:
 			universe: @latteUniverse
 		tags: [phpstan.rules.rule]
 
+	# A declaration of a template against what the renders give to the variable
+	# (docs/internals/latte.md#contradicted-declarations).
+	-
+		class: OriPhpstan\Nette\Latte\Rule\RenderTypeMismatchRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			declarations: @latteContradictedDeclarations
+		tags: [phpstan.rules.rule]
+
+	-
+		class: OriPhpstan\Nette\Latte\Rule\IncludeTypeMismatchRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			judge: @latteDeclaredTypeJudge
+			universe: @latteUniverse
+			index: @latteTemplateEdgeIndex
+			contextResolver: @latteContextResolver
+			contractChecker: @latteIncludeContractChecker
+		tags: [phpstan.rules.rule]
+
+	-
+		class: OriPhpstan\Nette\Latte\Rule\TemplateWriteTypeRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			judge: @latteDeclaredTypeJudge
+			factoryProvidedVars: @latteFactoryProvidedVars
+		tags: [phpstan.rules.rule]
+
+	latteContradictedDeclarations:
+		class: OriPhpstan\Nette\Latte\Contradictions\ContradictedDeclarations
+		arguments:
+			values: @latteRenderedValues
+			judge: @latteDeclaredTypeJudge
+			universe: @latteUniverse
+			index: @latteTemplateEdgeIndex
+		autowired: false
+
+	latteDeclaredTypeJudge:
+		class: OriPhpstan\Nette\Latte\Contradictions\DeclaredTypeJudge
+		autowired: false
+
+	latteRenderedValues:
+		class: OriPhpstan\Nette\Latte\Contradictions\RenderedValues
+		arguments:
+			rendererVariables: @latteRendererVariables
+			factoryProvidedVars: @latteFactoryProvidedVars
+			contextResolver: @latteContextResolver
+			index: @latteTemplateEdgeIndex
+		autowired: false
+
 	# A render passing a template to a method rendering what its callers pass, reported at its call
 	# (docs/internals/latte.md#generic-renders).
 	-

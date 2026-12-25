@@ -55,7 +55,7 @@ DeclaredHead.latte:2 Control 'gone' does not exist on form '$form' (~DeclaredCon
 DeclaredHead.latte:3 Form component 'gone' does not exist.
 DeclaredNullable.latte:2 Control 'gone' does not exist on form '$form' (~DeclaredControl).
 DeclaredNullable.latte:2 Parameter #1 $form of {form} expects Nette\Forms\Form, Nette\Forms\Form|null given.
-DeclaredOther.latte:2 The form is not named by a constant: the names in it are not checked.
+DeclaredOther.latte:1 Variable $form (~OtherForm) might not accept Nette\Application\UI\Form.
 DeclaredParameters.latte:2 Control 'gone' does not exist on form '$form' (~DeclaredControl).
 DynamicNameControl.latte:1 Control 'gone' may not exist on form '$first' (~DynamicNameControl).
 DynamicNameControl.latte:2 The form is not named by a constant: the names in it are not checked.

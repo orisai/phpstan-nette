@@ -56,6 +56,7 @@ final class HandedTypeDescriptionsTest extends PHPStanTestCase
 			'null declared' => [Form::class . '|null', 'FORM', self::SHAPE . '|null'],
 			'null assigned' => [Form::class . '|null', 'FORM|null', self::SHAPE . '|null'],
 			'another class' => [Control::class, 'FORM', Control::class],
+			'one of two values refused' => [Form::class, 'FORM|' . Control::class, self::SHAPE],
 			'a member no value matches' => [
 				Form::class . '|' . Control::class,
 				'FORM',

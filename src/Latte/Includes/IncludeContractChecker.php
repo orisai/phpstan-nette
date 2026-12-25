@@ -14,9 +14,12 @@ use function count;
 use function file_exists;
 use function in_array;
 use function sprintf;
+use function strpos;
 
 final class IncludeContractChecker
 {
+
+	public const MISMATCH = 'orisai.nette.latte.includeTypeMismatch';
 
 	private const DYNAMIC_EXTENDS_TAGS = ['extends', 'layout'];
 
@@ -94,6 +97,24 @@ final class IncludeContractChecker
 		}
 
 		return $diagnostics;
+	}
+
+	/**
+	 * Whether check() reports the value the site passes under the name, as of a type the target does not declare.
+	 */
+	public function reportsMismatch(string $projectRelativePath, IncludeTarget $site, string $name): bool
+	{
+		$context = $this->contextResolver->contextFor($projectRelativePath);
+		foreach ($this->checkDeclaredVars($projectRelativePath, $site, $context) as $diagnostic) {
+			if (
+				$diagnostic->getIdentifier() === self::MISMATCH
+				&& strpos($diagnostic->getMessage(), 'Variable $' . $name . ' ') === 0
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -586,7 +607,7 @@ final class IncludeContractChecker
 
 		return [
 			new Diagnostic(
-				'orisai.nette.latte.includeTypeMismatch',
+				self::MISMATCH,
 				sprintf(
 					"Variable \$%s provided as %s does not match declared type %s in '%s'.",
 					$name,

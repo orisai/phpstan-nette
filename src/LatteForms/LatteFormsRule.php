@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
 use OriPhpstan\Nette\Component\Tree\OffsetGetOverride;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Latte\Contradictions\ContradictedDeclarations;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
@@ -119,16 +120,20 @@ final class LatteFormsRule implements Rule
 
 	private bool $enabled;
 
+	private ?ContradictedDeclarations $contradicted;
+
 	public function __construct(
 		ConfigurationGuard $guard,
 		OpenForms $openForms,
 		FormPairing $pairing,
 		MacroSuitability $suitability,
 		LatteUniverse $universe,
-		?ReachingRenderers $reaching = null
+		?ReachingRenderers $reaching = null,
+		?ContradictedDeclarations $contradicted = null
 	)
 	{
 		$guard->validate();
+		$this->contradicted = $contradicted;
 		$this->openForms = $openForms;
 		$this->reaching = $reaching;
 		$this->pairing = $pairing;
@@ -288,7 +293,13 @@ final class LatteFormsRule implements Rule
 			if ($forms !== []) {
 				$known = true;
 			} elseif ($form->getValueLine() !== null) {
-				$valued[$opening] = true;
+				// The contradicted declaration is reported.
+				if (
+					$this->contradicted === null
+					|| !$this->contradicted->contradictsForm($this->universe->absolutePath($opening))
+				) {
+					$valued[$opening] = true;
+				}
 			} elseif ($unresolved !== []) {
 				$unnamed[$name] = array_merge($unnamed[$name] ?? [], $unresolved);
 			}

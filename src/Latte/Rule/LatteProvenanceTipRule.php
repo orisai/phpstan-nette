@@ -21,6 +21,7 @@ use PHPStan\Rules\TipRuleError;
 use function array_map;
 use function count;
 use function implode;
+use function in_array;
 use function is_array;
 use function is_string;
 use function sprintf;
@@ -34,6 +35,13 @@ use function sprintf;
  */
 final class LatteProvenanceTipRule implements Rule
 {
+
+	/** The findings about what the template's author wrote, not about the code generated for a tag. */
+	private const WRITTEN = [
+		LatteDebugDumpRule::IDENTIFIER,
+		RenderTypeMismatchRule::MISMATCH,
+		RenderTypeMismatchRule::POSSIBLE_MISMATCH,
+	];
 
 	/** @var Rule<TNodeType> */
 	private Rule $rule;
@@ -98,10 +106,9 @@ final class LatteProvenanceTipRule implements Rule
 				);
 			}
 
-			// A debug dump is written by the developer, though every {do dumpLatteXxx()} is itself a `do` macro tag.
 			$kept[] = self::rebuild(
 				$error,
-				$error->getIdentifier() === LatteDebugDumpRule::IDENTIFIER ? null : $tip,
+				in_array($error->getIdentifier(), self::WRITTEN, true) ? null : $tip,
 				$scope,
 				$wording,
 				$helperWording,

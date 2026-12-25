@@ -88,6 +88,11 @@ final class HandedTypeDescriptions
 				continue;
 			}
 
+			// The declaration is reported as contradicted by such a value, and holds for the others.
+			if ($declaredType->isSuperTypeOf($held)->no()) {
+				continue;
+			}
+
 			$at = $held instanceof HandedType ? self::accepting($members, $held) : null;
 			if ($at === null) {
 				return $declared;
@@ -95,6 +100,10 @@ final class HandedTypeDescriptions
 
 			$used[$at] = true;
 			$refined[] = $held->declaredAs($members[$at]->getObjectClassNames()[0]);
+		}
+
+		if ($refined === []) {
+			return $declared;
 		}
 
 		foreach ($members as $at => $member) {

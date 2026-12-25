@@ -230,7 +230,7 @@ final class DeclarationInjector
 
 		$blockTags->restore($class);
 
-		$this->applyDeclaredScope($class, $declarations);
+		$this->applyDeclaredScope($class, $declarations, $relativePath);
 		$this->renameOverridingMethods($class);
 
 		if ($context !== null) {
@@ -1243,7 +1243,7 @@ final class DeclarationInjector
 		// @codeCoverageIgnoreEnd
 	}
 
-	private function applyDeclaredScope(Class_ $class, Declarations $declarations): void
+	private function applyDeclaredScope(Class_ $class, Declarations $declarations, string $relativePath): void
 	{
 		$plan = $this->buildPropPlan($declarations);
 
@@ -1271,21 +1271,43 @@ final class DeclarationInjector
 		}
 
 		$main = $this->findMethod($class, 'main');
-		if ($main !== null && $main->stmts !== null) {
-			foreach ($midFile as $entry) {
-				$propName = 'prop_' . $entry['propIndex'] . '_' . $entry['name'];
-				$newProps[] = $this->buildProp($propName, $entry['type'], $entry['line']);
-				$insertStmt = new Expression(
-					new Assign(new Variable($entry['name']), new StaticPropertyFetch(new Name('self'), $propName)),
-				);
-				$index = $this->findInsertIndex($main->stmts, $entry['line']);
-				array_splice($main->stmts, $index, 0, [$insertStmt]);
+		foreach ($midFile as $entry) {
+			$method = $this->blockDeclaring($class, $relativePath, $entry['name'], $entry['line']) ?? $main;
+			if ($method === null || $method->stmts === null) {
+				continue; // @codeCoverageIgnore the methods of a compiled template have bodies
 			}
+
+			$propName = 'prop_' . $entry['propIndex'] . '_' . $entry['name'];
+			$newProps[] = $this->buildProp($propName, $entry['type'], $entry['line']);
+			$insertStmt = new Expression(
+				new Assign(new Variable($entry['name']), new StaticPropertyFetch(new Name('self'), $propName)),
+			);
+			$index = $this->findInsertIndex($method->stmts, $entry['line']);
+			array_splice($method->stmts, $index, 0, [$insertStmt]);
 		}
 
 		if ($newProps !== []) {
 			array_splice($class->stmts, 0, 0, $newProps);
 		}
+	}
+
+	/**
+	 * The method of the block whose body declares the variable by a `{varType}` at its top level.
+	 */
+	private function blockDeclaring(Class_ $class, string $relativePath, string $name, int $line): ?ClassMethod
+	{
+		$absoluteFile = $this->absoluteFor($relativePath);
+		if (!$this->universe->contains($absoluteFile)) {
+			return null;
+		}
+
+		foreach ($this->edgeIndex->factsFor($absoluteFile)->getBlockDeclaredVarLines() as $blockName => $lines) {
+			if (($lines[$name] ?? null) === $line) {
+				return $this->findMethod($class, BlockMethodName::of($blockName));
+			}
+		}
+
+		return null;
 	}
 
 	/**

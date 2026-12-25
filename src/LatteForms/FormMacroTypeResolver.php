@@ -2,12 +2,14 @@
 
 namespace OriPhpstan\Nette\LatteForms;
 
+use Nette\Forms\Form;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
 use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
+use OriPhpstan\Nette\Latte\Contradictions\ContradictedDeclarations;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
@@ -65,6 +67,8 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 
 	private bool $enabled;
 
+	private ?ContradictedDeclarations $contradicted;
+
 	/** @var array<string, true> */
 	private array $resolving = [];
 
@@ -73,9 +77,11 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 		OpenForms $openForms,
 		FormPairing $pairing,
 		LatteUniverse $universe,
-		MacroSuitability $suitability
+		MacroSuitability $suitability,
+		?ContradictedDeclarations $contradicted = null
 	)
 	{
+		$this->contradicted = $contradicted;
 		// Type extensions are built before the reflection provider knows the analysed paths, so validate on first use.
 		$this->guard = $guard;
 		$this->openForms = $openForms;
@@ -316,7 +322,11 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 			}
 
 			if (!$base instanceof FormShapeType) {
-				return null;
+				return $this->contradicted !== null
+					&& (new ObjectType(Form::class))->isSuperTypeOf($base)->yes()
+					&& $this->contradicted->contradictsForm($scope->getFile())
+						? new ErrorType()
+						: null;
 			}
 
 			$names = ComponentPath::offsetNames($scope->getType($expr->dim));

@@ -39,6 +39,7 @@ use const SORT_STRING;
  * reaching it directly or through an includer; a variable some renders do not assign is possibly undefined.
  *
  * @phpstan-type Resolved array{vars: array<string, string>, maybe: array<string, string>, late: array<string, string>, open: string|null}
+ * @phpstan-type Way array{class: string, sure: bool, variables: array<string, array<string, string>|null>, open: bool, declares: string|null}
  * @phpstan-type CallerCheck array{site: string, caller: string, method: string, vars: array<string, string|null>}
  */
 final class RendererVariables
@@ -120,6 +121,103 @@ final class RendererVariables
 		$this->resolveFor($projectRelativePath);
 
 		return $this->callerMemo[$projectRelativePath] ?? [];
+	}
+
+	/**
+	 * The renders of the template by its own renderers, without its includers', each with what it gives to the variables.
+	 *
+	 * @return list<Way> `sure`: whether the render is known to be of the template; `variables`: per variable the code
+	 *         giving it a value, in words, with the type of the value, null where not known; `declares`: the template
+	 *         class whose properties the variables are
+	 */
+	public function waysTo(string $projectRelativePath): array
+	{
+		$entries = [];
+		$unsure = [];
+		foreach ($this->enabled ? $this->store->recordsForTemplate($projectRelativePath) : [] as $record) {
+			$className = $record['class'];
+			$facts = $this->recordSource()->factsFor($className);
+			if (
+				!Qualification::qualifies($facts)
+				|| RenderContextSelection::rendersNoView($facts, $record['kind'], $record['view'], $projectRelativePath)
+			) {
+				continue;
+			}
+
+			$reaching = RenderContextSelection::reaching(
+				$facts,
+				$record['kind'],
+				$record['view'],
+				$projectRelativePath,
+			);
+			if ($reaching === []) {
+				$reaching = RenderContextSelection::endsReaching(
+					$facts,
+					$record['kind'],
+					$record['view'],
+					$projectRelativePath,
+				);
+			}
+
+			if ($reaching === []) {
+				$entries[$className] = [$className, self::lackingContext($className)];
+				$unsure[$className] = true;
+			}
+
+			foreach ($reaching as $context) {
+				$key = $className . "\0" . $context->getLabel() . "\0" . sha1(serialize($context->toArray()));
+				$anyFile = RenderContextSelection::rendersAnyFile($context);
+				$entries[$key] = [$className, $anyFile ? self::lackingContext($className) : $context];
+				if ($anyFile || RenderContextSelection::reachesOnlyByPattern($context, $projectRelativePath)) {
+					$unsure[$key] = true;
+				}
+			}
+		}
+
+		$ways = [];
+		foreach (TemplateParameterJoin::joined($entries) as $key => [$className, $context]) {
+			$declared = $context->isEngine() || $this->tracesVariables($this->recordSource()->factsFor($className))
+				? null
+				: $this->factoryProvidedVars->declaredVariablesOf($className);
+			$templateClass = $declared[0] ?? null;
+			$variables = [];
+			foreach (array_keys($context->getVariables()) as $name) {
+				$writes = $context->getWritesOf($name);
+				$variables[$name] = $writes === [] ? null : $writes;
+			}
+
+			foreach ($declared[1] ?? [] as $name => $type) {
+				if ($type !== 'mixed') {
+					$variables[$name] = [
+						sprintf('the property %s::$%s, declared for %s', $templateClass, $name, $className) => $type,
+					];
+				}
+			}
+
+			$open = $declared !== null && $declared[1] === null;
+			foreach ($context->getOpenings() as $opening) {
+				$open = $open || $opening['type'] === 'variable';
+			}
+
+			$ways[] = [
+				'class' => $className,
+				'sure' => !isset($unsure[$key]),
+				'variables' => $variables,
+				'open' => $open,
+				'declares' => $templateClass,
+			];
+		}
+
+		return $ways;
+	}
+
+	/**
+	 * Whether code outside the renders followed may write the variable of a template of the renderer.
+	 */
+	public function isWrittenOutside(string $rendererClass, string $name): bool
+	{
+		return isset($this->outsideWrites->writesOnto($rendererClass)[$name])
+			|| isset($this->outsideWrites->writesAnywhere()[$name]);
 	}
 
 	/**

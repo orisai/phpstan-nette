@@ -18,7 +18,7 @@ use function in_array;
 final class FormHelperObjectReturnTypeExtension implements DynamicStaticMethodReturnTypeExtension
 {
 
-	private const METHODS = ['formField', 'formFieldPart', 'formContainer'];
+	private const METHODS = ['formObject', 'formField', 'formFieldPart', 'formContainer'];
 
 	public function getClass(): string
 	{

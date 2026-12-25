@@ -57,6 +57,7 @@ services:
 			suitability: @latteFormsMacroSuitability
 			universe: @latteUniverse
 			reaching: @latteReachingRenderers
+			contradicted: @latteContradictedDeclarations
 		tags: [phpstan.rules.rule]
 
 	# The references whose absence only the adds of every file decide, sent per template to the end of the run and
@@ -89,6 +90,7 @@ services:
 			pairing: @latteFormsPairing
 			universe: @latteUniverse
 			suitability: @latteFormsMacroSuitability
+			contradicted: @latteContradictedDeclarations
 		tags:
 			- phpstan.broker.expressionTypeResolverExtension
 

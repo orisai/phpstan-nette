@@ -17,6 +17,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
+use OriPhpstan\Nette\Latte\Contradictions\ContradictedDeclarations;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\ExistenceGuard;
@@ -403,6 +404,7 @@ final class LayeringTest
 			->classes(...self::areas('Latte'))
 			->excluding(
 				Selector::classname(ComponentNameSyntax::class),
+				Selector::classname(ContradictedDeclarations::class),
 				Selector::classname(ControlReference::class),
 				Selector::classname(DiscoveryStore::class),
 				Selector::classname(ExistenceGuard::class),
