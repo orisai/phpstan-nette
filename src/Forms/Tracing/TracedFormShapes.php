@@ -90,6 +90,7 @@ use ReflectionMethod;
 use ReflectionNamedType;
 use Throwable;
 use function array_diff_key;
+use function array_filter;
 use function array_intersect;
 use function array_intersect_key;
 use function array_key_exists;
@@ -99,6 +100,7 @@ use function array_map;
 use function array_merge;
 use function array_pop;
 use function array_slice;
+use function array_unique;
 use function array_values;
 use function assert;
 use function count;
@@ -123,7 +125,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 43;
+	private const FORMAT_VERSION = 44;
 
 	private const QUESTION = "forms\0";
 
@@ -165,7 +167,7 @@ final class TracedFormShapes implements FormShapes
 	/** @var array<string, array{int, ShapeAnswer, list<string>}> */
 	private array $provisional = [];
 
-	/** @var array<string, array{int, array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>}> */
+	/** @var array<string, array{int, array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>}> */
 	private array $provisionalBodies = [];
 
 	private int $computed = 0;
@@ -173,7 +175,7 @@ final class TracedFormShapes implements FormShapes
 	/** @var array<string, callable(): mixed> */
 	private array $retries = [];
 
-	/** @var array<string, array{string, ShapeAnswer|array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, array<string, string>, string}> */
+	/** @var array<string, array{string, ShapeAnswer|array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, array<string, string>, string}> */
 	private array $cycleAnswers = [];
 
 	/** @var array<string, true> */
@@ -198,7 +200,7 @@ final class TracedFormShapes implements FormShapes
 
 	private ?ExpressionTypes $types;
 
-	/** @var array<string, array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}> */
+	/** @var array<string, array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}> */
 	private array $bodies = [];
 
 	private int $bodiesTraced = 0;
@@ -436,13 +438,16 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @param array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $body
+	 * @param array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $body
 	 */
 	private static function localAnswer(array $body, string $variable, int $at): LocalAnswer
 	{
 		$read = $body['reads'][$variable][$at] ?? null;
 		$rows = $body['rows'][$variable][$at] ?? null;
-		$handed = $body['handed'][$variable][$at] ?? null;
+		$handed = [];
+		foreach ($body['handed'][$variable][$at] ?? [] as $index) {
+			$handed[] = $body['shapes'][$index];
+		}
 
 		return new LocalAnswer(
 			$read === null ? null : $body['shapes'][$read],
@@ -450,12 +455,12 @@ final class TracedFormShapes implements FormShapes
 			isset($body['created'][$variable][$at]),
 			$rows === null ? null : $body['shapes'][$rows],
 			$body['controls'][$variable][$at] ?? null,
-			$handed === null ? null : $body['shapes'][$handed],
+			$handed,
 		);
 	}
 
 	/**
-	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
+	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
 	 */
 	private function bodyAnswer(string $class, string $method): array
 	{
@@ -463,7 +468,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, bool}
+	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, bool}
 	 */
 	private function bodyAnswerOnce(string $class, string $method): array
 	{
@@ -526,11 +531,11 @@ final class TracedFormShapes implements FormShapes
 
 	/**
 	 * @param array<string, string>|null $validation
-	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
+	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
 	 */
 	private function rememberedBody(string $class, string $method, ?array &$validation): array
 	{
-		/** @var array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $value */
+		/** @var array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $value */
 		$value = $this->cache->rememberValidated(
 			self::FORMAT_VERSION . "\0local\0" . $class . "\0" . $method,
 			function () use ($class, $method, &$validation): array {
@@ -558,7 +563,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
+	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
 	 */
 	private function computeBody(string $className, string $methodName): array
 	{
@@ -616,11 +621,16 @@ final class TracedFormShapes implements FormShapes
 		$subclassFiles = [];
 		if (isset($answers['handed']) && $this->templateFormsMayChange($class, $method, $subclassFiles)) {
 			foreach ($answers['handed'] as $variable => $handed) {
-				foreach ($handed as $at => $index) {
-					$answers['handed'][$variable][$at] = count($answers['shapes']);
-					$answers['shapes'][] = $answers['shapes'][$index]->withUnknownReason(
-						UnknownReason::UNFOLLOWED_CALL,
-					);
+				foreach ($handed as $at => $indexes) {
+					$opened = [];
+					foreach ($indexes as $index) {
+						$opened[] = count($answers['shapes']);
+						$answers['shapes'][] = $answers['shapes'][$index]->withUnknownReason(
+							UnknownReason::UNFOLLOWED_CALL,
+						);
+					}
+
+					$answers['handed'][$variable][$at] = $opened;
 				}
 			}
 		}
@@ -718,7 +728,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
+	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
 	 */
 	private function computeScript(string $file): array
 	{
@@ -755,7 +765,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
+	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, list<string>, list<string>}
 	 */
 	private function computeFunction(string $file, string $name): array
 	{
@@ -798,7 +808,7 @@ final class TracedFormShapes implements FormShapes
 
 	/**
 	 * @param ClassMethod|Function_ $node
-	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
+	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
 	 */
 	private function positionAnswers($node, BodyPositions $positions, FormsTraceHooks $hooks): array
 	{
@@ -807,7 +817,7 @@ final class TracedFormShapes implements FormShapes
 
 	/**
 	 * @param ClassMethod|Function_ $node
-	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
+	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
 	 */
 	private function eachPositionAnswer($node, BodyPositions $positions, FormsTraceHooks $hooks): array
 	{
@@ -923,8 +933,13 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		foreach (TemplateFormAccess::namesTemplate($node) ? HandedExpressions::in($node->stmts ?? []) : [] as $expr) {
-			$handed = $keep($this->handed($hooks, $positions, $expr));
-			if ($handed === null) {
+			$handed = [];
+			foreach ($this->handed($hooks, $positions, $expr) as $shape) {
+				$handed[] = $keep($shape);
+			}
+
+			$handed = array_values(array_unique(array_filter($handed, 'is_int')));
+			if ($handed === []) {
 				continue;
 			}
 
@@ -940,11 +955,13 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * The form a value handed on is from there to where the body is left: what a later statement may add is in it.
+	 * The forms a value handed on may be, each from there to where the body is left: what a later statement may add is
+	 * in it. One the trace does not know is open and holds nothing.
 	 *
 	 * @param Variable|CallLike $value
+	 * @return list<FormShape>
 	 */
-	private function handed(FormsTraceHooks $hooks, BodyPositions $positions, Expr $value): ?FormShape
+	private function handed(FormsTraceHooks $hooks, BodyPositions $positions, Expr $value): array
 	{
 		$left = $positions->getLeft();
 		if ($value instanceof CallLike) {
@@ -956,28 +973,61 @@ final class TracedFormShapes implements FormShapes
 				}
 			}
 
-			return $this->createdHere($paths, $name) ? $this->held($hooks, $paths, $name)[0] : null;
+			return $this->eachHeld($hooks, $paths, $name, []);
 		}
 
 		assert(is_string($value->name));
-		$name = $value->name;
 		[, $paths] = $positions->at($value->getStartFilePos()) ?? [null, []];
-		$shape = $this->held($hooks, $paths, $name)[0];
-		if ($shape === null || !$this->createdHere($paths, $name)) {
-			return null;
+
+		return $this->eachHeld($hooks, $paths, $value->name, $left);
+	}
+
+	/**
+	 * Each form the body created the local may hold on the paths, joined with the same form on the later ones.
+	 *
+	 * @param list<array{string, PathState}> $paths
+	 * @param list<array{string, PathState}> $later
+	 * @return list<FormShape>
+	 */
+	private function eachHeld(FormsTraceHooks $hooks, array $paths, string $variable, array $later): array
+	{
+		$held = $this->held($hooks, $paths, $variable)[0];
+		if ($held === null || !$this->createdHere($paths, $variable)) {
+			return [];
 		}
 
+		$at = self::joinedDomain($paths);
+		$left = self::joinedDomain($later);
 		$ids = [];
+		$shapes = [];
 		foreach ($paths as [$activation, $state]) {
-			foreach ($state->local($activation, $name) as $id => $_) {
-				if (ValueId::isAllocation($id)) {
-					$ids[$id] = true;
-				}
-			}
+			$ids += $state->local($activation, $variable);
 		}
 
+		$projection = $this->projection($hooks);
+		foreach ($ids as $id => $_) {
+			if ($at === null || !ValueId::isAllocation($id)) {
+				$shapes[] = FormShape::empty($held->getClassName())->withUnknownReason(
+					UnknownReason::UNRESOLVED_ORIGIN,
+				);
+
+				continue;
+			}
+
+			$shape = $projection->project($at, [$id => true], '');
+			$shapes[] = $left === null ? $shape : $shape->joinBranch($projection->project($left, [$id => true], ''));
+		}
+
+		return $shapes;
+	}
+
+	/**
+	 * @param list<array{string, PathState}> $paths
+	 */
+	private static function joinedDomain(array $paths): ?FormsTraceState
+	{
 		$joined = null;
-		foreach ($left as [, $state]) {
+		foreach ($paths as [, $state]) {
 			$domain = $state->getDomain();
 			assert($domain instanceof FormsTraceState);
 			$next = $joined === null ? $domain : $joined->joinedWith($domain, '');
@@ -985,9 +1035,7 @@ final class TracedFormShapes implements FormShapes
 			$joined = $next;
 		}
 
-		return $joined === null || $ids === []
-			? $shape
-			: $shape->joinBranch($this->projection($hooks)->project($joined, $ids, ''));
+		return $joined;
 	}
 
 	/**
@@ -1357,7 +1405,7 @@ final class TracedFormShapes implements FormShapes
 	 * An answer kept for the process and across runs in the shape store, valid while the files and absent classes it
 	 * depends on are unchanged.
 	 *
-	 * @param callable(): array{0: FormShape|null, 1: list<string>, 2: list<string>, 3?: list<string>} $compute
+	 * @param callable(): array{0: FormShape|null, 1: list<string>, 2: list<string>, 3?: list<string>, 4?: list<FormShape>} $compute
 	 */
 	private function answer(string $key, callable $compute): ShapeAnswer
 	{
@@ -1365,7 +1413,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @param callable(): array{0: FormShape|null, 1: list<string>, 2: list<string>, 3?: list<string>} $compute
+	 * @param callable(): array{0: FormShape|null, 1: list<string>, 2: list<string>, 3?: list<string>, 4?: list<FormShape>} $compute
 	 * @return array{ShapeAnswer, bool}
 	 */
 	private function answerOnce(string $key, callable $compute): array
@@ -1408,6 +1456,7 @@ final class TracedFormShapes implements FormShapes
 						$computed[2],
 						$recorded,
 						$computed[3] ?? [],
+						$computed[4] ?? [],
 					);
 
 					return [$answer, null];
@@ -1441,7 +1490,7 @@ final class TracedFormShapes implements FormShapes
 	 * Stores an answer whose value is the same whoever asked first: one computed with no question cut but itself, or the
 	 * answers of a whole cycle once each member has one computed with only the other questions of the cycle cut.
 	 *
-	 * @param ShapeAnswer|array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, int>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $value
+	 * @param ShapeAnswer|array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $value
 	 * @param array<string, string> $validation
 	 * @param list<string> $cut
 	 */
@@ -1564,6 +1613,7 @@ final class TracedFormShapes implements FormShapes
 					$value->getReadFiles(),
 					$dependencies,
 					$value->getHandedPaths(),
+					$value->getForms(),
 				);
 			} else {
 				$value['dependencies'] = $dependencies;
@@ -1581,6 +1631,7 @@ final class TracedFormShapes implements FormShapes
 	 * @param list<string> $absent
 	 * @param array<string, string> $recorded
 	 * @param list<string> $handedPaths
+	 * @param list<FormShape> $forms
 	 * @return array{ShapeAnswer, array<string, string>}
 	 */
 	private function kept(
@@ -1588,7 +1639,8 @@ final class TracedFormShapes implements FormShapes
 		array $files,
 		array $absent,
 		array $recorded,
-		array $handedPaths = []
+		array $handedPaths = [],
+		array $forms = []
 	): array
 	{
 		$recorder = $this->cache->recorder();
@@ -1628,6 +1680,7 @@ final class TracedFormShapes implements FormShapes
 				$firstParty,
 				$dependencies,
 				$handedPaths,
+				array_map([TypeCanonicalizer::class, 'canonicalizeShape'], $forms),
 			),
 			$validation,
 		];
@@ -2926,7 +2979,7 @@ final class TracedFormShapes implements FormShapes
 	 * A property holds what each method binding it with a plain assignment leaves in it, then each other method
 	 * mentioning it as an arm; open for PROPERTY_WRITE_UNMODELLED where it may be written another way.
 	 *
-	 * @return array{FormShape|null, list<string>, list<string>}
+	 * @return array{0: FormShape|null, 1: list<string>, 2: list<string>, 3?: list<string>, 4?: list<FormShape>}
 	 */
 	private function computeProperty(string $className, string $propertyName): array
 	{
@@ -3032,18 +3085,28 @@ final class TracedFormShapes implements FormShapes
 			return [null, $files, []];
 		}
 
-		$shape = $this->projection($hooks)->project($joined, $forms, $class->getName());
+		$projection = $this->projection($hooks);
+		$shapes = [$projection->project($joined, $forms, $class->getName())];
+		foreach (count($forms) > 1 || $unknown ? $forms : [] as $id => $_) {
+			$shapes[] = $projection->project($joined, [$id => true], $class->getName());
+		}
+
 		if ($unknown) {
-			$shape = $shape->joinBranch(
-				FormShape::empty($shape->getClassName())->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN),
+			$other = FormShape::empty($shapes[0]->getClassName())->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN);
+			$shapes[0] = $shapes[0]->joinBranch($other);
+			$shapes[] = $other;
+		}
+
+		if ($open) {
+			$shapes = array_map(
+				static fn (FormShape $shape): FormShape => $shape->withUnknownReason(
+					UnknownReason::PROPERTY_WRITE_UNMODELLED,
+				),
+				$shapes,
 			);
 		}
 
-		return [
-			$open ? $shape->withUnknownReason(UnknownReason::PROPERTY_WRITE_UNMODELLED) : $shape,
-			array_merge($files, $this->takeRowFiles()),
-			[],
-		];
+		return [$shapes[0], array_merge($files, $this->takeRowFiles()), [], [], array_slice($shapes, 1)];
 	}
 
 	/**
@@ -3051,7 +3114,7 @@ final class TracedFormShapes implements FormShapes
 	 * subclasses, in an open one strictly what the class defines; no answer where `__get()` may answer the read.
 	 *
 	 * @param list<string> $files
-	 * @return array{FormShape|null, list<string>, list<string>}
+	 * @return array{0: FormShape|null, 1: list<string>, 2: list<string>, 3?: list<string>, 4?: list<FormShape>}
 	 */
 	private function subclassProperty(ClassReflection $class, string $property, array $files): array
 	{
@@ -3106,6 +3169,7 @@ final class TracedFormShapes implements FormShapes
 		[$names, $unknown] = $subclasses;
 		$none = !$class->isAbstract();
 		$shape = null;
+		$forms = [];
 		$absent = [];
 		foreach ($names as $name) {
 			if (!$this->reflectionProvider->hasClass($name)) {
@@ -3129,13 +3193,16 @@ final class TracedFormShapes implements FormShapes
 				continue;
 			}
 
-			[$one, $oneRead, $oneAbsent] = $this->computeProperty($name, $property);
+			$computed = $this->computeProperty($name, $property);
+			[$one, $oneRead, $oneAbsent] = $computed;
 			$files = array_merge($files, $oneRead);
 			$absent = array_merge($absent, $oneAbsent);
 			if ($one === null) {
 				$unknown = true;
 			} else {
 				$shape = $shape === null ? $one : $shape->joinBranch($one);
+				$ofOne = $computed[4] ?? [];
+				$forms = [...$forms, ...($ofOne === [] ? [$one] : $ofOne)];
 			}
 		}
 
@@ -3148,10 +3215,11 @@ final class TracedFormShapes implements FormShapes
 		) {
 			if ($branch !== null) {
 				$shape = $shape === null ? $branch : $shape->joinBranch($branch);
+				$forms[] = $branch;
 			}
 		}
 
-		return [$shape, $files, $absent];
+		return [$shape, $files, $absent, [], count($forms) > 1 ? $forms : []];
 	}
 
 	/**

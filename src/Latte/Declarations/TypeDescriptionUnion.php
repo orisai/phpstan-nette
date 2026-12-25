@@ -4,9 +4,9 @@ namespace OriPhpstan\Nette\Latte\Declarations;
 
 use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
 use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
+use OriPhpstan\Nette\Support\HandedUnion;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Type\Type;
-use PHPStan\Type\TypeCombinator;
 use Throwable;
 use function array_key_exists;
 use function array_keys;
@@ -65,7 +65,7 @@ final class TypeDescriptionUnion
 			$types[] = $type;
 		}
 
-		$joined = TypeCombinator::union(...$types);
+		$joined = HandedUnion::of($types);
 		$union = ScopeValueTyper::spell($joined);
 
 		return strpos($union, '*') === false

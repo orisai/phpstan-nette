@@ -41,7 +41,7 @@ use function unserialize;
  * Collects per line of an opened form what the end of the run needs of the scope: of one opened by its name whether the
  * template checked the component to be a form around it, of one given by a value the shapes the value's type carries.
  *
- * @implements Collector<StaticCall, array{string, int, string, bool, list<array{string, string}>|null}>
+ * @implements Collector<StaticCall, array{string, int, string, bool, list<array{string, string|null, string}>|null}>
  */
 final class FormOpeningCollector implements Collector
 {
@@ -66,7 +66,7 @@ final class FormOpeningCollector implements Collector
 
 	/**
 	 * @param StaticCall $node
-	 * @return array{string, int, string, bool, list<array{string, string}>|null}|null template, line, name or value, whether checked, and the shapes of a value, empty where not known
+	 * @return array{string, int, string, bool, list<array{string, string|null, string}>|null}|null template, line, name or value, whether checked, and the shapes of a value, empty where not known
 	 */
 	public function processNode(Node $node, Scope $scope): ?array
 	{
@@ -126,10 +126,10 @@ final class FormOpeningCollector implements Collector
 	}
 
 	/**
-	 * The renderer handing over each form the value may be, else its class, and the form's shape; a null is left out. Without the instance a read is on, names only code outside
-	 * the building method adds open the shape.
+	 * The renderer handing over each form the value may be, else its class, the code handing it over and its shape; a
+	 * null is left out. The instance is not known, so names only code outside the building method adds open the shape.
 	 *
-	 * @return list<array{string, string}> empty where one has no shape
+	 * @return list<array{string, string|null, string}> empty where one has no shape
 	 */
 	private static function shapes(Type $type): array
 	{
@@ -141,11 +141,19 @@ final class FormOpeningCollector implements Collector
 			}
 
 			$shape = $form->canonicalShape();
+			if ($shape->isUnknownForm()) {
+				return [];
+			}
+
 			if ($shape->getOutsideNames() !== []) {
 				$shape = $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED);
 			}
 
-			$shapes[] = [$form->getRenderer() ?? $form->getClassName(), base64_encode(serialize($shape))];
+			$shapes[] = [
+				$form->getRenderer() ?? $form->getClassName(),
+				$form->getExpression(),
+				base64_encode(serialize($shape)),
+			];
 		}
 
 		return $shapes;

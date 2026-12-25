@@ -3,10 +3,10 @@
 namespace OriPhpstan\Nette\LatteForms;
 
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
-use function array_diff;
 use function array_key_first;
 use function array_keys;
 use function array_reverse;
+use function array_unique;
 use function array_values;
 use function count;
 use function in_array;
@@ -144,22 +144,23 @@ final class MacroVerdict
 		}
 
 		$containerPath = $reference->getContainerPath();
+		$owners = ResolvedForm::owners($forms);
 		$walks = [];
 		$judged = [];
 		$renderers = $unresolved;
-		foreach ($forms as $form) {
+		foreach ($forms as $at => $form) {
 			$renderers[] = $form->getRendererClass();
 			$walk = $form->walk($containerPath, $name, $rowsProven);
 			if (ResolvedForm::leavesAt($walk, $containerPath)) {
 				if ($walk[0] === ResolvedForm::WALK_OPEN) {
-					$walks[$form->getRendererClass()] = $walk;
+					$walks[$at] = [$owners[$at], $walk];
 				}
 
 				continue;
 			}
 
-			$walks[$form->getRendererClass()] = $walk;
-			$judged[] = $form;
+			$walks[$at] = [$owners[$at], $walk];
+			$judged[$at] = $form;
 		}
 
 		if ($judged === []) {
@@ -175,7 +176,7 @@ final class MacroVerdict
 				$evidence !== null
 				&& ($evidence['present'] === []
 					? $evidence['open'] !== [] || $unresolved !== []
-					: $evidence['lacking'] !== [])
+					: $evidence['lacking'] !== [] || (!$atEnd && $evidence['open'] !== []))
 			) {
 				$evidence['renderers'] = $renderers;
 				$absent[] = [self::POSSIBLY_ABSENT, $evidence];
@@ -192,18 +193,18 @@ final class MacroVerdict
 
 		$byKind = [];
 		$fitting = [];
-		foreach ($judged as $form) {
+		foreach ($judged as $at => $form) {
 			$identity = $form->identify($containerPath, $name, $rowsProven, true);
 			$verdict = $identity === null ? null : $this->suitability->mismatch($reference->getKind(), $identity);
 			if ($identity === null || $verdict === null) {
 				if ($identity !== null) {
-					$fitting[] = $form->getRendererClass();
+					$fitting[] = $at;
 				}
 
 				continue;
 			}
 
-			$byKind[$verdict]['renderers'][] = $form->getRendererClass();
+			$byKind[$verdict]['renderers'][$at] = $owners[$at];
 			$byKind[$verdict]['similar'][(string) $identity->getSimilarOwnChild()] = true;
 			foreach ($identity->getClasses() ?? [] as $class) {
 				$byKind[$verdict]['classes'][$class] = true;
@@ -212,9 +213,14 @@ final class MacroVerdict
 
 		foreach ($byKind as $kind => $found) {
 			$others = [];
-			foreach ($walks as $renderer => $walk) {
-				if (!in_array($renderer, $found['renderers'], true)) {
-					$others[$renderer] = $walk;
+			$unfit = [];
+			foreach ($byKind as $otherKind => $other) {
+				$unfit += $otherKind === $kind ? [] : $other['renderers'];
+			}
+
+			foreach ($walks as $at => $walk) {
+				if (!isset($found['renderers'][$at]) && !isset($unfit[$at])) {
+					$others[$at] = $walk;
 				}
 			}
 
@@ -223,21 +229,15 @@ final class MacroVerdict
 				continue;
 			}
 
-			foreach ($byKind as $otherKind => $other) {
-				if ($otherKind !== $kind) {
-					$evidence['unfit'] = [...$evidence['unfit'], ...$other['renderers']];
-					$evidence['unknown'] = array_values(array_diff($evidence['unknown'], $other['renderers']));
-				}
-			}
-
 			// A decimal name is an int key.
 			// @phpstan-ignore cast.useless
 			$similarOwnChild = count($found['similar']) === 1 ? (string) array_key_first($found['similar']) : '';
+			$evidence['unfit'] = array_values(array_unique($unfit));
 			$evidence['renderers'] = $renderers;
 			$possibly[] = [self::POSSIBLY_MISMATCH, $evidence, [
 				'kind' => $kind,
 				'classes' => array_keys($found['classes'] ?? []),
-				'renderers' => $found['renderers'],
+				'renderers' => array_values(array_unique($found['renderers'])),
 				'similarOwnChild' => $similarOwnChild === '' ? null : $similarOwnChild,
 			]];
 		}
@@ -250,9 +250,9 @@ final class MacroVerdict
 	 * their reasons. Null where a walk has no answer at all, unless only the kind is asked ($kinds), when the forms
 	 * fitting the macro are given and every other one is of no known kind.
 	 *
-	 * @param array<string, array{string, int|null, list<string>}> $walks
+	 * @param array<int, array{string, array{string, int|null, list<string>}}> $walks the renderer as tips name it and the walk of each form
 	 * @param list<string> $unresolved
-	 * @param list<string> $fitting
+	 * @param list<int> $fitting
 	 * @return Evidence|null
 	 */
 	private static function evidence(array $walks, array $unresolved, array $fitting, bool $kinds = false): ?array
@@ -266,14 +266,15 @@ final class MacroVerdict
 			'unfit' => [],
 			'unresolved' => $unresolved,
 		];
-		foreach ($walks as $renderer => [$status, , $reasons]) {
-			$evidence['renderers'][] = $renderer;
+		foreach ($walks as $at => [$renderer, [$status, , $reasons]]) {
 			if ($status === ResolvedForm::LOOKUP_ABSENT) {
 				$evidence['lacking'][] = $renderer;
 			} elseif ($status === ResolvedForm::WALK_OPEN) {
-				$evidence['open'][$renderer] = $reasons;
+				$evidence['open'][$renderer] = array_values(
+					array_unique([...($evidence['open'][$renderer] ?? []), ...$reasons]),
+				);
 			} elseif ($kinds) {
-				$evidence[in_array($renderer, $fitting, true) ? 'present' : 'unknown'][] = $renderer;
+				$evidence[in_array($at, $fitting, true) ? 'present' : 'unknown'][] = $renderer;
 			} elseif ($status === ResolvedForm::LOOKUP_PRESENT) {
 				$evidence['present'][] = $renderer;
 			} else {
@@ -281,7 +282,9 @@ final class MacroVerdict
 			}
 		}
 
-		$evidence['renderers'] = self::sorted([...$evidence['renderers'], ...$unresolved]);
+		foreach (['present', 'lacking', 'unknown'] as $list) {
+			$evidence[$list] = array_values(array_unique($evidence[$list]));
+		}
 
 		return $evidence;
 	}
@@ -292,6 +295,7 @@ final class MacroVerdict
 	 */
 	private static function sorted(array $classes): array
 	{
+		$classes = array_values(array_unique($classes));
 		sort($classes, SORT_STRING);
 
 		return $classes;
@@ -354,7 +358,7 @@ final class MacroVerdict
 		return [
 			'kind' => $kind,
 			'classes' => array_keys($classes),
-			'renderers' => $renderers,
+			'renderers' => array_values(array_unique($renderers)),
 			'similarOwnChild' => $similarOwnChild === '' ? null : $similarOwnChild,
 		];
 	}

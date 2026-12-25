@@ -18,13 +18,24 @@ final class ShapeAnswer
 	/** @var list<string> */
 	private array $handedPaths;
 
+	/** @var list<FormShape> */
+	private array $forms;
+
 	/**
 	 * @param list<string> $readFiles
 	 * @param array<string, string> $dependencies
 	 * @param list<string> $handedPaths
+	 * @param list<FormShape> $forms
 	 */
-	public function __construct(?FormShape $shape, array $readFiles, array $dependencies, array $handedPaths = [])
+	public function __construct(
+		?FormShape $shape,
+		array $readFiles,
+		array $dependencies,
+		array $handedPaths = [],
+		array $forms = []
+	)
 	{
+		$this->forms = $forms;
 		$this->shape = $shape;
 		$this->readFiles = $readFiles;
 		$this->dependencies = $dependencies;
@@ -46,6 +57,16 @@ final class ShapeAnswer
 	public function getShape(): ?FormShape
 	{
 		return $this->shape;
+	}
+
+	/**
+	 * Each form a property may hold, the shape being their join; empty where the answer is of one form or no property's.
+	 *
+	 * @return list<FormShape>
+	 */
+	public function getForms(): array
+	{
+		return $this->forms;
 	}
 
 	/**

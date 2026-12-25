@@ -39,8 +39,10 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\RuleErrorBuilder;
+use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
+use PHPStan\Type\UnionType;
 use function array_merge;
 use function array_slice;
 use function array_unique;
@@ -216,6 +218,7 @@ final class FormReadJudge
 		if (
 			count($strings) !== 1
 			|| !$this->mayHoldNamedChildren($base)
+			|| ($base instanceof UnionType && $base->hasOffsetValueType(new ConstantStringType($strings[0]))->yes())
 			|| (!$lookup && $this->guarded($node->var, $args[0]->value, $node, $scope))
 		) {
 			return FormReadVerdict::none();
@@ -362,6 +365,7 @@ final class FormReadJudge
 		if (
 			count($strings) !== 1
 			|| (!$base instanceof FormValuesObjectShapeType && !$this->mayHoldNamedChildren($base))
+			|| ($base instanceof UnionType && $base->hasOffsetValueType(new ConstantStringType($strings[0]))->yes())
 			|| $this->guarded($node->var, $node->dim, $node, $scope)
 		) {
 			return FormReadVerdict::none();

@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Tracing;
 
+use OriPhpstan\Nette\Support\ChosenValues;
 use OriPhpstan\Trace\Summary\BodyNodes;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -37,15 +38,13 @@ final class HandedExpressions
 
 			assert($holder instanceof Assign || $holder instanceof ArrayItem || $holder instanceof Arg);
 			$value = $holder instanceof Assign ? $holder->expr : $holder->value;
-			while ($value instanceof Assign) {
-				$value = $value->expr;
-			}
-
-			if (
-				$value instanceof CallLike
-				|| ($value instanceof Variable && is_string($value->name) && $value->name !== 'this')
-			) {
-				$values[] = $value;
+			foreach (ChosenValues::of($value) as $chosen) {
+				if (
+					$chosen instanceof CallLike
+					|| ($chosen instanceof Variable && is_string($chosen->name) && $chosen->name !== 'this')
+				) {
+					$values[] = $chosen;
+				}
 			}
 		}
 

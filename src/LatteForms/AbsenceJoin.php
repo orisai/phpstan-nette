@@ -2,6 +2,9 @@
 
 namespace OriPhpstan\Nette\LatteForms;
 
+use function array_unique;
+use function array_values;
+
 /** The join of a name's absence over the forms of every linked renderer. */
 final class AbsenceJoin
 {
@@ -48,7 +51,7 @@ final class AbsenceJoin
 			$renderers[] = $form->getRendererClass();
 		}
 
-		return $judged ? [$renderers, $questions] : null;
+		return $judged ? [array_values(array_unique($renderers)), $questions] : null;
 	}
 
 }

@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
+use PHPStan\Type\VerbosityLevel;
 use function array_intersect;
 use function array_key_exists;
 use function array_keys;
@@ -44,8 +45,14 @@ final class ResolvedForm
 
 	private FormShape $shape;
 
-	public function __construct(string $rendererClass, string $formName, FormShape $shape)
+	private ?string $expression;
+
+	/**
+	 * @param string|null $expression the code of the renderer handing the form over as a value
+	 */
+	public function __construct(string $rendererClass, string $formName, FormShape $shape, ?string $expression = null)
 	{
+		$this->expression = $expression;
 		$this->rendererClass = $rendererClass;
 		$this->formName = $formName;
 		$this->shape = $shape;
@@ -54,6 +61,39 @@ final class ResolvedForm
 	public function getRendererClass(): string
 	{
 		return $this->rendererClass;
+	}
+
+	/**
+	 * The renderer of each form as tips name it: with the code handing the form over where it hands over several.
+	 *
+	 * @param list<self> $forms
+	 * @return list<string>
+	 */
+	public static function owners(array $forms): array
+	{
+		$count = [];
+		foreach ($forms as $form) {
+			$count[$form->rendererClass] = ($count[$form->rendererClass] ?? 0) + 1;
+		}
+
+		$owners = [];
+		foreach ($forms as $form) {
+			$owners[] = $form->rendererClass
+				. ($count[$form->rendererClass] > 1 && $form->expression !== null ? " ($form->expression)" : '');
+		}
+
+		return $owners;
+	}
+
+	public function isSame(self $other): bool
+	{
+		return $this->rendererClass === $other->rendererClass
+			&& $this->expression === $other->expression
+			&& (
+				$this->shape === $other->shape
+				|| $this->shape->describe(VerbosityLevel::cache(), true)
+					=== $other->shape->describe(VerbosityLevel::cache(), true)
+			);
 	}
 
 	public function getFormName(): string

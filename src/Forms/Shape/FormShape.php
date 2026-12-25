@@ -15,6 +15,7 @@ use function array_unique;
 use function array_values;
 use function assert;
 use function implode;
+use function in_array;
 use function ltrim;
 use function usort;
 use const SORT_REGULAR;
@@ -106,6 +107,18 @@ final class FormShape
 	public static function empty(?string $className = null): self
 	{
 		return new self($className, [], [], [], new UnknownInfo(), [], [], [], [], []);
+	}
+
+	/**
+	 * Whether nothing is known of the form but its class: its origin was not resolved and no name is known.
+	 */
+	public function isUnknownForm(): bool
+	{
+		return $this->slots === []
+			&& $this->containers === []
+			&& $this->replicators === []
+			&& $this->componentTypes === []
+			&& in_array(UnknownReason::UNRESOLVED_ORIGIN, $this->unknown->getReasons(), true);
 	}
 
 	public function getClassName(): ?string

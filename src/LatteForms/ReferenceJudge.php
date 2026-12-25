@@ -4,7 +4,6 @@ namespace OriPhpstan\Nette\LatteForms;
 
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
-use function array_diff;
 use function array_filter;
 use function array_intersect_key;
 use function array_unique;
@@ -291,15 +290,14 @@ final class ReferenceJudge
 			}
 
 			$group = $groups[$path];
-			$known = [];
-			foreach ($group['forms'] as $other) {
-				$known[$other->getRendererClass()] = true;
-			}
-
 			foreach ($forms as $other) {
-				if (!isset($known[$other->getRendererClass()])) {
-					$group['forms'][] = $other;
+				foreach ($group['forms'] as $known) {
+					if ($known->isSame($other)) {
+						continue 2;
+					}
 				}
+
+				$group['forms'][] = $other;
 			}
 
 			$group['unresolved'] = array_values(array_unique([...$group['unresolved'], ...$unresolved]));
@@ -407,7 +405,7 @@ final class ReferenceJudge
 				$present = $present && $lookup === ResolvedForm::LOOKUP_PRESENT;
 			}
 
-			$renderers = [...$renderers, ...array_diff($group['unresolved'], $renderers)];
+			$renderers = array_values(array_unique([...$renderers, ...$group['unresolved']]));
 			sort($renderers, SORT_STRING);
 			$others[] = [
 				'formName' => $group['form']->getFormName(),

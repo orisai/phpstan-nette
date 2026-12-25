@@ -32,7 +32,7 @@ use function unserialize;
 final class HandedForm implements TypeNodeResolverExtension
 {
 
-	private const FORMAT_VERSION = 1;
+	private const FORMAT_VERSION = 2;
 
 	/** @var array<string, FormShapeType|null> */
 	private array $read = [];
@@ -46,6 +46,7 @@ final class HandedForm implements TypeNodeResolverExtension
 			self::FORMAT_VERSION,
 			$form->isValidated(),
 			$form->getRenderer(),
+			$form->getExpression(),
 			array_keys($types),
 			$shape,
 		])) . "'>";
@@ -80,12 +81,15 @@ final class HandedForm implements TypeNodeResolverExtension
 			return null;
 		}
 
-		[, $validated, $renderer, $types, $shape] = $data;
+		[, $validated, $renderer, $expression, $types, $shape] = $data;
 		foreach ($types as $index => $type) {
 			$types[$index] = unserialize($type);
 		}
 
 		$form = new FormShapeType($class, self::shapeOf($shape, $types), $validated);
+		if ($expression !== null) {
+			$form = $form->writtenAs($expression);
+		}
 
 		return $renderer === null ? $form : $form->ofRenderer($renderer);
 	}

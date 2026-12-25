@@ -18,10 +18,12 @@ final class LocalAnswer
 
 	private ?string $control;
 
-	private ?FormShape $handed;
+	/** @var list<FormShape> */
+	private array $handed;
 
 	/**
 	 * @param array<string, string> $dependencies
+	 * @param list<FormShape> $handed
 	 */
 	public function __construct(
 		?FormShape $shape,
@@ -29,7 +31,7 @@ final class LocalAnswer
 		bool $created = false,
 		?FormShape $rows = null,
 		?string $control = null,
-		?FormShape $handed = null
+		array $handed = []
 	)
 	{
 		$this->shape = $shape;
@@ -76,10 +78,12 @@ final class LocalAnswer
 	}
 
 	/**
-	 * The form of a value the body stores or passes on, from there to where the body is left; null where the value is no
-	 * form the body created.
+	 * The forms a value the body stores or passes on may be, each from there to where the body is left; empty where the
+	 * value is no form the body created.
+	 *
+	 * @return list<FormShape>
 	 */
-	public function getHanded(): ?FormShape
+	public function getHanded(): array
 	{
 		return $this->handed;
 	}

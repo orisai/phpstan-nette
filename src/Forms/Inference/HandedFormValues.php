@@ -7,12 +7,13 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Forms\Shapes\LocalAnswer;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
+use OriPhpstan\Nette\Support\HandedUnion;
 use OriPhpstan\Nette\Support\HandedValues;
 use PhpParser\Node\Expr;
-use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
@@ -21,7 +22,9 @@ use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 use function count;
+use function in_array;
 use function is_string;
 use function ltrim;
 
@@ -61,10 +64,6 @@ final class HandedFormValues implements HandedValues
 	 */
 	public function typeOf(Expr $value, Scope $scope): ?Type
 	{
-		while ($value instanceof Assign) {
-			$value = $value->expr;
-		}
-
 		if (
 			!$this->enabled
 			|| !(
@@ -78,6 +77,15 @@ final class HandedFormValues implements HandedValues
 
 		$type = $scope->getType($value);
 		if (
+			$value instanceof Variable
+			&& is_string($value->name)
+			&& FormShapeType::joinedShape($type) !== null
+			&& !FormShapeType::isPositionalIn($type)
+		) {
+			return $this->besideUnknown($value->name, $value, $type, $scope);
+		}
+
+		if (
 			$type instanceof FormShapeType && !$type->isPositional()
 			|| count($type->getObjectClassNames()) !== 1
 			|| !(new ObjectType(Container::class))->isSuperTypeOf($type)->yes()
@@ -86,21 +94,55 @@ final class HandedFormValues implements HandedValues
 		}
 
 		$this->guard->validate();
-		$shape = $this->cache->trackDependencies($scope, fn (): ?FormShape => $this->shape($value, $scope));
-		$class = $shape === null ? null : $shape->getClassName();
-		if ($shape === null || ReturnShapeSupport::isClassNameUnresolved($class)) {
+		$declared = $type->getObjectClassNames()[0];
+		$forms = [];
+		foreach ($this->cache->trackDependencies($scope, fn (): array => $this->shapes($value, $scope)) as $shape) {
+			$class = $shape->getClassName();
+			if (ReturnShapeSupport::isClassNameUnresolved($class)) {
+				return null;
+			}
+
+			$forms[] = new FormShapeType(
+				(new ObjectType(ltrim($class, '\\')))->isSuperTypeOf(new ObjectType($declared))->yes()
+					? $declared
+					: $class,
+				$shape,
+			);
+		}
+
+		return $forms === [] ? null : TypeCombinator::union(...$forms);
+	}
+
+	/**
+	 * The components a local may hold, beside a form the trace does not know where it may hold one: PHPStan takes a form
+	 * known by its class alone for the component it is joined with.
+	 *
+	 * @param Scope&DependencyTracker $scope
+	 */
+	private function besideUnknown(string $name, Variable $value, Type $type, Scope $scope): ?Type
+	{
+		$answer = $this->cache->trackDependencies(
+			$scope,
+			fn (): ?LocalAnswer => $this->reads->read($name, $value->getStartFilePos(), $scope),
+		);
+		$shape = $answer === null ? null : $answer->getShape();
+		$joined = FormShapeType::joinedShape($type);
+		if (
+			$shape === null
+			|| $joined === null
+			|| !in_array(UnknownReason::UNRESOLVED_ORIGIN, $shape->getUnknown()->getReasons(), true)
+			|| in_array(UnknownReason::UNRESOLVED_ORIGIN, $joined->getUnknown()->getReasons(), true)
+		) {
 			return null;
 		}
 
-		$declared = $type->getObjectClassNames()[0];
-
-		return new FormShapeType(
-			(new ObjectType(ltrim($class, '\\')))->isSuperTypeOf(new ObjectType($declared))->yes() ? $declared : $class,
-			$shape,
-		);
+		return HandedUnion::of([$type, new ObjectType($type->getObjectClassNames()[0])]);
 	}
 
-	private function shape(Expr $value, Scope $scope): ?FormShape
+	/**
+	 * @return list<FormShape>
+	 */
+	private function shapes(Expr $value, Scope $scope): array
 	{
 		if ($value instanceof PropertyFetch) {
 			if (
@@ -109,13 +151,18 @@ final class HandedFormValues implements HandedValues
 				|| !$value->name instanceof Identifier
 				|| !$scope->isInClass()
 			) {
-				return null;
+				return [];
 			}
 
 			$answer = $this->shapes->property($scope->getClassReflection()->getName(), $value->name->toString());
 			$this->cache->recorder()->replay($answer->getDependencies());
 
-			return $answer->getShape();
+			$shape = $answer->getShape();
+			if ($shape === null) {
+				return [];
+			}
+
+			return $answer->getForms() === [] ? [$shape] : $answer->getForms();
 		}
 
 		if (!$value instanceof Variable) {
@@ -124,12 +171,15 @@ final class HandedFormValues implements HandedValues
 
 		return is_string($value->name)
 			? self::handed($this->reads->read($value->name, $value->getStartFilePos(), $scope))
-			: null;
+			: [];
 	}
 
-	private static function handed(?LocalAnswer $answer): ?FormShape
+	/**
+	 * @return list<FormShape>
+	 */
+	private static function handed(?LocalAnswer $answer): array
 	{
-		return $answer === null ? null : $answer->getHanded();
+		return $answer === null ? [] : $answer->getHanded();
 	}
 
 }

@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Type;
 
+use Nette\Forms\Container;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Cache\TypeCanonicalizer;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
@@ -34,6 +35,8 @@ final class FormShapeType extends ObjectType implements HandedType
 	private bool $positional;
 
 	private ?string $renderer = null;
+
+	private ?string $expression = null;
 
 	private bool $spelled = false;
 
@@ -181,9 +184,25 @@ final class FormShapeType extends ObjectType implements HandedType
 		return $this->renderer;
 	}
 
+	/**
+	 * The code handing the form over, null for a form no renderer handed.
+	 */
+	public function getExpression(): ?string
+	{
+		return $this->expression;
+	}
+
+	public function writtenAs(string $expression): self
+	{
+		$form = $this->with($this->getClassName(), $this->shape, $this->validated);
+		$form->expression = $expression;
+
+		return $form;
+	}
+
 	public function ofRenderer(string $renderer): self
 	{
-		$form = new self($this->getClassName(), $this->shape, $this->validated, $this->positional);
+		$form = $this->with($this->getClassName(), $this->shape, $this->validated);
 		$form->renderer = $renderer;
 
 		return $form;
@@ -196,6 +215,7 @@ final class FormShapeType extends ObjectType implements HandedType
 	{
 		$form = new self($className, $shape, $validated, $this->positional);
 		$form->renderer = $this->renderer;
+		$form->expression = $this->expression;
 
 		return $form;
 	}
@@ -219,6 +239,18 @@ final class FormShapeType extends ObjectType implements HandedType
 			$this->shape->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN),
 			$this->validated,
 		);
+	}
+
+	public function unknown(Type $other): Type
+	{
+		$classes = $other->getObjectClassNames();
+
+		return count($classes) === 1 && (new ObjectType(Container::class))->isSuperTypeOf($other)->yes()
+			? new self(
+				$classes[0],
+				FormShape::empty($classes[0])->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN),
+			)
+			: $other;
 	}
 
 	public function declaredAs(string $class): Type
@@ -296,7 +328,11 @@ final class FormShapeType extends ObjectType implements HandedType
 		}
 
 		return ($this->validated && !($type instanceof self && $type->validated))
-			|| ($type instanceof self && ($this->renderer !== $type->renderer || !$this->sameShape($type)))
+			|| ($type instanceof self && (
+				$this->renderer !== $type->renderer
+				|| $this->expression !== $type->expression
+				|| !$this->sameShape($type)
+			))
 			? IsSuperTypeOfResult::createMaybe()
 			: $result;
 	}
@@ -319,6 +355,7 @@ final class FormShapeType extends ObjectType implements HandedType
 		return $this->validated === $type->validated
 			&& $this->positional === $type->positional
 			&& $this->renderer === $type->renderer
+			&& $this->expression === $type->expression
 			&& parent::equals($type)
 			&& $this->describe(VerbosityLevel::cache()) === $type->describe(VerbosityLevel::cache());
 	}
@@ -333,7 +370,8 @@ final class FormShapeType extends ObjectType implements HandedType
 			return $this->cacheDescription ??= parent::describe($level) . '{' . sha1(
 				$this->shape->describe(VerbosityLevel::cache(), true),
 			) . ($this->validated ? ',validated' : '') . ($this->positional ? ',positional' : '')
-				. ($this->renderer !== null ? ',' . $this->renderer : '') . '}';
+				. ($this->renderer !== null ? ',' . $this->renderer : '')
+				. ($this->expression !== null ? ',' . $this->expression : '') . '}';
 		}
 
 		if ($level->isPrecise()) {

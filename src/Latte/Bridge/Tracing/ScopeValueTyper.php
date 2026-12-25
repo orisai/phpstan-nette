@@ -7,8 +7,10 @@ use OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Cache\LatteCodeVersion;
 use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
+use OriPhpstan\Nette\Support\ChosenValues;
 use OriPhpstan\Nette\Support\DeclaredNames;
 use OriPhpstan\Nette\Support\HandedType;
+use OriPhpstan\Nette\Support\HandedUnion;
 use OriPhpstan\Nette\Support\HandedValues;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
 use OriPhpstan\Trace\Compose\Frame;
@@ -27,6 +29,7 @@ use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeFinder;
+use PhpParser\PrettyPrinter\Standard;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Analyser\ValueDependencyCollector;
@@ -45,6 +48,7 @@ use PHPStan\Type\StaticType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeTraverser;
+use PHPStan\Type\UnionType;
 use PHPStan\Type\VerbosityLevel;
 use Throwable;
 use function array_fill_keys;
@@ -59,6 +63,7 @@ use function is_array;
 use function is_int;
 use function is_string;
 use function ksort;
+use function preg_replace;
 use function serialize;
 use function sha1;
 use function strpos;
@@ -75,11 +80,13 @@ use const SORT_STRING;
 final class ScopeValueTyper implements ExpressionTypes
 {
 
-	private const FORMAT_VERSION = 8;
+	private const FORMAT_VERSION = 9;
 
 	private const NODE_PREFIX = 'scope-values|';
 
 	private const NO_HASH = "\0missing";
+
+	private const MAX_WRITTEN = 60;
 
 	private const SCRIPT = 'script';
 
@@ -702,6 +709,48 @@ final class ScopeValueTyper implements ExpressionTypes
 	 */
 	private function valueType(Expr $value, Scope $scope): Type
 	{
+		$types = [];
+		foreach (ChosenValues::of($value, $scope) as $chosen) {
+			$type = $this->handedType($chosen, $scope) ?? $scope->getType($chosen);
+			if (!$type instanceof NeverType) {
+				$types[] = self::writtenAs($type, $chosen);
+			}
+		}
+
+		if (!HandedUnion::holdsHanded($types)) {
+			return $scope->getType($value);
+		}
+
+		$joined = HandedUnion::of($types);
+
+		return $scope->getType($value)->isNull()->no() ? TypeCombinator::removeNull($joined) : $joined;
+	}
+
+	/**
+	 * The value's type, each handed object it may be with the code it is written as.
+	 */
+	private static function writtenAs(Type $type, Expr $value): Type
+	{
+		$types = [];
+		foreach ($type instanceof UnionType ? $type->getTypes() : [$type] as $one) {
+			$types[] = $one instanceof HandedType ? $one->writtenAs(self::written($value)) : $one;
+		}
+
+		return HandedUnion::holdsHanded($types) ? HandedUnion::of($types) : $type;
+	}
+
+	private static function written(Expr $value): string
+	{
+		$written = (string) preg_replace('~\s+~', ' ', (new Standard())->prettyPrintExpr($value));
+
+		return (string) preg_replace('~^(.{' . self::MAX_WRITTEN . '}).+~u', '$1...', $written);
+	}
+
+	/**
+	 * @param Scope&DependencyTracker $scope
+	 */
+	private function handedType(Expr $value, Scope $scope): ?Type
+	{
 		if ($this->handed === null) {
 			$this->handed = [];
 			// Asked for late: what answers may itself be built with this typer.
@@ -720,7 +769,7 @@ final class ScopeValueTyper implements ExpressionTypes
 			}
 		}
 
-		return $scope->getType($value);
+		return null;
 	}
 
 	/**

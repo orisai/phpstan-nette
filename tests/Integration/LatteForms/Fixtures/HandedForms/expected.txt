@@ -1,5 +1,45 @@
+BranchControl.latte:1 Control 'first' may not exist on form '$form' (~BranchControl).
 BranchControl.latte:1 Control 'gone' does not exist on form '$form' (~BranchControl).
 BranchControl.latte:2 Control 'gone' does not exist on form '$sometimes' (~BranchControl).
+ChoiceControl.latte:1 Control 'extra' may not exist on form '$components' (~ChoiceControl).
+ChoiceControl.latte:1 Control 'gone' does not exist on form '$components' (~ChoiceControl).
+ChoiceControl.latte:1 Form component 'extra' may not exist.
+ChoiceControl.latte:10 Component 'extra' on form '$kinds' may be a container, not a control (~ChoiceControl).
+ChoiceControl.latte:10 Control 'gone' does not exist on form '$kinds' (~ChoiceControl).
+ChoiceControl.latte:11 Form component 'extra' may not exist.
+ChoiceControl.latte:11 The form is not named by a constant: the names in it are not checked.
+ChoiceControl.latte:12 Form component 'extra' may not exist.
+ChoiceControl.latte:12 The form is not named by a constant: the names in it are not checked.
+ChoiceControl.latte:13 The form is not named by a constant: the names in it are not checked.
+ChoiceControl.latte:14 The form is not named by a constant: the names in it are not checked.
+ChoiceControl.latte:15 Form component 'extra' may not exist.
+ChoiceControl.latte:15 The form is not named by a constant: the names in it are not checked.
+ChoiceControl.latte:16 Control 'gone' does not exist on form '$conditional' (~ChoiceControl).
+ChoiceControl.latte:16 Form component 'extra' may not exist.
+ChoiceControl.latte:17 Form component 'extra' may not exist.
+ChoiceControl.latte:17 The form is not named by a constant: the names in it are not checked.
+ChoiceControl.latte:2 Control 'extra' may not exist on form '$locals' (~ChoiceControl).
+ChoiceControl.latte:2 Control 'gone' does not exist on form '$locals' (~ChoiceControl).
+ChoiceControl.latte:2 Form component 'extra' may not exist.
+ChoiceControl.latte:3 Control 'extra' may not exist on form '$calls' (~ChoiceControl).
+ChoiceControl.latte:3 Control 'gone' does not exist on form '$calls' (~ChoiceControl).
+ChoiceControl.latte:3 Form component 'extra' may not exist.
+ChoiceControl.latte:4 Control 'extra' may not exist on form '$added' (~ChoiceControl).
+ChoiceControl.latte:4 Control 'gone' does not exist on form '$added' (~ChoiceControl).
+ChoiceControl.latte:4 Form component 'extra' may not exist.
+ChoiceControl.latte:5 Control 'extra' may not exist on form '$set' (~ChoiceControl).
+ChoiceControl.latte:5 Control 'gone' does not exist on form '$set' (~ChoiceControl).
+ChoiceControl.latte:5 Form component 'extra' may not exist.
+ChoiceControl.latte:6 Control 'extra' may not exist on form '$rewritten' (~ChoiceControl).
+ChoiceControl.latte:6 Control 'gone' does not exist on form '$rewritten' (~ChoiceControl).
+ChoiceControl.latte:6 Form component 'extra' may not exist.
+ChoiceControl.latte:7 Control 'extra' may not exist on form '$one' (~ChoiceControl).
+ChoiceControl.latte:7 Control 'gone' does not exist on form '$one' (~ChoiceControl).
+ChoiceControl.latte:7 Form component 'extra' may not exist.
+ChoiceControl.latte:8 Control 'extra' may not exist on form '$held' (~ChoiceControl).
+ChoiceControl.latte:8 Control 'gone' may not exist on form '$held' (~ChoiceControl).
+ChoiceControl.latte:8 Form component 'extra' may not exist.
+ChoiceControl.latte:9 Control 'gone' does not exist on form '$certain' (~ChoiceControl).
 DeclaredHead.latte:2 Control 'gone' does not exist on form '$form' (~DeclaredControl).
 DeclaredHead.latte:3 Form component 'gone' does not exist.
 DeclaredNullable.latte:2 Control 'gone' does not exist on form '$form' (~DeclaredControl).

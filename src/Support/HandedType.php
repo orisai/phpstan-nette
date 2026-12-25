@@ -22,9 +22,19 @@ interface HandedType
 	public function ofRenderer(string $renderer): Type;
 
 	/**
+	 * @param string $expression the code the value is written as where it is handed over
+	 */
+	public function writtenAs(string $expression): Type;
+
+	/**
 	 * The type of a variable that may hold another value too, given by code not followed.
 	 */
 	public function replaceable(): Type;
+
+	/**
+	 * A type known by its class alone, as one standing beside this one in a union without being taken for it.
+	 */
+	public function unknown(Type $other): Type;
 
 	/**
 	 * @param string $class the class a template declares, one of the type's own or its ancestors
