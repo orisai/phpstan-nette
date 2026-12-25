@@ -10,16 +10,21 @@ use PHPStan\Analyser\Error;
 use PHPStan\Analyser\IgnoreErrorExtension;
 use PHPStan\Analyser\Scope;
 use PHPStan\DependencyInjection\Container;
+use PHPStan\Type\TypeCombinator;
 use function in_array;
+use function strlen;
+use function substr;
 
 /**
- * Ignores PHPStan's own finding of an existence check MultiplierRowCheckRule answers and its missing offset error on a
+ * Ignores PHPStan's own finding of an existence check MultiplierRowCheckRule answers and its missing offset errors on a
  * multiplier, which creates its children on demand.
  */
 final class MultiplierRowCheckIgnoreExtension implements IgnoreErrorExtension
 {
 
 	private const MISSING_OFFSET = 'offsetAccess.notFound';
+
+	private const MISSING = ' does not exist.';
 
 	private Container $container;
 
@@ -33,19 +38,36 @@ final class MultiplierRowCheckIgnoreExtension implements IgnoreErrorExtension
 		if (
 			$error->getIdentifier() === self::MISSING_OFFSET
 			&& $node instanceof ArrayDimFetch
-			&& in_array(Multiplier::class, $scope->getType($node->var)->getObjectClassNames(), true)
+			&& self::mayBeMultiplier($node, $scope)
 		) {
 			return true;
 		}
 
 		foreach (CheckedOffsets::reportedByPhpstan($error, $node, $scope) as $check) {
 			// The rule is created only for an error it may decide.
-			if ($this->container->getByType(MultiplierRowCheckRule::class)->decides($check, $scope)) {
+			if (
+				(self::endsWith($error->getMessage(), self::MISSING) && self::mayBeMultiplier($check, $scope))
+				|| $this->container->getByType(MultiplierRowCheckRule::class)->decides($check, $scope)
+			) {
 				return true;
 			}
 		}
 
 		return false;
+	}
+
+	private static function mayBeMultiplier(ArrayDimFetch $read, Scope $scope): bool
+	{
+		return in_array(
+			Multiplier::class,
+			TypeCombinator::removeNull($scope->getType($read->var))->getObjectClassNames(),
+			true,
+		);
+	}
+
+	private static function endsWith(string $message, string $end): bool
+	{
+		return substr($message, -strlen($end)) === $end;
 	}
 
 }

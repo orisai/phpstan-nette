@@ -67,7 +67,7 @@ final class MultiplierChildrenTest extends PHPStanTestCase
 			yield $name => [$name, $row . self::UNKNOWN];
 		}
 
-		foreach (['byReference', 'generator', 'unpacked', 'namedFunction'] as $name) {
+		foreach (['byReference', 'generator', 'unpacked', 'namedFunction', 'undefined', 'ofLocal'] as $name) {
 			yield $name => [$name, 'IComponent' . self::UNKNOWN];
 		}
 	}

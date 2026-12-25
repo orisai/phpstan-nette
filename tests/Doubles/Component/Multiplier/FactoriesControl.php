@@ -276,6 +276,18 @@ final class FactoriesControl extends Control
 		return new Multiplier('createRow');
 	}
 
+	protected function createComponentOfLocal(): Multiplier
+	{
+		$rows = $this->rows;
+
+		return new Multiplier([$rows, 'create']);
+	}
+
+	protected function createComponentUndefined(): Multiplier
+	{
+		return new Multiplier([$this, 'undefinedRow']);
+	}
+
 	public function untypedRow()
 	{
 		return $this->rows->find('1');

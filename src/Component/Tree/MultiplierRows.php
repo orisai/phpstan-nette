@@ -188,19 +188,13 @@ final class MultiplierRows
 			return false;
 		}
 
-		$trace = $this->tracer->trackedTraceAt($scope);
-		$read = $trace === null ? null : $trace->readAt($receiver, $name);
-		if ($read !== null && ($read[0] === Certainty::HAPPENS || $read[0] === Certainty::NEVER || $read[4])) {
-			return $read[0] === Certainty::HAPPENS;
-		}
-
 		$owners = $scope->getType($receiver)->getObjectClassNames();
+		$formless = true;
 		foreach ($owners as $owner) {
 			$class = $this->reflectionProvider->hasClass($owner) ? $this->reflectionProvider->getClass($owner) : null;
 			if (
 				$class === null
 				|| !$class->is(IContainer::class)
-				|| $class->is(FormsContainer::class)
 				|| !$class->getNativeReflection()->hasMethod('offsetExists')
 				|| !AttachmentTransitions::isComponentModelMethod(
 					$class->getNativeReflection()->getMethod('offsetExists'),
@@ -209,9 +203,19 @@ final class MultiplierRows
 				return false;
 			}
 
+			$formless = $formless && !$class->is(FormsContainer::class);
+		}
+
+		$trace = $this->tracer->trackedTraceAt($scope);
+		$read = $trace === null ? null : $trace->readAt($receiver, $name);
+		if ($read !== null && ($read[0] === Certainty::HAPPENS || $read[0] === Certainty::NEVER || $read[4])) {
+			return $read[0] === Certainty::HAPPENS;
+		}
+
+		foreach ($formless ? $owners : [] as $owner) {
 			$child = $this->children->childOf($owner, $name);
 			if ($child === null) {
-				return false;
+				return false; // @codeCoverageIgnore the owner is a container, the name is a valid one
 			}
 
 			$child->track($scope);
@@ -220,7 +224,7 @@ final class MultiplierRows
 			}
 		}
 
-		return $owners !== [];
+		return $formless && $owners !== [];
 	}
 
 }

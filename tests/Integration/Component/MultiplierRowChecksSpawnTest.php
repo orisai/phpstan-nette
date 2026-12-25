@@ -155,6 +155,110 @@ PHP);
 		);
 	}
 
+	public function testAContainerWhoseAnswerIsNotTheTreesIsSilent(): void
+	{
+		$this->writeRows();
+		$this->project->write('src/Answering.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Answering extends Rows
+{
+
+	/**
+	 * @param string $name
+	 */
+	public function offsetExists($name): bool
+	{
+		return $name === 'rows';
+	}
+
+	public function check(): void
+	{
+		if (isset($this['rows'][5])) {}
+	}
+
+}
+
+PHP);
+		$this->project->write('src/Constructing.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Constructing extends Rows
+{
+
+	public function __construct()
+	{
+		if (isset($this['rows'][5])) {}
+	}
+
+}
+
+PHP);
+
+		$this->project->write('src/Collected.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Collected
+{
+
+	/**
+	 * @param ArrayAccess<string, Nette\Application\UI\Multiplier> $rows
+	 */
+	public function check(ArrayAccess $rows): void
+	{
+		if (isset($rows['rows'][5])) {}
+	}
+
+}
+
+PHP);
+
+		self::assertSame([], $this->findings());
+	}
+
+	/**
+	 * @requires PHP >= 8.0
+	 */
+	public function testAUnionTheFactoryDeclaresTellsWhetherItGivesNull(): void
+	{
+		$this->writeRows();
+		$this->project->write('src/Unions.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Multiplier;
+
+final class Unions extends Rows
+{
+
+	public function check(): void
+	{
+		if (isset($this['either'][5])) {}
+		if (isset($this['orNull'][5])) {}
+	}
+
+	protected function createComponentEither(): Multiplier
+	{
+		return new Multiplier(static fn (string $name): Row|Unions => $name === '5' ? new Row() : new Unions(true));
+	}
+
+	protected function createComponentOrNull(): Multiplier
+	{
+		return new Multiplier(static fn (string $name): Row|null => $name === '5' ? null : new Row());
+	}
+
+}
+
+PHP);
+
+		self::assertSame(
+			[
+				self::finding('Unions.php', 10, "'5' in isset() always", self::ROW),
+				...(self::refusesNull() ? [self::finding('Unions.php', 11, "'5' in isset() always", self::ROW)] : []),
+			],
+			$this->findings(),
+		);
+	}
+
 	private function writeRows(): void
 	{
 		$this->project->write('src/Row.php', <<<'PHP'

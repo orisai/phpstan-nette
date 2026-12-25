@@ -341,7 +341,8 @@ name like a child a `createComponent<Name>()` gives. `MultiplierFactories` says 
 - A factory giving no component throws a `TypeError` for every read and check.
 - An invalid name stays `shapeInvalidComponentName`, a multiplier held on some paths is reported itself, and a computed
   name is not judged, as on any container.
-- `MultiplierRowCheckIgnoreExtension` drops PHPStan's own missing offset error on a multiplier.
+- `MultiplierRowCheckIgnoreExtension` drops PHPStan's own missing offset errors on a multiplier, of a read
+  and of a check.
 
 ### `orisai.nette.component.childReadOpaque`
 

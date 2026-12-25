@@ -97,16 +97,21 @@ final class CheckedOffsets
 		$reported = [];
 		foreach ($node->getVarResults() as $result) {
 			$check = $result->getExpr();
-			if (
-				$check instanceof ArrayDimFetch
-				&& $check->dim !== null
-				&& strpos($error->getMessage(), sprintf(
+			if (!$check instanceof ArrayDimFetch || $check->dim === null) {
+				continue;
+			}
+
+			// PHPStan answers a node of a check with null already removed, a copy of it with its own type.
+			foreach ([$check->var, clone $check->var] as $receiver) {
+				if (strpos($error->getMessage(), sprintf(
 					'Offset %s on %s in isset()',
 					$scope->getType($check->dim)->describe(VerbosityLevel::value()),
-					$scope->getType($check->var)->describe(VerbosityLevel::value()),
-				)) === 0
-			) {
-				$reported[] = $check;
+					$scope->getType($receiver)->describe(VerbosityLevel::value()),
+				)) === 0) {
+					$reported[] = $check;
+
+					break;
+				}
 			}
 		}
 
