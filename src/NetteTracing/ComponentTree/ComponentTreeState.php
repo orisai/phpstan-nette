@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\NetteTracing\ComponentTree;
 
+use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Trace\Compose\DomainState;
 use OriPhpstan\Trace\Compose\ValueId;
@@ -30,7 +31,7 @@ final class ComponentTreeState implements ComponentTreeHolder
 
 	public const NULLABLE = 'the factory of the multiplier may return null';
 
-	public const UNREAD_FACTORY = 'what the factory of the multiplier returns is not known';
+	public const UNREAD_FACTORY = ContainerLazyRead::UNREAD_FACTORY;
 
 	public const LATER = 'a method running after the constructor may add a child';
 

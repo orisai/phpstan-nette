@@ -9,7 +9,6 @@ use OriPhpstan\Nette\Component\Adds\TypedAddSites;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
-use OriPhpstan\Nette\Component\Tracing\TracedComponentChildren;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Hierarchy\HierarchyAnswer;
 use PHPStan\Analyser\CollectedDataEmitter;
@@ -284,7 +283,7 @@ final class ChildExistence
 	 */
 	public static function ofRead(array $answer): array
 	{
-		return $answer === [Certainty::MAYBE, [TracedComponentChildren::UNREAD_FACTORY]]
+		return $answer === [Certainty::MAYBE, [ContainerLazyRead::UNREAD_FACTORY]]
 			? [Certainty::HAPPENS, []]
 			: $answer;
 	}

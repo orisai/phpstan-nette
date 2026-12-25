@@ -59,9 +59,6 @@ use function strtolower;
 final class TracedComponentChildren implements ComponentChildren
 {
 
-	/** A child of a multiplier whose factory the analysis does not know. */
-	public const UNREAD_FACTORY = ComponentTreeState::UNREAD_FACTORY;
-
 	private const UNKNOWN_CLASS = 'the class of a container on the path is not known';
 
 	/**

@@ -23,6 +23,9 @@ use function ucfirst;
 final class ContainerLazyRead
 {
 
+	/** Why a multiplier may lack a child the analysis cannot tell of. */
+	public const UNREAD_FACTORY = 'what the factory of the multiplier returns is not known';
+
 	/**
 	 * Nette's factory convention; `createComponent()` requires `ucfirst($name) !== $name`, so a capitalised name has no
 	 * factory and a read of it never attaches.
