@@ -88,6 +88,8 @@ use const SORT_STRING;
  *
  * @phpstan-type ClassWide array{assignments: array<string, AssignmentFact>, filters: array<string, CallableFact>, functions: array<string, CallableFact>, openFilterSites: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, openFunctionSites: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, renderSites: list<RenderSiteFact>}
  * @phpstan-import-type Binding from TemplateEffects
+ * @phpstan-import-type Assignment from RenderContextFact as DescribedAssignment
+ * @phpstan-import-type Writes from RenderContextFact
  */
 final class RenderContextTracer
 {
@@ -1132,6 +1134,14 @@ final class RenderContextTracer
 				false,
 				$registry->getCallables(TemplateRegistry::TAG),
 				[],
+				false,
+				null,
+				[],
+				null,
+				null,
+				null,
+				null,
+				$this->describedWrites($registry, $relativize),
 			);
 		}
 
@@ -1358,6 +1368,7 @@ final class RenderContextTracer
 				$this->passedAt($observation, $effects),
 				$class === null ? null : $this->callers($observation, $effects, $class),
 				$class === null ? null : $this->generic($observation, $effects, $class),
+				$this->describedWrites($registry, $relativize),
 			);
 			$facts[serialize(self::withoutSites($fact->toArray())) . "\0" . serialize($fact->toArray())] = $fact;
 		}
@@ -1946,7 +1957,7 @@ final class RenderContextTracer
 	}
 
 	/**
-	 * @return array<string, array{always: bool, type: string, reason: string|null}>
+	 * @return array<string, DescribedAssignment>
 	 */
 	private function describedVariables(TemplateRegistry $registry): array
 	{
@@ -1960,6 +1971,35 @@ final class RenderContextTracer
 		}
 
 		return $variables;
+	}
+
+	/**
+	 * @param PhpClosure(string): string $relativize
+	 * @return Writes
+	 */
+	private function describedWrites(TemplateRegistry $registry, PhpClosure $relativize): array
+	{
+		$described = [];
+		foreach ($registry->getVariables() as $name => $assignment) {
+			$variable = $this->valueTyper->describeReadable($assignment['type']);
+			foreach ($assignment['writes'] as $write) {
+				$type = $this->valueTyper->describeStated($write['type']);
+				$place = sprintf('%s (%s)', $write['in'], $relativize($write['file']));
+				$described[$place][$name][$write['how']] = $type === $variable ? null : $type;
+			}
+		}
+
+		foreach ($described as $place => $variables) {
+			ksort($variables, SORT_STRING);
+			foreach ($variables as $name => $writes) {
+				ksort($writes, SORT_STRING);
+				$variables[$name] = $writes;
+			}
+
+			$described[$place] = $variables;
+		}
+
+		return $described;
 	}
 
 	private static function withExternal(
@@ -1995,7 +2035,7 @@ final class RenderContextTracer
 
 			$into = $into->withAssignment(
 				$name,
-				['always' => false, 'type' => $assignment['type'], 'reason' => $reason],
+				['always' => false, 'type' => $assignment['type'], 'reason' => $reason, 'writes' => $assignment['writes']],
 			);
 		}
 

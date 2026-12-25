@@ -59,6 +59,7 @@ use PhpParser\Node\Stmt\Global_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\Unset_;
 use PhpParser\NodeFinder;
+use PhpParser\PrettyPrinter\Standard;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ArrayType;
@@ -87,8 +88,10 @@ use function is_array;
 use function is_string;
 use function ltrim;
 use function preg_match;
+use function preg_replace;
 use function sort;
 use function spl_object_id;
+use function str_replace;
 use function strlen;
 use function strncmp;
 use function strpos;
@@ -99,7 +102,7 @@ use function substr;
  * The effects of one statement on the template objects of the Latte domain, for the class a body is composed for,
  * each object named by where it comes from (the own template, a createTemplate() override's, a local's, in place).
  *
- * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool, creation: Creation|null}|array{kind: 'adopt', identity: string, from: list<string>}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null, argument?: Expr|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, added?: list<array{string, Type, bool}>, argument?: Expr|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}
+ * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool, creation: Creation|null}|array{kind: 'adopt', identity: string, from: list<string>}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null, argument?: Expr|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, added?: list<array{string, Type, bool}>, argument?: Expr|null, how?: string}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool, how: string|null}
  * @phpstan-type Binding array{file: string, line: int, call: string, sites: list<DatagridModel::SITE_*>, receivers: list<string>, paths: list<string>, variables: list<array{string, Type, bool}>|null}
  * @phpstan-import-type Creation from TemplateRegistry
  */
@@ -123,6 +126,8 @@ final class TemplateEffects
 	private const HELD_PREFIX = 'held:';
 
 	private const EITHER_SEPARATOR = "\0|";
+
+	private const MAX_CODE = 60;
 
 	private TemplateRecognizer $recognizer;
 
@@ -795,6 +800,7 @@ final class TemplateEffects
 				'path' => $path,
 				'params' => $params,
 				'added' => $added,
+				'how' => self::callOf($call),
 			];
 		}
 
@@ -1376,7 +1382,7 @@ final class TemplateEffects
 	 *
 	 * @param Assign|AssignOp $assign
 	 * @param list<string> $readSet
-	 * @return array{kind: 'open', identity: string, type: TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}|null
+	 * @return array{kind: 'open', identity: string, type: TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, how: string|null}|null
 	 */
 	private function assignment(Expr $assign, Frame $frame, PathState $state, array &$readSet): ?array
 	{
@@ -1422,6 +1428,11 @@ final class TemplateEffects
 			'name' => $target->name->toString(),
 			'type' => $type,
 			'part' => $part,
+			'how' => $assign->var instanceof ArrayDimFetch
+				? null
+				: self::codeOf(
+					$assign->var,
+				) . ' ' . ($assign instanceof Coalesce ? '??=' : '=') . ' …',
 		];
 	}
 
@@ -1458,6 +1469,7 @@ final class TemplateEffects
 				'name' => $name->value,
 				'type' => $this->valueTyper->typeOf($value, $frame, $readSet),
 				'part' => false,
+				'how' => self::codeOf($call->var) . "->add('%s', …)",
 			]];
 		}
 
@@ -1480,6 +1492,7 @@ final class TemplateEffects
 				'type' => $type,
 				'part' => false,
 				'maybe' => $maybe,
+				'how' => self::codeOf($call->var) . "->setParameters(['%s' => …])",
 			];
 		}
 
@@ -1824,7 +1837,7 @@ final class TemplateEffects
 
 	/**
 	 * @param list<string> $readSet
-	 * @return array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, added?: list<array{string, Type, bool}>, argument?: Expr|null}|null
+	 * @return array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, added?: list<array{string, Type, bool}>, argument?: Expr|null, how?: string}|null
 	 */
 	private function render(Expr $expr, Frame $frame, PathState $state, array &$readSet): ?array
 	{
@@ -1859,7 +1872,36 @@ final class TemplateEffects
 			'path' => $argument === null ? null : $this->filePath($argument, $frame, $readSet),
 			'params' => $params === null ? [] : $this->parameters($params, $frame, $readSet),
 			'argument' => $argument,
+			'how' => self::callOf($expr),
 		];
+	}
+
+	/**
+	 * A call as written, with one of the parameters it passes.
+	 *
+	 * @param MethodCall|StaticCall $call
+	 */
+	private static function callOf($call): string
+	{
+		return ($call instanceof MethodCall
+			? self::codeOf($call->var) . '->'
+			: self::codeOf($call->class) . '::')
+			. ($call->name instanceof Identifier ? $call->name->toString() : '…') . "(…, ['%s' => …])";
+	}
+
+	/**
+	 * The code of an object or a class for a text formatted later.
+	 */
+	private static function codeOf(Node $node): string
+	{
+		$printer = new Standard();
+		$code = (string) preg_replace(
+			'~\s+~',
+			' ',
+			$node instanceof Expr ? $printer->prettyPrintExpr($node) : $printer->prettyPrint([$node]),
+		);
+
+		return str_replace('%', '%%', (string) preg_replace('~^(.{' . self::MAX_CODE . '}).+~u', '$1...', $code));
 	}
 
 	/**

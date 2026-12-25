@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
+use OriPhpstan\Nette\Support\HandedUnion;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use function array_values;
@@ -18,7 +19,8 @@ use const SORT_STRING;
  * (when not, why), each variable with the union of its assigned types, the registrations opening a set, and its file.
  *
  * @phpstan-type Registration array{always: bool, fact: CallableFact, reason: string|null}
- * @phpstan-type Assignment array{always: bool, type: Type, reason: string|null}
+ * @phpstan-type Write array{how: string, in: string, file: string, type: Type}
+ * @phpstan-type Assignment array{always: bool, type: Type, reason: string|null, writes: array<string, Write>}
  * @phpstan-type Opening array{type: self::FILTER|self::FUNCTION|self::TAG|self::VARIABLE, reason: CallableFact::OPEN_*, method: string}
  * @phpstan-type Creation array{kind: RenderContextFact::CREATED_*, class: string|null, control: PhpRenderFacts::CONTROL_*|null, file: string, line: int}
  */
@@ -181,11 +183,13 @@ final class TemplateRegistry
 
 	/**
 	 * An assignment replaces what the path had: the variable is defined from here on, with the assigned type.
+	 *
+	 * @param array<string, Write> $writes
 	 */
-	public function withVariable(string $name, Type $type): self
+	public function withVariable(string $name, Type $type, array $writes = []): self
 	{
 		$variables = $this->variables;
-		$variables[$name] = ['always' => true, 'type' => $type, 'reason' => null];
+		$variables[$name] = ['always' => true, 'type' => $type, 'reason' => null, 'writes' => $writes];
 
 		return new self($this->callables, $variables, $this->openings, $this->file, $this->creations, $this->fileSite);
 	}
@@ -291,6 +295,7 @@ final class TemplateRegistry
 				'reason' => $existing['always'] || $assignment['always']
 					? null
 					: $existing['reason'] ?? $assignment['reason'],
+				'writes' => self::joinedWrites($existing['writes'], $assignment['writes']),
 			]);
 		}
 
@@ -348,7 +353,7 @@ final class TemplateRegistry
 	public static function loweredAssignment(array $assignment, string $reason): array
 	{
 		return $assignment['always']
-			? ['always' => false, 'type' => $assignment['type'], 'reason' => $reason]
+			? ['always' => false, 'type' => $assignment['type'], 'reason' => $reason, 'writes' => $assignment['writes']]
 			: $assignment;
 	}
 
@@ -414,9 +419,13 @@ final class TemplateRegistry
 			$type = $assignment['type'] === $other['type'] || $assignment['type']->equals($other['type'])
 				? $assignment['type']
 				: TypeCombinator::union($assignment['type'], $other['type']);
-			$joined[$name] = $assignment['always'] && $other['always']
-				? ['always' => true, 'type' => $type, 'reason' => null]
-				: ['always' => false, 'type' => $type, 'reason' => $assignment['reason'] ?? $other['reason'] ?? $reason];
+			$always = $assignment['always'] && $other['always'];
+			$joined[$name] = [
+				'always' => $always,
+				'type' => $type,
+				'reason' => $always ? null : $assignment['reason'] ?? $other['reason'] ?? $reason,
+				'writes' => self::joinedWrites($assignment['writes'], $other['writes']),
+			];
 		}
 
 		foreach ($right as $name => $assignment) {
@@ -426,6 +435,24 @@ final class TemplateRegistry
 		}
 
 		return $joined;
+	}
+
+	/**
+	 * @param array<string, Write> $left
+	 * @param array<string, Write> $right
+	 * @return array<string, Write>
+	 */
+	public static function joinedWrites(array $left, array $right): array
+	{
+		foreach ($left === $right ? [] : $right as $key => $write) {
+			if (!isset($left[$key])) {
+				$left[$key] = $write;
+			} elseif ($left[$key]['type'] !== $write['type'] && !$left[$key]['type']->equals($write['type'])) {
+				$left[$key]['type'] = HandedUnion::of([$left[$key]['type'], $write['type']]);
+			}
+		}
+
+		return $left;
 	}
 
 	/**

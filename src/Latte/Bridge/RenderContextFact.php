@@ -17,12 +17,13 @@ use const SORT_STRING;
  *
  * @phpstan-type Registration array{always: bool, fact: CallableFact, reason: string|null}
  * @phpstan-type Assignment array{always: bool, type: string, reason: string|null}
+ * @phpstan-type Writes array<string, array<string, array<string, string|null>>>
  * @phpstan-type FileAlternative array{kind: 'literal'|'pattern'|'unknown', path: string}
  * @phpstan-type RenderSite array{file: string, line: int, class: string|null}
  * @phpstan-type ContextCreation array{kind: string, class: string|null, control: string|null, file: string, line: int}
  * @phpstan-type Opening array{type: 'filter'|'function'|'tag'|'variable', reason: CallableFact::OPEN_*, method: string}
  * @phpstan-type RegistrationShape array{always: bool, fact: CallableShape, reason: string|null}
- * @phpstan-type ContextShape array{label: string, view: string|null, file: string|null, conventional: bool, filters: array<string, RegistrationShape>, functions: array<string, RegistrationShape>, openings: list<Opening>, lateFilters: list<string>, lateFunctions: list<string>, variables: array<string, Assignment>, lateVariables: list<string>, alternatives: list<FileAlternative>, engine: bool, tags: array<string, RegistrationShape>, lateTags: list<string>, own: bool, site: array<string, int|string|null>|null, creations: list<array<string, int|string|null>>}
+ * @phpstan-type ContextShape array{label: string, view: string|null, file: string|null, conventional: bool, filters: array<string, RegistrationShape>, functions: array<string, RegistrationShape>, openings: list<Opening>, lateFilters: list<string>, lateFunctions: list<string>, variables: array<string, Assignment>, lateVariables: list<string>, alternatives: list<FileAlternative>, engine: bool, tags: array<string, RegistrationShape>, lateTags: list<string>, own: bool, site: array<string, int|string|null>|null, creations: list<array<string, int|string|null>>, writes: Writes}
  * @phpstan-import-type CallableShape from CallableFact
  */
 final class RenderContextFact
@@ -104,6 +105,9 @@ final class RenderContextFact
 	/** @var list<string>|null */
 	private ?array $generic;
 
+	/** @var Writes */
+	private array $writes;
+
 	/**
 	 * @param array<string, Registration> $filters
 	 * @param array<string, Registration> $functions
@@ -119,6 +123,7 @@ final class RenderContextFact
 	 * @param list<ContextCreation> $creations
 	 * @param list<string>|null $callers
 	 * @param list<string>|null $generic
+	 * @param Writes $writes the method and its file => variable => the code => the type, null for the variable's
 	 */
 	public function __construct(
 		string $label,
@@ -142,9 +147,12 @@ final class RenderContextFact
 		?string $action = null,
 		?string $passedAt = null,
 		?array $callers = null,
-		?array $generic = null
+		?array $generic = null,
+		array $writes = []
 	)
 	{
+		ksort($writes, SORT_STRING);
+		$this->writes = $writes;
 		$this->generic = $generic;
 		$this->passedAt = $passedAt;
 		$this->callers = $callers;
@@ -209,6 +217,7 @@ final class RenderContextFact
 			is_string($data['site'][self::GENERIC] ?? null) ? self::callersFromString(
 				$data['site'][self::GENERIC],
 			) : null,
+			$data['writes'],
 		);
 	}
 
@@ -319,6 +328,23 @@ final class RenderContextFact
 	public function getVariables(): array
 	{
 		return $this->variables;
+	}
+
+	/**
+	 * The values the render gives to the variable, each by the code giving it.
+	 *
+	 * @return array<string, string> the code in words => the type as `ScopeValueTyper::stated()` reads it
+	 */
+	public function getWritesOf(string $variable): array
+	{
+		$writes = [];
+		foreach ($this->writes as $place => $variables) {
+			foreach ($variables[$variable] ?? [] as $code => $type) {
+				$writes['`' . $code . '` in ' . $place] = $type ?? $this->variables[$variable]['type'];
+			}
+		}
+
+		return $writes;
 	}
 
 	/**
@@ -435,6 +461,7 @@ final class RenderContextFact
 			'own' => $this->own,
 			'site' => $this->siteToArray(),
 			'creations' => $this->creations,
+			'writes' => $this->writes,
 		];
 	}
 

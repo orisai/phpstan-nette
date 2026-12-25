@@ -35,6 +35,8 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Type\ArrayType;
+use PHPStan\Type\MixedType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
@@ -50,6 +52,7 @@ use function is_string;
 use function preg_match;
 use function sort;
 use function spl_object_id;
+use function sprintf;
 use function strncmp;
 use function strtolower;
 use const SORT_STRING;
@@ -59,6 +62,7 @@ use const SORT_STRING;
  * render them; calls change the action and view or end the request.
  *
  * @phpstan-import-type Creation from TemplateRegistry
+ * @phpstan-import-type Write from TemplateRegistry
  */
 final class LatteTraceHooks implements TraceHooks, PositionEffects
 {
@@ -549,6 +553,7 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 						$type,
 						$effect['part'] === true,
 						($effect['maybe'] ?? false) === true ? $frame->label() : null,
+						self::write($effect, $frame, $name, $type),
 					),
 				);
 			case 'open':
@@ -592,6 +597,7 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 						$type,
 						false,
 						$maybe === true ? $frame->label() : null,
+						self::write($effect, $frame, $name, $type),
 					);
 				}
 
@@ -631,7 +637,47 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 	}
 
 	/**
+	 * @param array<string, mixed> $effect
+	 * @return array<string, Write> where the code of the frame gives the variable the value
+	 */
+	private static function write(array $effect, Frame $frame, string $name, Type $type): array
+	{
+		$how = $effect['how'] ?? null;
+		if (!is_string($how)) {
+			return [];
+		}
+
+		$how = sprintf($how, $name);
+
+		return [
+			$how . "\0" . $frame->label() . "\0" . $frame->getFile() => [
+				'how' => $how,
+				'in' => $frame->label(),
+				'file' => $frame->getFile(),
+				'type' => $type,
+			],
+		];
+	}
+
+	/**
+	 * @param array<string, Write> $writes
+	 * @return array<string, Write> the values once an element is written into them
+	 */
+	private static function withElement(array $writes): array
+	{
+		foreach ($writes as $key => $write) {
+			if ($write['type']->isArray()->yes()) {
+				$writes[$key]['type'] = new ArrayType(new MixedType(), new MixedType());
+			}
+		}
+
+		return $writes;
+	}
+
+	/**
 	 * The domain with a variable assigned; a write into an element of it, or `??=`, keeps what it held and defines it.
+	 *
+	 * @param array<string, Write> $write
 	 */
 	private static function withAssigned(
 		TemplateTraceState $domain,
@@ -640,7 +686,8 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		string $name,
 		Type $type,
 		bool $part,
-		?string $conditionallyIn = null
+		?string $conditionallyIn,
+		array $write
 	): TemplateRegistry
 	{
 		foreach ($domain->getObservations() as $observation) {
@@ -650,21 +697,36 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		}
 
 		$existing = $registry->getVariables()[$name] ?? null;
-		if ($conditionallyIn !== null) {
-			return $existing !== null && $existing['always']
-				? $registry->withVariable($name, TypeCombinator::union($existing['type'], $type))
+		if ($existing !== null && $write === []) {
+			$existing['writes'] = self::withElement($existing['writes']);
+		}
+
+		if ($existing === null) {
+			return $conditionallyIn === null
+				? $registry->withVariable($name, $type, $write)
 				: $registry->withAssignment($name, [
 					'always' => false,
-					'type' => $existing === null ? $type : TypeCombinator::union($existing['type'], $type),
-					'reason' => $existing['reason'] ?? 'conditionally in ' . $conditionallyIn,
+					'type' => $type,
+					'reason' => 'conditionally in ' . $conditionallyIn,
+					'writes' => $write,
 				]);
 		}
 
-		if (!$part || $existing === null) {
-			return $registry->withVariable($name, $type);
+		if (!$part && $conditionallyIn === null) {
+			return $registry->withVariable($name, $type, $write);
 		}
 
-		return $registry->withVariable($name, TypeCombinator::union($existing['type'], $type));
+		$joined = TypeCombinator::union($existing['type'], $type);
+		$writes = TemplateRegistry::joinedWrites($existing['writes'], $write);
+
+		return $conditionallyIn === null || $existing['always']
+			? $registry->withVariable($name, $joined, $writes)
+			: $registry->withAssignment($name, [
+				'always' => false,
+				'type' => $joined,
+				'reason' => $existing['reason'] ?? 'conditionally in ' . $conditionallyIn,
+				'writes' => $writes,
+			]);
 	}
 
 	/**
@@ -933,6 +995,7 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 						$type,
 						$effect['part'] === true,
 						($effect['maybe'] ?? false) === true ? $frame->label() : null,
+						self::write($effect, $frame, $name, $type),
 					),
 				);
 			case 'open':
@@ -970,6 +1033,7 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 						$type,
 						false,
 						$maybe === true ? $frame->label() : null,
+						self::write($effect, $frame, $name, $type),
 					);
 				}
 

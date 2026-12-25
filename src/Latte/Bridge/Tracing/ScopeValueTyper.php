@@ -80,13 +80,16 @@ use const SORT_STRING;
 final class ScopeValueTyper implements ExpressionTypes
 {
 
-	private const FORMAT_VERSION = 9;
+	private const FORMAT_VERSION = 10;
 
 	private const NODE_PREFIX = 'scope-values|';
 
 	private const NO_HASH = "\0missing";
 
 	private const MAX_WRITTEN = 60;
+
+	/** Before the kept description of a type holding a mixed no declaration states. */
+	private const UNSTATED = '?';
 
 	private const SCRIPT = 'script';
 
@@ -206,9 +209,47 @@ final class ScopeValueTyper implements ExpressionTypes
 		$this->valueDependencies->record($body['values']);
 
 		$description = $body['types'][self::key(get_class($expr), $start - $body['start'], $end - $body['start'])]
-			?? 'mixed';
+			?? self::UNSTATED . 'mixed';
 
-		return $this->parsed[$description] ??= $this->parse($description);
+		return $this->parsed[$description] ??= self::stated($description, $this->typeStringResolver);
+	}
+
+	/**
+	 * The type of a description of describeStated().
+	 */
+	public static function stated(string $description, TypeStringResolver $resolver): Type
+	{
+		$unstated = strpos($description, self::UNSTATED) === 0;
+		try {
+			$type = $resolver->resolve($unstated ? substr($description, 1) : $description);
+		} catch (Throwable $e) { // @codeCoverageIgnore PHPStan's type parser failing on a description it wrote
+			return new MixedType(); // @codeCoverageIgnore
+		} // @codeCoverageIgnore
+
+		return !$unstated ? $type : TypeTraverser::map(
+			$type,
+			static fn (Type $type, callable $traverse): Type => $type instanceof MixedType
+				? new MixedType()
+				: $traverse($type),
+		);
+	}
+
+	/**
+	 * Whether the type is mixed, or holds one, where no declaration states it or the description could not spell the type:
+	 * nothing says what the value is there.
+	 */
+	public static function isUnstated(Type $type): bool
+	{
+		$unstated = false;
+		TypeTraverser::map($type, static function (Type $type, callable $traverse) use (&$unstated): Type {
+			$unstated = $unstated
+				|| $type instanceof ErrorType
+				|| ($type instanceof MixedType && !$type instanceof TemplateType && !$type->isExplicitMixed());
+
+			return $traverse($type);
+		});
+
+		return $unstated;
 	}
 
 	/**
@@ -306,18 +347,20 @@ final class ScopeValueTyper implements ExpressionTypes
 		return self::describe($type, $this->typeStringResolver);
 	}
 
+	/**
+	 * The description, marked where a mixed in it stands for a type nothing states or the description cannot spell.
+	 */
+	public function describeStated(Type $type): string
+	{
+		$description = self::describe($type, $this->typeStringResolver);
+
+		return (strpos($description, 'mixed') !== false && self::isLostIn($type, $description) ? self::UNSTATED : '')
+			. $description;
+	}
+
 	private static function key(string $class, int $start, int $end): string
 	{
 		return $class . '@' . $start . '-' . $end;
-	}
-
-	private function parse(string $description): Type
-	{
-		try {
-			return $this->typeStringResolver->resolve($description);
-		} catch (Throwable $e) { // @codeCoverageIgnore PHPStan's type parser failing on a description it wrote
-			return new MixedType(); // @codeCoverageIgnore PHPStan's type parser failing on a description it wrote
-		}
 	}
 
 	/**
@@ -691,10 +734,12 @@ final class ScopeValueTyper implements ExpressionTypes
 		$types = [];
 		foreach ($collected as $key => $list) {
 			$parts = self::splitKey($key);
-			$types[self::key($parts[0], $parts[1] - $topStart, $parts[2] - $topStart)] = self::describe(
-				TypeCombinator::union(...$list),
-				$this->typeStringResolver,
-			);
+			$type = TypeCombinator::union(...$list);
+			$types[self::key(
+				$parts[0],
+				$parts[1] - $topStart,
+				$parts[2] - $topStart,
+			)] = $this->describeStated($type);
 		}
 
 		ksort($types, SORT_STRING);
@@ -702,6 +747,23 @@ final class ScopeValueTyper implements ExpressionTypes
 		return [['start' => $topStart, 'types' => $types, 'files' => $files, 'values' => array_values(
 			$values,
 		)], $stage];
+	}
+
+	/**
+	 * Whether a mixed of the description stands for a type the value has, or for one nothing states.
+	 */
+	private static function isLostIn(Type $type, string $description): bool
+	{
+		$lost = $description === 'mixed' && !$type instanceof MixedType;
+		TypeTraverser::map($type, static function (Type $type, callable $traverse) use (&$lost): Type {
+			$lost = $lost
+				|| $type instanceof CallableType
+				|| ($type instanceof ObjectType && $type->getClassName() === PhpClosure::class);
+
+			return $traverse($type);
+		});
+
+		return $lost || self::isUnstated($type);
 	}
 
 	/**

@@ -681,7 +681,14 @@
                 "site": {
                     "action": "default"
                 },
-                "creations": []
+                "creations": [],
+                "writes": {
+                    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery01Presenter::actionDefault() (Fleet/FleetDiscovery01Presenter.php)": {
+                        "headline1": {
+                            "$this->template->headline1 = …": null
+                        }
+                    }
+                }
             },
             {
                 "label": "action 'extra' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery01Presenter",
@@ -703,7 +710,8 @@
                 "site": {
                     "action": "extra"
                 },
-                "creations": []
+                "creations": [],
+                "writes": []
             }
         ],
         "renderTargetOpeners": [],
@@ -883,7 +891,14 @@
                 "site": {
                     "action": "default"
                 },
-                "creations": []
+                "creations": [],
+                "writes": {
+                    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery02Presenter::actionDefault() (Fleet/FleetDiscovery02Presenter.php)": {
+                        "headline2": {
+                            "$this->template->headline2 = …": null
+                        }
+                    }
+                }
             },
             {
                 "label": "action 'extra' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery02Presenter",
@@ -905,7 +920,8 @@
                 "site": {
                     "action": "extra"
                 },
-                "creations": []
+                "creations": [],
+                "writes": []
             }
         ],
         "renderTargetOpeners": [],
@@ -1085,7 +1101,14 @@
                 "site": {
                     "action": "default"
                 },
-                "creations": []
+                "creations": [],
+                "writes": {
+                    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery03Presenter::actionDefault() (Fleet/FleetDiscovery03Presenter.php)": {
+                        "headline3": {
+                            "$this->template->headline3 = …": null
+                        }
+                    }
+                }
             },
             {
                 "label": "action 'extra' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery03Presenter",
@@ -1107,7 +1130,8 @@
                 "site": {
                     "action": "extra"
                 },
-                "creations": []
+                "creations": [],
+                "writes": []
             }
         ],
         "renderTargetOpeners": [],
@@ -1287,7 +1311,14 @@
                 "site": {
                     "action": "default"
                 },
-                "creations": []
+                "creations": [],
+                "writes": {
+                    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery04Presenter::actionDefault() (Fleet/FleetDiscovery04Presenter.php)": {
+                        "headline4": {
+                            "$this->template->headline4 = …": null
+                        }
+                    }
+                }
             },
             {
                 "label": "action 'extra' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery04Presenter",
@@ -1309,7 +1340,8 @@
                 "site": {
                     "action": "extra"
                 },
-                "creations": []
+                "creations": [],
+                "writes": []
             }
         ],
         "renderTargetOpeners": [],
@@ -1489,7 +1521,14 @@
                 "site": {
                     "action": "default"
                 },
-                "creations": []
+                "creations": [],
+                "writes": {
+                    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery05Presenter::actionDefault() (Fleet/FleetDiscovery05Presenter.php)": {
+                        "headline5": {
+                            "$this->template->headline5 = …": null
+                        }
+                    }
+                }
             },
             {
                 "label": "action 'extra' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetDiscovery05Presenter",
@@ -1511,7 +1550,8 @@
                 "site": {
                     "action": "extra"
                 },
-                "creations": []
+                "creations": [],
+                "writes": []
             }
         ],
         "renderTargetOpeners": [],
@@ -1929,7 +1969,14 @@
                     "line": 17,
                     "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate01Control"
                 },
-                "creations": []
+                "creations": [],
+                "writes": {
+                    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate01Control::renderCaption() (Fleet/FleetGetTemplate01Control.php)": {
+                        "caption1": {
+                            "$tpl->caption1 = …": null
+                        }
+                    }
+                }
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate01Control::renderCaption()",
@@ -1959,7 +2006,14 @@
                     "line": 24,
                     "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate01Control"
                 },
-                "creations": []
+                "creations": [],
+                "writes": {
+                    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate01Control::renderCaption() (Fleet/FleetGetTemplate01Control.php)": {
+                        "caption1": {
+                            "$tpl->caption1 = …": null
+                        }
+                    }
+                }
             }
         ],
         "renderTargetOpeners": [],
@@ -2062,7 +2116,14 @@
                     "line": 17,
                     "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate02Control"
                 },
-                "creations": []
+                "creations": [],
+                "writes": {
+                    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate02Control::renderCaption() (Fleet/FleetGetTemplate02Control.php)": {
+                        "caption2": {
+                            "$tpl->caption2 = …": null
+                        }
+                    }
+                }
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate02Control::renderCaption()",
@@ -2092,7 +2153,14 @@
                     "line": 24,
                     "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate02Control"
                 },
-                "creations": []
+                "creations": [],
+                "writes": {
+                    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate02Control::renderCaption() (Fleet/FleetGetTemplate02Control.php)": {
+                        "caption2": {
+                            "$tpl->caption2 = …": null
+                        }
+                    }
+                }
             }
         ],
         "renderTargetOpeners": [],
@@ -2195,7 +2263,14 @@
                     "line": 17,
                     "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate03Control"
                 },
-                "creations": []
+                "creations": [],
+                "writes": {
+                    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate03Control::renderCaption() (Fleet/FleetGetTemplate03Control.php)": {
+                        "caption3": {
+                            "$tpl->caption3 = …": null
+                        }
+                    }
+                }
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate03Control::renderCaption()",
@@ -2225,7 +2300,14 @@
                     "line": 24,
                     "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate03Control"
                 },
-                "creations": []
+                "creations": [],
+                "writes": {
+                    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate03Control::renderCaption() (Fleet/FleetGetTemplate03Control.php)": {
+                        "caption3": {
+                            "$tpl->caption3 = …": null
+                        }
+                    }
+                }
             }
         ],
         "renderTargetOpeners": [],
@@ -2328,7 +2410,14 @@
                     "line": 17,
                     "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate04Control"
                 },
-                "creations": []
+                "creations": [],
+                "writes": {
+                    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate04Control::renderCaption() (Fleet/FleetGetTemplate04Control.php)": {
+                        "caption4": {
+                            "$tpl->caption4 = …": null
+                        }
+                    }
+                }
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate04Control::renderCaption()",
@@ -2358,7 +2447,14 @@
                     "line": 24,
                     "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate04Control"
                 },
-                "creations": []
+                "creations": [],
+                "writes": {
+                    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate04Control::renderCaption() (Fleet/FleetGetTemplate04Control.php)": {
+                        "caption4": {
+                            "$tpl->caption4 = …": null
+                        }
+                    }
+                }
             }
         ],
         "renderTargetOpeners": [],
@@ -2461,7 +2557,14 @@
                     "line": 17,
                     "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate05Control"
                 },
-                "creations": []
+                "creations": [],
+                "writes": {
+                    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate05Control::renderCaption() (Fleet/FleetGetTemplate05Control.php)": {
+                        "caption5": {
+                            "$tpl->caption5 = …": null
+                        }
+                    }
+                }
             },
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate05Control::renderCaption()",
@@ -2491,7 +2594,14 @@
                     "line": 24,
                     "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate05Control"
                 },
-                "creations": []
+                "creations": [],
+                "writes": {
+                    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate05Control::renderCaption() (Fleet/FleetGetTemplate05Control.php)": {
+                        "caption5": {
+                            "$tpl->caption5 = …": null
+                        }
+                    }
+                }
             }
         ],
         "renderTargetOpeners": [],
@@ -3666,7 +3776,8 @@
                     "line": 16,
                     "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender01Presenter"
                 },
-                "creations": []
+                "creations": [],
+                "writes": []
             }
         ],
         "renderTargetOpeners": [],
@@ -3736,7 +3847,8 @@
                     "line": 16,
                     "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender02Presenter"
                 },
-                "creations": []
+                "creations": [],
+                "writes": []
             }
         ],
         "renderTargetOpeners": [],
@@ -3821,7 +3933,8 @@
                     "line": 16,
                     "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender03Presenter"
                 },
-                "creations": []
+                "creations": [],
+                "writes": []
             }
         ],
         "renderTargetOpeners": [],
@@ -3906,7 +4019,8 @@
                     "line": 16,
                     "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender04Presenter"
                 },
-                "creations": []
+                "creations": [],
+                "writes": []
             }
         ],
         "renderTargetOpeners": [],
@@ -3976,7 +4090,8 @@
                     "line": 16,
                     "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetRender05Presenter"
                 },
-                "creations": []
+                "creations": [],
+                "writes": []
             }
         ],
         "renderTargetOpeners": [],
