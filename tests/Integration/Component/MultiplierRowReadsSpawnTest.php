@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Integration\Component;
 
 use Nette\Application\UI\Multiplier;
+use ReflectionMethod;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
@@ -200,10 +201,20 @@ final class Reads extends Rows
 
 PHP);
 
+		$type = (new ReflectionMethod(Multiplier::class, 'createComponent'))->getReturnType();
+		// A factory giving null throws where createComponent() may not return it: each check creates the child.
+		$constant = static fn (int $line): array => $type !== null && !$type->allowsNull()
+			? [
+				"Reads.php:$line orisai.nette.component.constantExistenceCheck Component '5' in isset() always exists on"
+					. ' Nette\Application\UI\Multiplier.',
+			]
+			: [];
+
 		self::assertSame(
 			[
 				'Reads.php:22 offsetAccess.nonOffsetAccessible Cannot access offset \'nope\' on'
 					. ' Nette\ComponentModel\IComponent.',
+				...$constant(29),
 				self::finding('Reads.php', 38, "'nope' does not", 'Row'),
 				self::finding('Reads.php', 39, "'rows-5-nope' does not", 'Reads'),
 				self::finding('Reads.php', 40, "'nope' does not", 'Row'),
@@ -218,6 +229,7 @@ PHP);
 				self::finding('Reads.php', 48, "'nope' does not", 'Row'),
 				self::finding('Reads.php', 55, "'nope' does not", 'Row'),
 				self::finding('Reads.php', 57, "'5' may not", Multiplier::class),
+				...$constant(64),
 			],
 			$this->findings(),
 		);
