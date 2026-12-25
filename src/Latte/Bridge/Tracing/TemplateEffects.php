@@ -1894,14 +1894,40 @@ final class TemplateEffects
 	 */
 	private static function codeOf(Node $node): string
 	{
-		$printer = new Standard();
-		$code = (string) preg_replace(
-			'~\s+~',
-			' ',
-			$node instanceof Expr ? $printer->prettyPrintExpr($node) : $printer->prettyPrint([$node]),
-		);
+		$code = self::shortCodeOf($node);
+		if ($code === null) {
+			$printer = new Standard();
+			$code = (string) preg_replace(
+				'~\s+~',
+				' ',
+				$node instanceof Expr ? $printer->prettyPrintExpr($node) : $printer->prettyPrint([$node]),
+			);
+		}
 
 		return str_replace('%', '%%', (string) preg_replace('~^(.{' . self::MAX_CODE . '}).+~u', '$1...', $code));
+	}
+
+	/**
+	 * The code of a variable or of a property or an argumentless call on one, null for another.
+	 */
+	private static function shortCodeOf(Node $node): ?string
+	{
+		if ($node instanceof Variable) {
+			return is_string($node->name) ? '$' . $node->name : null;
+		}
+
+		if (
+			(!$node instanceof PropertyFetch && (!$node instanceof MethodCall || $node->args !== []))
+			|| !$node->name instanceof Identifier
+		) {
+			return null;
+		}
+
+		$object = self::shortCodeOf($node->var);
+
+		return $object === null
+			? null
+			: $object . '->' . $node->name->toString() . ($node instanceof MethodCall ? '()' : '');
 	}
 
 	/**

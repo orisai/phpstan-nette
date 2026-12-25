@@ -1983,7 +1983,9 @@ final class RenderContextTracer
 		foreach ($registry->getVariables() as $name => $assignment) {
 			$variable = $this->valueTyper->describeReadable($assignment['type']);
 			foreach ($assignment['writes'] as $write) {
-				$type = $this->valueTyper->describeStated($write['type']);
+				$type = $write['type'] === $assignment['type'] && strpos($variable, 'mixed') === false
+					? $variable
+					: $this->valueTyper->describeStated($write['type']);
 				$place = sprintf('%s (%s)', $write['in'], $relativize($write['file']));
 				$described[$place][$name][$write['how']] = $type === $variable ? null : $type;
 			}
