@@ -6,6 +6,12 @@ DeclaredNullable.latte:2 Control 'gone' does not exist on form '$form' (~Declare
 DeclaredNullable.latte:2 Parameter #1 $form of {form} expects Nette\Forms\Form, Nette\Forms\Form|null given.
 DeclaredOther.latte:2 The form is not named by a constant: the names in it are not checked.
 DeclaredParameters.latte:2 Control 'gone' does not exist on form '$form' (~DeclaredControl).
+DynamicNameControl.latte:1 Control 'gone' may not exist on form '$first' (~DynamicNameControl).
+DynamicNameControl.latte:2 The form is not named by a constant: the names in it are not checked.
+DynamicNameControl.latte:2 Variable $second might not be defined.
+DynamicNameControl.latte:3 The form is not named by a constant: the names in it are not checked.
+DynamicNameControl.latte:3 Variable $third might not be defined.
+DynamicNameControl.latte:4 Control 'gone' may not exist on form '$fourth' (~DynamicNameControl).
 Included.latte:1 Control 'gone' does not exist on form '$form' (~IncludingControl).
 IncludedArgument.latte:1 Control 'gone' does not exist on form '$given' (~IncludingControl).
 IncludedDeclared.latte:2 Control 'gone' does not exist on form '$given' (~IncludingControl).
