@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Type;
 
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
+use OriPhpstan\Nette\Forms\Cache\TypeCanonicalizer;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
@@ -143,6 +144,14 @@ final class FormShapeType extends ObjectType implements HandedType
 	public function isValidated(): bool
 	{
 		return $this->validated;
+	}
+
+	/**
+	 * The shape with types that can be serialized.
+	 */
+	public function canonicalShape(): FormShape
+	{
+		return TypeCanonicalizer::canonicalizeShape($this->shape);
 	}
 
 	/**

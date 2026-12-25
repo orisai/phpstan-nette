@@ -9,12 +9,12 @@ use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 final class UnknownWriteControl extends Control
 {
 
+	public string $variable = 'x';
+
 	public function formatTemplateClass(): string
 	{
 		return DefaultTemplate::class;
 	}
-
-	public string $variable = 'x';
 
 	public function render(): void
 	{

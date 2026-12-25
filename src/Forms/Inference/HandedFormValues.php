@@ -65,7 +65,14 @@ final class HandedFormValues implements HandedValues
 			$value = $value->expr;
 		}
 
-		if (!$this->enabled || !($value instanceof Variable || $value instanceof CallLike || $value instanceof PropertyFetch)) {
+		if (
+			!$this->enabled
+			|| !(
+				$value instanceof Variable
+				|| $value instanceof CallLike
+				|| $value instanceof PropertyFetch
+			)
+		) {
 			return null;
 		}
 

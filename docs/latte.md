@@ -499,7 +499,8 @@ against the form of each place including it, through nested includes, layouts, i
 ```
 
 A form given by a value (`{form $form}`) is checked where the type of the value carries the form's controls, as of
-`{var $form = $control['edit']}` or `{form $control['edit']}`. A template drawing any form has no names to check: a
+`{var $form = $control['edit']}`, `{form $control['edit']}` or a form the renderer assigns
+(`$this->template->form = $this['edit']`), also where the template declares it (`{varType Nette\Application\UI\Form $form}`). A template drawing any form has no names to check: a
 literal name inside is reported as not checked (`formOpaque`). Name the form by a constant, or ignore the identifier in
 that file.
 
@@ -564,7 +565,7 @@ factory, and a name some renderers lack is reported:
   it pass through unanalysed. Latte 2's `$iterations` counters stay where `$iterations` is read anywhere.
 - The Latte shapes are verified on latte/latte 2.11.7, 3.0.26, 3.0.27, 3.1.6, 3.1.7, 3.1.8 and 3.1.9.
 - Forms in templates: certain only what can be proven, possible what an open form leaves unknown; a template whose
-  renderer builds its form outside `createComponent*()` is `formOpaque`; a dynamic name is resolved only
+  renderer gets its form from code the analysis does not follow is `formOpaque`; a dynamic name is resolved only
   directly under a replicator, elsewhere it is not checked; on Latte 3 `rows-$id` is a subtraction (`binaryOp.invalid`): write `rows-{$id}`; on Latte 2 a `{label}`
   with a value name is not checked; `<label n:name>` is not checked for a label-less control; the
   blocks of an `{embed}` are read in the form around the `{embed}`, not in one the embedded template opens.

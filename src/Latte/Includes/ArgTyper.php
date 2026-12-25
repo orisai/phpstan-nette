@@ -108,7 +108,11 @@ final class ArgTyper
 					? '$' . $arg->getVariable()
 					: (string) preg_replace('~^\s*(?:\.\.\.|\(expand\))\s*~', '', $arg->getSource());
 				if ($shapes === null) {
-					$opener ??= sprintf('unpacks %s (%s), whose keys are not known', $unpacked, HandedTypeDescriptions::readable($type));
+					$opener ??= sprintf(
+						'unpacks %s (%s), whose keys are not known',
+						$unpacked,
+						HandedTypeDescriptions::readable($type),
+					);
 					self::openUp($vars, $maybe);
 
 					continue;

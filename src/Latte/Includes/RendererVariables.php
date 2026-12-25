@@ -694,7 +694,9 @@ final class RendererVariables
 
 	private function handedTypes(): HandedTypeDescriptions
 	{
-		return $this->handedTypes ??= new HandedTypeDescriptions($this->container->getByType(TypeStringResolver::class));
+		return $this->handedTypes ??= new HandedTypeDescriptions(
+			$this->container->getByType(TypeStringResolver::class),
+		);
 	}
 
 	private function typeUnion(): TypeDescriptionUnion

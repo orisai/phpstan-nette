@@ -528,7 +528,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   a `{formContainer}` the form lacks not at all (`{formContainer missing}{input name}` reports `missing` once); the tags
   of an included template, a layout or a block are judged by the forms open where it is rendered; names not judged, as
   their form or container is not known, are `orisai.nette.latteForms.formOpaque`; a form given by a value
-  (`{form $form}`) is checked where the type of the value carries its controls; a `{form x}` naming a component no
+  (`{form $form}`) is checked where the type of the value carries its controls, as of a form the renderer assigns to the
+  template, passes to `render()` or keeps in a property of its template class; a `{form x}` naming a component no
   renderer holds is `orisai.nette.component.noSuchComponent`, or possibly so; a `{form x}` naming a component that is no form on
   some of the renderers only is possibly no form (`orisai.nette.latteForms.possiblyUnknownForm`), unless the template
   checks it by `instanceof`; where only a subclass of a renderer overrides `offsetGet()`, the findings are the possible

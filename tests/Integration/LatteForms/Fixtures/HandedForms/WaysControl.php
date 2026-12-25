@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Integration\LatteForms\Fixtures\HandedForms;
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 use Nette\Bridges\ApplicationLatte\DefaultTemplate;
+use function assert;
 
 final class WaysControl extends Control
 {

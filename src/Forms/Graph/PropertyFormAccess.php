@@ -119,7 +119,7 @@ final class PropertyFormAccess
 			if (
 				($node instanceof MethodCall || $node instanceof NullsafeMethodCall)
 				&& $node->name instanceof Identifier
-				&& in_array(strtolower($node->name->toString()), self::READING_METHODS, true)
+				&& self::isReading($node->name->toString())
 			) {
 				$reads[spl_object_id($node->var)] = true;
 			}
@@ -149,6 +149,14 @@ final class PropertyFormAccess
 		}
 
 		return true;
+	}
+
+	/**
+	 * Whether a method of a form of the name changes nothing.
+	 */
+	public static function isReading(string $method): bool
+	{
+		return in_array(strtolower($method), self::READING_METHODS, true);
 	}
 
 	/**

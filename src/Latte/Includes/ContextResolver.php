@@ -562,9 +562,8 @@ final class ContextResolver
 	}
 
 	/**
-	 * Adds what the template's renderers assign in PHP, after the factory's variables, unless the template declares
-	 * `{templateType}`, which states its whole variable set. A declared variable keeps its declared class and has what
-	 * the assigned value knows more.
+	 * Adds what the template's renderers assign in PHP, after the factory's variables. A declared variable keeps its
+	 * declared class and has what the assigned value knows more; `{templateType}` declares every one.
 	 *
 	 * @param list<TemplateContext> $contexts
 	 * @return list<TemplateContext>

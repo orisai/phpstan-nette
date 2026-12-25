@@ -9,12 +9,12 @@ use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 final class BranchControl extends Control
 {
 
+	private bool $second = false;
+
 	public function formatTemplateClass(): string
 	{
 		return DefaultTemplate::class;
 	}
-
-	private bool $second = false;
 
 	public function render(): void
 	{

@@ -5,7 +5,6 @@ namespace OriPhpstan\Nette\LatteForms;
 use LogicException;
 use Nette\Forms\Form;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
-use OriPhpstan\Nette\Forms\Cache\TypeCanonicalizer;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
@@ -141,12 +140,12 @@ final class FormOpeningCollector implements Collector
 				return [];
 			}
 
-			$shape = $form->getFormShape();
+			$shape = $form->canonicalShape();
 			if ($shape->getOutsideNames() !== []) {
 				$shape = $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED);
 			}
 
-			$shapes[] = [$form->getRenderer() ?? $form->getClassName(), base64_encode(serialize(TypeCanonicalizer::canonicalizeShape($shape)))];
+			$shapes[] = [$form->getRenderer() ?? $form->getClassName(), base64_encode(serialize($shape))];
 		}
 
 		return $shapes;

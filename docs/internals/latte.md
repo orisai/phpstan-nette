@@ -1809,7 +1809,8 @@ assertions).
   computing it join the same types. The round trip keeps the type: a sealed shape stays sealed (the never bleeding
   edge seals a shape with is not taken for a never value, so `[$service, 'method']` stays callable); lists, optional
   and nested keys, class strings, integer ranges, literals and `non-empty-*` types come back equal
-  (`ScopeValueTyperTest`); what cannot be spelled is wider, never wrong.
+  (`ScopeValueTyperTest`); what cannot be spelled is wider, never wrong. A form keeps its fields in a spelling of its
+  own ([latte-forms.md](latte-forms.md#forms-handed-to-a-template)).
 - Types joined from several renders, an engine render, include sites and block calls (`RendererVariables`,
   `FactoryProvidedVars`, `DeclarationInjector`) are PHPStan's union of the parsed types (`TypeDescriptionUnion`), in an
   order the renders do not decide; an unreadable description is joined as written.
@@ -1875,7 +1876,8 @@ layout edge, the records of every template above it (the template the engine ren
   opening (sorted by renderer and label) is the reason the set is not complete.
 
 **Into the contexts** (`ContextResolver::overlayRendererVars()`). The weakest layer, after the factory's: an include
-argument, a declaration, an includer's variable and a factory variable win. A template declaring `{templateType}` states its
+argument, a declaration, an includer's variable and a factory variable win (a declared form has the fields of the
+one assigned, [latte-forms.md](latte-forms.md#forms-handed-to-a-template)). A template declaring `{templateType}` states its
 whole variable set and gets nothing; one declaring `{parameters}` gets them for its blocks and the templates it
 includes, its main body takes the parameters only. Only names the template can read are added
 (`MentionedVariables`: every `$name` its source and the sources it includes, embeds, imports or extends spell,

@@ -9,13 +9,13 @@ use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 final class UntracedControl extends Control
 {
 
+	/** @var array<string, Form> */
+	public array $forms = [];
+
 	public function formatTemplateClass(): string
 	{
 		return DefaultTemplate::class;
 	}
-
-	/** @var array<string, Form> */
-	public array $forms = [];
 
 	public function render(): void
 	{

@@ -275,7 +275,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				self::PER_TRACE,
 			),
 			'NetteTracing/ComponentTree/ComponentTreeTraceHooks.php' => array_fill_keys(
-				['constructions', 'generated', 'keptProperties'],
+				['constructions', 'generated', 'keptProperties', 'handing'],
 				self::PER_TRACE,
 			),
 			'NetteTracing/ComponentTree/EnumCases.php' => ['readFiles' => self::PER_TRACE],

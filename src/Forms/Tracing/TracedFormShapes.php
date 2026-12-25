@@ -21,6 +21,7 @@ use OriPhpstan\Nette\Forms\Catalog\NetteEffectiveControlValueTypeResolver;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Component\InterproceduralShapeKey;
 use OriPhpstan\Nette\Forms\Graph\PropertyFormAccess;
+use OriPhpstan\Nette\Forms\Graph\TemplateFormAccess;
 use OriPhpstan\Nette\Forms\Index\RegistrationFact;
 use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
@@ -612,13 +613,83 @@ final class TracedFormShapes implements FormShapes
 			}
 		}
 
+		$subclassFiles = [];
+		if (isset($answers['handed']) && $this->templateFormsMayChange($class, $method, $subclassFiles)) {
+			foreach ($answers['handed'] as $variable => $handed) {
+				foreach ($handed as $at => $index) {
+					$answers['handed'][$variable][$at] = count($answers['shapes']);
+					$answers['shapes'][] = $answers['shapes'][$index]->withUnknownReason(
+						UnknownReason::UNFOLLOWED_CALL,
+					);
+				}
+			}
+		}
+
 		return [
 			$answers,
-			[...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...self::ancestry(
-				$class,
-			), ...$this->takeRowFiles()],
+			[
+				...$composer->getReadFiles(),
+				...$hooks->getReadFiles(),
+				...self::ancestry($class),
+				...$subclassFiles,
+				...$this->takeRowFiles(),
+			],
 			[],
 		];
+	}
+
+	/**
+	 * Whether another method of the class or of a subclass may change a form the method handed to the template: the
+	 * trace of the method alone does not run it.
+	 *
+	 * @param list<string> $files the files of the subclasses read
+	 */
+	private function templateFormsMayChange(
+		ClassReflection $class,
+		ReflectionMethod $handing,
+		array &$files
+	): bool
+	{
+		$classes = [$class];
+		if (!$class->isFinalByKeyword()) {
+			$this->recordSubclasses($class);
+			$subclasses = $this->subclasses->concreteSubclassesOf($class) ?? [[], false];
+			if ($subclasses[1]) {
+				return true;
+			}
+
+			foreach ($subclasses[0] as $subclass) {
+				$classes[] = $this->reflectionProvider->getClass($subclass);
+				$files = array_merge($files, self::ancestry($this->reflectionProvider->getClass($subclass)));
+			}
+		}
+
+		foreach ($classes as $one) {
+			foreach ($one->getNativeReflection()->getMethods() as $method) {
+				$file = $method->getFileName();
+				$line = $method->getStartLine();
+				if (
+					$file === false
+					|| $line === false
+					|| !$this->boundary->isFirstParty($file)
+					|| ($file === $handing->getFileName() && $line === $handing->getStartLine())
+				) {
+					continue;
+				}
+
+				$node = $this->summaries->methodNode(
+					$file,
+					$line,
+					$method->getName(),
+					$method->getDeclaringClass()->getName(),
+				);
+				if ($node !== null && TemplateFormAccess::mayChange($node)) {
+					return true;
+				}
+			}
+		}
+
+		return false;
 	}
 
 	/**

@@ -700,7 +700,9 @@ final class ScopeValueTyper implements ExpressionTypes
 		if ($this->handed === null) {
 			$this->handed = [];
 			// Asked for late: what answers may itself be built with this typer.
-			foreach ($this->container === null ? [] : $this->container->getServicesByTag(HandedValues::TAG) as $service) {
+			foreach ($this->container === null ? [] : $this->container->getServicesByTag(
+				HandedValues::TAG,
+			) as $service) {
 				assert($service instanceof HandedValues);
 				$this->handed[] = $service;
 			}

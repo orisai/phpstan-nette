@@ -159,8 +159,17 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   open one around the block's place — `OpenForms::ofBlock()` with the outlets of the embedded template and its layouts.
 - **`{include parent}` hands the form on** — a layout's block rendered only by it is read where the layout places the
   block — an outlet of the overriding block in `FormFrames`, joined over `TemplateEdgeIndex`'s layouts.
-- **A form a template property holds has no shape** — `$template->form = $this['edit']` types `$form` as the form's class
-  or `mixed`, so `{form $form}` is `formOpaque` — the renderer variables carry types as strings (`ScopeValueTyper`).
+- **Forms handed to a template the trace does not follow** — a parameter of the rendering method (`show(Form $form)`), a
+  clone, a value chosen of locals in the expression (`$a ? $first : $second`, `??`, `match`), an array local a loop fills
+  and a replicator reach the template by their class, so `{form $form}` is `formOpaque` — `Forms\Inference\HandedFormValues`.
+- **A form taken from the template by another method is open** — where any other method of the class or a subclass takes
+  a value out of the template to change it, every form the class's bodies hand over has only possible findings — a trace
+  of the whole lifecycle in place of one body (`TracedFormShapes::templateFormsMayChange()`).
+- **A `{varType}` contradicted by the value PHP assigns is not reported** — `{varType Grid $form}` with
+  `$template->form = $this['edit']`; only include arguments are compared — `ContextResolver::overlayRendererVars()`
+  has both types.
+- **A component checked through a variable** — `{var $g = $control['grid']}{if $g instanceof Form}{form grid}` reports
+  `{form grid}` — `FormOpeningCollector::isChecked()` looks up reads of the component, not variables holding it.
 - **A control the template adds, read by an offset** — `{do $form->addText('late')}{$form['late']}` reports `late`, and so
   does a tag in a named form judged at the end of the run — the adds of a template as those of PHP code
   (`FormReadJudge::addedBefore()` reads `.php` files only), `TemplateAddCollector` in the judgement at the end.

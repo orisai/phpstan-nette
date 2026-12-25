@@ -133,9 +133,12 @@ on every Latte line.
 - **A form given by a value** is the shape its type carries at the `{form}` (`FormShapeType`, collected by
   `FormOpeningCollector` and joined by `ReferenceJudge::withValues()`), in the templates and blocks rendered inside too.
   Findings name the value as written and the form's class. Every form the value may be needs a shape, forms of one class
-  are one joined form, and a line opening two values is not told apart: otherwise `formOpaque`. The renderer and name of
-  the component are not known, so a name only code outside the building method may add is possibly missing at once, not
-  judged at the end of the run. The value types nothing: `Helpers::formField()` in it stays wide.
+  are one joined form, and a line opening two values is not told apart: otherwise `formOpaque`. The name of
+  the component is not known, so a name only code outside the building method may add is possibly missing at once, not
+  judged at the end of the run. `Helpers::formObject()` has the type of the value; `Helpers::formField()` in it stays wide.
+- **A form PHP code hands to a template** (`$template->form = $this['edit']`) keeps its shape in the variable's type
+  ([below](#forms-handed-to-a-template)); it knows its renderer, so findings and tips name renderers as those of
+  `{form name}` do. Forms of one renderer are one joined form.
 - **A control a template adds** (`{do $form->addText('x')}`, `$form['x'] = …`, `TemplateAddCollector`) is possibly missing
   only: the names are those of every template, as an includer may add before the include; an add by a name that is no
   constant counts for the names in its template and in the forms it opens. A form handed to a function in a template
@@ -396,6 +399,36 @@ The same join types the compiled template:
   `getItems()`, `getError()`, part getters "invoked with 1 parameter"); vendor docblock imprecision (`getText()` on the
   `Html|string|null` `getLabel()`), provably redundant checks (the `is_object(…) ? … : …` shell of `FormMacros`,
   `n:ifset` guards the shape decides) and genuine defects (a guard around a control the builder does not add) surface instead.
+
+## Forms handed to a template
+
+- **The spelling.** The types of renderer variables are PHPDoc descriptions ([latte.md](latte.md)), and the shape of a
+  form has none. A type knowing more than its class (`Support\HandedType`, implemented by `FormShapeType`) is spelled
+  `HandedType<Its\Class, '…'>`, the text holding the whole form (`Forms\Type\HandedForm`), and read back by a
+  `TypeNodeResolverExtension`. The form travels in the description, not a reference to where it is built: a reader of a
+  kept entry needs no question asked and no dependency replayed, and what changes the form changes the description, so
+  the templates tracking it are analysed again. The text has no node ids and each different type once; a new field of a
+  shape must be written (`HandedFormTest` fails for one that is not).
+- **What the value holds.** `$this['edit']` has its shape in the scope. The shape of a local is the one at its read,
+  while the template reads the form when it renders, so `Support\HandedValues` (`HandedFormValues`) asks the trace:
+  for a local the form there joined with the same form where the body is left (a later `$form->addText()` is possible,
+  never certainly missing), for a call its result where the body is left, on the paths that ran it, for `$this->form`
+  the property's form. Only a form the body creates is taken, else the class alone.
+- **The template is an object of the trace** (`TemplateObject`): what is written to `$this->template`, by a property,
+  `add()` or `setParameters()` with literal names, is kept in it, so `$this->template->form->addText()` is followed,
+  and rendering the template opens nothing. A form written by a name that is no literal is out of sight. The trace runs
+  the handing method alone: where another method of the class or of a subclass takes a value out of the template to change
+  it, or hands the template on (`TemplateFormAccess`), the form is open.
+- **Renderers.** `RendererVariables` stamps each form with the class handing it over; forms of two renderers stay two
+  members of the union. A name outside code may write, or a set of variables that is not known completely, makes the
+  form possibly another one (`UNRESOLVED_ORIGIN`): a missing name is only possible. A renderer handing over a form
+  without a shape makes the union its class: `formOpaque`.
+- **Declarations.** `{varType Form $form}`, `{parameters Form $form}`, `{templateType}` and a property of a template
+  class bound the class and say nothing of the fields, so a form of that class or a subclass does not contradict them:
+  the variable keeps the declared class and has the fields of the form handed over
+  (`HandedTypeDescriptions::declared()`). A value the declaration does not accept adds nothing; a member of a declared
+  union no value matches stays, without a shape. An include argument decides alone, the renderers' values do not mix
+  into it.
 
 ## Silence and reach
 

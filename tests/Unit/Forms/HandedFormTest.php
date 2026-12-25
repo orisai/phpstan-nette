@@ -51,7 +51,10 @@ final class HandedFormTest extends PHPStanTestCase
 	{
 		$shape = self::fullShape();
 		self::assertEveryFieldIsSet($shape, FormShape::empty());
-		self::assertEveryFieldIsSet($shape->getSlots()['a'], new ComponentSlot('', new StringType(), Certainty::HAPPENS, []));
+		self::assertEveryFieldIsSet(
+			$shape->getSlots()['a'],
+			new ComponentSlot('', new StringType(), Certainty::HAPPENS, []),
+		);
 
 		$form = (new FormShapeType(Form::class, $shape, true))->ofRenderer('Panel');
 		$read = self::read($form->spelled()->describe(VerbosityLevel::precise()));

@@ -9,12 +9,12 @@ use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 final class DeclaredControl extends Control
 {
 
+	public string $view = 'head';
+
 	public function formatTemplateClass(): string
 	{
 		return DefaultTemplate::class;
 	}
-
-	public string $view = 'head';
 
 	public function render(): void
 	{

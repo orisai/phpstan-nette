@@ -318,6 +318,9 @@ installs component-model 3.2 with forms 3.3, so that row is untested. `CmGetComp
   every identity walks up the tree's holders to a container no container holds. A holder that is no allocation (the
   traced `@this`, an unknown child) or a replicator (a row's children are its factory's) makes the answer not the
   body's.
+- A value the body stores or passes on (`HandedExpressions`: a local, a call) also has the form it is from there to where
+  the body is left (`LocalAnswer::getHanded()`), as a template it is handed to reads it later. The result of a call is
+  kept to the end of the body under a local of its own (`FormsTraceHooks::handedResults()`).
 - A container local → `FormShapeType`; a replicator local → `FormReplicatorType(own class, row class, rows, own)`
   only where the rows are usable and the class is within the declared type (`FormShapeProjection::rows()`: the same row
   callback `container()` runs, under the name and parent the tree holds the replicator at); a control local → the
