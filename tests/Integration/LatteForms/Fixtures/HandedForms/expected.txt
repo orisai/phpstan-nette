@@ -1,0 +1,36 @@
+BranchControl.latte:1 Control 'gone' does not exist on form '$form' (~BranchControl).
+BranchControl.latte:2 Control 'gone' does not exist on form '$sometimes' (~BranchControl).
+DeclaredHead.latte:2 Control 'gone' does not exist on form '$form' (~DeclaredControl).
+DeclaredHead.latte:3 Form component 'gone' does not exist.
+DeclaredNullable.latte:2 Control 'gone' does not exist on form '$form' (~DeclaredControl).
+DeclaredNullable.latte:2 Parameter #1 $form of {form} expects Nette\Forms\Form, Nette\Forms\Form|null given.
+DeclaredOther.latte:2 The form is not named by a constant: the names in it are not checked.
+DeclaredParameters.latte:2 Control 'gone' does not exist on form '$form' (~DeclaredControl).
+Included.latte:1 Control 'gone' does not exist on form '$form' (~IncludingControl).
+IncludedArgument.latte:1 Control 'gone' does not exist on form '$given' (~IncludingControl).
+IncludedDeclared.latte:2 Control 'gone' does not exist on form '$given' (~IncludingControl).
+IncludedUnknown.latte:1 The form is not named by a constant: the names in it are not checked.
+IncludingControl.latte:5 Control 'gone' does not exist on form '$form' (~IncludingControl).
+IncludingControl.latte:7 Control 'gone' does not exist on form '$alias' (~IncludingControl).
+Shared.latte:1 Control 'first' may not exist on form '$form' (~FirstControl, ~SecondControl).
+Shared.latte:1 Control 'gone' does not exist on form '$form' (~FirstControl, ~SecondControl).
+Shared.latte:2 Form component 'first' may not exist.
+Shared.latte:2 Form component 'gone' does not exist.
+TypedControl.latte:2 Control 'gone' does not exist on form '$form' (~TypedControl).
+TypedControl.latte:3 The form is not named by a constant: the names in it are not checked.
+UnknownWriteControl.latte:1 Control 'gone' may not exist on form '$form' (~UnknownWriteControl).
+UntracedControl.latte:1 The form is not named by a constant: the names in it are not checked.
+WaysControl.latte:1 Control 'gone' does not exist on form '$component' (~WaysControl).
+WaysControl.latte:10 Control 'gone' does not exist on form '$fresh' (~WaysControl).
+WaysControl.latte:11 Control 'gone' does not exist on form '$passed' (~WaysControl).
+WaysControl.latte:13 Control 'gone' does not exist on form '$list['edit']' (~WaysControl).
+WaysControl.latte:14 Form component 'gone' does not exist.
+WaysControl.latte:15 Form component 'gone' does not exist.
+WaysControl.latte:2 Control 'gone' does not exist on form '$local' (~WaysControl).
+WaysControl.latte:3 Control 'gone' does not exist on form '$added' (~WaysControl).
+WaysControl.latte:4 Control 'gone' does not exist on form '$addedLocal' (~WaysControl).
+WaysControl.latte:5 Control 'gone' does not exist on form '$set' (~WaysControl).
+WaysControl.latte:6 Control 'gone' does not exist on form '$setLocal' (~WaysControl).
+WaysControl.latte:7 Control 'gone' does not exist on form '$created' (~WaysControl).
+WaysControl.latte:8 Control 'gone' does not exist on form '$built' (~WaysControl).
+WaysControl.latte:9 Control 'gone' may not exist on form '$held' (~WaysControl).

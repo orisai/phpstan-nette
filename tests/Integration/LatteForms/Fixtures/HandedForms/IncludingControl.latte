@@ -1,0 +1,7 @@
+{include 'Included.latte'}
+{include 'IncludedArgument.latte', given => $form}
+{include 'IncludedDeclared.latte', given => $form}
+{include 'IncludedUnknown.latte', given => $control['edit']->getForm()}
+{block content}{form $form}{input gone}{/form}{/block}
+{var $alias = $form}
+{form $alias}{input gone}{/form}

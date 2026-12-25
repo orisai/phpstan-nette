@@ -275,6 +275,37 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
+	/** Scenario 33: a field added in the factory of a form handed to the template reaches the template and back. */
+	public function testTheFactoryOfAHandedFormReachesTheTemplateWarm(): void
+	{
+		$missing = self::TEMPLATE . ':1 :: ' . LatteFormsRule::UNKNOWN_CONTROL_IDENTIFIER
+			. " :: Control 'email' does not exist on form '\$form' (" . self::CONTROL_CLASS . ').';
+		$this->assertScenario(
+			'lf-handed-factory',
+			[
+				[
+					'mutate' => fn (InvalidationScenario $scenario) => $scenario->write(
+						'ScratchBridgeFactory.php',
+						$this->factorySource(self::NAME_FIELD_ONLY),
+					),
+					'expect' => [$missing],
+				],
+				[
+					'mutate' => fn (InvalidationScenario $scenario) => $scenario->write(
+						'ScratchBridgeFactory.php',
+						$this->factorySource(self::BOTH_FIELDS),
+					),
+					'expect' => [],
+				],
+			],
+			function (InvalidationScenario $scenario): void {
+				$scenario->write('ScratchBridgeFactory.php', $this->factorySource(self::BOTH_FIELDS));
+				$scenario->write(self::CONTROL_CLASS . '.php', $this->handingControlSource());
+				$scenario->write(self::TEMPLATE, "{form \$form}{input name}{input email}{/form}\n");
+			},
+		);
+	}
+
 	private static function unusedAdder(string $className): string
 	{
 		return $className . '.php:6 :: shipmonk.deadMethod :: Unused ' . $className . '::__construct';
@@ -509,6 +540,48 @@ abstract class ScratchBridgeBaseControl extends \Nette\Application\UI\Control
 		\$form = new ScratchBridgeForm();
 $formFields
 		return \$form;
+	}
+
+}
+
+PHP;
+	}
+
+	private function factorySource(string $formFields): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+final class ScratchBridgeFactory
+{
+
+	public static function create(): ScratchBridgeForm
+	{
+		\$form = new ScratchBridgeForm();
+$formFields
+		return \$form;
+	}
+
+}
+
+PHP;
+	}
+
+	private function handingControlSource(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ScratchBridgeControl extends \Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$template = $this->getTemplate();
+		$form = ScratchBridgeFactory::create();
+		$template->form = $form;
+		$template->setFile(__DIR__ . '/bridge-form.latte');
+		$template->render();
 	}
 
 }

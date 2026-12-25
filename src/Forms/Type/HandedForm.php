@@ -32,6 +32,8 @@ use function unserialize;
 final class HandedForm implements TypeNodeResolverExtension
 {
 
+	private const FORMAT_VERSION = 1;
+
 	/** @var array<string, FormShapeType|null> */
 	private array $read = [];
 
@@ -41,6 +43,7 @@ final class HandedForm implements TypeNodeResolverExtension
 		$shape = self::shape($form->getFormShape(), $types);
 
 		return HandedType::class . '<' . $form->getClassName() . ", '" . base64_encode(serialize([
+			self::FORMAT_VERSION,
 			$form->isValidated(),
 			$form->getRenderer(),
 			array_keys($types),
@@ -73,11 +76,11 @@ final class HandedForm implements TypeNodeResolverExtension
 	private static function read(string $class, string $written): ?FormShapeType
 	{
 		$data = @unserialize((string) base64_decode($written, true));
-		if (!is_array($data)) {
+		if (!is_array($data) || ($data[0] ?? null) !== self::FORMAT_VERSION) {
 			return null;
 		}
 
-		[$validated, $renderer, $types, $shape] = $data;
+		[, $validated, $renderer, $types, $shape] = $data;
 		foreach ($types as $index => $type) {
 			$types[$index] = unserialize($type);
 		}
