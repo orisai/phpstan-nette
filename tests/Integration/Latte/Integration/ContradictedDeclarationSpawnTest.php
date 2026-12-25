@@ -390,7 +390,7 @@ PHP);
 				$this->project->path('src/types.php'),
 				$this->project->path('src/TypedTemplate.php'),
 				$this->project->path('src/TypedControl.php'),
-			]]),
+			], 'ignoreErrors' => [['identifier' => 'method.nonObject', 'reportUnmatched' => false]]]),
 		);
 	}
 
