@@ -47,6 +47,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\FileTypeMapper;
 use PHPStan\Type\ObjectType;
 use Throwable;
+use ReflectionNamedType;
 use function array_key_exists;
 use function array_keys;
 use function array_merge;
@@ -974,6 +975,15 @@ final class RenderFactsAssembler
 	{
 		$engine = new ObjectType(LatteEngine::class);
 		foreach ($classReflection->getNativeReflection()->getProperties() as $property) {
+			$native = $property->getType();
+			if ($native instanceof ReflectionNamedType && $native->isBuiltin() && !in_array(
+				$native->getName(),
+				['object', 'mixed', 'iterable'],
+				true,
+			)) {
+				continue;
+			}
+
 			if (!$classReflection->hasNativeProperty($property->getName())) {
 				continue; // @codeCoverageIgnore the native reflection lists only the properties it has
 			}
