@@ -28,9 +28,11 @@ use ReflectionNamedType;
 use Throwable;
 use function array_key_exists;
 use function array_values;
+use function file_get_contents;
 use function is_string;
 use function ksort;
 use function spl_object_id;
+use function strpos;
 use function strtolower;
 
 /**
@@ -278,6 +280,10 @@ final class EventSenders
 			}
 
 			$files[$file] = $file;
+			if (strpos((string) file_get_contents($file), $event) === false) {
+				continue;
+			}
+
 			$node = $this->classNode($file, $class->getName());
 			if ($node === null) {
 				return [[], array_values($files)]; // @codeCoverageIgnore reflection read the class from this file
