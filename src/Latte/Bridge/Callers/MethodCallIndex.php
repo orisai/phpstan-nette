@@ -270,7 +270,8 @@ final class MethodCallIndex
 		return $calls;
 	}
 
-	private function load(): void
+	/** Arranges the calls of every analysed file by name, once per process and the ones forked from it. */
+	public function load(): void
 	{
 		if ($this->byName !== null && $this->named !== null) {
 			return;
@@ -297,6 +298,7 @@ final class MethodCallIndex
 		$this->byName = $byName;
 		$this->named = $named;
 		$this->any = $any;
+		$this->files = [];
 	}
 
 	/**

@@ -3,7 +3,6 @@
 namespace OriPhpstan\Nette\Latte\Bridge\Callers;
 
 use OriPhpstan\Nette\Support\StoringFileReader;
-use function substr;
 
 final class MethodCallsReader implements StoringFileReader
 {
@@ -22,14 +21,12 @@ final class MethodCallsReader implements StoringFileReader
 
 	public function store(string $file): void
 	{
-		if (substr($file, -4) === '.php') {
-			$this->index->prime($file);
-		}
+		$this->index->prime($file);
 	}
 
 	public function finish(): void
 	{
-		// The index keeps each file's facts as it reads them.
+		$this->index->load();
 	}
 
 }

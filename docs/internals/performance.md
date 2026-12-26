@@ -252,7 +252,9 @@ a run with kept stores forks and walks nothing (`PreAnalysisParallelBuildTest`).
   store it, and the main process then runs the readers in serial order over the stored entries
   (`RegistrationIndex::prime()` reads the prefix of its universe, so only its per-file entries are split; of two files
   of one source the worker stores the first, as the priming would). Any other reader runs in the main process while
-  the workers do. Walk workers fork after the read-ahead and inherit the primed index.
+  the workers do. Walk workers fork after the read-ahead and inherit the primed index and
+  `MethodCallIndex`'s calls by name, arranged by its reader's `finish()`: no worker arranges them, and none holds the
+  facts per file beside them.
 - The serial build then runs unchanged and reads every unit from the memo or the store; a unit a dead worker left
   uncomputed, or one with an empty read set (never stored), is computed there. Only the main process writes the store
   (`replaceWith()`).
