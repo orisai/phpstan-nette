@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Forms\Cache;
 
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Forms\Support\BoundedMap;
+use OriPhpstan\Nette\Support\StoreDirectory;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
 use PHPStan\Analyser\DependencyTracker;
 use Throwable;
@@ -331,9 +332,7 @@ final class FormShapeCache
 	 */
 	private function acquireLock(string $key)
 	{
-		try {
-			FileSystem::createDir($this->directory());
-		} catch (Throwable $e) {
+		if (!StoreDirectory::create($this->directory())) {
 			return null;
 		}
 
@@ -362,6 +361,10 @@ final class FormShapeCache
 
 	private function writeAtomic(string $key, string $serialized): void
 	{
+		if (!StoreDirectory::create($this->directory())) {
+			return;
+		}
+
 		$path = $this->directory() . '/' . $key . '.ser';
 		$tmp = $this->directory() . '/' . $key . '.' . getmypid() . '.' . uniqid('', true) . '.tmp';
 

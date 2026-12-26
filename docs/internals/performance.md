@@ -255,6 +255,9 @@ a run with kept stores forks and walks nothing (`PreAnalysisParallelBuildTest`).
 - The serial build then runs unchanged and reads every unit from the memo or the store; a unit a dead worker left
   uncomputed, or one with an empty read set (never stored), is computed there. Only the main process writes the store
   (`replaceWith()`).
+- The workers write the first entries of a store together, before its directory exists. `StoreDirectory` creates it level
+  by level: PHP 7.4's recursive `mkdir()` fails at a level another process creates first and leaves the levels below
+  missing, so the entry would be lost without an error and computed again (`StoreDirectoryTest`).
 - Workers inherit no per-unit state that changes a result beyond what the serial build carries between units (the
   walk's summaries, reflection, the probe memo): a unit's facts are a function of the files they read, checked by the
   cold-run invariant and the differential test.
