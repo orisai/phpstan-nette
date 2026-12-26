@@ -4,12 +4,15 @@ namespace OriPhpstan\Nette\Latte\Postprocess\Eliminator;
 
 use OriPhpstan\Nette\Latte\Postprocess\GlobalPropertyFetchMatcher;
 use OriPhpstan\Nette\Latte\Postprocess\ImplicitBindingPruner;
+use OriPhpstan\Nette\Latte\Postprocess\WrittenVariables;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\ConstFetch;
@@ -28,6 +31,7 @@ use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Echo_;
 use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor;
@@ -139,6 +143,8 @@ final class FormsMacroEliminator extends EliminatorVisitor
 	/** @var list<array{bool, Expr|null}> */
 	private array $providerScopes = [];
 
+	private FormScopes $scopes;
+
 	public function describePattern(): string
 	{
 		return '{form x}/{form $var}/{formContext x}/<form n:name> $form = formsStack[] = uiControl["x"] '
@@ -164,6 +170,7 @@ final class FormsMacroEliminator extends EliminatorVisitor
 	public function beforeTraverse(array $nodes)
 	{
 		$this->providerScopes = [];
+		$this->scopes = new FormScopes();
 
 		return null;
 	}
@@ -175,6 +182,14 @@ final class FormsMacroEliminator extends EliminatorVisitor
 	{
 		if ($node instanceof ClassMethod) {
 			$this->providerScopes = [];
+			$this->scopes = new FormScopes();
+		} elseif ($node instanceof Foreach_) {
+			$this->noteWrites($node->valueVar);
+			if ($node->keyVar !== null) {
+				$this->noteWrites($node->keyVar);
+			}
+		} elseif ($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp) {
+			$this->noteWrites($node->var);
 		}
 
 		return null;
@@ -189,6 +204,7 @@ final class FormsMacroEliminator extends EliminatorVisitor
 			$this->noteInputBinding($node->expr);
 			$rebuilt = $this->rebuildFormOpen($node->expr) ?? $this->rebuildContainerPush($node->expr);
 			$this->noteProviderScopeOpen($node->expr, $rebuilt);
+			$this->noteScopeOpen($node->expr, $rebuilt);
 			if ($rebuilt !== null) {
 				$rebuilt->setAttribute(ImplicitBindingPruner::ATTRIBUTE, ImplicitBindingPruner::KIND_VALUE);
 
@@ -234,6 +250,7 @@ final class FormsMacroEliminator extends EliminatorVisitor
 			return null;
 		}
 
+		$this->noteScopeClose($node);
 		$element = $this->rebuildProviderElement($node);
 		if ($element !== null) {
 			return $element;
@@ -295,6 +312,50 @@ final class FormsMacroEliminator extends EliminatorVisitor
 		}
 
 		$this->providerScopes[] = [$bindsForm, $bindsForm && $rebuilt !== null ? $rebuilt->expr : null];
+	}
+
+	private function noteWrites(Expr $target): void
+	{
+		if (in_array(self::FORM_VAR, WrittenVariables::of($target), true)) {
+			$this->scopes->writeForm();
+		}
+	}
+
+	private function noteScopeOpen(Expr $expr, ?Assign $rebuilt): void
+	{
+		if ($rebuilt !== null && $rebuilt->expr instanceof StaticCall) {
+			$name = $this->matchHelperCall($rebuilt->expr, 'formContainer');
+			if ($name !== null) {
+				$this->scopes->openContainer($name);
+			} else {
+				$this->scopes->openForm(
+					$rebuilt->expr->hasAttribute(Helpers::FORM_SCOPE_ATTRIBUTE)
+						? null
+						: $this->matchHelperCall($rebuilt->expr, 'form'),
+				);
+			}
+
+			return;
+		}
+
+		$target = $expr instanceof Assign && $expr->expr instanceof Assign ? $expr->expr : $expr;
+		if (
+			($expr instanceof Assign && $this->isFormsStackPush($expr->var))
+			|| ($target instanceof Assign && $this->isFormsStackPush($target->var))
+			|| ($expr instanceof MethodCall && $this->isProviderCall($expr, self::PROVIDER_BEGIN))
+		) {
+			$this->scopes->openUnknown();
+		}
+	}
+
+	private function noteScopeClose(Expr $expr): void
+	{
+		if (
+			($expr instanceof FuncCall && $this->isFormsStackCall($expr, 'array_pop'))
+			|| ($expr instanceof MethodCall && $this->isProviderCall($expr, self::PROVIDER_END))
+		) {
+			$this->scopes->close();
+		}
 	}
 
 	/** Matches `$form = $this->global->forms->end() ?? $form;`. */
@@ -1073,6 +1134,11 @@ final class FormsMacroEliminator extends EliminatorVisitor
 		if ($replaced->hasAttribute('startLine')) {
 			$attributes['startLine'] = $replaced->getStartLine();
 			$attributes['endLine'] = $replaced->getEndLine();
+		}
+
+		$scope = $this->scopes->current();
+		if ($scope !== null) {
+			$attributes[FormScopes::ATTRIBUTE] = $scope;
 		}
 
 		return new StaticCall(

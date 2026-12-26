@@ -88,7 +88,7 @@ final class MacroVerdict
 		$ofSubclass = null;
 		foreach ($forms as $form) {
 			$containerPath = $reference->getContainerPath();
-			$walk = $form->walk($containerPath, $name, $rowsProven, $reference->getProofs());
+			$walk = $form->walk($containerPath, $name, $rowsProven, $reference->getProofsAndPassed());
 			if ($walk[0] === ResolvedForm::LOOKUP_PRESENT) {
 				$identity = $form->identify($containerPath, $name, $rowsProven, true);
 				if ($identity === null || $this->suitability->mismatch($reference->getKind(), $identity) === null) {
@@ -151,7 +151,7 @@ final class MacroVerdict
 		$renderers = $unresolved;
 		foreach ($forms as $at => $form) {
 			$renderers[] = $form->getRendererClass();
-			$walk = $form->walk($containerPath, $name, $rowsProven, $reference->getProofs());
+			$walk = $form->walk($containerPath, $name, $rowsProven, $reference->getProofsAndPassed());
 			if (ResolvedForm::leavesAt($walk, $containerPath)) {
 				if ($walk[0] === ResolvedForm::WALK_OPEN) {
 					$walks[$at] = [$owners[$at], $walk];
@@ -173,6 +173,7 @@ final class MacroVerdict
 		$absent = [];
 		if (
 			!$reference->isProven()
+			&& !$reference->isPassed()
 			&& (
 				$unresolved !== []
 				|| !$atEnd

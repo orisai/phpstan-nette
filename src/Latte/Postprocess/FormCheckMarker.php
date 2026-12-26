@@ -7,14 +7,12 @@ use OriPhpstan\Nette\Support\ConditionTerm;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
-use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\Isset_;
-use PhpParser\Node\Expr\List_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
@@ -27,7 +25,6 @@ use PhpParser\Node\Stmt\Else_;
 use PhpParser\Node\Stmt\ElseIf_;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\If_;
-use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitorAbstract;
 use function array_flip;
@@ -55,7 +52,8 @@ final class FormCheckMarker extends NodeVisitorAbstract
 	 */
 	public const CHECKS_ATTRIBUTE = 'latte.formChecks';
 
-	private const REFERENCES = ['formField', 'formFieldPart', 'formInput', 'formLabel', 'formContainer'];
+	/** The Helpers methods the tags reading a component of a form compile to. */
+	public const REFERENCES = ['formField', 'formFieldPart', 'formInput', 'formLabel', 'formContainer'];
 
 	private const RECEIVERS = ['form', 'formContainer', 'control', 'presenter'];
 
@@ -218,16 +216,8 @@ final class FormCheckMarker extends NodeVisitorAbstract
 
 	private function write(Expr $target): void
 	{
-		foreach (
-			$target instanceof Variable
-				? [$target]
-				: ($target instanceof List_ || $target instanceof Array_
-					? (new NodeFinder())->findInstanceOf($target, Variable::class)
-					: []) as $variable
-		) {
-			if (is_string($variable->name)) {
-				$this->written[$variable->name] = true;
-			}
+		foreach (WrittenVariables::of($target) as $variable) {
+			$this->written[$variable] = true;
 		}
 	}
 

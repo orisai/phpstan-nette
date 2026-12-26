@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
 use OriPhpstan\Nette\Component\Tree\PendingJudgement;
+use PHPStan\Node\CollectedDataNode;
 use function assert;
 use function serialize;
 use function usort;
@@ -35,7 +36,7 @@ final class ExistencePendingJudgement implements PendingJudgement
 		return PendingExistenceCollector::class;
 	}
 
-	public function judge(string $file, array $entries, ChildAdds $adds): array
+	public function judge(string $file, array $entries, ChildAdds $adds, CollectedDataNode $collected): array
 	{
 		/** @var list<Pending> $pending */
 		$pending = $entries;

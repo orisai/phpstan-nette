@@ -2,11 +2,14 @@
 
 namespace OriPhpstan\Nette\LatteForms;
 
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\ExistenceProof;
 use PHPStan\Node\CollectedDataNode;
 use function array_column;
 use function array_intersect_key;
+use function array_merge;
+use function array_slice;
 use function array_values;
 use function count;
 use function serialize;
@@ -28,12 +31,18 @@ final class TagChecks
 	/** @var array<string, array<int, list<FormTag>>> name pattern => line of the reference => labels */
 	private array $labels = [];
 
+	private TagOrder $order;
+
+	private PassedTags $passed;
+
 	/**
 	 * @param list<FormTag> $collected
-	 * @param list<ControlReference> $references
+	 * @param list<list<ControlReference>> $openings
 	 */
-	private function __construct(array $collected, array $references)
+	private function __construct(array $collected, array $openings)
 	{
+		$this->order = new TagOrder($openings);
+		$this->passed = new PassedTags($collected);
 		$labels = [];
 		foreach ($collected as $tag) {
 			if ($tag[2]) {
@@ -44,7 +53,7 @@ final class TagChecks
 		}
 
 		$lines = [];
-		foreach ($labels === [] ? [] : $references as $reference) {
+		foreach ($labels === [] ? [] : array_merge(...$openings) as $reference) {
 			if ($reference->getKind() === ControlReference::KIND_LABEL) {
 				$lines[(string) $reference->getName()][] = $reference->getLine();
 			}
@@ -67,11 +76,11 @@ final class TagChecks
 
 	/**
 	 * @param list<FormTag> $collected
-	 * @param list<ControlReference> $references every reference of the template
+	 * @param list<list<ControlReference>> $openings the references of each form and region of the template
 	 */
-	public static function of(array $collected, array $references): self
+	public static function of(array $collected, array $openings): self
 	{
-		return new self($collected, $references);
+		return new self($collected, $openings);
 	}
 
 	/**
@@ -115,6 +124,19 @@ final class TagChecks
 		}
 
 		return array_values($proofs ?? []);
+	}
+
+	/**
+	 * @return list<ExistenceProof> what the reads every path to the reference passes prove
+	 */
+	public function passedOf(ControlReference $reference): array
+	{
+		$depth = $this->passed->depthOf($this->order->keyOf($reference));
+
+		return $depth === 0 ? [] : [new ExistenceProof(ExistenceProof::PLACE, [
+			...$reference->getContainerPath(),
+			...array_slice(ComponentPath::split((string) $reference->getName()), 0, $depth),
+		])];
 	}
 
 	/**

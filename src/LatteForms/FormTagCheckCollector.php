@@ -5,8 +5,11 @@ namespace OriPhpstan\Nette\LatteForms;
 use Nette\Application\UI\Presenter;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
+use OriPhpstan\Nette\Component\Shape\PassedReads;
+use OriPhpstan\Nette\Component\Shape\TagReads;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
+use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Postprocess\FormCheckMarker;
 use OriPhpstan\Nette\Latte\Postprocess\FormTagMarker;
@@ -19,21 +22,25 @@ use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PHPStan\Analyser\Scope;
 use PHPStan\Collectors\Collector;
 use PHPStan\Node\Printer\ExprPrinter;
 use PHPStan\Type\ObjectType;
 use function count;
+use function in_array;
 use function is_array;
 use function is_string;
 use function ltrim;
+use function max;
+use function min;
 
 /**
- * Collects per form tag of a template that checks components or has a tag under a condition: the components proven to
- * exist where the tag stands, by the variable they are read from, and the terms of the conditions around it.
+ * Collects of each form tag of a template what is known where it stands: the components the checks prove to exist, by the
+ * variable they are read from, the terms of the conditions around it and how much of its name is read before it.
  *
- * @phpstan-type FormTag array{string, int, bool, string, list<array{string, list<string>}>, list<array{string, string}>}
+ * @phpstan-type FormTag array{string, int, bool, string, list<array{string, list<string>}>, list<array{string, string}>, ControlReference::KIND_*|null, int}
  *
  * @implements Collector<StaticCall, FormTag>
  */
@@ -47,6 +54,13 @@ final class FormTagCheckCollector implements Collector
 	public const RENDERER = 'control';
 
 	private const PRESENTER = 'presenter';
+
+	private const KINDS = [
+		'input' => ControlReference::KIND_INPUT,
+		'inputError' => ControlReference::KIND_INPUT_ERROR,
+		FormTagMarker::LABEL => ControlReference::KIND_LABEL,
+		FormTagMarker::N_NAME => ControlReference::KIND_NAME_ATTR,
+	];
 
 	private LatteUniverse $universe;
 
@@ -68,15 +82,19 @@ final class FormTagCheckCollector implements Collector
 
 	/**
 	 * @param StaticCall $node
-	 * @return FormTag|null template, line, whether the tag is a label, name pattern, proven paths, and each term normalised and as written
+	 * @return FormTag|null template, line, whether the tag is a label, name pattern, proven paths, and each term normalised and as written,
+	 *   the kind of the tag where the compiled code tells it, and how many components of the name are read before the tag
 	 */
 	public function processNode(Node $node, Scope $scope): ?array
 	{
 		$checks = $node->getAttribute(FormCheckMarker::CHECKS_ATTRIBUTE);
 		$conditions = $node->getAttribute(FormCheckMarker::CONDITIONS_ATTRIBUTE);
+		$reads = $node->getAttribute(TagReads::ATTRIBUTE);
 		$name = $node->args[0] ?? null;
 		if (
-			(!is_array($checks) && !is_array($conditions))
+			(!is_array($checks) && !is_array($conditions) && !$reads instanceof TagReads)
+			|| !$node->name instanceof Identifier
+			|| !in_array($node->name->toString(), FormCheckMarker::REFERENCES, true)
 			|| !$this->enabled
 			|| !$node->class instanceof Name
 			|| ltrim($node->class->toString(), '\\') !== Helpers::class
@@ -116,7 +134,25 @@ final class FormTagCheckCollector implements Collector
 			$pattern,
 			$proven,
 			$terms,
+			$node->name->toString() === self::CONTAINER
+				? ControlReference::KIND_CONTAINER
+				: self::KINDS[$node->getAttribute(FormTagMarker::TAG_ATTRIBUTE)] ?? null,
+			$reads instanceof TagReads ? self::passed($reads, $name->value, $pattern, $scope) : 0,
 		];
+	}
+
+	private static function passed(TagReads $reads, Expr $name, string $pattern, Scope $scope): int
+	{
+		$depth = 0;
+		foreach ($reads->getReceivers() as $receiver) {
+			$depth = max($depth, PassedReads::depth($receiver, $name, $scope));
+		}
+
+		$segments = count(PassedReads::segments($name, $scope));
+		$written = count(ComponentPath::split($pattern));
+
+		// A variable naming a path is one segment of the pattern.
+		return $depth === $segments || $segments <= $written ? min($depth, $written) : 0;
 	}
 
 	private static function isProven(Expr $check, Scope $scope): bool

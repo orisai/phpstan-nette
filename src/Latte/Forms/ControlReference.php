@@ -47,11 +47,15 @@ final class ControlReference
 	/** @var list<ExistenceProof> */
 	private array $proofs;
 
+	/** @var list<ExistenceProof> */
+	private array $passed;
+
 	/**
 	 * @param self::KIND_* $kind
 	 * @param list<string> $containerPath
 	 * @param list<array{int, string}> $dynamicNames
 	 * @param list<ExistenceProof> $proofs
+	 * @param list<ExistenceProof> $passed known of the analysed template only, so not part of the stored data
 	 */
 	public function __construct(
 		string $kind,
@@ -61,7 +65,8 @@ final class ControlReference
 		bool $guarded = false,
 		array $dynamicNames = [],
 		bool $ofFormVariable = false,
-		array $proofs = []
+		array $proofs = [],
+		array $passed = []
 	)
 	{
 		$this->kind = $kind;
@@ -72,6 +77,7 @@ final class ControlReference
 		$this->dynamicNames = $dynamicNames;
 		$this->ofFormVariable = $ofFormVariable;
 		$this->proofs = $proofs;
+		$this->passed = $passed;
 	}
 
 	/**
@@ -183,6 +189,22 @@ final class ControlReference
 	public function getProofs(): array
 	{
 		return $this->proofs;
+	}
+
+	/**
+	 * @return list<ExistenceProof> what the checks and the reads before the reference prove
+	 */
+	public function getProofsAndPassed(): array
+	{
+		return [...$this->proofs, ...$this->passed];
+	}
+
+	/**
+	 * Whether every path to the reference passes a read of the named component, which may still certainly be missing.
+	 */
+	public function isPassed(): bool
+	{
+		return ExistenceProof::anyCovers($this->passed, $this->path());
 	}
 
 	/**

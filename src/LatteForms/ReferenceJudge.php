@@ -90,6 +90,7 @@ final class ReferenceJudge
 	 *
 	 * @param array<string, array<int, array<string, bool>>>|null $rowKeyLines template => line => name pattern => whether every value of it is a row key; null for every one
 	 * @param list<ExistenceProof> $proofs what the checks around the reference prove
+	 * @param list<ExistenceProof> $passed what the reads before the reference prove
 	 * @return list<Outcome>
 	 */
 	public function judge(
@@ -97,14 +98,15 @@ final class ReferenceJudge
 		OpenedForms $opened,
 		ControlReference $reference,
 		?array $rowKeyLines,
-		array $proofs = []
+		array $proofs = [],
+		array $passed = []
 	): array
 	{
 		if ($reference->getName() === null) {
 			return [];
 		}
 
-		$every = $this->groups($template, $opened, $reference, $rowKeyLines, $proofs);
+		$every = $this->groups($template, $opened, $reference, $rowKeyLines, $proofs, $passed);
 		$partly = $this->partly($every);
 		$groups = self::unguarded($every);
 		$known = array_filter($groups, static fn (array $group): bool => !$group['form']->isPossible());
@@ -162,7 +164,7 @@ final class ReferenceJudge
 					$group['reference']->getContainerPath(),
 					(string) $group['reference']->getName(),
 					$group['rowsProven'],
-					$group['reference']->getProofs(),
+					$group['reference']->getProofsAndPassed(),
 				);
 				if ($walk[0] !== ResolvedForm::WALK_PARTLY) {
 					continue;
@@ -203,7 +205,7 @@ final class ReferenceJudge
 				$partly = $form->partlyHeld(
 					$group['reference']->getContainerPath(),
 					(string) $group['reference']->getName(),
-					$group['reference']->getProofs(),
+					$group['reference']->getProofsAndPassed(),
 				);
 				if ($partly !== null) {
 					$outcome['partly'][] = $partly;
@@ -325,6 +327,7 @@ final class ReferenceJudge
 	 *
 	 * @param array<string, array<int, array<string, bool>>>|null $rowKeyLines
 	 * @param list<ExistenceProof> $proofs
+	 * @param list<ExistenceProof> $passed
 	 * @return array<string, Group>
 	 */
 	public function groups(
@@ -332,7 +335,8 @@ final class ReferenceJudge
 		OpenedForms $opened,
 		ControlReference $reference,
 		?array $rowKeyLines,
-		array $proofs = []
+		array $proofs = [],
+		array $passed = []
 	): array
 	{
 		$groups = [];
@@ -342,7 +346,7 @@ final class ReferenceJudge
 				continue;
 			}
 
-			$resolved = $form->resolve($reference, $proofs);
+			$resolved = $form->resolve($reference, $proofs, $passed);
 			$path = $form->path()
 				. "\0" . $resolved->provenDepth()
 				. ($resolved->isGuarded() ? "\0guarded" : '')

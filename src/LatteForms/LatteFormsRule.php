@@ -186,7 +186,7 @@ final class LatteFormsRule implements Rule
 			$openings = $this->openForms->openingsOf($relPath);
 			$checks = TagChecks::of(
 				$tags[$relPath] ?? [],
-				array_merge(...array_column($openings, 'references')),
+				array_column($openings, 'references'),
 			);
 			foreach ($openings as $opening) {
 				$site = $opening['site'];
@@ -231,6 +231,7 @@ final class LatteFormsRule implements Rule
 						$reference,
 						$rowKeys,
 						$checks->proofsOf($reference),
+						$checks->passedOf($reference),
 					);
 					foreach ($outcomes as $outcome) {
 						$added = self::isAddedByTemplate($outcome, $relPath, $opened, $adds);
@@ -481,7 +482,10 @@ final class LatteFormsRule implements Rule
 		}
 
 		if ($tip !== null) {
-			return self::possiblyUnknownControl($path, $formName, $outcome['renderers'], $tip, $file, $line);
+			// Another form or an override may be read here, which the reads before the tag have passed as well.
+			return $reference->isPassed()
+				? null
+				: self::possiblyUnknownControl($path, $formName, $outcome['renderers'], $tip, $file, $line);
 		}
 
 		return $outcome['kind'] === ReferenceJudge::PENDING

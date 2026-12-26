@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\LatteComponent;
 use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\PendingJudgement;
+use PHPStan\Node\CollectedDataNode;
 use function array_values;
 use function usort;
 
@@ -26,7 +27,7 @@ final class TemplatePendingJudgement implements PendingJudgement
 		return PendingTemplateExistenceCollector::class;
 	}
 
-	public function judge(string $file, array $entries, ChildAdds $adds): array
+	public function judge(string $file, array $entries, ChildAdds $adds, CollectedDataNode $collected): array
 	{
 		/** @var list<Pending> $pending */
 		$pending = $entries;

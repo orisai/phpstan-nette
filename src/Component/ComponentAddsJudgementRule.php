@@ -83,7 +83,7 @@ final class ComponentAddsJudgementRule implements Rule
 		foreach ($pending as $index => $files) {
 			ksort($files);
 			foreach ($files as $file => $entries) {
-				foreach ($this->judgements[$index]->judge($file, $entries, $adds) as $error) {
+				foreach ($this->judgements[$index]->judge($file, $entries, $adds, $node) as $error) {
 					$errors[] = $error;
 				}
 			}

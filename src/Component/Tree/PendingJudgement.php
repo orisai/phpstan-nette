@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Component\Tree;
 
 use PhpParser\Node;
 use PHPStan\Collectors\Collector;
+use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\IdentifierRuleError;
 
 /**
@@ -20,8 +21,9 @@ interface PendingJudgement
 
 	/**
 	 * @param list<mixed> $entries
+	 * @param CollectedDataNode $collected what every collector and rule collected in the run
 	 * @return list<IdentifierRuleError>
 	 */
-	public function judge(string $file, array $entries, ChildAdds $adds): array;
+	public function judge(string $file, array $entries, ChildAdds $adds, CollectedDataNode $collected): array;
 
 }

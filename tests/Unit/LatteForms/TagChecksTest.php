@@ -18,10 +18,10 @@ final class TagChecksTest extends BaseTestCase
 		$second = new ControlReference(ControlReference::KIND_LABEL, 'first', [], 5, false);
 		$checks = TagChecks::of(
 			[
-				['a.latte', 6, true, 'first', [], []],
-				['a.latte', 3, true, 'first', [['control', ['form', 'first']]], [['$this->on', '$control->on']]],
+				['a.latte', 6, true, 'first', [], [], null, 0],
+				['a.latte', 3, true, 'first', [['control', ['form', 'first']]], [['$this->on', '$control->on']], null, 0],
 			],
-			[$second, $first],
+			[[$second, $first]],
 		);
 
 		self::assertSame([['base' => 'renderer', 'path' => ['form', 'first']]], self::proofs($checks, $first));
@@ -35,10 +35,10 @@ final class TagChecksTest extends BaseTestCase
 		$reference = new ControlReference(ControlReference::KIND_LABEL, 'first', [], 2, false);
 		$checks = TagChecks::of(
 			[
-				['a.latte', 3, true, 'first', [['control', ['form', 'first']]], []],
-				['a.latte', 6, true, 'first', [['control', ['form', 'first']]], []],
+				['a.latte', 3, true, 'first', [['control', ['form', 'first']]], [], null, 0],
+				['a.latte', 6, true, 'first', [['control', ['form', 'first']]], [], null, 0],
 			],
-			[$reference],
+			[[$reference]],
 		);
 
 		self::assertSame([], self::proofs($checks, $reference));

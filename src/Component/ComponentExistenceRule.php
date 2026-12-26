@@ -204,7 +204,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 						$owner,
 						Certainty::NEVER,
 						[$subclassReason],
-						ExistenceGuard::caught($node, $scope, $this->reflectionProvider),
+						ExistenceGuard::handled($node, $scope, $this->reflectionProvider),
 					);
 
 					return $error === null ? [] : [$error];
@@ -236,7 +236,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			$judged = self::openedBy($judged, $subclassReason);
 		}
 
-		$caught = ExistenceGuard::caught($node, $scope, $this->reflectionProvider);
+		$caught = ExistenceGuard::handled($node, $scope, $this->reflectionProvider);
 		if (isset($judged['pending'])) {
 			self::pend(
 				$caught ? ExistencePendingJudgement::CAUGHT_READ : ExistencePendingJudgement::READ,

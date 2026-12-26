@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
+use OriPhpstan\Nette\Component\Shape\PassedReads;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\OffsetGetOverride;
 use OriPhpstan\Nette\Component\Tree\OverriddenReads;
@@ -228,6 +229,9 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 
 		$this->reported[$key] = true;
 		$caught = ExistenceGuard::caught($node, $scope, $this->reflectionProvider);
+		$handled = $caught
+			|| PassedReads::isPassed($receiver, $nameExpr, $scope)
+			|| ($node instanceof StaticCall && $this->passedOnPresenter($nameExpr, $scope));
 		if ($isForm && !$caught) {
 			$scope->emitCollectedData(MissingFormCollector::class, [
 				$this->renderers->templateOf($scope),
@@ -248,7 +252,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 				$line,
 				$partials,
 				LatteProvenanceTipRule::tipOf($node, $scope, $this->edges),
-				$caught,
+				$handled,
 				$override,
 				$this->renderers->isPossible($scope),
 				$isForm,
@@ -265,7 +269,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 			$answers,
 			$read->getVariable(),
 			$line,
-			$caught,
+			$handled,
 			null,
 			null,
 			ChildExistence::closedTips(array_values($partials)),
@@ -363,11 +367,23 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 	/** Whether `{ifset $presenter['x']}` guards the read: in a presenter's template `$control` is the presenter. */
 	private function guardedOnPresenter(Expr $nameExpr, Scope $scope): bool
 	{
+		return $this->isPresenter($scope)
+			&& ExistenceGuard::guarded(new Variable(RendererRead::PRESENTER), $nameExpr, $scope);
+	}
+
+	private function passedOnPresenter(Expr $nameExpr, Scope $scope): bool
+	{
+		return $this->isPresenter($scope)
+			&& PassedReads::isPassed(new Variable(RendererRead::PRESENTER), $nameExpr, $scope);
+	}
+
+	/** Whether `$control` of the template is its `$presenter`. */
+	private function isPresenter(Scope $scope): bool
+	{
 		$presenters = $this->renderers->classesOf($scope, RendererRead::PRESENTER);
 
 		return $presenters !== []
-			&& $presenters === $this->renderers->classesOf($scope, RendererRead::CONTROL)
-			&& ExistenceGuard::guarded(new Variable(RendererRead::PRESENTER), $nameExpr, $scope);
+			&& $presenters === $this->renderers->classesOf($scope, RendererRead::CONTROL);
 	}
 
 	private static function receiverOf(Expr $read): ?Expr

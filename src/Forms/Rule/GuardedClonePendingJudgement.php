@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Component\Adds\ComponentAdd;
 use OriPhpstan\Nette\Component\Adds\ComponentAdds;
 use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\PendingJudgement;
+use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\RuleErrorBuilder;
 use function array_keys;
 use function array_unique;
@@ -33,7 +34,7 @@ final class GuardedClonePendingJudgement implements PendingJudgement
 		return PendingGuardedCloneCollector::class;
 	}
 
-	public function judge(string $file, array $entries, ChildAdds $adds): array
+	public function judge(string $file, array $entries, ChildAdds $adds, CollectedDataNode $collected): array
 	{
 		assert($adds instanceof ComponentAdds);
 		/** @var list<PendingGuardedClone> $pending */

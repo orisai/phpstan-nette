@@ -182,8 +182,9 @@ final class OpenedForm
 	 * The reference with its path from the form and everything proven of the form there.
 	 *
 	 * @param list<ExistenceProof> $proofs what the checks in the reference's own code prove
+	 * @param list<ExistenceProof> $passed what the reads before the reference prove
 	 */
-	public function resolve(ControlReference $reference, array $proofs = []): ControlReference
+	public function resolve(ControlReference $reference, array $proofs = [], array $passed = []): ControlReference
 	{
 		$containerPath = [...$this->containerPath, ...$reference->getContainerPath()];
 
@@ -196,6 +197,7 @@ final class OpenedForm
 			$reference->getDynamicNames(),
 			$reference->isOfFormVariable(),
 			[...$this->proofs, ...$this->proven([...$reference->getProofs(), ...$proofs])],
+			$this->proven($passed),
 		);
 	}
 

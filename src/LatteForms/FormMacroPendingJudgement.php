@@ -6,7 +6,9 @@ use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
 use OriPhpstan\Nette\Component\Tree\OffsetGetOverride;
 use OriPhpstan\Nette\Component\Tree\PendingJudgement;
+use PHPStan\Node\CollectedDataNode;
 use function array_keys;
+use function array_values;
 use function implode;
 use function usort;
 
@@ -24,11 +26,12 @@ final class FormMacroPendingJudgement implements PendingJudgement
 		return PendingFormMacroCollector::class;
 	}
 
-	public function judge(string $file, array $entries, ChildAdds $adds): array
+	public function judge(string $file, array $entries, ChildAdds $adds, CollectedDataNode $collected): array
 	{
 		/** @var list<Pending> $pending */
 		$pending = $entries;
 		usort($pending, static fn (array $a, array $b): int => [$a[0], $a[2], $a[1]] <=> [$b[0], $b[2], $b[1]]);
+		$passed = new PassedTags(array_values($collected->get(FormTagCheckCollector::class)[$file] ?? []));
 		$errors = [];
 		$seen = [];
 		foreach ($pending as $entry) {
@@ -39,7 +42,7 @@ final class FormMacroPendingJudgement implements PendingJudgement
 			}
 
 			$seen[$key] = true;
-			$override = $entry[5] ?? null;
+			$override = $entry[5];
 			if ($override !== null && !$override[4]) {
 				$errors[] = ExistenceVerdict::overridden(
 					$override[0],
@@ -68,6 +71,11 @@ final class FormMacroPendingJudgement implements PendingJudgement
 			if ($override !== null) {
 				$why = $why === [] ? [LatteFormsRule::missingTip($renderers)] : $why;
 				$why[] = LatteFormsRule::subclassTip(OffsetGetOverride::subclassReason($override[2]));
+			}
+
+			// Only what may be missing is proven by the reads before the tag.
+			if ($why !== [] && $entry[6] !== null && $passed->isPassed($entry[6])) {
+				continue;
 			}
 
 			$errors[] = $why === []

@@ -450,6 +450,7 @@ final class AnalysisPipeline
 		$processed = $traverser->traverse($stmts);
 		FormTagMarker::mark($processed);
 		FormCheckMarker::mark($processed);
+		TagReadMarker::mark($processed);
 
 		// After the eliminators: FormsMacroEliminator has told {form x} apart from {form $var} by then.
 		$this->lastProviderMacroSites = $this->providerScanEnabled
