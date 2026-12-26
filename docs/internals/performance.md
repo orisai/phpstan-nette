@@ -470,6 +470,11 @@ repeats per expression is kept per class and method of the current file:
 | `FormAccessExpressionTypeResolver` and `FormReadJudge` judge only `getComponent()` and `offsetGet()` among method calls | `certainlyMissing()`, `judge()` calls; `DependencyRecorder::capture()` | 223,534, 357,651; 2,216,094 | 16,625, 150,742; 2,009,185 |
 | `FormReadJudge` looks for an existence guard only on a receiver it has a shape for | `FormReadJudge::guarded()`, `ExistenceGuard::guarded()` calls | 14,025, 17,641 | 9,997, 13,613 |
 
+The dependency frame of a lookup (`DependencyRecorder::track()`) costs more than most tests, so what only the scope
+decides is tested before it: the parameter of a form callback is looked for in an anonymous function only, a handler's
+form only for a variable whose type names a container (`Forms\Component\Subtypes`). A test that reads a file stays
+inside the frame, which records it.
+
 A resolver that asked `$scope->getType($expr)` and then declines by `null` makes PHPStan compute the type a second time:
 it returns the type it was given instead (`ComponentAccessTypeResolver`).
 

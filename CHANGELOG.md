@@ -570,7 +570,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   a file's bodies, the variables a body writes, the properties a statement reads, the calls of a file, the bodies
   appending event handlers and the template surface of a class are read once; methods are selected by name, declaring
   class or file before PHPStan's reflection wraps them; equal component trees and callables are joined as they are;
-  recorded dependencies are joined as whole sets. Findings are the same; `AnalysisBench` counts 2–8 % fewer
+  recorded dependencies are joined as whole sets; variables no form can be in are not looked up. Findings are the same; `AnalysisBench` counts 2–8 % fewer
   instructions, `FormShapeBench` 6–9 %, `RenderWalkBench` 10–62 %
 - Tests: `make tests` runs every process with its temporary files in the directory of the run, removed at its end, an
   OPcache file cache shared across the run and, where PHPStan ships it, the turbo extension loaded by ini instead of
