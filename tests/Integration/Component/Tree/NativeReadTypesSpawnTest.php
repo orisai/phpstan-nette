@@ -190,7 +190,10 @@ final class Rows
 			$row->addText('name');
 		});
 
-		return isset($form['rows'][0]);
+		$first = isset($form['rows'][0]);
+		$again = isset($form['rows'][0]);
+
+		return $first && $again;
 	}
 
 }
@@ -203,10 +206,8 @@ PHP);
 			}
 		}
 
-		self::assertSame(
-			['orisai.nette.component.constantExistenceCheck: Form component \'0\' in isset() always exists.'],
-			$found,
-		);
+		$always = 'orisai.nette.component.constantExistenceCheck: Form component \'0\' in isset() always exists.';
+		self::assertSame([$always], $found);
 	}
 
 	/**
