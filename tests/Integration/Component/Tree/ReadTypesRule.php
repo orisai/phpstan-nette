@@ -12,7 +12,7 @@ use PHPStan\Type\VerbosityLevel;
 use function implode;
 
 /**
- * Reports the type and the native type of each offset, method call and variable, asked in a given order.
+ * Reports the type and the native type of each offset, method call, variable, `isset()` and `??`, asked in a given order.
  *
  * @implements Rule<Expr>
  */
@@ -39,6 +39,8 @@ final class ReadTypesRule implements Rule
 			!$node instanceof Expr\ArrayDimFetch
 			&& !$node instanceof Expr\MethodCall
 			&& !$node instanceof Expr\Variable
+			&& !$node instanceof Expr\Isset_
+			&& !$node instanceof Expr\BinaryOp\Coalesce
 		) {
 			return [];
 		}
@@ -54,8 +56,8 @@ final class ReadTypesRule implements Rule
 		return [
 			RuleErrorBuilder::message(implode(' | ', [
 				(new Standard())->prettyPrintExpr($node),
-				$type->describe(VerbosityLevel::typeOnly()),
-				$native->describe(VerbosityLevel::typeOnly()),
+				$type->describe(VerbosityLevel::precise()),
+				$native->describe(VerbosityLevel::precise()),
 			]))->identifier(self::IDENTIFIER)->build(),
 		];
 	}

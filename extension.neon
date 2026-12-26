@@ -11,6 +11,8 @@ includes:
 	- config/dicTracing.neon
 	- config/link.neon
 	- config/latteLink.neon
+	# After every other expression type resolver, whose declined native types it answers.
+	- config/nativeTypes.neon
 
 parametersSchema:
 	orisai: arrayOf(array(), string())

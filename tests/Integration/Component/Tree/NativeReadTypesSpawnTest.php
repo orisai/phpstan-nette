@@ -153,7 +153,7 @@ PHP;
 		$types = $this->types(false);
 		self::assertSame($types, $this->types(true));
 
-		$form = Form::class;
+		$form = Form::class . '{users: int|string|null}';
 		$users = SelectBox::class;
 		$component = IComponent::class;
 		$expected = [
@@ -163,11 +163,94 @@ PHP;
 			'$form[\'users\']' => $users . ' | ' . $component,
 			'$this->getComponent(\'form-users\')' => $users . ' | ' . $component . '|null',
 			'$this->getComponent(\'form\')' => $form . ' | ' . $component . '|null',
-			'$this->getComponent(\'form\')->getComponent(\'users\')' => $users . ' | mixed',
+			'$this->getComponent(\'form\')->getComponent(\'users\')' => $users . ' | *ERROR*',
 		];
 		foreach ($expected as $expression => $type) {
 			self::assertSame([$type], $types[$expression] ?? null, $expression);
 		}
+	}
+
+	/**
+	 * Expressions the forms trace of receivers no native declaration gives, which decline their native type.
+	 */
+	public function testAnExpressionOfAnUndeclaredReceiverKeepsItsTracedType(): void
+	{
+		$this->project->write('src/Undeclared.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Control;
+use Nette\Application\UI\Form;
+use Nette\Forms\Controls\SubmitButton;
+
+final class Undeclared extends Control
+{
+
+	/**
+	 * @return Nette\Forms\Form
+	 */
+	public function make()
+	{
+		$form = new Form();
+		$form->addText('name');
+		$form->addSubmit('send');
+
+		return $form;
+	}
+
+	/**
+	 * @param self $other
+	 * @return list<mixed>
+	 */
+	public function read(string $key, $other): array
+	{
+		$form = $this->make();
+		$control = $form['name'];
+		$values = $form->getValues('array');
+
+		return [
+			$form,
+			$form->getValues(),
+			$control->getValue(),
+			isset($form['name']),
+			$form['name'] ?? null,
+			$values[$key],
+			$this->make()->getValues(),
+			$this->make()['name'],
+			$other->make()['name'],
+		];
+	}
+
+	/**
+	 * @param SubmitButton $button
+	 */
+	public function clicked($button): void
+	{
+		$button->getForm();
+	}
+
+	protected function createComponentForm(): Form
+	{
+		$form = new Form();
+		$form->addSubmit('send')->onClick[] = [$this, 'clicked'];
+
+		return $form;
+	}
+
+}
+
+PHP);
+		$this->project->write('src/script.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/** @var Undeclared $control */
+$control = $GLOBALS['control'];
+
+$form = $control->make();
+$form['name'];
+
+PHP);
+
+		self::assertSame($this->types(false), $this->types(true));
 	}
 
 	/**
@@ -220,9 +303,9 @@ PHP);
 
 		$component = IComponent::class;
 		$expected = [
-			'$control[\'child\']' => 'mixed | ' . $component,
+			'$control[\'child\']' => 'mixed~null | ' . $component,
 			'$given[\'field\']' => $component . ' | ' . $component,
-			'$this[\'unknown\']' => 'mixed | ' . $component,
+			'$this[\'unknown\']' => 'mixed~null | ' . $component,
 			'$this[\'declared\']' => TextInput::class . ' | ' . $component,
 			'$this[\'below\'][\'name\']' => TextInput::class . ' | mixed',
 			'$this[\'below\'][\'missing\']' => $component . ' | mixed',
@@ -356,7 +439,10 @@ PHP);
 			}
 
 			[$expression, $type] = explode(' | ', $message['message'], 2);
-			if (!in_array($type, $types[$expression] ?? [], true) && $type !== 'mixed | mixed') {
+			if (
+				!in_array($type, $types[$expression] ?? [], true)
+				&& !in_array($type, ['mixed | mixed', '*ERROR* | *ERROR*'], true)
+			) {
 				$types[$expression][] = $type;
 			}
 		}

@@ -1,0 +1,5 @@
+services:
+	-
+		class: OriPhpstan\Nette\Support\DeclinedNativeTypeResolver
+		tags:
+			- phpstan.broker.expressionTypeResolverExtension

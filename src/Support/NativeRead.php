@@ -33,11 +33,19 @@ final class NativeRead
 	 */
 	public static function type(Expr $expr, Scope $scope): ?Type
 	{
-		if (
-			$expr->getAttribute(self::ATTRIBUTE) === true
-			|| ($expr instanceof ArrayDimFetch
-				&& ($expr->dim === null || $scope->getType($expr->var)->isArray()->yes()))
-		) {
+		return $expr instanceof ArrayDimFetch
+			&& ($expr->dim === null || $scope->getType($expr->var)->isArray()->yes())
+			? null
+			: self::own($expr, $scope);
+	}
+
+	/**
+	 * @param Scope $scope a scope of native types
+	 * @return Type|null what the expression is without this answer, null where that is being asked for
+	 */
+	public static function own(Expr $expr, Scope $scope): ?Type
+	{
+		if ($expr->getAttribute(self::ATTRIBUTE) === true) {
 			return null;
 		}
 
