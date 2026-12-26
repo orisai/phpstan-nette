@@ -74,12 +74,15 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
+use function array_keys;
+use function array_map;
 use function array_values;
 use function assert;
 use function count;
 use function explode;
 use function in_array;
 use function is_a;
+use function is_array;
 use function is_int;
 use function is_string;
 use function max;
@@ -116,6 +119,8 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	];
 
 	private const FILLED_RULE = ':filled';
+
+	private const PROPERTIES_READ = 'oriNettePropertiesRead';
 
 	private const VALUE_READS = [
 		'Nette\\Forms\\Container::getvalues',
@@ -637,24 +642,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			return $state; // @codeCoverageIgnore every state of a forms trace holds a FormsTraceState
 		}
 
-		$searched = [$node];
-		if ($node instanceof CallLike) {
-			$searched = $node->getRawArgs();
-			if ($node instanceof MethodCall || $node instanceof NullsafeMethodCall) {
-				$searched[] = $node->var;
-			}
-		}
-
-		$fetches = (new NodeFinder())->find(
-			$searched,
-			static fn (Node $inner): bool => $inner instanceof PropertyFetch
-				&& $inner->var instanceof Variable
-				&& $inner->var->name === 'this'
-				&& $inner->name instanceof Identifier,
-		);
-		foreach ($fetches as $fetch) {
-			assert($fetch instanceof PropertyFetch && $fetch->name instanceof Identifier);
-			$name = $fetch->name->toString();
+		foreach (self::propertiesRead($node) as $name) {
 			if ($state->field(ValueId::ENTRY, $name) !== []) {
 				continue;
 			}
@@ -673,6 +661,45 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		}
 
 		return $state;
+	}
+
+	/**
+	 * The properties of $this a statement reads, those of a call its arguments and its receiver read.
+	 *
+	 * @return list<string>
+	 */
+	private static function propertiesRead(Node $node): array
+	{
+		$known = $node->getAttribute(self::PROPERTIES_READ);
+		if (is_array($known)) {
+			return $known;
+		}
+
+		$searched = [$node];
+		if ($node instanceof CallLike) {
+			$searched = $node->getRawArgs();
+			if ($node instanceof MethodCall || $node instanceof NullsafeMethodCall) {
+				$searched[] = $node->var;
+			}
+		}
+
+		$names = [];
+		(new NodeFinder())->find($searched, static function (Node $inner) use (&$names): bool {
+			if (
+				$inner instanceof PropertyFetch
+				&& $inner->var instanceof Variable
+				&& $inner->var->name === 'this'
+				&& $inner->name instanceof Identifier
+			) {
+				$names[$inner->name->toString()] = true;
+			}
+
+			return false;
+		});
+		$names = array_map('strval', array_keys($names));
+		$node->setAttribute(self::PROPERTIES_READ, $names);
+
+		return $names;
 	}
 
 	private function propertyHolder(ClassReflection $class, string $name): ?string
