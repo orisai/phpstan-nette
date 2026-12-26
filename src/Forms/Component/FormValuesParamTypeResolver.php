@@ -119,7 +119,12 @@ final class FormValuesParamTypeResolver implements ExpressionTypeResolverExtensi
 		[, $enclosing] = $pair;
 
 		$varName = $node->name;
+		$position = $node->getStartFilePos();
 		foreach ((new NodeFinder())->findInstanceOf($enclosing->getStmts() ?? [], Closure::class) as $closure) {
+			if ($position >= 0 && ($closure->getStartFilePos() > $position || $closure->getEndFilePos() < $position)) {
+				continue;
+			}
+
 			foreach ($closure->getParams() as $param) {
 				if ($param->var instanceof Variable && $param->var->name === $varName) {
 					foreach ((new NodeFinder())->findInstanceOf([$closure], Variable::class) as $v) {
