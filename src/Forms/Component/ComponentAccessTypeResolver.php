@@ -91,11 +91,12 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 			}
 
 			$class = $scope->getClassReflection();
-			if (!$would->equals(new ObjectType(IComponent::class)) || $class === null || $class->isAnonymous()) {
-				return $would;
-			}
-
-			if (!$onThis) {
+			if (
+				!$onThis
+				|| !$would->equals(new ObjectType(IComponent::class))
+				|| $class === null
+				|| $class->isAnonymous()
+			) {
 				return $would;
 			}
 

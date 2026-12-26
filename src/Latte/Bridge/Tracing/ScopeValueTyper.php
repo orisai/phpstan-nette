@@ -744,14 +744,12 @@ final class ScopeValueTyper implements ExpressionTypes
 	{
 		foreach (VariableEffects::ofStatements($ast)->declarationsAt($start, $start) as $declaration) {
 			$node = $declaration->getNode();
-			if ($node instanceof ClassMethod || $node instanceof Function_) {
-				if ($node->getStartFilePos() === $start) {
-					return [$declaration->getClass(), $node];
-				}
+			if (($node instanceof ClassMethod || $node instanceof Function_) && $node->getStartFilePos() === $start) {
+				return [$declaration->getClass(), $node];
 			}
 		}
 
-		return [null, null];
+		return [null, null]; // @codeCoverageIgnore the places are those of the same file
 	}
 
 	/**
