@@ -34,6 +34,12 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 
 	private const NARROWINGS = [
 		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
+		// A component declared by its abstract base, created as one of the base's subclasses.
+		'Benchmark/Outside/ListPresenter.php:20:421-433' => self::EVERY_LIST,
+		'Benchmark/Outside/ListPresenter.php:21:495-507' => self::EVERY_LIST,
+		'Benchmark/Outside/ListPresenter.php:26:593-605' => self::EVERY_LIST,
+		'Benchmark/Outside/ListPresenter.php:27:656-668' => self::EVERY_LIST,
+		'Benchmark/Outside/ListPresenter.php:28:730-742' => self::EVERY_LIST,
 		// A child a check holds in the branch it is entered on, and one the constructor adds on some paths.
 		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:13:252-269' => 'Nette\\ComponentModel\\IComponent -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
 		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:16:318-333' => 'mixed~null -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
@@ -131,6 +137,16 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Unit/Forms/Inference/Fixtures/Rule/ReadPointEdges.php:29:809-829' => 'mixed -> TextInput',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
+
+	private const EVERY_LIST = '~Benchmark\\Outside\\ListControl -> '
+		. '~Benchmark\\Outside\\List10Control|~Benchmark\\Outside\\List11Control|~Benchmark\\Outside\\List12Control|'
+		. '~Benchmark\\Outside\\List13Control|~Benchmark\\Outside\\List14Control|~Benchmark\\Outside\\List15Control|'
+		. '~Benchmark\\Outside\\List16Control|~Benchmark\\Outside\\List17Control|~Benchmark\\Outside\\List18Control|'
+		. '~Benchmark\\Outside\\List19Control|~Benchmark\\Outside\\List1Control|~Benchmark\\Outside\\List20Control|'
+		. '~Benchmark\\Outside\\List21Control|~Benchmark\\Outside\\List22Control|~Benchmark\\Outside\\List23Control|'
+		. '~Benchmark\\Outside\\List24Control|~Benchmark\\Outside\\List2Control|~Benchmark\\Outside\\List3Control|'
+		. '~Benchmark\\Outside\\List4Control|~Benchmark\\Outside\\List5Control|~Benchmark\\Outside\\List6Control|'
+		. '~Benchmark\\Outside\\List7Control|~Benchmark\\Outside\\List8Control|~Benchmark\\Outside\\List9Control';
 
 	public function testTheTreeOnlyNarrowsTheTypeOfARead(): void
 	{
