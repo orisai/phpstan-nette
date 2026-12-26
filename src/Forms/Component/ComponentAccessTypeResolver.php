@@ -92,23 +92,23 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 
 			$class = $scope->getClassReflection();
 			if (!$would->equals(new ObjectType(IComponent::class)) || $class === null || $class->isAnonymous()) {
-				return null;
+				return $would;
 			}
 
 			if (!$onThis) {
-				return null;
+				return $would;
 			}
 
 			if ($var instanceof ArrayDimFetch && $var->dim !== null) {
 				$outer = ComponentPath::offsetNames($scope->getType($var->dim));
 				if (count($outer) !== 1) {
-					return null;
+					return $would;
 				}
 
 				$shape = $this->shape($class->getName(), $outer[0]);
 				$childClass = $shape === null ? null : self::lookupChild($shape, $names[0]);
 
-				return $childClass === null ? null : new ObjectType($childClass);
+				return $childClass === null ? $would : new ObjectType($childClass);
 			}
 
 			$shape = $this->shape($class->getName(), $names[0]);
@@ -119,7 +119,7 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 			$own = $this->shape($class->getName(), '');
 			$ownChild = $own === null ? null : self::lookupChild($own, $names[0]);
 
-			return $ownChild === null ? null : new ObjectType($ownChild);
+			return $ownChild === null ? $would : new ObjectType($ownChild);
 		} finally {
 			unset($this->resolving[$guardKey]);
 		}
