@@ -16,6 +16,7 @@ use function array_diff;
 use function array_key_exists;
 use function array_map;
 use function array_values;
+use function get_class;
 use function in_array;
 use function strtolower;
 
@@ -105,6 +106,13 @@ final class ComponentRemovals
 	{
 		if ($type->isObject()->no()) {
 			return [];
+		}
+
+		if (get_class($type) === ObjectType::class && $reflectionProvider->hasClass($type->getClassName())) {
+			$class = $reflectionProvider->getClass($type->getClassName());
+			if (!$class->is(Traversable::class)) {
+				return [self::describeClass($class)];
+			}
 		}
 
 		$object = TypeCombinator::intersect($type, new ObjectWithoutClassType());
