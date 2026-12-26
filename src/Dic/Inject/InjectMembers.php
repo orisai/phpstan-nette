@@ -52,6 +52,10 @@ final class InjectMembers
 		}
 
 		foreach ($class->getNativeReflection()->getProperties() as $property) {
+			if (!$property->isPublic() || $property->isStatic()) {
+				continue;
+			}
+
 			$name = $property->getName();
 			if ($class->hasNativeProperty($name) && self::isProperty($class->getNativeProperty($name), $name)) {
 				return true;
