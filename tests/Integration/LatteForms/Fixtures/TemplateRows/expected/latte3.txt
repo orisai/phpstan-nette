@@ -26,7 +26,6 @@ RowsControl.latte:54 The form container is not named by a constant: the names in
 RowsControl.latte:6 Dumped type: Nette\Forms\Container
 RowsControl.latte:60 Control 'rows.*.nameI' does not exist on form 'form' (~RowsControl).
 UnresolvedRowsControl.latte:12 Control 'rows.0.name' may not exist on form 'form' (~UnresolvedRowsControl).
-UnresolvedRowsControl.latte:14 Control 'rows.0.name' may not exist on form 'form' (~UnresolvedRowsControl).
 UnresolvedRowsControl.latte:15 Form component 'name' may not exist.
 UnresolvedRowsControl.latte:4 Control 'rows.*.name' may not exist on form 'form' (~UnresolvedRowsControl).
 UnresolvedRowsControl.latte:6 Form component 'name' may not exist.

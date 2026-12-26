@@ -356,7 +356,7 @@ class Extended extends Nette\Application\UI\Control
 		$this['form']['box']['nope']->getName();
 		$this['form']['a b']->getName();
 		$form = $this['form'];
-		$form['nope']->getName();
+		if (rand(0, 1) === 1) { $form['nope']->getName(); }
 		$form->getComponent('nope')->getName();
 		isset($form['nope']);
 		$this->getComponent('form')['nope']->getName();

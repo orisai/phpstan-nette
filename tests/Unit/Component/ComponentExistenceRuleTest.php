@@ -287,18 +287,18 @@ class ComponentExistenceRuleTest extends RuleTestCase
 			[self::Fixtures . '/CaughtReadPresenter.php'],
 			[
 				["Component 'conditional' may not exist on $presenter.", 72, $somePaths],
-				["Component 'conditional' may not exist on $presenter.", 77, $somePaths],
-				["Component 'conditional' may not exist on $presenter.", 82, $somePaths],
-				["Component 'conditional' may not exist on $presenter.", 90, $somePaths],
-				["Component 'conditional' may not exist on $presenter.", 95, $somePaths],
+				["Component 'conditional' may not exist on $presenter.", 80, $somePaths],
+				["Component 'conditional' may not exist on $presenter.", 88, $somePaths],
+				["Component 'conditional' may not exist on $presenter.", 99, $somePaths],
+				["Component 'conditional' may not exist on $presenter.", 104, $somePaths],
 				[
 					"Component 'nope' does not exist on $presenter.",
-					102,
+					111,
 					"No path holds it here, and $presenter declares no createComponentNope().",
 				],
 				[
 					"Component 'later' may not exist on $presenter.",
-					106,
+					115,
 					'The container may hold children the analysis does not name: '
 						. 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Existence\\CaughtReadAdder::wire() adds it'
 						. self::check('later'),

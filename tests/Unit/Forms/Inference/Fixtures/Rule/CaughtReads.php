@@ -28,6 +28,11 @@ final class CaughtReads extends Control
 		}
 
 		try {
+			$read = static fn () => $form['sometimes'];
+		} catch (Throwable $e) {
+		}
+
+		try {
 			$form['sometimes']->getValue();
 			$form->getComponent('sometimes')->getValue();
 		} catch (InvalidArgumentException $e) {
@@ -41,11 +46,6 @@ final class CaughtReads extends Control
 
 		try {
 			$form['nope']->getValue();
-		} catch (Throwable $e) {
-		}
-
-		try {
-			$read = static fn () => $form['sometimes'];
 		} catch (Throwable $e) {
 		}
 

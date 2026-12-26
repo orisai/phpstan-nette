@@ -108,7 +108,7 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 		'Unit/Forms/Inference/Fixtures/Rule/CallResultReads.php:31' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Rule/CallResultReads.php:33' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Rule/CallResultReads.php:40' => self::TRACED,
-		'Unit/Forms/Inference/Fixtures/Rule/CaughtReads.php:43' => self::BUILDER,
+		'Unit/Forms/Inference/Fixtures/Rule/CaughtReads.php:48' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/ComponentPathAccess.php:190' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/ComponentPathAccess.php:244' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/ComponentPathAccess.php:30' => self::BUILDER,

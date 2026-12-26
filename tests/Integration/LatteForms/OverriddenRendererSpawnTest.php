@@ -61,7 +61,7 @@ PHP;
 
 	private const TEMPLATE = <<<'LATTE'
 {$control['nope']->getName()}
-{$control->getComponent('nope')->getName()}
+{if rand(0, 1) === 1}{$control->getComponent('nope')->getName()}{/if}
 {control nope}
 {$control['grid']->getName()}
 {$control['grid']['nope']->getName()}
@@ -237,7 +237,7 @@ PHP,
 	}
 
 PHP;
-		$template = "{\$control['some']->getName()}\n{\$control['some']['below']->getName()}";
+		$template = "{if rand(0, 1) === 1}{\$control['some']->getName()}{/if}\n{\$control['some']['below']->getName()}";
 
 		$possible = "1 orisai.nette.component.possiblyNoSuchComponent Component 'some' may not exist on PlainWidget.";
 		$below = str_replace('1 ', '2 ', $possible);

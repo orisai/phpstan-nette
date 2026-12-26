@@ -84,10 +84,10 @@ final class InferenceReadPointRuleTest extends InferenceRuleTest
 		$this->analyse(
 			[__DIR__ . '/Fixtures/Rule/CaughtReads.php'],
 			[
-				["Form component 'sometimes' may not exist.", 37, self::SOME_PATHS],
-				["Form component 'sometimes' may not exist.", 39, self::SOME_PATHS],
-				["Form component 'nope' does not exist.", 43, null],
-				["Form component 'sometimes' may not exist.", 48, self::SOME_PATHS],
+				["Form component 'sometimes' may not exist.", 31, self::SOME_PATHS],
+				["Form component 'sometimes' may not exist.", 42, self::SOME_PATHS],
+				["Form component 'nope' does not exist.", 48, null],
+				["Form component 'sometimes' may not exist.", 44, self::SOME_PATHS],
 				[
 					"Form component 'any' may not exist.",
 					67,

@@ -206,9 +206,9 @@ LATTE);
 	private static function widgetTemplateSource(): string
 	{
 		return <<<'LATTE'
-{control child}
-{control extra}
-{control nope}
+{if rand(0, 1) === 1}{control child}{/if}
+{if rand(0, 1) === 1}{control extra}{/if}
+{if rand(0, 1) === 1}{control nope}{/if}
 {do \PHPStan\dumpType($control['child'])}
 {do \PHPStan\dumpType($control->getComponent('extra', false))}
 {ifset $control['extra']}{control extra}{/ifset}

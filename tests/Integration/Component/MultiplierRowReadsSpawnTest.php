@@ -171,7 +171,7 @@ final class Reads extends Rows
 		$this['rows-5-nope'];
 		$this['rows'][5]['detail']['nope'];
 		$this['built'][5]['nope'];
-		$this['nullable'][5];
+		if (rand(0, 1) === 1) { $this['nullable'][5]; }
 		$this['nullable'][5]['detail'];
 		$this['some'][5];
 		$this['rows']['no.pe'];
@@ -347,7 +347,7 @@ PHP);
 {var $a = $control['untraced'][5]['nope']}
 {control rows-5-nope}
 {var $a = $control['rows'][5]['nope']}
-{control nullable-5}
+{if rand(0, 1) === 1}{control nullable-5}{/if}
 {var $a = $control['nullable'][5]}
 {control some-5}
 {var $a = $control['rows']['no.pe']}

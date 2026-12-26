@@ -8,6 +8,7 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function array_column;
 use function array_fill_keys;
+use function array_map;
 use function basename;
 use function count;
 use function dirname;
@@ -122,7 +123,7 @@ PHP;
 		];
 		$expected = [];
 		foreach ($factories as $class => [$body, $certainty]) {
-			$this->writeControl($class, $body, $reads);
+			$this->writeControl($class, $body, self::apart($reads));
 			$expected[$class] = $certainty === null ? [] : array_fill_keys(range(2, count($reads) + 1), [$certainty]);
 		}
 
@@ -175,7 +176,7 @@ PHP;
 		$this->writeControl(
 			'Checked',
 			"\$form->addText('other');\nif (\$this->on) {\n\$form->addText('first');\n}",
-			$lines,
+			self::apart($lines),
 		);
 
 		$found = $this->certainties()['Checked.latte'];
@@ -213,7 +214,7 @@ PHP;
 			["$row{ifset \$form['rows'][\$id]['sometimes']}{input \"rows-{\$id}-sometimes\"}{/ifset}{/foreach}", []],
 			["$row{ifset \$form['rows'][\$control->on]['sometimes']}{input \"rows-{\$id}-sometimes\"}{/ifset}{/foreach}", [self::MAY]],
 		];
-		$this->writeControl('Denoting', $body, array_column($cases, 0));
+		$this->writeControl('Denoting', $body, self::apart(array_column($cases, 0)));
 		$this->project->write('src/DenotingPresenter.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
@@ -282,18 +283,18 @@ PHP);
 	{
 		$reads = [
 			'{ifset $form[\'box\']}',
-			'{input $form[\'box\'][\'first\']}',
-			'{$form[\'box\'][\'first\']->getName()}',
-			'{$form[\'box-first\']->getName()}',
-			'{input box-first}',
-			'{formContainer box}{input first}{/formContainer}',
+			...self::apart(['{input $form[\'box\'][\'first\']}']),
+			...self::apart(['{$form[\'box\'][\'first\']->getName()}']),
+			...self::apart(['{$form[\'box-first\']->getName()}']),
+			...self::apart(['{input box-first}']),
+			...self::apart(['{formContainer box}{input first}{/formContainer}']),
 			'{/ifset}',
 			'{if isset($form[\'box\'])}',
-			'{input $form[\'box\'][\'first\']}',
-			'{input box-first}',
-			'<input n:name="box-first">',
+			...self::apart(['{input $form[\'box\'][\'first\']}']),
+			...self::apart(['{input box-first}']),
+			...self::apart(['<input n:name="box-first">']),
 			'{/if}',
-			'<p n:ifset="$form[\'box\']">{input box-first}</p>',
+			...self::apart(['<p n:ifset="$form[\'box\']">{input box-first}</p>']),
 			'{formContainer box}',
 			'{input first}',
 			'{/formContainer}',
@@ -324,7 +325,7 @@ PHP);
 		$php = <<<'PHP'
 $form = $this['form'];
 if (isset($form['box'])) {
-$form['box']['first']->getName();
+if (rand(0, 1) === 1) { $form['box']['first']->getName(); }
 $form['box-first']->getName();
 }
 $box = $form->getComponent('box', false);
@@ -359,7 +360,11 @@ PHP;
 	 */
 	public function testTheTipNamesTheContainersWithTheChild(): void
 	{
-		$reads = ['{ifset $form[\'box\']}', '{input box-first}', '{input $form[\'box\'][\'first\']}', '{/ifset}'];
+		$reads = [
+			'{ifset $form[\'box\']}',
+			...self::apart(['{input box-first}', '{input $form[\'box\'][\'first\']}']),
+			'{/ifset}',
+		];
 		$this->writeControl(
 			'OfFactories',
 			"if (\$this->on) {\nreturn (new OtherFactory())->create();\n}\n\$form->addContainer('box')->addText('first');",
@@ -406,10 +411,8 @@ PHP;
 	public function testAnEditOfTheConditionChangesTheFindingOfAWarmRun(): void
 	{
 		$this->writeControl('Edited', "if (\$this->on) {\n\$form->addText('first');\n}", [
-			'{if $shown}',
-			'{input first}',
-			'{$form[\'first\']->getName()}',
-			'{/if}',
+			'{if $shown}{if rand(0, 1) === 1}{input first}{/if}{/if}',
+			'{if $shown}{$form[\'first\']->getName()}{/if}',
 		]);
 		$file = $this->project->path('src/Edited.php');
 		$source = strtr(FileSystem::read($file), [
@@ -497,7 +500,11 @@ PHP;
 			['{if $control->on}{input looped}{/if}', 'looped', null, '{ifset $form[\'looped\']}', 'tag'],
 			['{foreach [1] as $rewritten}{if $rewritten}{input on}{/if}{/foreach}', 'on', null, '{ifset $form[\'on\']}', 'tag'],
 		];
-		$this->writeControl('Looking', $body, [...array_column($cases, 0), '{if $control->on}{input \'\'}{/if}']);
+		$this->writeControl(
+			'Looking',
+			$body,
+			[...self::apart(array_column($cases, 0)), '{if $control->on}{input \'\'}{/if}'],
+		);
 		$this->project->write('src/Looking.php', strtr(FileSystem::read($this->project->path('src/Looking.php')), [
 			"\n\t/** @var bool */" => "\n\t/** @var LookingUser */\n\tpublic \$user;\n\n\t/** @var stdClass|null */\n\tpublic \$feature;"
 				. "\n\n\tpublic function isLocked(): bool\n\t{\n\t\treturn \$this->on;\n\t}\n\n\t/** @var bool */",
@@ -538,6 +545,17 @@ PHP;
 					. " but it is evaluated again and may give another result. Check the control instead: $check.";
 			self::assertSame($tip, $tips[$index + 2] ?? null, $line);
 		}
+	}
+
+	/**
+	 * Each line in a branch of its own, so that no read of one proves the component to the next.
+	 *
+	 * @param list<string> $lines
+	 * @return list<string>
+	 */
+	private static function apart(array $lines): array
+	{
+		return array_map(static fn (string $line): string => '{if rand(0, 1) === 1}' . $line . '{/if}', $lines);
 	}
 
 	/**

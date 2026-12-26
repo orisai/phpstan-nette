@@ -72,18 +72,27 @@ final class CaughtReadPresenter extends Presenter
 			$this['conditional'];
 		} catch (RuntimeException $e) {
 		}
+	}
 
+	public function actionNotCaughtByAnother(): void
+	{
 		try {
 			$this['conditional'];
 		} catch (InvalidStateException $e) {
 		}
+	}
 
+	public function actionFinally(): void
+	{
 		try {
 			$this['conditional'];
 		} finally {
 			$this->flag = true;
 		}
+	}
 
+	public function actionInCatch(): void
+	{
 		try {
 			$this->flag = false;
 		} catch (Throwable $e) {

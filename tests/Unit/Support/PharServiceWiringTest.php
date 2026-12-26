@@ -4,7 +4,15 @@ namespace Tests\OriPhpstan\Nette\Unit\Support;
 
 use Nette\Neon\Neon;
 use Nette\Utils\FileSystem;
+use OriPhpstan\Nette\Component\Scope\PassedReadHandler;
 use OriPhpstan\Nette\Latte\Parser\LatteRoutingParser;
+use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\String_;
+use PHPStan\Analyser\ExprHandlerRegistry;
 use PHPStan\Parser\PathRoutingParser;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
@@ -133,6 +141,23 @@ final class PharServiceWiringTest extends PHPStanTestCase
 			$delegate->getValue($parser),
 			sprintf(self::Resync, 'defaultAnalysisParser', 'parsers.neon'),
 		);
+	}
+
+	/** The first tagged handler supporting an expression handles it. */
+	public function testTheHandlerOfPassedReadsStandsBeforeTheOnesItWraps(): void
+	{
+		foreach ([
+			new ArrayDimFetch(new Variable('a'), new String_('b')),
+			new MethodCall(new Variable('a'), 'b'),
+			new StaticCall(new Name('A'), 'b'),
+		] as $expr) {
+			self::assertInstanceOf(
+				PassedReadHandler::class,
+				ExprHandlerRegistry::resolve($expr, self::getContainer()),
+				'PHPStan picks the handlers in another order. Re-check the name of the service in config/component.neon and'
+					. ' docs/internals/phpstan-workarounds.md#reads-already-passed.',
+			);
+		}
 	}
 
 	public function testFileTypeMapperStillAsksTheRoutingParserByClass(): void

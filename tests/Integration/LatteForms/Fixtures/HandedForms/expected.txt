@@ -71,9 +71,11 @@ IncludedUnknown.latte:1 The form is not named by a constant: the names in it are
 IncludingControl.latte:5 Control 'gone' does not exist on form '$form' (~IncludingControl).
 IncludingControl.latte:7 Control 'gone' does not exist on form '$alias' (~IncludingControl).
 LaterMethodControl.latte:1 Control 'second' may not exist on form '$form' (~LaterMethodControl).
+PassedControl.latte:2 Control 'first' may not exist on form 'form' (~PassedControl).
+PassedControl.latte:5 Control 'second' may not exist on form 'form' (~PassedControl).
+PassedControl.latte:6 Control 'second' may not exist on form 'form' (~PassedControl).
 Shared.latte:1 Control 'first' may not exist on form '$form' (~FirstControl, ~SecondControl).
 Shared.latte:1 Control 'gone' does not exist on form '$form' (~FirstControl, ~SecondControl).
-Shared.latte:2 Form component 'first' may not exist.
 Shared.latte:2 Form component 'gone' does not exist.
 TypedControl.latte:2 Control 'gone' does not exist on form '$form' (~TypedControl).
 TypedControl.latte:3 The form is not named by a constant: the names in it are not checked.

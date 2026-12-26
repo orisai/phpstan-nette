@@ -6,19 +6,20 @@ use Nette\Utils\FileSystem;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
-use function count;
 use function array_merge;
 use function basename;
+use function count;
 use function dirname;
 use function explode;
 use function implode;
-use function range;
 use function in_array;
-use function str_replace;
+use function range;
 use function str_repeat;
+use function str_replace;
 use function strpos;
 use function strtr;
 use function substr;
+use function trim;
 
 /**
  * A read that throws for a missing component is reported, the reads every path to which passes it are not. In the
@@ -43,6 +44,11 @@ final class CLASS_NAME extends Nette\Application\UI\Control
 	/** @var list<string> */
 	public $items = [];
 
+	public function __construct()
+	{
+COMPONENTS
+	}
+
 	public function formatTemplateClass(): string
 	{
 		return Nette\Bridges\ApplicationLatte\DefaultTemplate::class;
@@ -50,7 +56,7 @@ final class CLASS_NAME extends Nette\Application\UI\Control
 
 	protected function createComponentForm(): Nette\Application\UI\Form
 	{
-		$form = new Nette\Application\UI\Form();
+		$form = new Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm();
 		$box = $form->addContainer('box');
 		$bag = $form->addContainer('bag');
 BODY
@@ -60,7 +66,7 @@ BODY
 
 	protected function createComponentSecond(): Nette\Application\UI\Form
 	{
-		$form = new Nette\Application\UI\Form();
+		$form = new Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm();
 		$box = $form->addContainer('box');
 		$bag = $form->addContainer('bag');
 BODY
@@ -83,6 +89,31 @@ BODY
 METHODS
 }
 
+PHP;
+
+	private const ROWS = <<<'PHP'
+if ($this->on) {
+	$rows = $form->addDynamic('NAME', function (Nette\Forms\Container $row): void {
+		$row->addHidden('id');
+		$row->addText('value');
+		$row->addSubmit('removeNode');
+		if ($this->on) {
+			$row->addText('sometimes');
+		}
+	}, 1);
+	$rows->addSubmit('addNode');
+}
+PHP;
+
+	private const COMPONENT = <<<'PHP'
+if ($this->on) {
+	$maybe = new Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm();
+	if ($this->items === []) {
+		$maybe->addText('NAME');
+	}
+
+	$this->addComponent($maybe, 'maybeNAME');
+}
 PHP;
 
 	private ScratchProject $project;
@@ -155,6 +186,13 @@ PHP;
 {else}
 !{input @}
 {/if}
+# the same condition again
+{if $control->on}
+!{input @}
+{/if}
+{if $control->on}
+!{input @}
+{/if}
 # after both branches
 {if $control->on}
 !{input @}
@@ -176,6 +214,12 @@ PHP;
 {$form['@']->getName()}
 {/if}
 {input @}
+# a try
+{try}
+!{input @}
+{$form['@']->getName()}
+{/try}
+!{input @}
 # the source of a loop
 !{foreach $form['@']->getRules() as $rule}
 {input @}
@@ -384,6 +428,145 @@ CASES);
 	}
 
 	/**
+	 * Past a read of a component its children are judged by what it holds.
+	 */
+	public function testAPassedContainerIsJudgedByItsContents(): void
+	{
+		$this->assertCases(<<<'CASES'
+# rows
+{form form}
+!{foreach $form['rows@']->getContainers() as $id => $row}
+{input "rows@-{$id}-id"}
+<input n:name="rows@-{$id}-value">
+!{input "rows@-{$id}-nope"}
+!{input "rows@-{$id}-sometimes"}
+{input "rows@-{$id}-sometimes"}
+{/foreach}
+<button n:name="rows@-addNode">a</button>
+{/form}
+# a button of the rows
+{form form}
+!<button n:name="rows@-addNode">a</button>
+<button n:name="rows@-addNode">a</button>
+{input rows@-addNode}
+{/form}
+# rows in a container
+{form form}
+!{formContainer rows@}
+{foreach $formContainer->getContainers() as $id => $row}
+{input "$id-value"}
+{/foreach}
+{input addNode}
+{/formContainer}
+{/form}
+# a container
+{form form}
+!{$form['maybe@']->getName()}
+{input maybe@-inner}
+{$form['maybe@']['inner']->getName()}
+{$form['maybe@-inner']->getName()}
+!{input maybe@-nope}
+!{$form['maybe@']['nope']->getName()}
+{/form}
+# a component that is certainly missing
+{form form}
+!{input nope@}
+!{input nope@}
+!{$form['nope@']->getName()}
+!{input box-nope@}
+{/form}
+CASES);
+	}
+
+	/**
+	 * The components of the control rendering the template.
+	 */
+	public function testTheComponentsOfTheRenderer(): void
+	{
+		$this->assertCases(<<<'CASES'
+# by tags
+!{control maybe@}
+{control maybe@}
+{$control['maybe@']->getName()}
+{form maybe@}
+!{input @}
+{input @}
+{/form}
+{$control['maybe@']['@']->getName()}
+# by a form tag
+!{form maybe@}{/form}
+{form maybe@}{/form}
+{control maybe@}
+# by a plain read
+!{$control['maybe@']->getName()}
+{control maybe@}
+# in a branch
+{if $control->on}
+!{control maybe@}
+{/if}
+!{control maybe@}
+CASES);
+	}
+
+	/**
+	 * A template that writes `$control` tells nothing of the components of its tags.
+	 */
+	public function testATemplateWritingTheControl(): void
+	{
+		$this->assertCases(<<<'CASES'
+# another value
+!{control maybe@}
+{var $control = $elsewhere}
+!{control maybe@}
+CASES);
+	}
+
+	/**
+	 * What the adds of other code decide at the end of the run is proven by a read as well.
+	 */
+	public function testAComponentOtherCodeAdds(): void
+	{
+		$this->assertCasesOfOtherCode(<<<'CASES'
+# added by a signal
+{form form}
+!{input late@}
+{input late@}
+{if $control->on}
+{input late@}
+{/if}
+{$form['late@']->getName()}
+{/form}
+# added by no code
+{form form}
+!{input nope@}
+!{input nope@}
+{/form}
+# two on a line
+{form form}
+!{input late@}{input late@}{inputError late@}
+{/form}
+# a label
+{form form}
+!{label late@ /}
+{label late@ /}
+{input late@}
+{/form}
+# a branch
+{form form}
+{if $control->on}
+!{input late@}
+{/if}
+!{input late@}
+{/form}
+# a plain read first
+{form form}
+!{$form['late@']->getName()}
+{input late@}
+{/form}
+CASES);
+	}
+
+	/**
 	 * The tags outside a form read of the one the template is rendered in.
 	 */
 	public function testATemplateRenderedInAForm(): void
@@ -477,7 +660,24 @@ $form['@']->getName();
 } catch (Throwable $e) {
 throw $e;
 }
+!$form['@']->getName();
+# a call declaring what it throws after a read that does not
+try {
 $form['@']->getName();
+$form->getComponent('@')->getName();
+} catch (Nette\InvalidArgumentException $e) {
+!$form['@']->getName();
+}
+!$form['@']->getName();
+# the same condition again
+if ($this->items !== []) {
+!$form['@']->getName();
+}
+if ($this->items !== []) {
+$form['@']->getName();
+} else {
+!$form['@']->getName();
+}
 # a try catching another exception
 try {
 !$form['@']->getName();
@@ -545,6 +745,38 @@ $form['box-@']->getName();
 CASES);
 	}
 
+	/**
+	 * What makes PHPStan forget a check of a component makes it forget a read of it, and nothing else does.
+	 */
+	public function testAPassedReadIsForgottenAsACheckIs(): void
+	{
+		$between = [
+			'nothing' => ['', false],
+			'a call given the form' => ['$this->takes($form);', true],
+			'a call given another form' => ['$this->takes($this[\'second\']);', false],
+			'a method of the form' => ['$form->setMappedType(\'x\');', false],
+			'an add' => ['$form->addText(\'added\');', false],
+			'a method of this class' => ['$this->render();', false],
+			'a removal' => ['$form->removeComponent($form[\'other\']);', true],
+			'unset()' => ['unset($form[\'other\']);', true],
+			'unset() in a container' => ['unset($form[\'box\'][\'other\']);', true],
+			'an offset write' => ['$form[\'added\'] = new Nette\Forms\Controls\TextInput();', false],
+			'a property write' => ['$form->onSuccess = [];', false],
+			'another value' => ['$form = $this[\'second\'];', true],
+			'an alias given to a call' => ['$alias = $form; $this->takes($alias);', true],
+			'a closure' => ['(function () use ($form): void { $form->setMappedType(\'x\'); })();', false],
+		];
+		$cases = '';
+		foreach ($between as $label => [$code, $forgets]) {
+			$read = '$form[\'@\']->getName();';
+			$after = ($forgets ? '!' : '') . $read;
+			$cases .= "# $label\n!$read\n$code\n$after\n"
+				. "# $label, after a check\nif (!isset(\$form['@'])) {\nreturn;\n}\n$code\n$after\n";
+		}
+
+		$this->assertCasesOfCode(trim($cases));
+	}
+
 	private function assertCasesOfCode(string $cases): void
 	{
 		$methods = [];
@@ -565,7 +797,43 @@ CASES);
 		$this->assertFindings('partial.latte');
 	}
 
-	private function assertCases(string $cases, string $before = '', string $after = ''): void
+	/** A warm run follows an edit of the read proving the later ones, and of the factory adding the component. */
+	public function testAWarmRunFollowsTheEditOfTheFirstReadAndOfTheFactory(): void
+	{
+		$template = "{form form}\n{input c0}\n{input c0}\n{/form}\n";
+		$this->write('Paths', 1, '', $template);
+		$cold = $this->findings();
+		self::assertSame([2 => [self::MAY]], $cold['Paths.latte'] ?? []);
+		self::assertSame($cold, $this->findings());
+
+		$this->write('Paths', 1, '', "{form form}\n{if \$control->on}{input c0}{/if}\n{input c0}\n{/form}\n");
+		self::assertSame([2 => [self::MAY], 3 => [self::MAY]], $this->findings()['Paths.latte'] ?? []);
+
+		$this->write('Paths', 1, '', $template);
+		$control = $this->project->path('src/Paths.php');
+		$this->project->write('src/Paths.php', str_replace(
+			"if (\$this->on) {\n\$form->addText('c0');\n}",
+			'',
+			FileSystem::read($control),
+		));
+		self::assertSame(
+			[2 => [self::MISSING], 3 => [self::MISSING]],
+			$this->findings()['Paths.latte'] ?? [],
+			'a certain finding stays at every read',
+		);
+	}
+
+	private function assertCasesOfOtherCode(string $cases): void
+	{
+		$methods = '';
+		foreach (self::casesOf($cases) as $index => $lines) {
+			$methods .= "\n\tpublic function handleLate$index(): void\n\t{\n\$this['form']->addText('latec$index');\n\t}\n";
+		}
+
+		$this->assertCases($cases, '', '', $methods);
+	}
+
+	private function assertCases(string $cases, string $before = '', string $after = '', string $methods = ''): void
 	{
 		$template = '';
 		$cases = self::casesOf($cases);
@@ -573,7 +841,7 @@ CASES);
 			$template .= $before . implode("\n", $lines) . "\n" . $after;
 		}
 
-		$this->write('Paths', count($cases), '', $template);
+		$this->write('Paths', count($cases), $methods, $template);
 		$this->assertFindings('Paths.latte');
 	}
 
@@ -583,13 +851,10 @@ CASES);
 	private static function casesOf(string $cases): array
 	{
 		$found = [];
-		foreach (explode("\n", $cases) as $line) {
-			if (strpos($line, '# ') === 0) {
-				$found[] = [];
+		foreach (explode("\n# ", "\n" . $cases) as $index => $case) {
+			if ($index > 0) {
+				$found[] = explode("\n", '// ' . str_replace('@', 'c' . ($index - 1), $case));
 			}
-
-			$index = count($found) - 1;
-			$found[$index][] = str_replace(['# ', '@'], ['// ', "c$index"], $line);
 		}
 
 		return $found;
@@ -598,17 +863,21 @@ CASES);
 	private function write(string $class, int $components, string $methods, string $template): void
 	{
 		$body = [];
+		$added = [];
 		foreach (range(0, $components - 1) as $index) {
 			foreach (['$form', '$box', '$bag'] as $container) {
 				$body[] = "if (\$this->on) {\n{$container}->addText('c$index');\n}";
 			}
 
 			$body[] = "if (\$this->on) {\n\$form->addContainer('maybec$index')->addText('inner');\n}";
+			$body[] = strtr(self::ROWS, ['NAME' => "rowsc$index"]);
+			$added[] = strtr(self::COMPONENT, ['NAME' => "c$index"]);
 		}
 
 		foreach (['.php' => strtr(self::CONTROL, [
 			'CLASS_NAME' => $class,
 			'BODY' => implode("\n", $body),
+			'COMPONENTS' => implode("\n", $added),
 			'METHODS' => $methods,
 		]), '.latte' => $template] as $extension => $source) {
 			$this->writeLines($class . $extension, $source);

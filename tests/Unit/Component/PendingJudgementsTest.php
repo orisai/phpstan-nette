@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Component\ExistencePendingJudgement;
 use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\LatteComponent\TemplatePendingJudgement;
+use PHPStan\Node\CollectedDataNode;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
@@ -25,7 +26,15 @@ final class PendingJudgementsTest extends PHPStanTestCase
 
 		$judgement = new ExistencePendingJudgement($this->existence());
 
-		self::assertSame([], $judgement->judge('/app/GridControl.php', [$entry, $entry], $this->adds()));
+		self::assertSame(
+			[],
+			$judgement->judge(
+				'/app/GridControl.php',
+				[$entry, $entry],
+				$this->adds(),
+				new CollectedDataNode([], false),
+			),
+		);
 	}
 
 	public function testATemplateReadPendingTwiceOrWithoutPartialsIsJudgedNot(): void
@@ -34,7 +43,10 @@ final class PendingJudgementsTest extends PHPStanTestCase
 
 		$judgement = new TemplatePendingJudgement($this->existence());
 
-		self::assertSame([], $judgement->judge('/app/grid.latte', [$entry, $entry], $this->adds()));
+		self::assertSame(
+			[],
+			$judgement->judge('/app/grid.latte', [$entry, $entry], $this->adds(), new CollectedDataNode([], false)),
+		);
 	}
 
 	/**

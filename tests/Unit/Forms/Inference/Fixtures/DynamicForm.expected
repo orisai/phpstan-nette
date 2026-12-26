@@ -39,7 +39,6 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:179:Form field lines has no 
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:187:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:187:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:188:Dumped type: mixed~null
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:188:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:190:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:194:Dumped type: mixed~null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:198:Dumped type: Nette\ComponentModel\IComponent
@@ -80,15 +79,12 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:355:Variable method call on 
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:359:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:359:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:360:Dumped type: mixed~null
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:360:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:361:Dumped type: Nette\ComponentModel\IComponent
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:361:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:362:Dumped type: Nette\ComponentModel\IComponent|null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:363:Dumped type: Nette\Forms\Controls\TextInput
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:365:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:365:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:366:Dumped type: mixed~null
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:366:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:368:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:369:Dumped type: mixed~null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:376:Dumped type: Nette\ComponentModel\IComponent
@@ -98,7 +94,6 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:386:Dumped type: Nette\Forms
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:391:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:391:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:392:Dumped type: mixed~null
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:392:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:395:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:399:Method Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\DynamicMethodGuards::createComponentItems() return type with generic class Nette\Application\UI\Multiplier does not specify its types: T
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:411:Dumped type: Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm
