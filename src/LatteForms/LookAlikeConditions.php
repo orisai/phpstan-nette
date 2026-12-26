@@ -138,7 +138,7 @@ final class LookAlikeConditions implements ReadConditions
 		}
 
 		if (!$read instanceof MethodCall || !($read->args[0] ?? null) instanceof Arg) {
-			return null;
+			return null; // @codeCoverageIgnore a component is read by an offset or by getComponent()
 		}
 
 		return sprintf(

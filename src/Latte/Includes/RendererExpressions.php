@@ -160,7 +160,9 @@ final class RendererExpressions
 		}
 
 		$source = $this->container->getService(self::RECORD_SOURCE_SERVICE_NAME);
-		assert($source instanceof DiscoveryRecordSource);
+		assert(
+			$source instanceof DiscoveryRecordSource,
+		); // @codeCoverageIgnore run in a spawned process only, its assertions off
 		$expressions = [];
 		foreach ($classes as $class => $_) {
 			$assignment = $source->factsFor($class)->getAssignments()[$variable] ?? null;

@@ -64,7 +64,7 @@ final class FormShapeProjection
 
 	private bool $spent;
 
-	private ?AddConditions $adds;
+	private AddConditions $adds;
 
 	/** @var callable(string, string, string, string|null, string, string|null): (array{FormShape, list<ScopedSubmitter>}|null) */
 	private $rows;
@@ -83,8 +83,8 @@ final class FormShapeProjection
 		FieldValues $values,
 		HandlerEnds $ends,
 		callable $rows,
-		bool $spent = false,
-		?AddConditions $adds = null
+		bool $spent,
+		AddConditions $adds
 	)
 	{
 		$this->adds = $adds;
@@ -495,10 +495,6 @@ final class FormShapeProjection
 	 */
 	private function origin(string $id, array $presence, array $slots): ShapeOrigin
 	{
-		if ($this->adds === null) {
-			return new ShapeOrigin();
-		}
-
 		foreach ($slots as $name => $slot) {
 			$presence[$name] ??= $slot->getPresence();
 		}

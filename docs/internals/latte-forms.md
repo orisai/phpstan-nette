@@ -304,7 +304,8 @@ A proof is an existence check of the control itself, or of a component under it,
 A check proves a control only where its expression denotes the same object:
 
 - `$form['x']`, and `$formContainer['x']` in a `{formContainer}`: the form and container open at the tag;
-- `$control['form']['x']`: the renderer's child the `{form form}` opened. Another component of the control proves
+- `$control['form']['x']`, and `$presenter['form']['x']` in a presenter's own template, as a presenter is its own
+  `$presenter`: the renderer's child the `{form form}` opened. Another component of the control proves
   nothing, and neither does it for a form given by a value;
 - any other variable proves nothing, nor does `$form`, `$formContainer` or `$control` in a template that writes it.
 

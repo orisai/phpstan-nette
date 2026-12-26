@@ -185,6 +185,78 @@ PHP;
 	}
 
 	/**
+	 * A check proves the control by each expression denoting it: of the container open at the tag, of a row of the key
+	 * the tag names, of a joined name's container, of a presenter in its template.
+	 */
+	public function testEachExpressionOfTheControlProvesIt(): void
+	{
+		$body = implode("\n", [
+			'$form = new Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm();',
+			'$opt = $form->addContainer(\'opt\');',
+			'$form->addText(\'other\');',
+			'if ($this->on) { $opt->addText(\'inner\'); $form->addContainer(\'box\')->addText(\'first\'); }',
+			'$form->addDynamic(\'rows\', function (Nette\Forms\Container $row): void {',
+			'$row->addText(\'name\');',
+			'if ($this->on) { $row->addText(\'sometimes\'); }',
+			'});',
+		]);
+		$row = '{foreach $form[\'rows\']->getContainers() as $id => $row}';
+		$cases = [
+			['{formContainer opt}{input inner}{/formContainer}', [self::MAY]],
+			['{formContainer opt}{ifset $formContainer[\'inner\']}{input inner}{/ifset}{/formContainer}', []],
+			['{formContainer opt}{if isset($formContainer[\'inner\'])}{block deep}{input inner}{/block}{/if}{/formContainer}', []],
+			['{formContainer opt}{ifset $formContainer[\'other\']}{input inner}{/ifset}{/formContainer}', [self::MAY]],
+			['{ifset $formContainer[\'inner\']}{input opt-inner}{/ifset}', [self::MAY]],
+			['{$form[\'box-first\']->getName()}', [self::MAY]],
+			['{ifset $form[\'box\']}{$form[\'box-first\']->getName()}{/ifset}', []],
+			["$row{input \"rows-{\$id}-sometimes\"}{/foreach}", [self::MAY]],
+			["$row{ifset \$form['rows'][\$id]['sometimes']}{input \"rows-{\$id}-sometimes\"}{/ifset}{/foreach}", []],
+			["$row{ifset \$form['rows'][\$control->on]['sometimes']}{input \"rows-{\$id}-sometimes\"}{/ifset}{/foreach}", [self::MAY]],
+		];
+		$this->writeControl('Denoting', $body, array_column($cases, 0));
+		$this->project->write('src/DenotingPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class DenotingPresenter extends Nette\Application\UI\Presenter
+{
+
+	/** @var bool */
+	public $on = false;
+
+	public function renderDefault(): void
+	{
+		$this->getTemplate()->setFile(__DIR__ . '/DenotingPresenter.latte');
+	}
+
+	protected function createComponentForm(): Nette\Application\UI\Form
+	{
+		$form = new Nette\Application\UI\Form();
+		if ($this->on) {
+			$form->addText('first');
+		}
+
+		return $form;
+	}
+
+}
+
+PHP);
+		$this->project->write('src/DenotingPresenter.latte', implode("\n", [
+			'{form form}',
+			'{ifset $presenter[\'form\'][\'first\']}{input first}{/ifset}',
+			'{input first}',
+			'{/form}',
+		]));
+
+		$found = $this->certainties();
+		foreach ($cases as $index => [$line, $certainties]) {
+			self::assertSame($certainties, $found['Denoting.latte'][$index + 2] ?? [], $line);
+		}
+
+		self::assertSame([3 => [self::MAY]], $found['DenotingPresenter.latte']);
+	}
+
+	/**
 	 * A template giving `$form` another value proves nothing by it.
 	 */
 	public function testACheckOfAnotherValueOfTheVariableSilencesNothing(): void
@@ -411,7 +483,9 @@ PHP;
 			['{if $presenter->isAjax()}{input ajax}{/if}', 'ajax', '`$presenter->isAjax()`', '{ifset $form[\'ajax\']}', 'tag'],
 			['{if $given}{input on}{/if}', 'on', '`$given`', '{ifset $form[\'on\']}', 'tag'],
 			['{if $control->on}{$form->getComponent(\'on\')->getName()}{/if}', 'on', '`$control->on`', '{if $form->getComponent(\'on\', false)}', 'read'],
+			['{if $added}{input on}{/if}', 'on', '`$added`', '{ifset $form[\'on\']}', 'tag'],
 			// The tip is the usual one.
+			['{if PHP_SAPI === \'cli\'}{input on}{/if}', 'on', null, '{ifset $form[\'on\']}', 'tag'],
 			['{if $twice}{input on}{/if}', 'on', null, '{ifset $form[\'on\']}', 'tag'],
 			['{if $negated}{input on}{/if}', 'on', null, '{ifset $form[\'on\']}', 'tag'],
 			['{input admin}', 'admin', null, '{ifset $form[\'admin\']}', 'tag'],
@@ -423,13 +497,13 @@ PHP;
 			['{if $control->on}{input looped}{/if}', 'looped', null, '{ifset $form[\'looped\']}', 'tag'],
 			['{foreach [1] as $rewritten}{if $rewritten}{input on}{/if}{/foreach}', 'on', null, '{ifset $form[\'on\']}', 'tag'],
 		];
-		$this->writeControl('Looking', $body, array_column($cases, 0));
+		$this->writeControl('Looking', $body, [...array_column($cases, 0), '{if $control->on}{input \'\'}{/if}']);
 		$this->project->write('src/Looking.php', strtr(FileSystem::read($this->project->path('src/Looking.php')), [
 			"\n\t/** @var bool */" => "\n\t/** @var LookingUser */\n\tpublic \$user;\n\n\t/** @var stdClass|null */\n\tpublic \$feature;"
 				. "\n\n\tpublic function isLocked(): bool\n\t{\n\t\treturn \$this->on;\n\t}\n\n\t/** @var bool */",
 			'$template->render();' => '$template->user = $this->user;' . "\n" . '$template->feature = $this->feature;' . "\n"
 				. '$template->locked = $this->isLocked();' . "\n" . '$template->rewritten = $this->on;' . "\n"
-				. '$local = $this->on;' . "\n" . '$template->local = $local;' . "\n" . '$template->negated = !$this->on;' . "\n"
+				. '$local = $this->on;' . "\n" . '$template->local = $local;' . "\n" . '$template->negated = !$this->on;' . "\n" . '$template->add(\'added\', $this->on);' . "\n"
 				. '$template->twice = $this->on;' . "\n" . 'if ($this->isLocked()) { $template->twice = $this->isLocked(); }' . "\n"
 				. '$template->render(null, [\'given\' => $this->on]);',
 		]));

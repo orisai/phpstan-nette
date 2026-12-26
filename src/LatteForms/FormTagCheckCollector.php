@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\LatteForms;
 
+use Nette\Application\UI\Presenter;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
@@ -22,6 +23,7 @@ use PhpParser\Node\Name;
 use PHPStan\Analyser\Scope;
 use PHPStan\Collectors\Collector;
 use PHPStan\Node\Printer\ExprPrinter;
+use PHPStan\Type\ObjectType;
 use function count;
 use function is_array;
 use function is_string;
@@ -167,7 +169,7 @@ final class FormTagCheckCollector implements Collector
 			return [$check->name, $path];
 		}
 
-		return $scope->getType($check)->equals($scope->getType(new Variable(self::RENDERER)))
+		return (new ObjectType(Presenter::class))->isSuperTypeOf($scope->getType(new Variable(self::RENDERER)))->yes()
 			? [self::RENDERER, $path]
 			: null;
 	}
