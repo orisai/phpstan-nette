@@ -269,6 +269,18 @@ final class FormShapeCache
 	}
 
 	/**
+	 * What the value stored under the key depends on, while it holds.
+	 *
+	 * @return array<string, string>|null null where none is stored
+	 */
+	public function validationOf(string $key): ?array
+	{
+		$entry = $this->readEntry(sha1('validated|' . $key));
+
+		return $entry === null ? null : $entry['d'];
+	}
+
+	/**
 	 * The value stored under the key while its validation holds.
 	 *
 	 * @return mixed null where there is none

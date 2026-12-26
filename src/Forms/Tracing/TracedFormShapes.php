@@ -309,10 +309,15 @@ final class TracedFormShapes implements FormShapes
 		$ownerClass = $this->canonical($ownerClass);
 
 		return $this->answer(
-			"shape\0" . $ownerClass . "\0" . $path,
+			self::shapeKey($ownerClass, $path),
 			fn (): array => $this->compute($ownerClass, $path),
 			$ownerClass,
 		);
+	}
+
+	private static function shapeKey(string $ownerClass, string $path): string
+	{
+		return "shape\0" . $ownerClass . "\0" . $path;
 	}
 
 	/**
@@ -3625,6 +3630,34 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
+	 * The subclass's own answer where the store keeps it, which every process reads.
+	 *
+	 * @return array{FormShape|null, list<string>, list<string>}
+	 */
+	private function computeSubclass(string $subclass, string $path): array
+	{
+		$answer = $this->shapeOf($subclass, $path);
+		$validation = $this->cache->validationOf(
+			self::FORMAT_VERSION . "\0" . $this->stratified(self::shapeKey($this->canonical($subclass), $path)),
+		);
+		if ($validation === null) {
+			return $this->compute($subclass, $path);
+		}
+
+		$this->cache->recorder()->replay($answer->getDependencies());
+
+		// The answer's dependencies leave out the files outside the first-party paths, which only validate it.
+		return [
+			$answer->getShape(),
+			[
+				...$answer->getReadFiles(),
+				...array_map('strval', array_keys(array_diff_key($validation, $answer->getDependencies()))),
+			],
+			[],
+		];
+	}
+
+	/**
 	 * A first-party abstract class holds what one of its concrete subclasses holds (SubclassUniverse): their join in a
 	 * closed project, joined with the class's own open builder otherwise, read strictly and open in an open project.
 	 *
@@ -3651,7 +3684,7 @@ final class TracedFormShapes implements FormShapes
 		$shape = $joinsOnly ? null : $own;
 
 		foreach ($subclasses[0] ?? [] as $subclass) {
-			[$one, $oneRead, $oneAbsent] = $this->compute($subclass, $path);
+			[$one, $oneRead, $oneAbsent] = $this->computeSubclass($subclass, $path);
 			$read = array_merge($read, $oneRead);
 			$absent = array_merge($absent, $oneAbsent);
 			if ($one === null && $joinsOnly) {

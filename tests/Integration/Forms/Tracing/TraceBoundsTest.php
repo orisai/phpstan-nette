@@ -3,22 +3,29 @@
 namespace Tests\OriPhpstan\Nette\Integration\Forms\Tracing;
 
 use Nette\Utils\FileSystem;
+use Nette\Utils\Finder;
+use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
+use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
 use OriPhpstan\Nette\Forms\Tracing\TracedFormShapes;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedExportControl;
 use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedGridControl;
 use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedGrowth;
 use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedSpending;
 use Tests\OriPhpstan\Nette\Toolkit\ShapeSnapshotAssertions;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use function array_keys;
+use function array_map;
 use function assert;
 use function dirname;
 use function file_get_contents;
 use function strrpos;
+use function unserialize;
 
 /**
  * What bounds a trace: a joined record keeps each written value once, a vendor grid's loops and branches do not grow
@@ -104,6 +111,28 @@ final class TraceBoundsTest extends PHPStanTestCase
 
 	// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	// A store of its own, so every answer is computed and the counts hold on every run.
+	public function testTheAnswerJoinedOverSubclassesIsValidWhileTheVendorFilesTheirTracesReadAre(): void
+	{
+		$shape = $this->shapes()->shapeOf(TracedExportControl::class, 'export')->getShape();
+		self::assertNotNull($shape);
+		self::assertArrayHasKey('delimiter', $shape->getSlots());
+
+		$answers = [];
+		foreach (Finder::findFiles('*.ser')->from((string) $this->store) as $file) {
+			$entry = unserialize(FileSystem::read((string) $file));
+			self::assertIsArray($entry);
+			if ($entry['v'] instanceof ShapeAnswer) {
+				$answers[] = array_map('basename', array_keys($entry['d']));
+			}
+		}
+
+		self::assertCount(2, $answers);
+		foreach ($answers as $validation) {
+			self::assertContains('TracedVendorExport.php', $validation);
+			self::assertContains('TracedCsvExportControl.php', $validation);
+		}
+	}
+
 	private function shapes(): TracedFormShapes
 	{
 		$this->store = TempDirectory::path('trace-bounds');
@@ -113,12 +142,14 @@ final class TraceBoundsTest extends PHPStanTestCase
 		assert($summaries instanceof MethodSummaries);
 		$parser = $container->getService('formShapeRecordingRichParser');
 		assert($parser instanceof Parser);
+		$recorder = $container->getService('formShapeDependencyRecorder');
+		assert($recorder instanceof DependencyRecorder);
 
 		return new TracedFormShapes(
 			self::createReflectionProvider(),
 			$summaries,
 			$container->getService('formControlValueTypeReader'),
-			new FormShapeCache($this->store),
+			new FormShapeCache($this->store, $recorder),
 			$parser,
 			$container->getService('registrationIndex'),
 			$container->getService('orisai.nette.forms.subclasses'),
@@ -131,7 +162,7 @@ final class TraceBoundsTest extends PHPStanTestCase
 	 */
 	public static function getAdditionalConfigFiles(): array
 	{
-		return [dirname(__DIR__, 3) . '/Fixtures/Component/phpstan-test.neon'];
+		return [__DIR__ . '/trace-bounds.neon'];
 	}
 
 }

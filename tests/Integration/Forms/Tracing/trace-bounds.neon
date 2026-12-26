@@ -1,0 +1,7 @@
+includes:
+	- ../../../Fixtures/Component/phpstan-test.neon
+
+parameters:
+	projectType: closed
+	paths:
+		- Fixtures
