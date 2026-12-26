@@ -2116,7 +2116,7 @@ final class ContainerModel
 		}
 
 		$current = $scope->getVariableType($name);
-		if (!$this->containers->areNamedBy($current)) {
+		if (!$this->containers->areNamedBy(TypeCombinator::removeNull($current))) {
 			return null;
 		}
 

@@ -135,6 +135,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				'parse caches of the current file (fileClassesCache, methodBodyNodeCache, ownerAndEnclosingCache)',
 			),
 			'Forms/Component/FormControlGetValueTypeResolver.php' => ['resolving' => self::IN_PROGRESS],
+			'Forms/Component/Subtypes.php' => array_fill_keys(['supertypes', 'known'], self::INPUT_ONLY),
 			'Forms/Tracing/AddConditions.php' => ['read' => self::PER_TRACE],
 			'Forms/Tracing/BodyPositions.php' => array_fill_keys(
 				['reached', 'results', 'returned', 'thrown'],

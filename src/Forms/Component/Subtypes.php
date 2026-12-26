@@ -6,7 +6,7 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 
 /**
- * The first question about an expression's type: may it be an object of one of the classes at all.
+ * The classes a type names, judged as one of the given classes or none.
  */
 final class Subtypes
 {
@@ -28,7 +28,8 @@ final class Subtypes
 	}
 
 	/**
-	 * Whether the type names a class that is one of the classes; without one the type is certainly no object of them.
+	 * Whether the type names a class that is one of the classes, as every type of their objects only does; a nullable
+	 * type names none.
 	 */
 	public function areNamedBy(Type $type): bool
 	{
