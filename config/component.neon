@@ -9,38 +9,12 @@ parameters:
 		- ../src/Component/Testing/dumpComponentAdds.php
 
 services:
-	# Tags expressions that are compared to null with === or !==, so rules can fold
-	# `$container->getComponent('x', false) !== null` into `isset($container['x'])`.
+	# Sets the marks the component rules read, and those an application's own rules may read: the sides of a comparison
+	# with null, the expression of a statement, the body holding each parent accessor call, the values added to a
+	# container explicitly, and the child reads (those a check makes, those inside a try with the classes its catches
+	# catch, those whose names another read of the function may repeat, and what is done with the value of each).
 	-
-		class: OriPhpstan\Nette\Component\NullComparisonParentVisitor
-		tags:
-			- phpstan.parser.richParserNodeVisitor
-
-	# Tags the expression of a Stmt\Expression (a statement whose value is unused),
-	# so rules can gate value-returning rewrites (e.g. addComponent() -> assignment)
-	# on the call site not using the return value.
-	-
-		class: OriPhpstan\Nette\Component\StatementExpressionVisitor
-		tags:
-			- phpstan.parser.richParserNodeVisitor
-
-	# Names the body holding each parent accessor call, the body UnattachedParentAccessRule traces.
-	-
-		class: OriPhpstan\Nette\Component\Tracing\AccessorCallVisitor
-		tags:
-			- phpstan.parser.richParserNodeVisitor
-
-	# Marks the values added to a container explicitly, which DirectFactoryCallRule leaves alone.
-	-
-		class: OriPhpstan\Nette\Component\DirectFactoryCallVisitor
-		tags:
-			- phpstan.parser.richParserNodeVisitor
-
-	# Marks the child reads: those an existence check makes (isset(), ??, empty()), which the existence rules leave to the
-	# check, those inside a try with the classes its catches catch, those whose names another read of the function may
-	# repeat, and what is done directly with the value of each.
-	-
-		class: OriPhpstan\Nette\Component\Shape\ChildReadNodeVisitor
+		class: OriPhpstan\Nette\Component\ComponentNodeVisitor
 		tags:
 			- phpstan.parser.richParserNodeVisitor
 

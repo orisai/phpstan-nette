@@ -2,11 +2,15 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Component;
 
+use OriPhpstan\Nette\Component\ComponentNodeVisitor;
+use OriPhpstan\Nette\Component\DirectFactoryCallVisitor;
+use OriPhpstan\Nette\Component\NullComparisonParentVisitor;
 use OriPhpstan\Nette\Component\Shape\AskedReadNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\CaughtReadNodeVisitor;
-use OriPhpstan\Nette\Component\Shape\ChildReadNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ReadFollowUpNodeVisitor;
+use OriPhpstan\Nette\Component\StatementExpressionVisitor;
+use OriPhpstan\Nette\Component\Tracing\AccessorCallVisitor;
 use PhpParser\Node;
 use PhpParser\NodeDumper;
 use PhpParser\NodeFinder;
@@ -19,7 +23,7 @@ use function count;
 use function get_class;
 use function serialize;
 
-final class ChildReadNodeVisitorTest extends BaseTestCase
+final class ComponentNodeVisitorTest extends BaseTestCase
 {
 
 	private const CODE = <<<'PHP'
@@ -41,6 +45,13 @@ class Some {
 		new class { function inner($c) { $c['a']; $c['a']; } };
 	}
 }
+function built($c, $d) {
+	$c['a'] = $x = $this->createComponentA(); $c->addComponent($d, 'a'); $c?->offsetSet('a', $d);
+	parent::addComponent($d, 'a'); is_callable($d->createComponentA());
+	$d->getForm(); $d->form; $d?->getForm(); null === $d->getParent(); $d->lookup('x') !== null;
+	$f = fn () => $d->getForm(); $g = function () use ($d) { $d->getForm(); }; $d->getForm();
+}
+class Hooked { public $x { get { return $this->getForm(); } set => $this->form; } }
 $c['top']; $c['top'];
 PHP;
 
@@ -54,15 +65,19 @@ PHP;
 			new ReadFollowUpNodeVisitor(),
 			new CaughtReadNodeVisitor(),
 			new AskedReadNodeVisitor(),
+			new AccessorCallVisitor(),
+			new DirectFactoryCallVisitor(),
+			new NullComparisonParentVisitor(),
+			new StatementExpressionVisitor(),
 		);
 
-		self::assertSame($apart, self::marked(new ChildReadNodeVisitor()));
+		self::assertSame($apart, self::marked(new ComponentNodeVisitor()));
 		$names = [];
 		foreach ($apart as [, $marks]) {
 			$names += $marks;
 		}
 
-		self::assertGreaterThanOrEqual(4, count(array_keys($names)));
+		self::assertGreaterThanOrEqual(9, count(array_keys($names)));
 	}
 
 	/**

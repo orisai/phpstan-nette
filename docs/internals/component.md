@@ -457,8 +457,8 @@ scope before the expression, so the read that proves is still judged.
 - **Writing a fact asks for no type.** A tag's receiver is an expression PHPStan has not evaluated, so its type costs a
   whole resolution. The fact says only how the component was read; whether an override answered is asked by the read
   that needs to know.
-- **The marks of child reads are set by one visitor**, `ChildReadNodeVisitor`, which hands a node to the marks of its class:
-  PHPStan calls each visitor for every node of every file it parses, a file only reflected or traced included.
+- **Every mark of the component rules is set by one visitor**, `ComponentNodeVisitor`, which hands a node to the marks
+  of its class (a new class of nodes a mark is read from joins its table, `ComponentNodeVisitorTest`): PHPStan calls each visitor for every node of every file it parses, a file only reflected or traced included.
 - **Invalidation is that of a check** (`isset($c['x'])` before the read): PHPStan forgets the fact with the receiver, by
   another value, a call given it, `unset()` or `removeComponent()` on it, and keeps it over an add, an offset write, a
   call on something else, and in a closure created after the read. `testAPassedReadIsForgottenAsACheckIs()` runs the two
