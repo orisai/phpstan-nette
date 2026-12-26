@@ -36,6 +36,8 @@ final class FormShapeCache
 
 	public const CLAIM_OUTSIDE_ADDS = 2;
 
+	public const CLAIM_JOINED_WITHOUT_OUTSIDE = 3;
+
 	private const REMEMBER_CACHE_LIMIT = 2048;
 
 	/** @var array<string, true> */

@@ -848,14 +848,19 @@ the access directly (`via`: the receiver of an `add*` call or the target of an o
 holder's class and the form projected; each asking class takes the holders it matches. The value is an entry of the
 shape store with its own read files and recorded dependencies, which every reader replays.
 
-- It is kept only where no question was cut beneath the trace and the trace did not ask for the same method again: a
-  value in such a cycle depends on which question was asked first. It is then marked unkept (`markUnkept()`), and every
-  process computes it.
+- **Two strata.** The traced method may read the very form it adds to. Beneath the trace every form question is another
+  one, without what methods add from outside (`WITHOUT_OUTSIDE` in its key): the form is open
+  (`external_mutation_unmodelled`) wherever some site could add to it, and no method is traced for it. So the trace
+  never asks for itself, its value is the same whoever asks first, and both answers are stored. What a frame computed
+  beneath the trace carries the taint of `OUTSIDE_GUARD`, so no memo gives it to a question asked elsewhere; a frame
+  that asked for no form serves both strata.
+- It is kept only where no question open outside the trace was cut beneath it. It is otherwise marked unkept
+  (`markUnkept()`), and every process computes it.
 - **Across processes** the first one asking claims the value (`FormShapeCache::claim()`, a lock per key) and its peers
   wait and read it; the methods no other process is tracing are traced first. The joined answer of an abstract class is
   claimed the same way. A process holding a claim waits only for a value of a higher rank (a joined answer for outside
-  adds, never the reverse, never two of one rank) and computes the others itself, so no two processes wait for each
-  other. `SharedOutsideAddsSpawnTest` counts the traces of a run, `SharedStoreBench` their cost.
+  adds, those for a joined answer without outside adds, never the reverse, never two of one rank) and computes the
+  others itself, so no two processes wait for each other. `SharedOutsideAddsSpawnTest` counts the traces of a run, `SharedStoreBench` their cost.
 
 ### The registration index
 

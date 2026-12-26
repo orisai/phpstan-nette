@@ -91,6 +91,7 @@ use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
 use ReflectionNamedType;
 use Throwable;
+use function array_diff;
 use function array_diff_key;
 use function array_filter;
 use function array_intersect;
@@ -114,6 +115,7 @@ use function lcfirst;
 use function preg_match;
 use function serialize;
 use function sort;
+use function strlen;
 use function strncmp;
 use function strtolower;
 use function substr;
@@ -127,9 +129,17 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 45;
+	private const FORMAT_VERSION = 46;
 
 	private const QUESTION = "forms\0";
+
+	/** Open while a method is traced for what it adds from outside. */
+	private const OUTSIDE = "\0forms outside\0";
+
+	private const OUTSIDE_GUARD = "\0guard\0forms outside\0";
+
+	/** A question asked beneath such a trace: the form without what methods add to it from outside. */
+	private const WITHOUT_OUTSIDE = "without outside\0";
 
 	private const FORM_EVENTS = ['onSuccess', 'onSubmit', 'onError', 'onValidate'];
 
@@ -165,15 +175,11 @@ final class TracedFormShapes implements FormShapes
 	/** @var array<string, array{traced: bool, holders: list<array{string|null, FormShape|null, bool, list<string>}>, files: list<string>, recorded: array<string, string>}> */
 	private array $outside = [];
 
-	/** @var array<string, true> */
-	private array $tracingOutside = [];
-
-	/** @var array<string, true> */
-	private array $reenteredOutside = [];
-
 	private OpenQuestions $questions;
 
 	private QuestionMemo $memo;
+
+	private QuestionMemo $memoWithoutOutside;
 
 	private DeclarationMemo $declarations;
 
@@ -245,6 +251,7 @@ final class TracedFormShapes implements FormShapes
 		$this->types = $types;
 		$this->questions = $questions ?? new OpenQuestions();
 		$this->memo = new QuestionMemo($this->questions);
+		$this->memoWithoutOutside = new QuestionMemo($this->questions);
 		$this->declarations = new DeclarationMemo();
 		$this->reflectionProvider = $reflectionProvider;
 		$this->summaries = $summaries;
@@ -495,15 +502,16 @@ final class TracedFormShapes implements FormShapes
 	 */
 	private function bodyAnswer(string $class, string $method): array
 	{
-		return $this->questions->settling(fn (): array => $this->bodyAnswerOnce($class, $method));
+		$key = $this->stratified("\0local\0" . $class . "\0" . $method);
+
+		return $this->questions->settling(fn (): array => $this->bodyAnswerOnce($key, $class, $method));
 	}
 
 	/**
 	 * @return array{array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, bool}
 	 */
-	private function bodyAnswerOnce(string $class, string $method): array
+	private function bodyAnswerOnce(string $key, string $class, string $method): array
 	{
-		$key = "\0local\0" . $class . "\0" . $method;
 		if ($this->questions->ask(self::QUESTION . $key)) {
 			return [['reads' => [], 'left' => [], 'shapes' => [], 'dependencies' => []], false];
 		}
@@ -526,22 +534,26 @@ final class TracedFormShapes implements FormShapes
 			return [$this->provisionalBodies[$key][1], false];
 		}
 
-		$this->retries[self::QUESTION . $key] = fn (): array => $this->bodyAnswer($class, $method);
+		$this->retries[self::QUESTION . $key] = $this->retry(
+			$key,
+			fn (): array => $this->questions->settling(fn (): array => $this->bodyAnswerOnce($key, $class, $method)),
+		);
 		$this->questions->enter(self::QUESTION . $key);
 		$validation = null;
 		try {
-			$body = $this->rememberedBody($class, $method, $validation);
+			$body = $this->rememberedBody($key, $class, $method, $validation);
 		} finally {
-			[$settled] = $this->questions->leave();
+			$this->questions->leave();
 		}
 
-		$taint = $this->questions->lastTaint();
+		$taint = $this->taintOfAnswer();
+		$settled = $taint === [];
 		$cut = $this->questions->lastCut();
 		$raised = $this->questions->lastRaised();
 		if ($validation !== null && $settled) {
 			$this->persist(
 				self::QUESTION . $key,
-				self::FORMAT_VERSION . "\0local\0" . $class . "\0" . $method,
+				self::FORMAT_VERSION . $key,
 				$body,
 				$validation,
 				$cut,
@@ -564,11 +576,11 @@ final class TracedFormShapes implements FormShapes
 	 * @param array<string, string>|null $validation
 	 * @return array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}
 	 */
-	private function rememberedBody(string $class, string $method, ?array &$validation): array
+	private function rememberedBody(string $key, string $class, string $method, ?array &$validation): array
 	{
 		/** @var array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $value */
 		$value = $this->cache->rememberValidated(
-			self::FORMAT_VERSION . "\0local\0" . $class . "\0" . $method,
+			self::FORMAT_VERSION . $key,
 			function () use ($class, $method, &$validation): array {
 				$this->computed++;
 				$this->questions->computing('forms body');
@@ -1442,7 +1454,89 @@ final class TracedFormShapes implements FormShapes
 	 */
 	private function answer(string $key, callable $compute, ?string $joinedOver = null): ShapeAnswer
 	{
+		$key = $this->stratified($key);
+
 		return $this->questions->settling(fn (): array => $this->answerOnce($key, $compute, $joinedOver));
+	}
+
+	/**
+	 * The key of a form question as asked here: beneath a trace of what a method adds from outside it is a question of
+	 * its own, and what the open frame computes holds only beneath such a trace.
+	 */
+	private function stratified(string $key): string
+	{
+		return $this->isWithoutOutside() ? self::WITHOUT_OUTSIDE . $key : $key;
+	}
+
+	private function isWithoutOutside(): bool
+	{
+		if ($this->questions->isCut(self::OUTSIDE)) {
+			$this->questions->taint([self::OUTSIDE_GUARD]);
+
+			return true;
+		}
+
+		$this->questions->ask(self::OUTSIDE);
+
+		return false;
+	}
+
+	/**
+	 * @template T
+	 * @param callable(): T $compute
+	 * @return T
+	 */
+	private function beneathOutside(callable $compute)
+	{
+		$this->questions->enter(self::OUTSIDE);
+		$this->questions->enterGuard(self::OUTSIDE_GUARD);
+		try {
+			return $compute();
+		} finally {
+			$this->questions->leave();
+			$this->questions->leave();
+		}
+	}
+
+	/**
+	 * Asks again with no question open, in the stratum the question was asked in.
+	 *
+	 * @template T
+	 * @param callable(): T $ask
+	 * @return callable(): T
+	 */
+	private function retry(string $key, callable $ask): callable
+	{
+		return strncmp($key, self::WITHOUT_OUTSIDE, strlen(self::WITHOUT_OUTSIDE)) === 0
+			? fn () => $this->beneathOutside($ask)
+			: $ask;
+	}
+
+	/**
+	 * Why the answer of the frame left last is provisional for an asker of its own stratum.
+	 *
+	 * @return list<string>
+	 */
+	private function taintOfAnswer(): array
+	{
+		return array_values(array_diff($this->questions->lastTaint(), [self::OUTSIDE_GUARD]));
+	}
+
+	/**
+	 * A value computed beneath a trace of outside adds serves the other questions too where it asked for no form.
+	 *
+	 * @template T
+	 * @param callable(): T $compute
+	 * @return T
+	 */
+	private function remembered(string $key, callable $compute)
+	{
+		[$memo, $other] = $this->questions->isCut(self::OUTSIDE)
+			? [$this->memoWithoutOutside, $this->memo]
+			: [$this->memo, $this->memoWithoutOutside];
+		[$found, $value] = $other->take($key);
+
+		return $found ? $value : $memo->remember($key, $compute);
 	}
 
 	/**
@@ -1473,7 +1567,12 @@ final class TracedFormShapes implements FormShapes
 			return [$this->provisional[$key][1], false];
 		}
 
-		$this->retries[self::QUESTION . $key] = fn (): ShapeAnswer => $this->answer($key, $compute, $joinedOver);
+		$this->retries[self::QUESTION . $key] = $this->retry(
+			$key,
+			fn (): ShapeAnswer => $this->questions->settling(
+				fn (): array => $this->answerOnce($key, $compute, $joinedOver),
+			),
+		);
 		$this->questions->enter(self::QUESTION . $key);
 		$storeKey = self::FORMAT_VERSION . "\0" . $key;
 		$validation = null;
@@ -1482,9 +1581,9 @@ final class TracedFormShapes implements FormShapes
 			try {
 				$answer = $this->cache->rememberValidated(
 					$storeKey,
-					function () use ($compute, $joinedOver, $storeKey, &$validation, &$claim): array {
+					function () use ($key, $compute, $joinedOver, $storeKey, &$validation, &$claim): array {
 						$claim = $joinedOver !== null && $this->isAbstract($joinedOver)
-							? $this->cache->claim($storeKey, FormShapeCache::CLAIM_JOINED_ANSWER)
+							? $this->cache->claim($storeKey, $this->joinedRank($key))
 							: null;
 						$kept = $claim instanceof ComputationClaim ? $this->cache->readValidated($storeKey) : null;
 						if ($kept !== null) {
@@ -1507,10 +1606,11 @@ final class TracedFormShapes implements FormShapes
 					},
 				);
 			} finally {
-				[$settled] = $this->questions->leave();
+				$this->questions->leave();
 			}
 
-			$taint = $this->questions->lastTaint();
+			$taint = $this->taintOfAnswer();
+			$settled = $taint === [];
 			$cut = $this->questions->lastCut();
 			$raised = $this->questions->lastRaised();
 			assert($answer instanceof ShapeAnswer);
@@ -1537,6 +1637,16 @@ final class TracedFormShapes implements FormShapes
 		$this->provisional[$key] = [$generation, $answer, $taint];
 
 		return [$answer, true];
+	}
+
+	/**
+	 * @return FormShapeCache::CLAIM_*
+	 */
+	private function joinedRank(string $key): int
+	{
+		return strncmp($key, self::WITHOUT_OUTSIDE, strlen(self::WITHOUT_OUTSIDE)) === 0
+			? FormShapeCache::CLAIM_JOINED_WITHOUT_OUTSIDE
+			: FormShapeCache::CLAIM_JOINED_ANSWER;
 	}
 
 	/**
@@ -1853,7 +1963,7 @@ final class TracedFormShapes implements FormShapes
 	 */
 	private function handlerSeeds(ClassReflection $reflection, string $method): array
 	{
-		return $this->memo->remember(
+		return $this->remembered(
 			"\0seeds\0" . $reflection->getName() . "\0" . $method,
 			fn (): array => $this->computeSeeds($reflection, $method),
 		);
@@ -2383,7 +2493,7 @@ final class TracedFormShapes implements FormShapes
 		$key = $class->getName() . "\0::" . $method->getName() . ($leaving ? "\0throwing" : '')
 			. ($built === null ? '' : "\0built:" . $built);
 
-		return $this->memo->remember(
+		return $this->remembered(
 			"\0trace\0" . $key,
 			fn (): ?array => $this->traceMethodNow($class, $method, $leaving, $built),
 		);
@@ -2510,6 +2620,14 @@ final class TracedFormShapes implements FormShapes
 			$sites[$methodKey] = [$on, $method, $adds, $outside];
 		}
 
+		if ($this->isWithoutOutside()) {
+			$shape = $open || $sites !== []
+				? $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED)
+				: $shape;
+
+			return [$shape, $files];
+		}
+
 		foreach ($this->outsideAddsOf($sites, $class, $name) as $methodKey => $added) {
 			[, , $adds, $outside] = $sites[$methodKey];
 			$open = $open || $outside;
@@ -2599,13 +2717,6 @@ final class TracedFormShapes implements FormShapes
 			return $this->outside[$key];
 		}
 
-		if (isset($this->tracingOutside[$key])) {
-			// Asked by a question its own trace asks: its value depends on which was asked first.
-			$this->reenteredOutside[$key] = true;
-
-			return $this->tracedOutsideAdds($on, $method, $name, $built)[0];
-		}
-
 		$storeKey = self::FORMAT_VERSION . "\0outside\0" . $key;
 		$added = $this->keptOutsideAdds($key, $storeKey);
 		if ($added !== null) {
@@ -2617,7 +2728,6 @@ final class TracedFormShapes implements FormShapes
 			return null;
 		}
 
-		$this->tracingOutside[$key] = true;
 		try {
 			$added = $claim === null ? null : $this->keptOutsideAdds($key, $storeKey);
 			if ($added !== null) {
@@ -2630,7 +2740,7 @@ final class TracedFormShapes implements FormShapes
 				return $added;
 			}
 
-			if ($context || isset($this->reenteredOutside[$key])) {
+			if ($context) {
 				$this->cache->markUnkept($storeKey, $validation);
 
 				return $added;
@@ -2640,7 +2750,6 @@ final class TracedFormShapes implements FormShapes
 
 			return $this->outside[$key] = $added;
 		} finally {
-			unset($this->tracingOutside[$key]);
 			if ($claim !== null) {
 				$this->cache->release($claim);
 			}
@@ -2668,23 +2777,15 @@ final class TracedFormShapes implements FormShapes
 	private function tracedOutsideAdds(ClassReflection $on, ReflectionMethod $method, string $name, bool $built): array
 	{
 		$this->questions->computing('forms outside adds');
-		$this->questions->enter("\0outside\0" . $name, false);
-		try {
-			[[$holders, $files], $recorded] = $this->cache->recorder()->capture(
+		[[$holders, $files], $recorded] = $this->beneathOutside(
+			fn (): array => $this->cache->recorder()->capture(
 				fn (): array => $this->outsideHolders($on, $method, $name, $built),
-			);
-		} finally {
-			[, $consulted] = $this->questions->leave();
-		}
-
-		$context = !$this->questions->lastStorable();
-		foreach ($consulted as $question => $_) {
-			$this->questions->ask($question);
-		}
+			),
+		);
 
 		return [
 			['traced' => $holders !== null, 'holders' => $holders ?? [], 'files' => $files, 'recorded' => $recorded],
-			$context,
+			!$this->questions->lastStorable(),
 		];
 	}
 
@@ -3612,7 +3713,7 @@ final class TracedFormShapes implements FormShapes
 	{
 		$key = $class->getName() . "\0" . implode('-', $segments) . ($factory === null ? '' : "\0direct");
 
-		return $this->memo->remember(
+		return $this->remembered(
 			"\0trace\0" . $key,
 			fn (): ?array => $this->traceNow($class, $segments, $factory, $key),
 		);
@@ -4003,7 +4104,7 @@ final class TracedFormShapes implements FormShapes
 		$before = count($this->rowFiles);
 		$this->questions->enterGuard($guard);
 		try {
-			[$row, $files] = $this->memo->remember(
+			[$row, $files] = $this->remembered(
 				"\0row\0" . $memo,
 				function () use ($expr, $lexical, $file, $entry, $stated): array {
 					$before = count($this->rowFiles);
