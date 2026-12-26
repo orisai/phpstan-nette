@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Component;
 
 use OriPhpstan\Nette\Component\Shape\AskedReadNodeVisitor;
+use OriPhpstan\Nette\Component\Shape\ChildReadNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\TagReads;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -79,7 +80,7 @@ final class AskedReadNodeVisitorTest extends BaseTestCase
 		}
 
 		$traverser = new NodeTraverser();
-		$traverser->addVisitor(new AskedReadNodeVisitor());
+		$traverser->addVisitor(new ChildReadNodeVisitor());
 		$traverser->traverse($stmts);
 		$asked = [];
 		foreach ($finder->findInstanceOf($stmts, Expr::class) as $expr) {

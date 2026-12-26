@@ -36,27 +36,11 @@ services:
 		tags:
 			- phpstan.parser.richParserNodeVisitor
 
-	# Marks the reads an existence check makes (isset(), ??, empty()), which the existence rules leave to the check.
+	# Marks the child reads: those an existence check makes (isset(), ??, empty()), which the existence rules leave to the
+	# check, those inside a try with the classes its catches catch, those whose names another read of the function may
+	# repeat, and what is done directly with the value of each.
 	-
-		class: OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor
-		tags:
-			- phpstan.parser.richParserNodeVisitor
-
-	# Marks what is done directly with an expression's value, named in the tip of a missing child's read.
-	-
-		class: OriPhpstan\Nette\Component\Shape\ReadFollowUpNodeVisitor
-		tags:
-			- phpstan.parser.richParserNodeVisitor
-
-	# Marks the child reads inside a try with the classes its catches catch, which guard a possibly missing child.
-	-
-		class: OriPhpstan\Nette\Component\Shape\CaughtReadNodeVisitor
-		tags:
-			- phpstan.parser.richParserNodeVisitor
-
-	# Marks the child reads whose names another read of the function may repeat: the scope keeps only those as passed.
-	-
-		class: OriPhpstan\Nette\Component\Shape\AskedReadNodeVisitor
+		class: OriPhpstan\Nette\Component\Shape\ChildReadNodeVisitor
 		tags:
 			- phpstan.parser.richParserNodeVisitor
 
