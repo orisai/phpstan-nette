@@ -23,6 +23,7 @@ use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_keys;
 use function array_map;
+use function basename;
 use function assert;
 use function dirname;
 use function file_get_contents;
