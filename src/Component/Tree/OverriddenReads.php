@@ -14,7 +14,6 @@ use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
-use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt\ClassMethod;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
@@ -276,6 +275,12 @@ final class OverriddenReads
 		return null;
 	}
 
+	/** Whether the read runs an override on an object of its receiver's class or of a subclass of it. */
+	public function mayRunOverride(Expr $read, Scope $scope): bool
+	{
+		return $this->by($read, $scope) !== null || $this->bySubclass($read, $scope) !== null;
+	}
+
 	/** Whether the read runs an override on objects of a subclass of its receiver's class only. */
 	public function isOfSubclass(Expr $read, Scope $scope): bool
 	{
@@ -310,11 +315,7 @@ final class OverriddenReads
 
 	private static function runsOffsetGet(Expr $read): bool
 	{
-		return ChildRead::of($read) !== null
-			&& (
-				!$read instanceof MethodCall
-				|| ($read->name instanceof Identifier && $read->name->toLowerString() === 'offsetget')
-			);
+		return ChildRead::of($read) !== null && ChildRead::isByOffset($read);
 	}
 
 	/**

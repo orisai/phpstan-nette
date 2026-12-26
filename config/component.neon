@@ -58,6 +58,8 @@ services:
 	# order of the service names, so the name has to sort before PHPStan's own handlers.
 	00.orisai.nette.component.passedReads:
 		class: OriPhpstan\Nette\Component\Scope\PassedReadHandler
+		arguments:
+			overridden: @orisai.nette.component.overriddenReads
 		tags:
 			- phpstan.exprHandler
 		autowired: false

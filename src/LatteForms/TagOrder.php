@@ -10,7 +10,7 @@ use function usort;
 /**
  * Which of the tags of one kind and name on a line, or of the labels of one name in the template, a reference is.
  *
- * @phpstan-type TagKey array{kind: string, name: string, line: int, nth: int, of: int}
+ * @phpstan-type TagKey array{kind: string, name: string, line: int, nth: int, of: positive-int}
  */
 final class TagOrder
 {

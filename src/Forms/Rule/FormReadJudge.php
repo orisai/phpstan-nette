@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Component\Shape\ChildRead;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
+use OriPhpstan\Nette\Component\Shape\PassedReads;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
@@ -640,7 +641,7 @@ final class FormReadJudge
 			if (
 				ShapePath::heldPresence($current, $segment) === Certainty::MAYBE
 				&& implode('-', $segments) === $displayName
-				&& !$this->provenAt($node->var, $path, $scope)
+				&& !$this->provenAt($node->var, $path, ChildRead::isByOffset($node), $scope)
 				&& !$this->addedBefore($node, $displayName, $displayName, $scope)
 			) {
 				return [$current, $segment];
@@ -660,7 +661,7 @@ final class FormReadJudge
 	 *
 	 * @param non-empty-list<string> $path
 	 */
-	private function provenAt(Expr $receiver, array $path, Scope $scope): bool
+	private function provenAt(Expr $receiver, array $path, bool $byOffset, Scope $scope): bool
 	{
 		for ($length = count($path); $length > 0; $length--) {
 			$name = new String_(implode('-', array_slice($path, 0, $length)));
@@ -668,8 +669,8 @@ final class FormReadJudge
 			if (
 				$rest === []
 					? ExistenceGuard::guarded($receiver, $name, $scope)
-						|| PassedReads::isPassed($receiver, $name, $scope)
-					: $this->provenAt(new ArrayDimFetch($receiver, $name), $rest, $scope)
+						|| PassedReads::isPassed($receiver, $name, $byOffset, $scope)
+					: $this->provenAt(new ArrayDimFetch($receiver, $name), $rest, false, $scope)
 			) {
 				return true;
 			}

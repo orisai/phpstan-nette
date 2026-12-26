@@ -5,8 +5,10 @@ namespace OriPhpstan\Nette\Component\Scope;
 use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Shape\ChildRead;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
+use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
 use OriPhpstan\Nette\Component\Shape\PassedReads;
 use OriPhpstan\Nette\Component\Shape\TagReads;
+use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -24,6 +26,7 @@ use PHPStan\Analyser\ExprHandler\MethodCallHandler;
 use PHPStan\Analyser\ExprHandler\StaticCallHandler;
 use PHPStan\Analyser\MutatingScope;
 use PHPStan\Analyser\NodeScopeResolver;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
 
 /**
@@ -43,19 +46,27 @@ final class PassedReadHandler implements ExprHandler
 
 	private DefaultNarrowingHelper $narrowing;
 
+	private OverriddenReads $overridden;
+
+	private ReflectionProvider $reflectionProvider;
+
 	private ObjectType $container;
 
 	public function __construct(
 		ArrayDimFetchHandler $offsets,
 		MethodCallHandler $methods,
 		StaticCallHandler $statics,
-		DefaultNarrowingHelper $narrowing
+		DefaultNarrowingHelper $narrowing,
+		OverriddenReads $overridden,
+		ReflectionProvider $reflectionProvider
 	)
 	{
 		$this->offsets = $offsets;
 		$this->methods = $methods;
 		$this->statics = $statics;
 		$this->narrowing = $narrowing;
+		$this->overridden = $overridden;
+		$this->reflectionProvider = $reflectionProvider;
 		$this->container = new ObjectType(IContainer::class);
 	}
 
@@ -87,7 +98,7 @@ final class PassedReadHandler implements ExprHandler
 			$reads = $expr->getAttribute(TagReads::ATTRIBUTE);
 
 			return $reads instanceof TagReads
-				? $result->withScope(self::afterTag($expr, $reads, $result->getScope()))
+				? $result->withScope($this->afterTag($expr, $reads, $result->getScope()))
 				: $result;
 		}
 
@@ -113,18 +124,25 @@ final class PassedReadHandler implements ExprHandler
 			|| $received->containsNullsafe()
 			|| ($throw !== null && !$after->getType($throw)->isTrue()->yes())
 			|| !$this->narrowing->isSubjectValueRemembered($received, $receiver)
+			|| ExistenceGuard::caught($expr, $scope, $this->reflectionProvider)
 		) {
 			return $result;
 		}
 
-		return $result->withScope(PassedReads::pass($receiver, $name, $after));
+		return $result->withScope(
+			PassedReads::pass($receiver, $name, $after, !$this->overridden->mayRunOverride($expr, $scope)),
+		);
 	}
 
-	private static function afterTag(StaticCall $tag, TagReads $reads, MutatingScope $scope): MutatingScope
+	private function afterTag(StaticCall $tag, TagReads $reads, MutatingScope $scope): MutatingScope
 	{
 		$name = $tag->args[0] ?? null;
-		foreach ($name instanceof Arg ? $reads->getPassing() : [] as $receiver) {
-			$scope = PassedReads::pass($receiver, $name->value, $scope);
+		if ($name instanceof Arg && !ExistenceGuard::caught($tag, $scope, $this->reflectionProvider)) {
+			foreach ($reads->getPassing() as $receiver) {
+				$read = new ArrayDimFetch($receiver, $name->value);
+				$held = !$reads->isByOffset() || !$this->overridden->mayRunOverride($read, $scope);
+				$scope = PassedReads::pass($receiver, $name->value, $scope, $held);
+			}
 		}
 
 		return $reads->getBinds() === null

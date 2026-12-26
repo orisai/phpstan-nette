@@ -61,7 +61,7 @@ final class ExistenceGuard
 
 		$child = ChildRead::of($read);
 
-		return $child !== null && PassedReads::isPassed($child[0], $child[1], $scope);
+		return $child !== null && PassedReads::isPassed($child[0], $child[1], ChildRead::isByOffset($read), $scope);
 	}
 
 	/** Whether a read is inside a try whose catch catches what the component model throws for a missing child. */

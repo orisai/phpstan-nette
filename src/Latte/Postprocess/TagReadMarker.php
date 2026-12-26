@@ -145,7 +145,12 @@ final class TagReadMarker extends NodeVisitorAbstract
 		// PHPStan forgets a removed component of the one expression it is removed by.
 		$call->setAttribute(
 			TagReads::ATTRIBUTE,
-			new TagReads($receivers, $this->removes ? array_slice($receivers, 0, 1) : $receivers, $binds),
+			new TagReads(
+				$receivers,
+				$this->removes ? array_slice($receivers, 0, 1) : $receivers,
+				$binds,
+				$tag !== self::COMPONENT,
+			),
 		);
 	}
 

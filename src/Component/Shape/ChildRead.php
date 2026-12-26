@@ -49,6 +49,17 @@ final class ChildRead
 		return [$node->var, $args[0]->value, $args[1]->value ?? null];
 	}
 
+	/** Whether the read runs offsetGet() of the receiver. */
+	public static function isByOffset(Node $read): bool
+	{
+		return $read instanceof ArrayDimFetch
+			|| (
+				$read instanceof MethodCall
+				&& $read->name instanceof Identifier
+				&& $read->name->toLowerString() === 'offsetget'
+			);
+	}
+
 	/**
 	 * @return string|null the path of literal names a receiver reads from `$this`, '' for `$this` itself
 	 */

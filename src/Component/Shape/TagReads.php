@@ -19,15 +19,18 @@ final class TagReads
 
 	private ?string $binds;
 
+	private bool $byOffset;
+
 	/**
 	 * @param list<Expr> $receivers
 	 * @param list<Expr> $passing
 	 */
-	public function __construct(array $receivers, array $passing, ?string $binds = null)
+	public function __construct(array $receivers, array $passing, ?string $binds, bool $byOffset)
 	{
 		$this->receivers = $receivers;
 		$this->passing = $passing;
 		$this->binds = $binds;
+		$this->byOffset = $byOffset;
 	}
 
 	/**
@@ -50,6 +53,12 @@ final class TagReads
 	public function getBinds(): ?string
 	{
 		return $this->binds;
+	}
+
+	/** Whether the call reads by offsetGet(), which a class may override, not by getComponent(). */
+	public function isByOffset(): bool
+	{
+		return $this->byOffset;
 	}
 
 }

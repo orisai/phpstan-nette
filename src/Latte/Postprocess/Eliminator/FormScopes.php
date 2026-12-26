@@ -80,8 +80,10 @@ final class FormScopes
 	public function current(): ?array
 	{
 		$containers = [];
-		for ($at = count($this->scopes); $at > 0 && $this->scopes[$at - 1][0] === self::CONTAINER; $at--) {
-			$name = $this->scopes[$at - 1][1];
+		$at = count($this->scopes);
+		while ($at > 0 && $this->scopes[$at - 1][0] === self::CONTAINER) {
+			$at--;
+			$name = $this->scopes[$at][1];
 			if ($name !== null) {
 				$containers = [$name, ...$containers];
 			}

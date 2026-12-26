@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\LatteComponent;
 
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\ChildRead;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
@@ -229,9 +230,10 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 
 		$this->reported[$key] = true;
 		$caught = ExistenceGuard::caught($node, $scope, $this->reflectionProvider);
+		$byOffset = $isForm || ChildRead::isByOffset($node);
 		$handled = $caught
-			|| PassedReads::isPassed($receiver, $nameExpr, $scope)
-			|| ($node instanceof StaticCall && $this->passedOnPresenter($nameExpr, $scope));
+			|| PassedReads::isPassed($receiver, $nameExpr, $byOffset, $scope)
+			|| ($node instanceof StaticCall && $this->passedOnPresenter($nameExpr, $byOffset, $scope));
 		if ($isForm && !$caught) {
 			$scope->emitCollectedData(MissingFormCollector::class, [
 				$this->renderers->templateOf($scope),
@@ -371,10 +373,10 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 			&& ExistenceGuard::guarded(new Variable(RendererRead::PRESENTER), $nameExpr, $scope);
 	}
 
-	private function passedOnPresenter(Expr $nameExpr, Scope $scope): bool
+	private function passedOnPresenter(Expr $nameExpr, bool $byOffset, Scope $scope): bool
 	{
 		return $this->isPresenter($scope)
-			&& PassedReads::isPassed(new Variable(RendererRead::PRESENTER), $nameExpr, $scope);
+			&& PassedReads::isPassed(new Variable(RendererRead::PRESENTER), $nameExpr, $byOffset, $scope);
 	}
 
 	/** Whether `$control` of the template is its `$presenter`. */
