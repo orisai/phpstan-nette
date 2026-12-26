@@ -8,6 +8,7 @@ use Nette\Forms\Controls\SelectBox;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use function array_column;
 use function array_unique;
 use function array_values;
 use function basename;
@@ -243,6 +244,41 @@ PHP);
 
 		self::assertNotSame([], $this->messages(null, false));
 		self::assertNotSame([], $this->messages(true, false));
+	}
+
+	/**
+	 * PHPStan's own finding of a check the forms decide names the native type of the receiver.
+	 */
+	public function testAnExistenceCheckIsReportedOnceByNativeTypes(): void
+	{
+		$this->project->write('src/Checked.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Forms\Container;
+use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
+use Tests\OriPhpstan\Nette\Unit\Forms\Support\RowsCreatedWhenRead;
+
+final class Checked
+{
+
+	public function check(): bool
+	{
+		$form = new AppForm();
+		$form['rows'] = new RowsCreatedWhenRead(static function (Container $row): void {
+			$row->addText('name');
+		});
+
+		return isset($form['rows'][0]);
+	}
+
+}
+
+PHP);
+
+		$messages = $this->messages(null, false);
+
+		self::assertContains("Form component '0' in isset() always exists.", array_column($messages, 'message'));
+		self::assertNotContains('isset.offset', array_column($messages, 'identifier'));
 	}
 
 	/**

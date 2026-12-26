@@ -101,12 +101,18 @@ final class CheckedOffsets
 				continue;
 			}
 
-			// PHPStan answers a node of a check with null already removed, a copy of it with its own type.
-			foreach ([$check->var, clone $check->var] as $receiver) {
+			// PHPStan answers a node of a check with null already removed, a copy of it with its own type, and names the
+			// native type with treatPhpDocTypesAsCertain off.
+			$receivers = [
+				$scope->getType($check->var),
+				$scope->getType(clone $check->var),
+				$scope->getNativeType(clone $check->var),
+			];
+			foreach ($receivers as $receiver) {
 				if (strpos($error->getMessage(), sprintf(
 					'Offset %s on %s in isset()',
 					$scope->getType($check->dim)->describe(VerbosityLevel::value()),
-					$scope->getType($receiver)->describe(VerbosityLevel::value()),
+					$receiver->describe(VerbosityLevel::value()),
 				)) === 0) {
 					$reported[] = $check;
 
