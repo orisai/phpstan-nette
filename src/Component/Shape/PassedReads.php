@@ -53,6 +53,11 @@ final class PassedReads
 		$segments = self::segments($nameExpr, $scope);
 		foreach ($segments as $index => $segment) {
 			$holder = self::at($receiver, array_slice($segments, 0, $index));
+			$key = self::key($holder, $segment, $held || $index > 0 ? self::HELD : self::GIVEN);
+			if ($scope->hasExpressionType($key)->yes()) {
+				continue;
+			}
+
 			$holderType = $scope->getType($holder);
 			// The scope would take the key for an offset of the array.
 			if (!$holderType instanceof MixedType && !$holderType->isArray()->no()) {
@@ -60,7 +65,7 @@ final class PassedReads
 			}
 
 			$scope = $scope->specifyExpressionType(
-				self::key($holder, $segment, $held || $index > 0 ? self::HELD : self::GIVEN),
+				$key,
 				$type,
 				$type,
 				TrinaryLogic::createYes(),

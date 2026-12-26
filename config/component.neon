@@ -54,6 +54,12 @@ services:
 		tags:
 			- phpstan.parser.richParserNodeVisitor
 
+	# Marks the child reads whose names another read of the function may repeat: the scope keeps only those as passed.
+	-
+		class: OriPhpstan\Nette\Component\Shape\AskedReadNodeVisitor
+		tags:
+			- phpstan.parser.richParserNodeVisitor
+
 	# The scope after a throwing read of a child has it passed. PHPStan takes the first handler of an expression by the
 	# order of the service names, so the name has to sort before PHPStan's own handlers.
 	00.orisai.nette.component.passedReads:

@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\LatteForms;
 
 use Nette\Application\UI\Presenter;
+use OriPhpstan\Nette\Component\Shape\AskedReadNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
 use OriPhpstan\Nette\Component\Shape\PassedReads;
@@ -89,7 +90,9 @@ final class FormTagCheckCollector implements Collector
 	{
 		$checks = $node->getAttribute(FormCheckMarker::CHECKS_ATTRIBUTE);
 		$conditions = $node->getAttribute(FormCheckMarker::CONDITIONS_ATTRIBUTE);
-		$reads = $node->getAttribute(TagReads::ATTRIBUTE);
+		$reads = $node->getAttribute(AskedReadNodeVisitor::ATTRIBUTE) === true
+			? $node->getAttribute(TagReads::ATTRIBUTE)
+			: null;
 		$name = $node->args[0] ?? null;
 		if (
 			(!is_array($checks) && !is_array($conditions) && !$reads instanceof TagReads)

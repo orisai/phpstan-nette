@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Component\Scope;
 
 use Nette\ComponentModel\IContainer;
+use OriPhpstan\Nette\Component\Shape\AskedReadNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ChildRead;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
@@ -105,7 +106,7 @@ final class PassedReadHandler implements ExprHandler
 		$result = $expr instanceof MethodCall
 			? $this->methods->processExpr($nodeScopeResolver, $stmt, $expr, $scope, $storage, $nodeCallback, $context)
 			: $this->offsets->processExpr($nodeScopeResolver, $stmt, $expr, $scope, $storage, $nodeCallback, $context);
-		$read = ChildRead::of($expr);
+		$read = $expr->getAttribute(AskedReadNodeVisitor::ATTRIBUTE) === true ? ChildRead::of($expr) : null;
 		if (
 			$read === null
 			|| $context->isUnsetTarget()
@@ -137,7 +138,11 @@ final class PassedReadHandler implements ExprHandler
 	private function afterTag(StaticCall $tag, TagReads $reads, MutatingScope $scope): MutatingScope
 	{
 		$name = $tag->args[0] ?? null;
-		if ($name instanceof Arg && !ExistenceGuard::caught($tag, $scope, $this->reflectionProvider)) {
+		if (
+			$name instanceof Arg
+			&& $tag->getAttribute(AskedReadNodeVisitor::ATTRIBUTE) === true
+			&& !ExistenceGuard::caught($tag, $scope, $this->reflectionProvider)
+		) {
 			foreach ($reads->getPassing() as $receiver) {
 				$read = new ArrayDimFetch($receiver, $name->value);
 				$held = !$reads->isByOffset() || !$this->overridden->mayRunOverride($read, $scope);
