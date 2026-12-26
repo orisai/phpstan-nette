@@ -21,7 +21,9 @@ use function dirname;
 use function function_exists;
 use function is_array;
 use function ksort;
+use function preg_quote;
 use function preg_replace;
+use function preg_replace_callback;
 use function realpath;
 use function serialize;
 use function sha1;
@@ -41,6 +43,8 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 {
 
 	private const CONFIG = __DIR__ . '/discovery-build-parallel.neon';
+
+	private const PHPSTAN_STUBS = '/jetbrains/phpstorm-stubs/';
 
 	private static ?string $tmpDir = null;
 
@@ -193,6 +197,9 @@ PHP);
 			self::assertSame(4, $counts['forks']);
 			self::assertSame(3, $serialCounts['aheadLeft'], 'no unit of this application asks for them');
 			self::assertSame(0, $counts['aheadLeft']);
+			self::assertSame([1, 2], $counts['factoryForms'], 'of the abstract class, and of the others');
+			self::assertGreaterThan(0, $serialCounts['factoryFormsLeft']);
+			self::assertSame(0, $counts['factoryFormsLeft']);
 		} finally {
 			FileSystem::delete($app);
 		}
@@ -245,7 +252,7 @@ PHP);
 	}
 
 	/**
-	 * @return array{array<string, array{string, list<string>}>, array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int, extracted: int, fileUses: int, dicUsages: int, aheadQuestions: int, aheadLeft: int, judged: array{classes: array<string, array<string, string>>, findings: array<string, list<mixed>>}}}
+	 * @return array{array<string, array{string, list<string>}>, array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int, extracted: int, fileUses: int, dicUsages: int, aheadQuestions: int, aheadLeft: int, factoryForms: array{int, int}, factoryFormsLeft: int, judged: array{classes: array<string, array<string, string>>, findings: array<string, list<mixed>>}}}
 	 */
 	private function build(
 		string $config,
@@ -280,7 +287,7 @@ PHP);
 		$result = Json::decode($process->getOutput(), Json::FORCE_ARRAY);
 		self::assertIsArray($result);
 
-		/** @var array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int, extracted: int, fileUses: int, dicUsages: int, aheadQuestions: int, aheadLeft: int, judged: array{classes: array<string, array<string, string>>, findings: array<string, list<mixed>>}} $counts */
+		/** @var array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int, extracted: int, fileUses: int, dicUsages: int, aheadQuestions: int, aheadLeft: int, factoryForms: array{int, int}, factoryFormsLeft: int, judged: array{classes: array<string, array<string, string>>, findings: array<string, list<mixed>>}} $counts */
 		$counts = [
 			'linked' => $result['linked'],
 			'forks' => $result['forks'],
@@ -292,6 +299,8 @@ PHP);
 			'dicUsages' => $result['dicUsages'],
 			'aheadQuestions' => $result['aheadQuestions'],
 			'aheadLeft' => $result['aheadLeft'],
+			'factoryForms' => $result['factoryForms'],
+			'factoryFormsLeft' => $result['factoryFormsLeft'],
 			'judged' => $result['judged'],
 		];
 
@@ -306,10 +315,12 @@ PHP);
 		$stores = [];
 		foreach (Finder::findFiles('*')->from($tmpDir) as $file => $info) {
 			$relative = substr($file, strlen($tmpDir) + 1);
-			// The container, and PHPStan's listing of the directories it scanned in the order the process asked.
+			// The container, PHPStan's listing of the directories it scanned in the order the process asked, and the facts per
+			// content of the files the main process asked for.
 			if (
 				strpos($relative, 'cache/nette.configurator/') === 0
 				|| $relative === 'cache/directory-listings.bin'
+				|| strpos($relative, '/token-facts-') !== false
 				|| $relative === 'wrapper.neon'
 			) {
 				continue;
@@ -325,7 +336,10 @@ PHP);
 					}
 
 					foreach ($entry[$key] as $value) {
-						$values[] = serialize($value);
+						$value = serialize($value);
+						if (strpos($value, self::PHPSTAN_STUBS) === false) {
+							$values[] = $value;
+						}
 					}
 
 					unset($entry[$key]);
@@ -336,6 +350,15 @@ PHP);
 
 			// PHPStan's own source locator cache keeps the stat of a file or not, depending on what the process read before.
 			$content = (string) preg_replace('~i:1;s:\d+:"\d+:\d+:\d+:\d+:\d+";~', 'i:1;N;', $content);
+
+			// A stub PHPStan bundles is recorded by what reflects a built-in class first in the process; the version of
+			// PHPStan is part of every key.
+			$stubs = 's:\d+:"[^"]*' . preg_quote(self::PHPSTAN_STUBS, '~') . '[^"]*";s:40:"[0-9a-f]{40}";';
+			$content = (string) preg_replace_callback(
+				'~a:\d+:\{((?:s:\d+:"[^"]*";s:40:"[0-9a-f]{40}";)+)\}~',
+				static fn (array $m): string => '{' . preg_replace('~' . $stubs . '~', '', $m[1]) . '}',
+				$content,
+			);
 
 			// A stub file is named by a path with `..` segments where reflection's stubber located it itself.
 			$content = (string) preg_replace('~s:\d+:"~', 's:"', $content);

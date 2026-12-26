@@ -6,8 +6,10 @@ use Nette\Utils\FileSystem;
 use Nette\Utils\Finder;
 use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
+use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
+use OriPhpstan\Nette\Forms\Tracing\FactoryFormsAhead;
 use OriPhpstan\Nette\Forms\Tracing\TracedFormShapes;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\Support\OpenQuestions;
@@ -155,6 +157,23 @@ final class TraceBoundsTest extends PHPStanTestCase
 		$shapes->settleOutside(TracedCsvExportControl::class . "\0createComponentExport\0export\0");
 		$shapes->settleOutside(TracedCsvExportControl::class . "\0createComponentExport\0export\0");
 		self::assertSame(1, $questions->computations()['forms outside adds'] ?? 0);
+	}
+
+	public function testOnlyAFactoryDeclaringAFormIsAskedAhead(): void
+	{
+		$questions = new OpenQuestions();
+		$index = self::getContainer()->getService('registrationIndex');
+		assert($index instanceof RegistrationIndex);
+		$ahead = new FactoryFormsAhead(true, $index, $this->shapes($questions), self::createReflectionProvider());
+		$ahead->settle("Missing\0export");
+		$ahead->settle(TracedExportControl::class . "\0missing");
+		self::assertArrayNotHasKey('forms answer', $questions->computations());
+
+		$ahead->settle(TracedCsvExportControl::class . "\0export");
+		self::assertGreaterThan(0, $questions->computations()['forms answer'] ?? 0);
+
+		$disabled = new FactoryFormsAhead(false, $index, $this->shapes(), self::createReflectionProvider());
+		self::assertSame([[], []], [$disabled->questions(), $disabled->lateQuestions()]);
 	}
 
 	private function shapes(?OpenQuestions $questions = null): TracedFormShapes

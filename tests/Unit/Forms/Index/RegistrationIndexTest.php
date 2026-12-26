@@ -44,6 +44,53 @@ final class RegistrationIndexTest extends BaseTestCase
 		}
 	}
 
+	public function testTheFactoriesOfATraitAreOfTheClassesUsingIt(): void
+	{
+		$dir = $this->makeDir();
+		$this->write($dir, 'Factories.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace RegIdxFx;
+
+trait Makes
+{
+
+	protected function createComponentMade(): void
+	{
+	}
+
+}
+
+abstract class Base
+{
+
+	abstract protected function createComponentForm(): void;
+
+	protected function createComponent(string $name): void
+	{
+	}
+
+}
+
+final class User extends Base
+{
+
+	use Makes;
+
+	protected function createComponentForm(): void
+	{
+	}
+
+}
+
+PHP);
+
+		self::assertSame(
+			['made' => [self::NS . '\User' => false], 'form' => [self::NS . '\Base' => true, self::NS . '\User' => false]],
+			$this->makeIndex([$dir])->componentFactories(),
+		);
+	}
+
 	public function testTwoFileUniverseBuildsTheMutationMap(): void
 	{
 		$dir = $this->makeDir();

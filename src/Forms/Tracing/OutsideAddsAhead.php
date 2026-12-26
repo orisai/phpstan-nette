@@ -23,6 +23,11 @@ final class OutsideAddsAhead implements AheadAnswers
 		return $this->shapes === null ? [] : $this->shapes->outsideQuestions();
 	}
 
+	public function lateQuestions(): array
+	{
+		return [];
+	}
+
 	public function settle(string $question): void
 	{
 		if ($this->shapes !== null) {

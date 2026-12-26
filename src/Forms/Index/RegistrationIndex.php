@@ -47,8 +47,11 @@ class RegistrationIndex implements FingerprintValidator
 	/** @var array<string, list<array{file: string, fact: RegistrationFact}>> */
 	private array $mutationContrib = [];
 
-	/** @var array<string, true> */
+	/** @var array<string, array<string, bool>> component => class with a factory of it => whether it is abstract */
 	private array $componentFactories = [];
+
+	/** @var list<RegistrationFact> */
+	private array $pendingFactories = [];
 
 	/** @var list<array{file: string, fact: RegistrationFact}> */
 	private array $pendingMutation = [];
@@ -117,6 +120,18 @@ class RegistrationIndex implements FingerprintValidator
 	public function classesNamedIn(string $file): array
 	{
 		return $this->facts->classesNamedIn($file, $this->contentHash($file));
+	}
+
+	/**
+	 * The classes declaring a factory of a component, a trait's by the classes using it.
+	 *
+	 * @return array<string, array<string, bool>> component => class => whether the class is declared abstract
+	 */
+	public function componentFactories(): array
+	{
+		$this->build();
+
+		return $this->componentFactories;
 	}
 
 	/**
@@ -260,7 +275,7 @@ class RegistrationIndex implements FingerprintValidator
 
 	/**
 	 * @param array<string, string> $hashes file => content hash, in enumeration order
-	 * @return array{m: array<string, list<array{file: string, fact: array<string, mixed>}>>, f: array<string, true>}
+	 * @return array{m: array<string, list<array{file: string, fact: array<string, mixed>}>>, f: array<string, array<string, bool>>}
 	 */
 	private function fold(array $hashes): array
 	{
@@ -292,7 +307,14 @@ class RegistrationIndex implements FingerprintValidator
 			}
 		}
 
-		return ['m' => $this->finalize($mutation), 'f' => $this->componentFactories];
+		$factories = [];
+		foreach ($this->pendingFactories as $fact) {
+			foreach ($this->targetClasses($fact->getClassName()) as $class) {
+				$factories[$fact->getComponent()][$class] = $fact->isOfAbstractClass();
+			}
+		}
+
+		return ['m' => $this->finalize($mutation), 'f' => $factories];
 	}
 
 	/**
@@ -331,7 +353,7 @@ class RegistrationIndex implements FingerprintValidator
 
 				break;
 			case RegistrationFact::KIND_COMPONENT_FACTORY:
-				$this->componentFactories[$fact->getComponent()] = true;
+				$this->pendingFactories[] = $fact;
 
 				break;
 		}

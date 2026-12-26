@@ -8,6 +8,7 @@
 
 use OriPhpstan\Nette\Component\Tracing\Events\EventAppendIndex;
 use OriPhpstan\Nette\Forms\Index\FileFactIndex;
+use OriPhpstan\Nette\Forms\Tracing\FactoryFormsAhead;
 use OriPhpstan\Nette\Forms\Tracing\OutsideAddsAhead;
 use OriPhpstan\Nette\Latte\Bridge\Callers\MethodCallIndex;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
@@ -98,6 +99,17 @@ $answers = new ReflectionProperty(TemplatePropertyStore::class, 'loaded');
 $answers->setAccessible(true);
 $loaded = $answers->getValue($judged);
 
+// Left to compute by the forms every factory returns, before their questions are settled here.
+$factoryForms = $container->getService('orisai.nette.forms.factoryFormsAhead');
+assert($factoryForms instanceof FactoryFormsAhead);
+$answersBefore = $questions->computations()['forms answer'] ?? 0;
+$formQuestions = [count($factoryForms->questions()), count($factoryForms->lateQuestions())];
+foreach ([...$factoryForms->questions(), ...$factoryForms->lateQuestions()] as $question) {
+	$factoryForms->settle($question);
+}
+
+$factoryFormsLeft = ($questions->computations()['forms answer'] ?? 0) - $answersBefore;
+
 $ahead = $container->getService('orisai.nette.forms.outsideAddsAhead');
 assert($ahead instanceof OutsideAddsAhead);
 $questionsAhead = $ahead->questions();
@@ -117,5 +129,7 @@ echo json_encode([
 	'dicUsages' => $computations['dic usages'] ?? 0,
 	'aheadQuestions' => count($questionsAhead),
 	'aheadLeft' => ($questions->computations()['forms outside adds'] ?? 0),
+	'factoryForms' => $formQuestions,
+	'factoryFormsLeft' => $factoryFormsLeft,
 	'judged' => is_array($loaded) ? $loaded['answers'] : null,
 ]);

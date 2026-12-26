@@ -208,7 +208,11 @@ final class FileFactIndex
 				$methodName = $method->name->toString();
 				$component = substr($methodName, strlen(self::FACTORY));
 				if ($component !== '' && stripos($methodName, self::FACTORY) === 0) {
-					$facts[] = RegistrationFact::componentFactory(lcfirst($component));
+					$facts[] = RegistrationFact::componentFactory(
+						$className,
+						lcfirst($component),
+						$classLike instanceof Class_ && $classLike->isAbstract(),
+					);
 				}
 
 				foreach ($this->recognizer->componentMutations($method, $className, $dispatchProperties) as $fact) {

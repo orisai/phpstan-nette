@@ -296,8 +296,8 @@ final class FormShapeCache
 	 * The RegistrationIndex's built map of mutation sites, content-addressed by a universe manifest hash; one process folds them
 	 * under an exclusive lock, peers reaching the same manifest wait and load its result.
 	 *
-	 * @param callable(): array{m: array<string, list<array{file: string, fact: array<string, mixed>}>>, f: array<string, true>} $compute
-	 * @return array{m: array<string, list<array{file: string, fact: array<string, mixed>}>>, f: array<string, true>}
+	 * @param callable(): array{m: array<string, list<array{file: string, fact: array<string, mixed>}>>, f: array<string, array<string, bool>>} $compute
+	 * @return array{m: array<string, list<array{file: string, fact: array<string, mixed>}>>, f: array<string, array<string, bool>>}
 	 */
 	public function rememberRegistrationIndex(string $manifest, callable $compute): array
 	{
@@ -326,7 +326,7 @@ final class FormShapeCache
 	}
 
 	/**
-	 * @return array{m: array<string, list<array{file: string, fact: array<string, mixed>}>>, f: array<string, true>}|null
+	 * @return array{m: array<string, list<array{file: string, fact: array<string, mixed>}>>, f: array<string, array<string, bool>>}|null
 	 */
 	private function readRegistrationIndexEntry(string $key): ?array
 	{
@@ -346,7 +346,7 @@ final class FormShapeCache
 			return null;
 		}
 
-		/** @var array{m: array<string, list<array{file: string, fact: array<string, mixed>}>>, f: array<string, true>} $entry */
+		/** @var array{m: array<string, list<array{file: string, fact: array<string, mixed>}>>, f: array<string, array<string, bool>>} $entry */
 		return $entry;
 	}
 

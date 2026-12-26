@@ -115,9 +115,13 @@ final class RegistrationFact
 		]);
 	}
 
-	public static function componentFactory(string $component): self
+	public static function componentFactory(string $className, string $component, bool $abstractClass): self
 	{
-		return new self(self::KIND_COMPONENT_FACTORY, ['component' => $component]);
+		return new self(self::KIND_COMPONENT_FACTORY, [
+			'className' => $className,
+			'component' => $component,
+			'abstractClass' => $abstractClass,
+		]);
 	}
 
 	/**
@@ -222,6 +226,11 @@ final class RegistrationFact
 	public function getTraitName(): string
 	{
 		return $this->stringField('traitName');
+	}
+
+	public function isOfAbstractClass(): bool
+	{
+		return $this->fields['abstractClass'] === true;
 	}
 
 	public function getComponent(): string

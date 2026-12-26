@@ -88,7 +88,12 @@ PHP);
 
 		self::assertSame(
 			[
-				['kind' => RegistrationFact::KIND_COMPONENT_FACTORY, 'component' => 'order'],
+				[
+					'kind' => RegistrationFact::KIND_COMPONENT_FACTORY,
+					'className' => 'Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\AllKinds',
+					'component' => 'order',
+					'abstractClass' => false,
+				],
 				[
 					'kind' => RegistrationFact::KIND_COMPONENT_MUTATION,
 					'mutatingClass' => 'Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\AllKinds',

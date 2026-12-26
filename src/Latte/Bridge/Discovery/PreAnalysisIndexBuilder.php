@@ -99,6 +99,9 @@ final class PreAnalysisIndexBuilder
 
 	private FileReplacement $replacement;
 
+	/** Whether the store had the facts of no unit when the build began. */
+	private bool $fromNothing = false;
+
 	/** @var list<AheadAnswers> */
 	private array $ahead;
 
@@ -306,6 +309,10 @@ final class PreAnalysisIndexBuilder
 			}
 		}
 
+		if ($readerFiles !== null) {
+			$this->fromNothing = $pending === $units;
+		}
+
 		if ($readerFiles === null && $pending !== [] && $this->configured !== null) {
 			// The walks ask for the names: read here, no worker parses the containers.
 			$this->configured->methodNames();
@@ -357,7 +364,12 @@ final class PreAnalysisIndexBuilder
 
 			$ahead = $this->ahead;
 			$found = $forked->run(
-				[...$stored, ...($readerFiles === null ? $this->aheadJobs() : []), ...$alone],
+				[
+					...$stored,
+					...($readerFiles === null ? $this->aheadJobs(false) : []),
+					...$alone,
+					...($readerFiles === null && $this->fromNothing ? $this->aheadJobs(true) : []),
+				],
 				static function (string $unit) use ($job, $kind, $storing, $ofFile, $ahead) {
 					if ($unit[0] === self::AHEAD_JOB) {
 						PhpstanRuntimeStubs::ensureLoaded();
@@ -453,11 +465,11 @@ final class PreAnalysisIndexBuilder
 	/**
 	 * @return list<string>
 	 */
-	private function aheadJobs(): array
+	private function aheadJobs(bool $late): array
 	{
 		$jobs = [];
 		foreach ($this->ahead as $index => $answers) {
-			foreach ($answers->questions() as $question) {
+			foreach ($late ? $answers->lateQuestions() : $answers->questions() as $question) {
 				$jobs[] = self::AHEAD_JOB . $index . "\0" . $question;
 			}
 		}

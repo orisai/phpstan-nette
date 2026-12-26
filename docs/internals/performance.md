@@ -276,6 +276,10 @@ a run with kept stores forks and walks nothing (`PreAnalysisParallelBuildTest`).
   objects, and to their own where the class builds one. Only component names some class has a factory of are asked
   (`RegistrationIndex::mutatedComponents()`): syntax alone also takes an offset write on a plain array or into a
   container nested in a form for a write into a component. A question left out is answered by the unit asking it.
+  The forms factories return (`FactoryFormsAhead`) are questions too: of an abstract class before the units, since many
+  units ask for it and wait for the one joining its subclasses' forms; of the other classes after the units, where a
+  worker would end, since no template may ask for them but the rules do. Those run only in a build that found no
+  unit's facts stored: later the analysis asks for the forms of the changed files alone.
 - The serial build then runs unchanged and reads every unit from the memo or the store; a unit a dead worker left
   uncomputed, or one with an empty read set (never stored), is computed there. Only the main process writes the store
   (`replaceWith()`).
