@@ -19,6 +19,11 @@ services:
 			parser: @currentPhpVersionRichParser
 			salt: OriPhpstan\Trace\Support\PhpstanConfigSalt()
 			valueDependencies: OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog()
+			fileRecords: OriPhpstan\Trace\Support\FileRecords(
+				OriPhpstan\Trace\Support\FileHashes(),
+				OriPhpstan\Trace\Support\TokenFactsStore(),
+				false
+			)
 		autowired: false
 
 	-

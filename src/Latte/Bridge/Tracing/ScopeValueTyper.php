@@ -19,7 +19,7 @@ use OriPhpstan\Trace\Facts\ScopeStage;
 use OriPhpstan\Trace\Facts\ScopeWalks;
 use OriPhpstan\Trace\Facts\VariableEffects;
 use OriPhpstan\Trace\Support\BootstrapFilesLoader;
-use OriPhpstan\Trace\Support\FileHashes;
+use OriPhpstan\Trace\Support\FileRecords;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
 use PhpParser\Node;
@@ -79,11 +79,9 @@ use const SORT_STRING;
 final class ScopeValueTyper implements ExpressionTypes
 {
 
-	private const FORMAT_VERSION = 10;
+	private const FORMAT_VERSION = 11;
 
 	private const NODE_PREFIX = 'scope-values|';
-
-	private const NO_HASH = "\0missing";
 
 	private const MAX_WRITTEN = 60;
 
@@ -114,7 +112,7 @@ final class ScopeValueTyper implements ExpressionTypes
 
 	private ?BootstrapFilesLoader $bootstrapFilesLoader;
 
-	private FileHashes $fileHashes;
+	private FileRecords $fileRecords;
 
 	/** @var array<string, array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>, consulted?: list<string>}> */
 	private array $bodies = [];
@@ -149,16 +147,16 @@ final class ScopeValueTyper implements ExpressionTypes
 		TypeStringResolver $typeStringResolver,
 		PhpstanConfigSalt $salt,
 		ValueDependencyLog $valueDependencies,
+		FileRecords $fileRecords,
 		?LatteAnalysisCache $cache = null,
 		?BootstrapFilesLoader $bootstrapFilesLoader = null,
 		?OpenQuestions $questions = null,
-		?FileHashes $fileHashes = null,
 		?Container $container = null
 	)
 	{
 		$this->container = $container;
 		$this->questions = $questions ?? new OpenQuestions();
-		$this->fileHashes = $fileHashes ?? new FileHashes();
+		$this->fileRecords = $fileRecords;
 		$this->walks = $walks;
 		$this->pass = $pass;
 		$this->valueDependencyCollector = $valueDependencyCollector;
@@ -538,7 +536,7 @@ final class ScopeValueTyper implements ExpressionTypes
 		}
 
 		if ($computed === null) {
-			return [$this->bodies[$memoKey] = ['start' => $topStart, 'types' => [], 'files' => [$file => $this->hash(
+			return [$this->bodies[$memoKey] = ['start' => $topStart, 'types' => [], 'files' => [$file => $this->fileRecords->ofContent(
 				$file,
 			)], 'values' => []], false];
 		}
@@ -602,20 +600,13 @@ final class ScopeValueTyper implements ExpressionTypes
 			return false;
 		}
 
-		foreach ($stored['files'] as $file => $hash) {
-			if (!is_string($file) || $hash !== $this->hash($file)) {
+		foreach ($stored['files'] as $file => $record) {
+			if (!is_string($file) || !$this->fileRecords->isCurrent($file, $record)) {
 				return false;
 			}
 		}
 
 		return $this->valueDependencies->isCurrent($stored['values'] ?? null);
-	}
-
-	private function hash(string $file): string
-	{
-		$hash = $this->fileHashes->of($file);
-
-		return $hash === '' ? self::NO_HASH : $hash;
 	}
 
 	/**
@@ -826,9 +817,10 @@ final class ScopeValueTyper implements ExpressionTypes
 		$valueDependencies = $this->valueDependencyCollector->finishFile();
 		$this->restoreCollector($saved);
 
-		$files = [$file => $this->hash($file)];
+		// PHPStan reflected the others: what an extension read of their bodies is in the values.
+		$files = [$file => $this->fileRecords->ofContent($file)];
 		foreach ($dependencies as $dependency) {
-			$files[$dependency] ??= $this->hash($dependency);
+			$files[$dependency] ??= $this->fileRecords->ofDeclarations($dependency);
 		}
 
 		$values = [];

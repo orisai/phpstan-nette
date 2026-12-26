@@ -564,7 +564,7 @@ services:
 			cache: @latteAnalysisCache
 			bootstrapFilesLoader: @orisai.trace.bootstrapFilesLoader
 			questions: @orisai.trace.openQuestions
-			fileHashes: @orisai.trace.fileHashes
+			fileRecords: @orisai.trace.fileRecords
 		autowired: false
 
 	# The calls of each method name first-party code writes, read ahead per file and kept per content hash, joining a

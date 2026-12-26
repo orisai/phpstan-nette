@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
 
 use Tests\OriPhpstan\Nette\Integration\Latte\Invalidation\Fixtures\SettingFileReturnTypeExtension;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
+use function str_replace;
 
 /**
  * Edits of files the assigning body depends on, through PHPStan or an extension's DependencyTracker, re-type the value
@@ -38,6 +39,29 @@ final class ScopeTypedValueInvalidationTest extends LatteInvalidationMatrixCase
 					),
 					'expect' => [self::UNUSED, 'box.latte:1 :: property.nonObject :: Cannot access property $x on int.'],
 					'reanalysed' => ['ScratchUnrelated.php'],
+				],
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'ScratchGuard.php',
+						str_replace(
+							"\t{\n\t}",
+							"\t{\n\t\t// a body\n\t\tclearstatcache();\n\t}",
+							self::guardSource('int'),
+						),
+					),
+					'expect' => [self::UNUSED, 'box.latte:1 :: property.nonObject :: Cannot access property $x on int.'],
+					'reanalysed' => ['ScratchGuard.php'],
+				],
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'ScratchGuard.php',
+						self::guardSource('string'),
+					),
+					'expect' => [
+						self::UNUSED,
+						'box.latte:1 :: property.nonObject :: Cannot access property $x on string.',
+					],
+					'reanalysed' => ['ScratchGuard.php', self::BOX . '.php', 'box.latte'],
 				],
 			],
 			static function (InvalidationScenario $scenario): void {
