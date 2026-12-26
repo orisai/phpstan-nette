@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Component;
 
 use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
 use OriPhpstan\Nette\Component\UnattachedParentAccessRule;
+use OriPhpstan\Trace\Support\OpenQuestions;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
@@ -51,6 +52,16 @@ final class UnattachedParentAccessTracingRuleTest extends RuleTestCase
 				[self::certain('getForm'), 29, self::certainTip('getForm(false)')],
 			],
 		);
+	}
+
+	public function testACallThatNeverThrowsTracesNoBody(): void
+	{
+		$questions = self::getContainer()->getService('orisai.trace.openQuestions');
+		assert($questions instanceof OpenQuestions);
+		$before = $questions->computations()['attachment trace'] ?? 0;
+		$this->analyse([self::Fixtures . '/AccessorsThatNeverThrow.php'], []);
+
+		self::assertSame($before, $questions->computations()['attachment trace'] ?? 0);
 	}
 
 	/** A direct call of a factory attaches nothing, and the child a later read creates is another object. */

@@ -88,6 +88,17 @@ final class UnattachedParentAccessRule implements MultipleNodeTypesRule
 			return [];
 		}
 
+		assert($node->name instanceof Node\Identifier);
+		$method = $node->name->toString();
+		$receiverType = $scope->getType($node->var);
+		if (!$receiverType->hasMethod($method)->yes()) {
+			return [];
+		}
+
+		if (!ThrowingAccessorCall::throwsWhenDetached($receiverType->getMethod($method, $scope), $node, $scope)) {
+			return [];
+		}
+
 		$trace = $this->tracer->trace(
 			$scope->isInClass() ? $scope->getClassReflection() : null,
 			$body,
@@ -102,17 +113,6 @@ final class UnattachedParentAccessRule implements MultipleNodeTypesRule
 
 		$verdict = $trace->verdictAt($node->getEndFilePos());
 		if ($verdict === null || !$verdict->isPossible()) {
-			return [];
-		}
-
-		assert($node->name instanceof Node\Identifier);
-		$method = $node->name->toString();
-		$receiverType = $scope->getType($node->var);
-		if (!$receiverType->hasMethod($method)->yes()) {
-			return [];
-		}
-
-		if (!ThrowingAccessorCall::throwsWhenDetached($receiverType->getMethod($method, $scope), $node, $scope)) {
 			return [];
 		}
 

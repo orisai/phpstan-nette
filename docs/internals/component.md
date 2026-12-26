@@ -52,7 +52,8 @@ reading the container would fire on nearly every factory.
 The body (method, function, closure) holding the call is traced on its own from unknown parameters
 (`AttachmentTracer`; `AccessorCallVisitor` names the body on every accessor call). Calls are followed as the core
 follows them (methods of the class, other classes and files, vendor bodies, constructors); only the calls of the
-traced body itself are judged, not call sites inside bodies the trace entered. It fires when both hold:
+traced body itself are judged, not call sites inside bodies the trace entered. What the types answer comes first
+(condition 2): no body is traced for a presenter's `link()` or another class's `redirect()`. It fires when both hold:
 
 1. **The receiver is detached**: on every path the receiver is one object (`AttachmentTraceHooks::exactOf()`) that a
    `new` created and nothing attached since. `addComponent()`, `$container['x'] = $c` (`offsetSet()`) and
