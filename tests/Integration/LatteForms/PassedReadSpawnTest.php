@@ -200,6 +200,14 @@ PHP;
 !{$form['@']->getName()}
 {/if}
 {input @}
+# after branches reading in different ways
+{if $control->on}
+!{$form->getComponent('@')->getName()}
+{else}
+!{$form['@']->getName()}
+{/if}
+{$form->getComponent('@')->getName()}
+{input @}
 # inside a branch
 !{input @}
 {if $control->on}
@@ -652,6 +660,14 @@ if ($this->on) {
 !$form['@']->getName();
 }
 !$form['@']->getName();
+# after branches reading in different ways
+if ($this->on) {
+!	$form->getComponent('@');
+} else {
+!	$form['@'];
+}
+$form->getComponent('@');
+$form['@'];
 # after a branch that returns
 if ($this->on) {
 return;

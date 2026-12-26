@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Shape;
 
-use Nette\ComponentModel\IComponent;
+use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\BinaryOp\Concat;
@@ -18,8 +18,7 @@ use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\MutatingScope;
 use PHPStan\Analyser\Scope;
 use PHPStan\TrinaryLogic;
-use PHPStan\Type\MixedType;
-use PHPStan\Type\ObjectType;
+use PHPStan\Type\Constant\ConstantBooleanType;
 use function array_map;
 use function array_pop;
 use function array_slice;
@@ -32,11 +31,11 @@ use function is_string;
 final class PassedReads
 {
 
-	/** Of a component the container holds. */
-	private const HELD = "\0held\0";
+	/** In any way: an override of offsetGet() may have given a component getComponent() of the container lacks. */
+	private const READ = 'read';
 
-	/** Of one an override of offsetGet() may have given, which getComponent() of the container may lack. */
-	private const GIVEN = "\0given\0";
+	/** By getComponent(), which the container certainly answers itself. */
+	private const HELD = 'held';
 
 	private function __construct()
 	{
@@ -45,31 +44,26 @@ final class PassedReads
 	/**
 	 * The scope after a read that throws for a missing child, with every component the name leads through.
 	 *
-	 * @param bool $held whether the container certainly holds the component, not an override of its offsetGet() gave it
+	 * @param bool $byOffset whether the read is by offsetGet(), not by getComponent()
 	 */
-	public static function pass(Expr $receiver, Expr $nameExpr, MutatingScope $scope, bool $held): MutatingScope
+	public static function pass(Expr $receiver, Expr $nameExpr, MutatingScope $scope, bool $byOffset): MutatingScope
 	{
-		$type = new ObjectType(IComponent::class);
-		$segments = self::segments($nameExpr, $scope);
-		foreach ($segments as $index => $segment) {
-			$holder = self::at($receiver, array_slice($segments, 0, $index));
-			$key = self::key($holder, $segment, $held || $index > 0 ? self::HELD : self::GIVEN);
-			if ($scope->hasExpressionType($key)->yes()) {
-				continue;
+		$type = null;
+		foreach (self::segments($nameExpr, $scope) as $index => $segment) {
+			foreach ($byOffset && $index === 0 ? [self::READ] : [self::READ, self::HELD] as $mark) {
+				$read = self::read($receiver, $segment, $mark, $scope);
+				if ($scope->hasExpressionType($read)->yes()) {
+					continue;
+				}
+
+				$type ??= new ConstantBooleanType(true);
+				$types = $scope->resolvedTypes;
+				$scope = $scope->specifyExpressionType($read, $type, $type, TrinaryLogic::createYes());
+				// The passed read changes the type of no expression.
+				$scope->resolvedTypes = $types;
 			}
 
-			$holderType = $scope->getType($holder);
-			// The scope would take the key for an offset of the array.
-			if (!$holderType instanceof MixedType && !$holderType->isArray()->no()) {
-				break;
-			}
-
-			$scope = $scope->specifyExpressionType(
-				$key,
-				$type,
-				$type,
-				TrinaryLogic::createYes(),
-			);
+			$receiver = self::below($receiver, $segment);
 		}
 
 		return $scope;
@@ -79,23 +73,30 @@ final class PassedReads
 	 * Whether every path to the scope passed a read of the child.
 	 *
 	 * @param bool $byOffset whether the read asking is by offsetGet(), not by getComponent()
+	 * @param OverriddenReads|null $overridden null where the overrides of offsetGet() are not known
 	 */
-	public static function isPassed(Expr $receiver, Expr $nameExpr, bool $byOffset, Scope $scope): bool
+	public static function isPassed(
+		Expr $receiver,
+		Expr $nameExpr,
+		bool $byOffset,
+		Scope $scope,
+		?OverriddenReads $overridden
+	): bool
 	{
 		$segments = self::segments($nameExpr, $scope);
 
-		return $segments !== [] && self::holds($receiver, $segments, $byOffset, $scope);
+		return $segments !== [] && self::holds($receiver, $segments, $byOffset, $scope, $overridden);
 	}
 
 	/**
 	 * @return int how many of the components the name of a read by offsetGet() leads through are passed, counted from
 	 *   the receiver
 	 */
-	public static function depth(Expr $receiver, Expr $nameExpr, Scope $scope): int
+	public static function depth(Expr $receiver, Expr $nameExpr, Scope $scope, OverriddenReads $overridden): int
 	{
 		$segments = self::segments($nameExpr, $scope);
 		for ($depth = count($segments); $depth > 0; $depth--) {
-			if (self::holds($receiver, array_slice($segments, 0, $depth), true, $scope)) {
+			if (self::holds($receiver, array_slice($segments, 0, $depth), true, $scope, $overridden)) {
 				return $depth;
 			}
 		}
@@ -110,6 +111,10 @@ final class PassedReads
 	 */
 	public static function segments(Expr $nameExpr, Scope $scope): array
 	{
+		if ($nameExpr instanceof String_) {
+			return ComponentPath::split($nameExpr->value);
+		}
+
 		$names = ComponentPath::offsetNames($scope->getType($nameExpr));
 		if (count($names) === 1) {
 			return ComponentPath::split($names[0]);
@@ -212,46 +217,52 @@ final class PassedReads
 	 *
 	 * @param list<string|Expr> $segments
 	 */
-	private static function holds(Expr $receiver, array $segments, bool $byOffset, Scope $scope): bool
+	private static function holds(
+		Expr $receiver,
+		array $segments,
+		bool $byOffset,
+		Scope $scope,
+		?OverriddenReads $overridden
+	): bool
 	{
 		$name = array_pop($segments);
 		if ($name === null) {
 			return false;
 		}
 
-		$holder = self::at($receiver, $segments);
+		foreach ($segments as $segment) {
+			$receiver = self::below($receiver, $segment);
+		}
 
 		// Past the first name of a joined one the containers are asked by getComponent().
-		return $scope->hasExpressionType(self::key($holder, $name, self::HELD))->yes()
-			|| (
-				$byOffset
-				&& $segments === []
-				&& $scope->hasExpressionType(self::key($holder, $name, self::GIVEN))->yes()
+		return $scope->hasExpressionType(self::read($receiver, $name, self::READ, $scope))->yes()
+			&& (
+				($byOffset && $segments === [])
+				|| $scope->hasExpressionType(self::read($receiver, $name, self::HELD, $scope))->yes()
+				|| ($overridden !== null && !$overridden->mayRunOverride(self::below($receiver, $name), $scope))
 			);
 	}
 
 	/**
-	 * @param list<string|Expr> $segments
-	 */
-	private static function at(Expr $receiver, array $segments): Expr
-	{
-		foreach ($segments as $segment) {
-			$receiver = new ArrayDimFetch($receiver, is_string($segment) ? new String_($segment) : $segment);
-		}
-
-		return $receiver;
-	}
-
-	/**
-	 * An offset no code reads, so that the scope forgets it with the receiver and nothing else asks for it.
+	 * The component as code reads it, the receiver of a read of what it holds.
 	 *
 	 * @param string|Expr $name
 	 */
-	private static function key(Expr $receiver, $name, string $mark): Expr
+	private static function below(Expr $receiver, $name): Expr
 	{
-		return new ArrayDimFetch($receiver, is_string($name)
-			? new String_($mark . $name)
-			: new Concat(new String_($mark), $name));
+		return new ArrayDimFetch($receiver, is_string($name) ? new String_($name) : $name);
+	}
+
+	/**
+	 * @param string|Expr $name
+	 */
+	private static function read(Expr $receiver, $name, string $mark, Scope $scope): PassedRead
+	{
+		$printer = $scope->toWalkScope()->getExprPrinter();
+
+		return is_string($name)
+			? new PassedRead($receiver, new String_($name), $mark, $printer->printExpr($receiver), $name)
+			: new PassedRead($receiver, $name, $mark, $printer->printExpr($receiver), $printer->printExpr($name));
 	}
 
 }

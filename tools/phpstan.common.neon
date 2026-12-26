@@ -246,7 +246,7 @@ parameters:
 			identifiers: [phpstanApi.interface, phpstanApi.method]
 			path: ../src/Component/Scope/PassedReadHandler.php
 		-
-			identifier: phpstanApi.method
+			identifiers: [phpstanApi.method, method.internal, property.internal]
 			path: ../src/Component/Shape/PassedReads.php
 
 		# The method tags a stub file declares are read from PHPStan's own list of stub files.

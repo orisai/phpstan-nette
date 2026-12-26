@@ -9,7 +9,6 @@ use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
 use OriPhpstan\Nette\Component\Shape\PassedReads;
 use OriPhpstan\Nette\Component\Shape\TagReads;
-use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -47,8 +46,6 @@ final class PassedReadHandler implements ExprHandler
 
 	private DefaultNarrowingHelper $narrowing;
 
-	private OverriddenReads $overridden;
-
 	private ReflectionProvider $reflectionProvider;
 
 	private ObjectType $container;
@@ -58,7 +55,6 @@ final class PassedReadHandler implements ExprHandler
 		MethodCallHandler $methods,
 		StaticCallHandler $statics,
 		DefaultNarrowingHelper $narrowing,
-		OverriddenReads $overridden,
 		ReflectionProvider $reflectionProvider
 	)
 	{
@@ -66,7 +62,6 @@ final class PassedReadHandler implements ExprHandler
 		$this->methods = $methods;
 		$this->statics = $statics;
 		$this->narrowing = $narrowing;
-		$this->overridden = $overridden;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->container = new ObjectType(IContainer::class);
 	}
@@ -131,7 +126,7 @@ final class PassedReadHandler implements ExprHandler
 		}
 
 		return $result->withScope(
-			PassedReads::pass($receiver, $name, $after, !$this->overridden->mayRunOverride($expr, $scope)),
+			PassedReads::pass($receiver, $name, $after, ChildRead::isByOffset($expr)),
 		);
 	}
 
@@ -144,9 +139,7 @@ final class PassedReadHandler implements ExprHandler
 			&& !ExistenceGuard::caught($tag, $scope, $this->reflectionProvider)
 		) {
 			foreach ($reads->getPassing() as $receiver) {
-				$read = new ArrayDimFetch($receiver, $name->value);
-				$held = !$reads->isByOffset() || !$this->overridden->mayRunOverride($read, $scope);
-				$scope = PassedReads::pass($receiver, $name->value, $scope, $held);
+				$scope = PassedReads::pass($receiver, $name->value, $scope, $reads->isByOffset());
 			}
 		}
 

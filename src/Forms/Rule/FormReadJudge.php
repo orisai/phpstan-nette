@@ -150,7 +150,12 @@ final class FormReadJudge
 			return $verdict;
 		}
 
-		return $verdict->getPending() === null && ExistenceGuard::handled($node, $scope, $this->reflectionProvider)
+		return $verdict->getPending() === null && ExistenceGuard::handled(
+			$node,
+			$scope,
+			$this->reflectionProvider,
+			$this->overridden,
+		)
 			? FormReadVerdict::none()
 			: $verdict->openedBy($reason, $name, $node->getStartLine());
 	}
@@ -463,7 +468,7 @@ final class FormReadJudge
 	{
 		$slots = $shape->getSlots();
 		// A read inside a try catching what a missing component throws handles a possibly missing one.
-		$caught = !$isValues && ExistenceGuard::handled($node, $scope, $this->reflectionProvider);
+		$caught = !$isValues && ExistenceGuard::handled($node, $scope, $this->reflectionProvider, $this->overridden);
 		if (!$isValues && $instance !== null && $shape->isOutside($name)) {
 			return FormReadVerdict::pending($instance, $name, $caught, Certainty::MAYBE);
 		}
@@ -669,7 +674,7 @@ final class FormReadJudge
 			if (
 				$rest === []
 					? ExistenceGuard::guarded($receiver, $name, $scope)
-						|| PassedReads::isPassed($receiver, $name, $byOffset, $scope)
+						|| PassedReads::isPassed($receiver, $name, $byOffset, $scope, $this->overridden)
 					: $this->provenAt(new ArrayDimFetch($receiver, $name), $rest, false, $scope)
 			) {
 				return true;
@@ -710,7 +715,7 @@ final class FormReadJudge
 		string $name
 	): FormReadVerdict
 	{
-		if (ExistenceGuard::handled($node, $scope, $this->reflectionProvider)) {
+		if (ExistenceGuard::handled($node, $scope, $this->reflectionProvider, $this->overridden)) {
 			return FormReadVerdict::none();
 		}
 
@@ -768,7 +773,7 @@ final class FormReadJudge
 		}
 
 		return $this->addedBefore($node, $segments[0], $displayName, $scope)
-			|| ExistenceGuard::handled($node, $scope, $this->reflectionProvider)
+			|| ExistenceGuard::handled($node, $scope, $this->reflectionProvider, $this->overridden)
 			? FormReadVerdict::none()
 			: FormReadVerdict::possible(
 				RuleErrorBuilder::message("Form component '" . $displayName . "' may not exist.")

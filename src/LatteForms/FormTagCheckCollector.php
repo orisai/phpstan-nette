@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
 use OriPhpstan\Nette\Component\Shape\PassedReads;
 use OriPhpstan\Nette\Component\Shape\TagReads;
+use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
@@ -67,12 +68,20 @@ final class FormTagCheckCollector implements Collector
 
 	private ExprPrinter $printer;
 
+	private OverriddenReads $overridden;
+
 	private bool $enabled;
 
-	public function __construct(ConfigurationGuard $guard, LatteUniverse $universe, ExprPrinter $printer)
+	public function __construct(
+		ConfigurationGuard $guard,
+		LatteUniverse $universe,
+		ExprPrinter $printer,
+		OverriddenReads $overridden
+	)
 	{
 		$this->universe = $universe;
 		$this->printer = $printer;
+		$this->overridden = $overridden;
 		$this->enabled = $guard->isBridgeEnabled() && $guard->isLatteDiscoveryEnabled();
 	}
 
@@ -140,15 +149,15 @@ final class FormTagCheckCollector implements Collector
 			$node->name->toString() === self::CONTAINER
 				? ControlReference::KIND_CONTAINER
 				: self::KINDS[$node->getAttribute(FormTagMarker::TAG_ATTRIBUTE)] ?? null,
-			$reads instanceof TagReads ? self::passed($reads, $name->value, $pattern, $scope) : 0,
+			$reads instanceof TagReads ? $this->passed($reads, $name->value, $pattern, $scope) : 0,
 		];
 	}
 
-	private static function passed(TagReads $reads, Expr $name, string $pattern, Scope $scope): int
+	private function passed(TagReads $reads, Expr $name, string $pattern, Scope $scope): int
 	{
 		$depth = 0;
 		foreach ($reads->getReceivers() as $receiver) {
-			$depth = max($depth, PassedReads::depth($receiver, $name, $scope));
+			$depth = max($depth, PassedReads::depth($receiver, $name, $scope, $this->overridden));
 		}
 
 		$segments = count(PassedReads::segments($name, $scope));

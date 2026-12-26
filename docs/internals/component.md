@@ -447,14 +447,18 @@ contents, as [after a check of it](latte-forms.md#a-check-of-a-container).
 **How.** The scope after the read holds the fact, so branches, loops, `&&`, `??`, a ternary, `match` and an early return
 are PHPStan's own merging of scopes. `PassedReadHandler` wraps PHPStan's handlers of an offset, a method call and a
 static call ([workaround](phpstan-workarounds.md#reads-already-passed)) and `PassedReads` writes and asks the fact: the
-type of an offset of the receiver under a name no code uses. The offset itself is not narrowed, since that is a check's
-narrowing: it would change types and make a later `isset()` constant. A rule sees the scope before the expression, so the
-read that proves is still judged.
+type of a `PassedRead`, an expression made of the receiver and the name that no code has. The offset itself is not
+narrowed, since that is a check's narrowing: it would change types and make a later `isset()` constant. A rule sees the
+scope before the expression, so the read that proves is still judged.
 
 - **A fact is kept only where a read may ask for it:** `AskedReadNodeVisitor` marks the reads whose name shares a component
   with another read of the function, or which stand beside a read by a name that is no literal; the others leave the scope
-  as it is, since each new scope drops the types PHPStan remembers. The tags of a template are compared over the whole
-  template, as `PassedTags` counts them.
+  as it is. The tags of a template are compared over the whole template, as `PassedTags` counts them.
+- **Writing a fact asks for no type.** A tag's receiver is an expression PHPStan has not evaluated, so its type costs a
+  whole resolution. The fact says only how the component was read; whether an override answered is asked by the read
+  that needs to know.
+- **The marks of child reads are set by one visitor**, `ChildReadNodeVisitor`, which hands a node to the marks of its class:
+  PHPStan calls each visitor for every node of every file it parses, a file only reflected or traced included.
 - **Invalidation is that of a check** (`isset($c['x'])` before the read): PHPStan forgets the fact with the receiver, by
   another value, a call given it, `unset()` or `removeComponent()` on it, and keeps it over an add, an offset write, a
   call on something else, and in a closure created after the read. `testAPassedReadIsForgottenAsACheckIs()` runs the two
@@ -473,7 +477,8 @@ read that proves is still judged.
   facts of reads that failed. A tag of a form in such a `try` stays reported each time, as it is not guarded either.
 - **An overridden `offsetGet()`** may give a component the container does not hold. A read by an offset that may run an
   override, of the class, a scanned subclass or a renderer, proves the next reads by an offset only, not `getComponent()`
-  or `{control}`.
+  or `{control}`; `PassedReads` keeps every read and, apart, the reads
+  by `getComponent()`, and asks `OverriddenReads` where only the first is known.
 - **A certain `noSuchComponent` is reported at each read**, as before: the fact drops only the possible verdict, in the
   pending entries of the end of the run too.
 - `render()` proves nothing for the template it renders: the template is analysed on its own, and no other narrowing of

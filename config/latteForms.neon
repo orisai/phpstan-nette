@@ -120,6 +120,7 @@ services:
 			guard: @orisai.nette.configurationGuard
 			universe: @latteUniverse
 			printer: @PHPStan\Node\Printer\ExprPrinter
+			overridden: @orisai.nette.component.overriddenReads
 		tags: [phpstan.collector]
 
 	# What the forms the template opens are, per template line: checked by the template to be a form.

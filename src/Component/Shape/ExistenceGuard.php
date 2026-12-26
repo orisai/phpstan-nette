@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Component\Shape;
 
 use Nette\InvalidArgumentException;
+use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -52,16 +53,33 @@ final class ExistenceGuard
 	/**
 	 * Whether a read that may fail is no finding: it is caught, or the code before it has passed a read of the same
 	 * child. One that certainly fails still is.
+	 *
+	 * @param OverriddenReads|null $overridden null where the overrides of offsetGet() are not known
 	 */
-	public static function handled(Expr $read, Scope $scope, ReflectionProvider $reflectionProvider): bool
+	public static function handled(
+		Expr $read,
+		Scope $scope,
+		ReflectionProvider $reflectionProvider,
+		?OverriddenReads $overridden
+	): bool
 	{
 		if (self::caught($read, $scope, $reflectionProvider)) {
 			return true;
 		}
 
+		if ($read->getAttribute(AskedReadNodeVisitor::ATTRIBUTE) !== true) {
+			return false;
+		}
+
 		$child = ChildRead::of($read);
 
-		return $child !== null && PassedReads::isPassed($child[0], $child[1], ChildRead::isByOffset($read), $scope);
+		return $child !== null && PassedReads::isPassed(
+			$child[0],
+			$child[1],
+			ChildRead::isByOffset($read),
+			$scope,
+			$overridden,
+		);
 	}
 
 	/** Whether a read is inside a try whose catch catches what the component model throws for a missing child. */

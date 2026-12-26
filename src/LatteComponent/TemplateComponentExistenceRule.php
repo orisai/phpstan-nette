@@ -232,7 +232,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 		$caught = ExistenceGuard::caught($node, $scope, $this->reflectionProvider);
 		$byOffset = $isForm || ChildRead::isByOffset($node);
 		$handled = $caught
-			|| PassedReads::isPassed($receiver, $nameExpr, $byOffset, $scope)
+			|| PassedReads::isPassed($receiver, $nameExpr, $byOffset, $scope, $this->overridden)
 			|| ($node instanceof StaticCall && $this->passedOnPresenter($nameExpr, $byOffset, $scope));
 		if ($isForm && !$caught) {
 			$scope->emitCollectedData(MissingFormCollector::class, [
@@ -376,7 +376,13 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 	private function passedOnPresenter(Expr $nameExpr, bool $byOffset, Scope $scope): bool
 	{
 		return $this->isPresenter($scope)
-			&& PassedReads::isPassed(new Variable(RendererRead::PRESENTER), $nameExpr, $byOffset, $scope);
+			&& PassedReads::isPassed(
+				new Variable(RendererRead::PRESENTER),
+				$nameExpr,
+				$byOffset,
+				$scope,
+				$this->overridden,
+			);
 	}
 
 	/** Whether `$control` of the template is its `$presenter`. */

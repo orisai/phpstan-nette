@@ -467,7 +467,13 @@ expression. `PassedReadHandler` is therefore an `ExprHandler` of its own delegat
   PHPStan's (`PharServiceWiringTest::testTheHandlerOfPassedReadsStandsBeforeTheOnesItWraps()`). Another extension doing
   the same for these expressions would replace it, or be replaced.
 - The fact is an entry of the scope's expression types (`MutatingScope::specifyExpressionType()`,
-  `invalidateExpression()`); whether a receiver keeps its value between two reads is asked as PHPStan does for its own
+  `invalidateExpression()`) under `PassedRead`, an expression of its own: PHPStan resolves the receiver's type to write
+  an offset. It carries its printed form in the attribute PHPStan's printer caches it in, as the printer does not know
+  it, and has the printed receiver and name in it, by which PHPStan tells what to forget. It is no `VirtualNode`: PHPStan
+  forgets those by a write of another offset of an array holding the receiver.
+- The new scope takes over the types the old one resolved (`MutatingScope::$resolvedTypes`), as PHPStan does where its
+  own change of a scope changes no type.
+- Whether a receiver keeps its value between two reads is asked as PHPStan does for its own
   narrowing (`DefaultNarrowingHelper::isSubjectValueRemembered()`).
 
 ### Re-entrant event-callback resolution
@@ -581,7 +587,7 @@ alternative looked for.
 | `FormValuesWriteIgnoreExtension` | `instanceof PropertyAssignNode`, `getPropertyFetch()` | the node `WritingToReadOnlyPropertiesRule` reports on ([above](#a-values-crate-cannot-be-writable)) | none |
 | `FormExistenceCheckIgnoreExtension` | `instanceof CoalesceExpressionNode` and `IssetExpressionNode`, `getOriginalExpr()`, `getVarResults()` | the nodes `NullCoalesceRule` and `IssetRule` report on ([forms](forms.md#existence-checks-whose-answer-is-already-known)) | none |
 | `LatteResultCacheMeta`, `DicUsageMetaExtension`, `InjectionsMetaExtension` | `ResultCacheMetaExtension` (deprecated, still `@api`) | [above](#the-pre-analysis-seam-is-a-deprecated-meta-extension) | near-miss: `ResultCacheValueExtension` and `DependencyTracker` (`@api`) do not run once in the main process before `restore()` |
-| `PassedReadHandler`, `PassedReads` | `ExprHandler` with the handlers it wraps, `ExpressionResult`, `ExpressionResultStorage`, `DefaultNarrowingHelper`, `MutatingScope::specifyExpressionType()` and `invalidateExpression()`, the tag `phpstan.exprHandler` and the order of its services | the scope after a throwing read ([above](#reads-already-passed)) | near-miss: `MethodTypeSpecifyingExtension` (`@api`) does not run for an offset or a nested call |
+| `PassedReadHandler`, `PassedReads` | `ExprHandler` with the handlers it wraps, `ExpressionResult`, `ExpressionResultStorage`, `DefaultNarrowingHelper`, `MutatingScope::specifyExpressionType()`, `invalidateExpression()`, `getExprPrinter()` and `$resolvedTypes`, `ExprPrinter::ATTRIBUTE_CACHE_KEY`, the tag `phpstan.exprHandler` and the order of its services | the scope after a throwing read ([above](#reads-already-passed)) | near-miss: `MethodTypeSpecifyingExtension` (`@api`) does not run for an offset or a nested call |
 | `SimplifiedAstNameScopeCache` | `PathRoutingParser::returnsSimplifiedAst()`, `FileTypeMapper`'s `ftm-` key and entry shape | [above](#name-scope-maps-of-scanned-and-analysed-files) | none: the routing parser and the cache entry are internal |
 | `SharedRichParser` (tracing core) | `PathRoutingParser::returnsSimplifiedAst()`, `cachedRichParser`'s content-keyed node sharing | which files PHPStan analyses, so their AST is the one PHPStan cached ([tracing](tracing.md)) | none: the routing parser and `CachedParser` are internal |
 | tracing core's `extension.neon` | service name `pathRoutingParser` and its argument `currentPhpVersionRichParser`, set to a parser serving the living tree of a file around `cachedRichParser` | PHPStan's analysis and the shared parse have one tree of a file though the AST cache evicted it | none: service names and definitions are not part of the BC promise |
