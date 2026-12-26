@@ -14,6 +14,7 @@ use PhpParser\Node\Expr\Isset_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\NodeVisitorAbstract;
 use function in_array;
@@ -25,6 +26,10 @@ final class ExistenceCheckMarkingNodeVisitor extends NodeVisitorAbstract
 
 	public function enterNode(Node $node): ?Node
 	{
+		if (!$node instanceof Expr || $node instanceof Variable) {
+			return null;
+		}
+
 		if ($node instanceof Isset_) {
 			foreach ($node->vars as $var) {
 				$this->markChain($var);
@@ -40,9 +45,9 @@ final class ExistenceCheckMarkingNodeVisitor extends NodeVisitorAbstract
 			$node->var->setAttribute(self::ATTRIBUTE, true);
 		} elseif (
 			($node instanceof MethodCall || $node instanceof NullsafeMethodCall)
-			&& !$node->isPartialFunctionApplication()
 			&& $node->name instanceof Identifier
 			&& $node->name->toString() === 'removeComponent'
+			&& !$node->isPartialFunctionApplication()
 		) {
 			// The removed child still exists when removeComponent() reads it, but the shape already lacks it.
 			foreach ($node->getArgs() as $arg) {
