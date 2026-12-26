@@ -231,7 +231,7 @@ final class SmartObjectEvents
 
 			$declaring = $method->getDeclaringClass()->getName();
 			if (!$this->reflectionProvider->hasClass($declaring)) {
-				continue;
+				continue; // @codeCoverageIgnore the reflection provider gave a class extending or being it
 			}
 
 			$node = $this->summaries->methodNode($file, $line, $method->getName(), $declaring);

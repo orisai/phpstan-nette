@@ -27,6 +27,7 @@ use PHPStan\Type\StringType;
 use PHPStan\Type\UnionType;
 use PHPStan\Type\VerbosityLevel;
 use stdClass;
+use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function class_exists;
 use function method_exists;
@@ -69,6 +70,19 @@ final class ScopeValueTyperTest extends PHPStanTestCase
 					'($throw is true ? string : string|false)',
 				),
 			),
+		);
+	}
+
+	public function testADescriptionIsJudgedAgainstEveryTypeWritingIt(): void
+	{
+		$typer = ScopeValueTypers::create(self::getContainer());
+
+		self::assertSame('mixed', $typer->describeReadable(new NeverType()));
+		self::assertSame('mixed', $typer->describeReadable(new ObjectType('class@anonymous/a.php:3$0')));
+		self::assertSame(stdClass::class, $typer->describeReadable(new ObjectType(stdClass::class)));
+		self::assertSame(
+			stdClass::class,
+			$typer->describeReadable(new StaticType(self::createReflectionProvider()->getClass(stdClass::class))),
 		);
 	}
 
