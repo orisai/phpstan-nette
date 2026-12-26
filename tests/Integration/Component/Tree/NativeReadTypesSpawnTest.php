@@ -1,0 +1,215 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\Component\Tree;
+
+use Nette\Application\UI\Form;
+use Nette\ComponentModel\IComponent;
+use Nette\Forms\Controls\SelectBox;
+use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use function array_unique;
+use function array_values;
+use function explode;
+use function in_array;
+use function strpos;
+use function substr_count;
+
+/**
+ * The class the component tree or the form's shape proves for a read is its type, never its native type, which is what
+ * PHP guarantees by the declarations alone.
+ */
+final class NativeReadTypesSpawnTest extends BaseTestCase
+{
+
+	private const CONTROL = <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Form;
+use Nette\ComponentModel\IComponent;
+use Nette\Forms\Controls\MultiSelectBox;
+
+final class Reads extends Nette\Application\UI\Control
+{
+
+	public function assigned(): void
+	{
+		/** @var MultiSelectBox $read */
+		$read = $this['form']['users'];
+		$read->getName();
+	}
+
+	public function returned(): IComponent
+	{
+		/** @var MultiSelectBox */
+		return $this['form']['users'];
+	}
+
+	public function copied(): void
+	{
+		$users = $this['form']['users'];
+		/** @var MultiSelectBox $read */
+		$read = $users;
+		$read->getName();
+	}
+
+	public function named(): void
+	{
+		$named = $this['form']['users'];
+		/** @var MultiSelectBox $named */
+		$named->getName();
+	}
+
+	public function local(): void
+	{
+		$form = new Form();
+		$form->addSelect('users');
+		/** @var MultiSelectBox $read */
+		$read = $form['users'];
+		$read->getName();
+	}
+
+	public function joined(): void
+	{
+		/** @var MultiSelectBox $read */
+		$read = $this->getComponent('form-users');
+		$read->getName();
+	}
+
+	public function chained(): void
+	{
+		/** @var MultiSelectBox $read */
+		$read = $this->getComponent('form')->getComponent('users');
+		$read->getName();
+	}
+
+	public function checked(): void
+	{
+		if ($this->offsetExists('form')) {
+			/** @var MultiSelectBox $read */
+			$read = $this['form'];
+			$read->getName();
+		}
+	}
+
+	protected function createComponentForm(): Form
+	{
+		$form = new Form();
+		$form->addSelect('users');
+
+		return $form;
+	}
+
+}
+
+PHP;
+
+	private ScratchProject $project;
+
+	protected function setUp(): void
+	{
+		parent::setUp();
+		$this->project = ScratchProject::create('native-read-types');
+		$this->project->write('src/Reads.php', self::CONTROL);
+	}
+
+	protected function tearDown(): void
+	{
+		$this->project->cleanup();
+		parent::tearDown();
+	}
+
+	/**
+	 * @return iterable<string, array{bool|null}>
+	 */
+	public function provideOrders(): iterable
+	{
+		yield 'PHPStan alone' => [null];
+		yield 'the native type first' => [true];
+		yield 'the type first' => [false];
+	}
+
+	/**
+	 * @dataProvider provideOrders
+	 */
+	public function testAWrongTagIsReportedAlikeHoweverTheReadIsWritten(?bool $nativeFirst): void
+	{
+		$found = [];
+		foreach ($this->messages($nativeFirst) as $message) {
+			if (strpos((string) $message['identifier'], 'varTag.') === 0) {
+				$found[] = $message['identifier'];
+			}
+		}
+
+		self::assertCount(substr_count(self::CONTROL, '@var'), $found);
+		self::assertSame(['varTag.type'], array_values(array_unique($found)));
+	}
+
+	public function testAReadHasTheTracedClassAsItsTypeOnly(): void
+	{
+		$types = $this->types(false);
+		self::assertSame($types, $this->types(true));
+
+		$form = Form::class;
+		$users = SelectBox::class;
+		$component = IComponent::class;
+		$expected = [
+			'$this[\'form\']' => $form . ' | ' . $component,
+			'$this[\'form\'][\'users\']' => $users . ' | mixed',
+			'$users' => $users . ' | mixed',
+			'$form[\'users\']' => $users . ' | ' . $component,
+			'$this->getComponent(\'form-users\')' => $users . ' | ' . $component . '|null',
+			'$this->getComponent(\'form\')' => $form . ' | ' . $component . '|null',
+			'$this->getComponent(\'form\')->getComponent(\'users\')' => $users . ' | mixed',
+		];
+		foreach ($expected as $expression => $type) {
+			self::assertSame([$type], $types[$expression] ?? null, $expression);
+		}
+	}
+
+	/**
+	 * @return array<string, list<string>> by the expression, the distinct types it has where it is read
+	 */
+	private function types(bool $nativeFirst): array
+	{
+		$types = [];
+		foreach ($this->messages($nativeFirst) as $message) {
+			if ($message['identifier'] !== ReadTypesRule::IDENTIFIER) {
+				continue;
+			}
+
+			[$expression, $type] = explode(' | ', $message['message'], 2);
+			if (!in_array($type, $types[$expression] ?? [], true) && $type !== 'mixed | mixed') {
+				$types[$expression][] = $type;
+			}
+		}
+
+		return $types;
+	}
+
+	/**
+	 * @param bool|null $nativeFirst the order a rule before the others asks for the types in, null without the rule
+	 * @return list<array{file: string, line: int, message: string, identifier: string|null}>
+	 */
+	private function messages(?bool $nativeFirst): array
+	{
+		$result = $this->project->analyse(
+			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+				'projectType' => 'closed',
+				'reportWrongPhpDocTypeInVarTag' => true,
+			],
+			['src'],
+			$nativeFirst === null ? [] : [
+				'00.tests.readTypes' => [
+					'class' => ReadTypesRule::class,
+					'arguments' => [$nativeFirst],
+					'tags' => ['phpstan.rules.rule'],
+				],
+			],
+		);
+		self::assertSame([], $result['errors'], $result['stderr']);
+
+		return $result['messages'];
+	}
+
+}
