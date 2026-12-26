@@ -177,7 +177,7 @@ PHPStan, and `make phpstan PROFILE=lowest` refuses to run.
 - `tools/phpstan.latte2.neon` (`phpVersion` 8.3, `make phpstan PROFILE=latte2|latte2-nette32|php74`; CI analyses
   `latte2` and `latte2-nette32` only) analyses the same paths against Latte 2 and excludes `src/Latte/Version/Latte3/`
   and the `tests/**/Latte3/` directories.
-- Both analyse the benchmarks and Tally's two scripts (`tools/tally/tally.php`, `tools/tally/compare.php`) and scan
+- Both analyse the benchmarks and Tally's scripts (`tools/tally/tally.php`, `accept.php`, `compare.php`) and scan
   Tally's sources in `tools/tally/vendor` (`scanDirectories`), so `make update-tally` must have run in every profile;
   CI's profile jobs run it next to `make profile`.
 - Both include `tools/phpstan.common.neon` (level, excluded fixtures, shared ignores, the [architecture

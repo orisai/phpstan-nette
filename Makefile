@@ -7,6 +7,7 @@ SMOKE_PATHS=tools/smoke/app.php tools/smoke/app-bootstrap.php
 PHPUNIT_CONFIG=tools/phpunit.xml
 TALLY=tools/tally/vendor/bin/tally
 TALLY_CONFIG=tools/tally/tally.php
+TALLY_ACCEPT_CONFIG=tools/tally/accept.php
 BENCH_OUT ?= var/tally/current
 
 LINT_PHP ?= php7.4
@@ -32,7 +33,7 @@ PHPSTAN_CONFIG=tools/phpstan.neon
 PHPSTAN_BASELINE_CONFIG=tools/phpstan.baseline.neon
 endif
 # tools/tally/compare.php runs on the primary vendor only (make bench-compare), which a profile does not install.
-PHPSTAN_PATHS=src tests tools/corpus tools/tally/tally.php $(if $(PROFILE),,tools/tally/compare.php) $(SMOKE_PATHS)
+PHPSTAN_PATHS=src tests tools/corpus tools/tally/tally.php tools/tally/accept.php $(if $(PROFILE),,tools/tally/compare.php) $(SMOKE_PATHS)
 
 ## Install
 
@@ -63,12 +64,12 @@ profile: ## Install a dependency profile into vendor-<name>: make profile PROFIL
 cs: ## Check PHP files coding style
 	mkdir -p var/tools/PHP_CodeSniffer
 	$(PHPCS_PREPARE)
-	$(PROFILE_ENV) $(PRE_PHP) "$(VENDOR_DIR)/bin/phpcs" src tests tools/corpus tools/tally/tally.php tools/tally/compare.php $(SMOKE_PATHS) --standard=$(PHPCS_CONFIG) --parallel=$(LOGICAL_CORES) $(ARGS)
+	$(PROFILE_ENV) $(PRE_PHP) "$(VENDOR_DIR)/bin/phpcs" src tests tools/corpus tools/tally/tally.php tools/tally/accept.php tools/tally/compare.php $(SMOKE_PATHS) --standard=$(PHPCS_CONFIG) --parallel=$(LOGICAL_CORES) $(ARGS)
 
 csf: ## Fix PHP files coding style
 	mkdir -p var/tools/PHP_CodeSniffer
 	$(PHPCS_PREPARE)
-	$(PROFILE_ENV) $(PRE_PHP) "$(VENDOR_DIR)/bin/phpcbf" src tests tools/corpus tools/tally/tally.php tools/tally/compare.php $(SMOKE_PATHS) --standard=$(PHPCS_CONFIG) --parallel=$(LOGICAL_CORES) $(ARGS)
+	$(PROFILE_ENV) $(PRE_PHP) "$(VENDOR_DIR)/bin/phpcbf" src tests tools/corpus tools/tally/tally.php tools/tally/accept.php tools/tally/compare.php $(SMOKE_PATHS) --standard=$(PHPCS_CONFIG) --parallel=$(LOGICAL_CORES) $(ARGS)
 
 lint: ## Check src parses on PHP 7.4, the oldest supported version (the Latte 3 adapter needs PHP 8): make lint LINT_PHP=php7.4
 	find src -name '*.php' -not -path 'src/Latte/Version/Latte3/*' -print0 | xargs -0 -n1 -P$(LOGICAL_CORES) $(LINT_PHP) -d display_errors=stderr -l > /dev/null
@@ -166,11 +167,14 @@ bench: ## Count the benchmarks' instructions with Tally on the primary vendor, P
 	rm -rf $(BENCH_OUT)
 	$(PRE_PHP) $(TALLY) run --config=$(TALLY_CONFIG) --output=$(BENCH_OUT) $(ARGS)
 
-bench-compare: ## Compare two runs of make bench case by case: make bench-compare BASE=var/tally/before HEAD=var/tally/after
-	$(PRE_PHP) tools/tally/compare.php $(BASE) $(HEAD)
+bench-compare: ## Compare two runs of make bench case by case: make bench-compare BASE=var/tally/before HEAD=var/tally/after [ARGS=--markdown]
+	$(PRE_PHP) tools/tally/compare.php $(ARGS) $(BASE) $(HEAD)
 
-bench-accept: ## Write the counts of a run into the benchmarks' expectations, from CI only: make bench-accept RESULTS=<downloaded artifact>
-	$(PRE_PHP) $(TALLY) accept --config=$(TALLY_CONFIG) $(RESULTS)
+bench-accept: ## Write the counts of every case of a run into the benchmarks' expectations, from CI only: make bench-accept RESULTS=<downloaded artifact>
+	$(PRE_PHP) $(TALLY) accept --config=$(TALLY_ACCEPT_CONFIG) $(RESULTS)
+
+tests-tally: ## Run the tests of make bench-compare and make bench-accept
+	$(PRE_PHP) tools/tally/tests.php $(TALLY)
 
 ## Corpus
 

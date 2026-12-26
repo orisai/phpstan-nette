@@ -1,11 +1,15 @@
 #!/usr/bin/env php
 <?php declare(strict_types = 1);
 
-// Compares two `tally run --output` directories case by case: tools/tally/compare.php <base> <head>
+// Compares two `tally run --output` directories case by case: tools/tally/compare.php [--markdown] <base> <head>
+// With --markdown it prints a table for a job summary and warns of every case past WARN_ABOVE.
 
 use Nette\Utils\Finder;
 
 require __DIR__ . '/../../vendor/autoload.php';
+
+/** Percent of instructions, either way */
+const WARN_ABOVE = 0.3;
 
 $read = static function (string $directory): array {
 	$results = [];
@@ -20,33 +24,76 @@ $read = static function (string $directory): array {
 	return $results;
 };
 
-if (count($argv) !== 3) {
-	fwrite(STDERR, "Usage: compare.php <base results> <head results>\n");
+$arguments = array_slice($argv, 1);
+$markdown = ($arguments[0] ?? null) === '--markdown';
+if ($markdown) {
+	array_shift($arguments);
+}
+
+if (count($arguments) !== 2) {
+	fwrite(STDERR, "Usage: compare.php [--markdown] <base results> <head results>\n");
 	exit(2);
 }
 
 /** @var array<string, array<string, int>> $base */
-$base = $read($argv[1]);
+$base = $read($arguments[0]);
 /** @var array<string, array<string, int>> $head */
-$head = $read($argv[2]);
+$head = $read($arguments[1]);
 
-printf("%-80s %-12s %16s %16s %9s\n", 'Benchmark', 'Metric', 'Base', 'Head', 'Change');
+$metrics = ['instructions', 'cycles', 'memory'];
+$rows = [];
+$past = [];
 foreach (array_unique([...array_keys($base), ...array_keys($head)]) as $id) {
-	$label = preg_replace('~^Tests\\\\OriPhpstan\\\\Nette\\\\Benchmark\\\\~', '', $id);
-	foreach (['instructions', 'cycles', 'memory'] as $metric) {
+	$label = (string) preg_replace('~^Tests\\\\OriPhpstan\\\\Nette\\\\Benchmark\\\\~', '', $id);
+	foreach ($metrics as $metric) {
 		$before = $base[$id][$metric] ?? null;
 		$after = $head[$id][$metric] ?? null;
 		$change = $before !== null && $after !== null && $before !== 0
-			? sprintf('%+.2f %%', ($after - $before) / $before * 100)
-			: '';
-		printf(
-			"%-80s %-12s %16s %16s %9s\n",
-			$label,
-			$metric,
+			? ($after - $before) / $before * 100
+			: null;
+		$rows[$label][$metric] = [
 			$before === null ? '-' : number_format($before),
 			$after === null ? '-' : number_format($after),
-			$change,
-		);
-		$label = '';
+			$change === null ? '' : sprintf('%+.2f %%', $change),
+		];
+		if ($metric === 'instructions' && $change !== null && abs($change) > WARN_ABOVE) {
+			$past[$label] = sprintf('%s %+.2f %%', $label, $change);
+		}
 	}
+}
+
+if (!$markdown) {
+	printf("%-80s %-12s %16s %16s %9s\n", 'Benchmark', 'Metric', 'Base', 'Head', 'Change');
+	foreach ($rows as $label => $row) {
+		foreach ($metrics as $metric) {
+			printf("%-80s %-12s %16s %16s %9s\n", $label, $metric, ...$row[$metric]);
+			$label = '';
+		}
+	}
+
+	exit(0);
+}
+
+echo $past === []
+	? sprintf("No case differs by more than ±%s %% of its instructions.\n", WARN_ABOVE)
+	: sprintf(
+		"> [!WARNING]\n> %d of %d cases differ by more than ±%s %% of their instructions: %s.\n",
+		count($past),
+		count($rows),
+		WARN_ABOVE,
+		implode(', ', $past),
+	);
+
+echo "\n| Case | Instructions before | Instructions | Change | Cycles | Memory |\n|---|---:|---:|---:|---:|---:|\n";
+foreach ($rows as $label => $row) {
+	[$before, $after, $change] = $row['instructions'];
+	printf(
+		"| `%s` | %s | %s | %s | %s | %s |\n",
+		$label,
+		$before,
+		$after,
+		isset($past[$label]) ? '**' . $change . '**' : $change,
+		$row['cycles'][2],
+		$row['memory'][2],
+	);
 }
