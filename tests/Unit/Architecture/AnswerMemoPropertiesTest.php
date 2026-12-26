@@ -135,6 +135,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				'parse caches of the current file (fileClassesCache, methodBodyNodeCache, ownerAndEnclosingCache)',
 			),
 			'Forms/Component/FormControlGetValueTypeResolver.php' => ['resolving' => self::IN_PROGRESS],
+			'Forms/Tracing/AddConditions.php' => ['read' => self::PER_TRACE],
 			'Forms/Tracing/BodyPositions.php' => array_fill_keys(
 				['reached', 'results', 'returned', 'thrown'],
 				self::PER_TRACE,
@@ -264,6 +265,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				'reading' => self::READ_LOG,
 				'origins' => 'input-only: the blocks of the templates',
 			],
+			'LatteForms/OpenedForm.php' => ['proofs' => self::INPUT_ONLY],
 			'LatteForms/OpenedForms.php' => array_fill_keys(
 				['forms', 'unknown'],
 				'the value being built, no memo',
@@ -271,6 +273,8 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 			'LatteForms/ReferenceJudge.php' => [
 				'values' => 'collected data of the run, set on a copy for one judgement at the end of the run, no memo',
 			],
+			'LatteForms/TagChecks.php' => array_fill_keys(['tags', 'labels'], self::INPUT_ONLY),
+			'NetteTracing/ComponentTree/ComponentAdds.php' => array_fill_keys(['adds', 'creators'], self::PER_TRACE),
 			'NetteTracing/ComponentTree/ComponentTreeModel.php' => array_fill_keys(
 				['writes', 'definitions', 'stores', 'changed', 'typedFiles'],
 				self::PER_TRACE,

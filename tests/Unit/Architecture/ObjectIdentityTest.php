@@ -238,6 +238,12 @@ final class ObjectIdentityTest extends BaseTestCase
 			],
 			'Latte/Declarations/QualifyingTypeVisitor.php' => ['enterNode' => 'bbb'],
 			'Latte/Postprocess/Eliminator/IteratorEliminator.php' => ['readsIteratorTemp' => 'cc'],
+			'Latte/Postprocess/FormCheckMarker.php' => [
+				'check' => 'b',
+				'enterNode' => 'b',
+				'leaveNode' => 'b',
+				'under' => 'b',
+			],
 			'Latte/Postprocess/ImplicitBindingPruner.php' => [
 				'collect' => 'ccac',
 				'expression' => 'b',
@@ -247,6 +253,7 @@ final class ObjectIdentityTest extends BaseTestCase
 			'Latte/Version/Latte2/Latte2EngineReader.php' => ['macroSets' => 'c'],
 			'LatteComponent/RendererReadTypeResolver.php' => ['getType' => 'c'],
 			'LatteForms/FormMacroTypeResolver.php' => ['offsetType' => 'c'],
+			'NetteTracing/ComponentTree/ComponentAdds.php' => ['add' => 'a'],
 			'NetteTracing/ComponentTree/ComponentTreeModel.php' => [
 				'definitions' => 'a',
 				'referencesItems' => 'a',

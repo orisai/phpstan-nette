@@ -26,7 +26,7 @@ table below and in the test.
   (`file\0<id>`) are joined per class by `LifecycleSiteFacts` before the release between classes.
 - **One walk**: `ComponentAddExtractor` (one `extract()`, the `$ast` it is given; `$memo` holds every context it
   memoises), node visitors (`FileUses` with its `AttachmentFlow`, `ContainerUsageVisitor`, `TemplateVariableReads`,
-  `QualifyingTypeVisitor`, `ImplicitBindingPruner`) over the tree they traverse.
+  `QualifyingTypeVisitor`, `ImplicitBindingPruner`, `FormCheckMarker`) over the tree they traverse.
 - **A body's attribute**: `EventContextLocator`'s and `Selection::handlers()`' memos are attributes of the body's node,
   freed with it.
 - **Facts decoded where they are asked about** are freed after: a memo over them is keyed by what the fact says, never
@@ -75,8 +75,10 @@ table below and in the test.
 | `Latte/Bridge/Tracing/TemplateEffects::arrayVariable` ×2, `TemplatePathResolver::inClosure` ×2 | nodes | one call | c |
 | `Latte/DeadCode/TemplateVariableReads::enterNode`, `write`, `Latte/Declarations/QualifyingTypeVisitor::enterNode` ×3 | nodes | one traversal | b: the tree traversed |
 | `Latte/Postprocess/Eliminator/IteratorEliminator::readsIteratorTemp` ×2, `Latte/Version/Latte2/Latte2EngineReader::macroSets` | nodes, macros | one call | c (dedup, first seen) |
+| `Latte/Postprocess/FormCheckMarker::enterNode`, `leaveNode`, `under`, `check` | nodes | one traversal | b: the tree marked |
 | `Latte/Postprocess/ImplicitBindingPruner::collect` ×4, `readNames` ×4 | nodes | one call | c ×6; a ×2 (`$candidates` keeps the node) |
 | `Latte/Postprocess/ImplicitBindingPruner::leaveNode` ×2, `expression` | nodes | one prune | b: the tree pruned |
+| `NetteTracing/ComponentTree/ComponentAdds::add` | call | the hooks', trace | a: the entry keeps the call |
 | `NetteTracing/ComponentTree/ComponentTreeModel::definitions`, `writes`, `writesItems`, `referencesItems`, `stores` ×2 | function-like, statement | the hooks', trace | a |
 | `NetteTracing/ComponentTree/ComponentTreeTraceHooks::construction` | call | trace | b: summaries, the composer |
 | `NetteTracing/SignalWiring::of` ×2 | method | one call | c |
