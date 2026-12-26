@@ -1,0 +1,268 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\EditorMode;
+
+use Nette\Utils\FileSystem;
+use OriPhpstan\Nette\Latte\Rule\LatteSiteScopeWriterRule;
+use RuntimeException;
+use Tests\OriPhpstan\Nette\Integration\Latte\Invalidation\LatteInvalidationMatrixCase;
+use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
+use function array_keys;
+use function array_values;
+use function glob;
+use function str_replace;
+
+/**
+ * An edit held by an editor is reported as the same edit saved to the disk, at the file of the project, and leaves
+ * nothing behind for the runs after.
+ */
+final class EditorModeTest extends LatteInvalidationMatrixCase
+{
+
+	private const Copy = 'editor/unsaved';
+
+	/**
+	 * @return iterable<string, array{string, array<string, string>, string|null}>
+	 */
+	public static function provideEdits(): iterable
+	{
+		yield 'the control rendering a template' => [
+			'EditorControl.php',
+			["\$this->template->title = 'title';" => '$this->template->headline = 1;'],
+			'editor.latte',
+		];
+
+		yield 'a method the render method calls in another file' => [
+			'EditorTitles.php',
+			["return 'title';" => 'return [];', ': string' => ': array'],
+			null,
+		];
+
+		yield 'a trait assigning a variable' => [
+			'EditorAssigns.php',
+			["\$this->template->shared = 'shared';" => ''],
+			'editor.latte',
+		];
+
+		yield 'a template' => ['editor.latte', ['{$title}' => '{$titel}'], 'editor.latte'];
+		yield 'a template including another' => ['editor.latte', ["'part.latte', of => 1" => "'part.latte'"], 'part.latte'];
+		yield 'a template included by another' => ['part.latte', ['{$of}' => '{$off}'], 'part.latte'];
+		yield 'a template including a missing one' => ['editor.latte', ['part.latte' => 'absent.latte'], 'editor.latte'];
+		yield 'the path of the template' => ['EditorControl.php', ['editor.latte' => 'absent.latte'], 'EditorControl.php'];
+		yield 'the factory of a form' => ['EditorForms.php', ["'name'" => "'renamed'"], 'editor.latte'];
+		yield 'the class reading a form' => ['EditorReader.php', ["['name']" => "['unknown']"], 'EditorReader.php'];
+	}
+
+	/**
+	 * @param array<string, string> $replacements
+	 * @param string|null $reportedAt a file the edit brings a finding of
+	 *
+	 * @dataProvider provideEdits
+	 */
+	public function testAnUnsavedEditIsReportedAsTheSavedOneAndLeavesNothingBehind(
+		string $file,
+		array $replacements,
+		?string $reportedAt
+	): void
+	{
+		$scenario = $this->newScenario('editor');
+		try {
+			$this->seedEditor($scenario);
+			$seeded = $scenario->settle()->getErrorText();
+			$source = $scenario->getSourceDir() . '/' . $file;
+			$saved = FileSystem::read($source);
+			$edited = str_replace(array_keys($replacements), array_values($replacements), $saved);
+			self::assertNotSame($saved, $edited);
+			$copy = self::Copy . '/' . $file;
+
+			$unchanged = $scenario->edited($file, $saved, $copy);
+			self::assertSame($seeded, $unchanged->getErrorText(), 'a copy of the saved file changes nothing');
+
+			$editor = $scenario->edited($file, $edited, $copy);
+			self::assertSame($saved, FileSystem::read($source));
+			self::assertStringNotContainsString(self::Copy, $editor->getErrorText());
+
+			self::assertSame($seeded, $scenario->run()->getErrorText(), 'the run after, its result cache kept');
+			self::assertSame($seeded, $scenario->cold()->getErrorText(), 'the run after, its stores alone kept');
+
+			$scenario->write($file, $edited);
+			$expected = $scenario->pristine()->getErrorText();
+			self::assertSame($expected, $editor->getErrorText());
+			if ($reportedAt !== null) {
+				self::assertNotSame($seeded, $expected);
+				self::assertStringContainsString($reportedAt . ':', $expected);
+			}
+		} finally {
+			$scenario->cleanup();
+		}
+	}
+
+	public function testTheNarrowingStoreIsNotWrittenFromACopyAndItsLagIsReported(): void
+	{
+		$store = TempDirectory::inProject('editor-narrowing');
+		$this->setParameter('orisai.nette.latte.narrowing.storePath', $store);
+		$scenario = $this->newScenario('editor-narrowing');
+		try {
+			$this->seed($scenario);
+			$saved = "{include 'below.latte', x => strlen('a')}\n";
+			$scenario->write('above.latte', $saved);
+			$scenario->write('below.latte', "{\$x + 1}\n");
+			$seeded = $scenario->settle()->getErrorText();
+			$slices = self::slices($store);
+			$copy = self::Copy . '/above.latte';
+			self::assertStringNotContainsString(LatteSiteScopeWriterRule::IDENTIFIER, $seeded);
+			self::assertSame($seeded, $scenario->edited('above.latte', $saved, $copy)->getErrorText());
+
+			$edited = $scenario->edited('above.latte', "{include 'below.latte', x => strtoupper('a')}\n", $copy);
+			self::assertStringContainsString(
+				'The Latte narrowing store does not hold what 1 including template passes: '
+				. $scenario->projectRelative('above.latte') . ', so',
+				$edited->getErrorText(),
+			);
+			self::assertStringNotContainsString(self::Copy, $edited->getErrorText());
+			self::assertSame($slices, self::slices($store));
+			self::assertSame($seeded, $scenario->run()->getErrorText());
+		} finally {
+			$scenario->cleanup();
+			FileSystem::delete($store);
+		}
+	}
+
+	public function testACopyOfATemplateNotNamedAsOneIsRefused(): void
+	{
+		$scenario = $this->newScenario('editor-name');
+		try {
+			$this->seedEditor($scenario);
+			$this->expectException(RuntimeException::class);
+			$this->expectExceptionMessage('The temporary copy of a template must be named *.latte');
+			$scenario->edited('part.latte', "{\$of}\n", 'editor/part.tmp');
+		} finally {
+			$scenario->cleanup();
+		}
+	}
+
+	/**
+	 * @return array<string, string>
+	 */
+	private static function slices(string $store): array
+	{
+		$slices = [];
+		$files = glob($store . '/*');
+		foreach ($files === false ? [] : $files as $file) {
+			$slices[$file] = FileSystem::read($file);
+		}
+
+		return $slices;
+	}
+
+	private function seedEditor(InvalidationScenario $scenario): void
+	{
+		$this->seed($scenario);
+		$scenario->write('EditorControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class EditorControl extends \Nette\Application\UI\Control
+{
+
+	use EditorAssigns;
+
+	private EditorForms $forms;
+
+	private EditorTitles $titles;
+
+	public function __construct(EditorForms $forms, EditorTitles $titles)
+	{
+		$this->forms = $forms;
+		$this->titles = $titles;
+	}
+
+	public function render(): void
+	{
+		$this->template->title = 'title';
+		$this->template->computed = $this->titles->title();
+		$this->assignShared();
+		$this->template->setFile(__DIR__ . '/editor.latte');
+		$this->template->render();
+	}
+
+	protected function createComponentForm(): \Nette\Application\UI\Form
+	{
+		return $this->forms->create();
+	}
+
+}
+
+PHP);
+		$scenario->write('EditorAssigns.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+trait EditorAssigns
+{
+
+	private function assignShared(): void
+	{
+		$this->template->shared = 'shared';
+	}
+
+}
+
+PHP);
+		$scenario->write('EditorTitles.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class EditorTitles
+{
+
+	public function title(): string
+	{
+		return 'title';
+	}
+
+}
+
+PHP);
+		$scenario->write('EditorForms.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class EditorForms
+{
+
+	public function create(): \Nette\Application\UI\Form
+	{
+		$form = new \Nette\Application\UI\Form();
+		$form->addText('name', 'Name');
+
+		return $form;
+	}
+
+}
+
+PHP);
+		$scenario->write('EditorReader.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class EditorReader
+{
+
+	public function read(EditorForms $forms): void
+	{
+		$form = $forms->create();
+		$form['name']->setRequired();
+	}
+
+}
+
+PHP);
+		$scenario->write('editor.latte', <<<'LATTE'
+{$title}
+{$shared}
+{$computed|upper}
+{form form}{input name}{/form}
+{include 'part.latte', of => 1}
+
+LATTE);
+		$scenario->write('part.latte', "{\$of}\n");
+	}
+
+}

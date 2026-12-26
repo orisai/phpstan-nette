@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Rule;
 
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
+use OriPhpstan\Trace\Support\FileReplacement;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;
@@ -26,8 +27,14 @@ final class IncludeSiteVariableRule implements Rule
 
 	private LatteUniverse $universe;
 
-	public function __construct(LatteUniverse $universe)
+	private FileReplacement $replacement;
+
+	public function __construct(
+		LatteUniverse $universe,
+		?FileReplacement $replacement = null
+	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$this->universe = $universe;
 	}
 
@@ -69,7 +76,7 @@ final class IncludeSiteVariableRule implements Rule
 			))
 				->identifier(self::MISSING)
 				->tip(sprintf("'%s' reads it without checking that it exists.", $template))
-				->file($file)
+				->file($this->replacement->toProject($file))
 				->line($line)
 				->build();
 		}

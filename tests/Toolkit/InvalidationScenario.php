@@ -11,6 +11,7 @@ use Throwable;
 use function array_push;
 use function count;
 use function explode;
+use function in_array;
 use function is_array;
 use function sort;
 use function str_replace;
@@ -222,6 +223,30 @@ final class InvalidationScenario
 		return $this->spawn();
 	}
 
+	/**
+	 * PHPStan's editor mode: the file analysed with the contents its editor holds, the saved one left as it is.
+	 *
+	 * @param string $copy the temporary copy, relative to the scratch directory
+	 */
+	public function edited(string $relPath, string $contents, string $copy): AnalysisRun
+	{
+		$copyPath = $this->scratchDir . '/' . $copy;
+		FileSystem::write($copyPath, $contents);
+		$arguments = $this->analyseArguments;
+		$this->analyseArguments = [
+			...$arguments,
+			'--tmp-file',
+			$copyPath,
+			'--instead-of',
+			$this->sourceDir . '/' . $relPath,
+		];
+		try {
+			return $this->spawn();
+		} finally {
+			$this->analyseArguments = $arguments;
+		}
+	}
+
 	public function getTmpDir(): string
 	{
 		return $this->tmpDir;
@@ -275,7 +300,7 @@ final class InvalidationScenario
 	{
 		$exitCode = $process->getExitCode();
 		$output = $process->getOutput();
-		if ($this->analyseArguments !== []) {
+		if (in_array('--debug', $this->analyseArguments, true)) {
 			$lines = explode("\n", trim($output));
 			$output = $lines[count($lines) - 1];
 		}

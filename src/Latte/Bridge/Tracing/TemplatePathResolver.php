@@ -11,6 +11,7 @@ use OriPhpstan\Trace\Facts\Tier;
 use OriPhpstan\Trace\Facts\VariableEffect;
 use OriPhpstan\Trace\Facts\VariableEffects;
 use OriPhpstan\Trace\Summary\MethodSummaries;
+use OriPhpstan\Trace\Support\FileReplacement;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -37,7 +38,6 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_merge;
 use function count;
-use function dirname;
 use function in_array;
 use function is_string;
 use function lcfirst;
@@ -86,8 +86,16 @@ final class TemplatePathResolver
 	/** @var list<string> */
 	private array $readSet = [];
 
-	public function __construct(ReflectionProvider $reflectionProvider, MethodSummaries $summaries, CallResolver $calls)
+	private FileReplacement $replacement;
+
+	public function __construct(
+		ReflectionProvider $reflectionProvider,
+		MethodSummaries $summaries,
+		CallResolver $calls,
+		?FileReplacement $replacement = null
+	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$this->reflectionProvider = $reflectionProvider;
 		$this->summaries = $summaries;
 		$this->calls = $calls;
@@ -186,9 +194,7 @@ final class TemplatePathResolver
 		}
 
 		if ($expr instanceof Dir) {
-			$real = realpath($file);
-
-			return [$real === false ? null : dirname($real)];
+			return [$this->replacement->directoryOf($file)];
 		}
 
 		if ($expr instanceof Concat) {

@@ -60,7 +60,7 @@ services:
 			# The config's declared paths, as every consumer below: they decide which files count as
 			# project code, so they are part of the store's identity (see FormsCodeVersion::pathsDigest).
 			analysedPaths: %paths%
-			tracedFirstPartyPaths: @orisai.trace.projectPaths::firstParty()
+			tracedFirstPartyPaths: @orisai.trace.projectPaths::configured()
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 			bodyModels: @orisai.trace.bodyModels::digest()
 			includeResolvers: @orisai.trace.includeResolvers::digest()
@@ -196,6 +196,7 @@ services:
 			testCode: @orisai.nette.component.testCode
 			adds: @orisai.nette.component.adds
 			parser: @orisai.trace.sharedRichParser
+			replacement: @orisai.trace.fileReplacement
 		tags:
 			- phpstan.collector
 
@@ -356,7 +357,7 @@ services:
 			# The config's declared paths, not the CLI-narrowed %analysedPaths%: which code is OURS is a
 			# property of the project, so a single-file/IDE run must draw the line exactly where a whole
 			# project run does (mirrors containerModel / indexShapeResolver above).
-			analysedPaths: %paths%
+			analysedPaths: @orisai.trace.projectPaths::firstParty()
 			reader: @formControlValueTypeReader
 		tags:
 			- phpstan.rules.rule

@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Latte\Bridge\Callers;
 use OriPhpstan\Nette\Latte\Cache\LatteCodeVersion;
 use OriPhpstan\Nette\Support\ConfiguredCalls;
 use OriPhpstan\Nette\Support\DeclaredNames;
+use OriPhpstan\Trace\Support\FileReplacement;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ArrayItem;
@@ -122,6 +123,8 @@ final class MethodCallIndex
 
 	private int $extracted = 0;
 
+	private FileReplacement $replacement;
+
 	/**
 	 * @param list<string> $paths
 	 */
@@ -133,9 +136,11 @@ final class MethodCallIndex
 		ConfiguredCalls $configured,
 		?PhpVersion $phpVersion = null,
 		?string $codeVersion = null,
-		?ReceiverTypes $receiverTypes = null
+		?ReceiverTypes $receiverTypes = null,
+		?FileReplacement $replacement = null
 	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$this->receiverTypes = $receiverTypes;
 		$this->paths = $paths;
 		$this->fileFinder = $fileFinder;
@@ -274,7 +279,7 @@ final class MethodCallIndex
 		$byName = [];
 		$named = [];
 		$any = false;
-		$files = $this->fileFinder->findFiles($this->paths)->getFiles();
+		$files = $this->replacement->analysedFiles($this->fileFinder->findFiles($this->paths)->getFiles());
 		sort($files);
 		foreach ($files as $file) {
 			$facts = $this->factsOf($file);

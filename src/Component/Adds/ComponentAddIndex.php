@@ -325,12 +325,20 @@ final class ComponentAddIndex implements AddFacts
 		return $this->entries;
 	}
 
+	/** The name the facts of a file are kept under, of either name PHPStan gives it. */
+	public function nameOf(string $file): string
+	{
+		return $this->fileHashes->getReplacement()->toAnalysed($file);
+	}
+
 	/**
 	 * @return list<string>
 	 */
 	private function files(): array
 	{
-		$files = $this->fileFinder->findFiles($this->paths)->getFiles();
+		$files = $this->fileHashes->getReplacement()->analysedFiles(
+			$this->fileFinder->findFiles($this->paths)->getFiles(),
+		);
 		sort($files);
 		foreach ($this->modelAsts() as $file => $_) {
 			$files[] = $file;

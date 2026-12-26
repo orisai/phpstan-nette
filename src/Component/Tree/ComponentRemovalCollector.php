@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Component\Tree;
 use OriPhpstan\Nette\Component\Adds\ComponentAddExtractor;
 use OriPhpstan\Nette\Component\Adds\ComponentAdds;
 use OriPhpstan\Nette\Component\Adds\TypedAddSites;
+use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\TestCode;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -69,14 +70,18 @@ final class ComponentRemovalCollector implements Collector
 
 	private ?ComponentAdds $local = null;
 
+	private FileReplacement $replacement;
+
 	public function __construct(
 		bool $enabled,
 		TestCode $testCode,
 		ReflectionProvider $reflectionProvider,
 		ComponentAdds $adds,
-		Parser $parser
+		Parser $parser,
+		?FileReplacement $replacement = null
 	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$this->enabled = $enabled;
 		$this->testCode = $testCode;
 		$this->reflectionProvider = $reflectionProvider;
@@ -117,7 +122,7 @@ final class ComponentRemovalCollector implements Collector
 		$trait = $scope->isInTrait() ? $scope->getTraitReflection()->getFileName() : null;
 		if ($trait !== null) {
 			foreach ($removals as $index => $removal) {
-				$removal[4] = $trait;
+				$removal[4] = $this->replacement->toProject($trait);
 				$removals[$index] = $removal;
 			}
 		}

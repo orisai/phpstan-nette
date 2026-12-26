@@ -24,8 +24,6 @@ use function serialize;
 use function sha1;
 use function sha1_file;
 use function sort;
-use function strlen;
-use function substr;
 use function usort;
 use const SORT_STRING;
 
@@ -74,10 +72,6 @@ final class TemplateEdgeIndex
 
 	/** @var array<string, list<string>> */
 	private array $autoLayoutAncestors = [];
-
-	private bool $pathPrefixResolved = false;
-
-	private ?string $pathPrefix = null;
 
 	/** @var array<string, Declarations> */
 	private array $declarationsByHash = [];
@@ -951,31 +945,10 @@ final class TemplateEdgeIndex
 		return $hash === false ? sha1($absoluteFile) : $hash;
 	}
 
-	/**
-	 * The absolute path of a project-relative one, by the prefix of the universe's first file; null for an empty
-	 * universe.
-	 */
+	/** The absolute path of a project-relative one, null for an empty universe. */
 	private function absoluteFor(string $relativePath): ?string
 	{
-		$prefix = $this->pathPrefix();
-
-		return $prefix === null ? null : $prefix . $relativePath;
-	}
-
-	private function pathPrefix(): ?string
-	{
-		if (!$this->pathPrefixResolved) {
-			$this->pathPrefixResolved = true;
-
-			$files = $this->universe->files();
-			if ($files !== []) {
-				$first = $files[0];
-				$relative = $this->universe->relativePath($first);
-				$this->pathPrefix = (string) substr($first, 0, strlen($first) - strlen($relative));
-			}
-		}
-
-		return $this->pathPrefix;
+		return $this->universe->files() === [] ? null : $this->universe->absolutePath($relativePath);
 	}
 
 	/**

@@ -30,6 +30,7 @@ use OriPhpstan\Trace\Debug\DumpedTrace;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Summary\MethodSummaries;
+use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\TestCode;
 use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
@@ -120,6 +121,8 @@ final class RenderFactsAssembler
 
 	private TemplateClassCandidates $templateClasses;
 
+	private FileReplacement $replacement;
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
@@ -142,9 +145,11 @@ final class RenderFactsAssembler
 		?Finality $finality = null,
 		?MethodCallIndex $callIndex = null,
 		?TestCode $testCode = null,
-		?GenericRenders $genericRenders = null
+		?GenericRenders $genericRenders = null,
+		?FileReplacement $replacement = null
 	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$this->locators = new TemplateLocators($templateLocators);
 
 		$this->reflectionProvider = $reflectionProvider;
@@ -159,6 +164,7 @@ final class RenderFactsAssembler
 			$this->boundary,
 			$this->calls,
 			$absentClassLog,
+			$this->replacement,
 		);
 		$this->tracer = new RenderContextTracer(
 			$reflectionProvider,
@@ -176,6 +182,7 @@ final class RenderFactsAssembler
 			$callIndex,
 			$testCode,
 			$genericRenders,
+			$this->replacement,
 		);
 		$this->templateClasses = new TemplateClassCandidates(
 			$reflectionProvider,
@@ -464,7 +471,7 @@ final class RenderFactsAssembler
 	 */
 	private function factsForScript(string $name, bool $walk): ?PhpRenderFacts
 	{
-		$file = $this->discoveryResolver->absolutize($name);
+		$file = $this->replacement->toAnalysed($this->discoveryResolver->absolutize($name));
 		if (!is_file($file) || !is_readable($file)) {
 			return PhpRenderFacts::empty();
 		}
@@ -960,7 +967,7 @@ final class RenderFactsAssembler
 			return ''; // @codeCoverageIgnore the installed major's grid class exists
 		}
 
-		$directory = dirname($file) . '/' . DatagridModel::TEMPLATES_DIRECTORY;
+		$directory = dirname($this->replacement->toProject($file)) . '/' . DatagridModel::TEMPLATES_DIRECTORY;
 
 		$real = realpath($directory);
 

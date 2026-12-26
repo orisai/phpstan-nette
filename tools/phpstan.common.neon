@@ -150,10 +150,6 @@ parameters:
 		-
 			identifier: cast.useless
 			count: 1
-			path: ../src/Latte/Includes/TemplateEdgeIndex.php
-		-
-			identifier: cast.useless
-			count: 1
 			path: ../src/Latte/Includes/TemplateTypeChecker.php
 		-
 			identifier: cast.useless

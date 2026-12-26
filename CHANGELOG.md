@@ -564,6 +564,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `orisai.trace.includeResolver` (`OriPhpstan\Trace\Includes\IncludeResolver`): an include whose
   answer names neither a local nor `$this` leaves the forms, component trees and templates they hold closed; without
   an answer it opens them, as before
+- PHPStan's editor mode (`--tmp-file`, `--instead-of`): an unsaved PHP file or template is analysed with everything
+  reading it, reported under the project's paths, and changes no store a later run reads; the call-site narrowing store
+  is compared, not written
 
 ### Internal
 

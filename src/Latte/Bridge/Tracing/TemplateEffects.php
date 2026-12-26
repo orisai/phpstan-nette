@@ -23,6 +23,7 @@ use OriPhpstan\Trace\Compose\Values;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Summary\BodyNodes;
 use OriPhpstan\Trace\Summary\MethodSummaries;
+use OriPhpstan\Trace\Support\FileReplacement;
 use PhpParser\Node;
 use PhpParser\Node\ClosureUse;
 use PhpParser\Node\Expr;
@@ -187,6 +188,8 @@ final class TemplateEffects
 	/** @var array<int, array{Expr, list<MethodCall|StaticCall>}> */
 	private array $namedCalls = [];
 
+	private FileReplacement $replacement;
+
 	public function __construct(
 		TemplateRecognizer $recognizer,
 		AssignedValueTyper $typer,
@@ -195,13 +198,15 @@ final class TemplateEffects
 		CallResolver $calls,
 		MethodSummaries $summaries,
 		ReflectionProvider $reflectionProvider,
-		TemplateLocators $locators
+		TemplateLocators $locators,
+		?FileReplacement $replacement = null
 	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$this->valueTyper = $valueTyper;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->locators = $locators;
-		$this->questions = new LocatorQuestions($typer, $reflectionProvider);
+		$this->questions = new LocatorQuestions($typer, $reflectionProvider, $this->replacement);
 		$this->datagrid = DatagridModel::installed();
 		$this->returnedObjectCalls = new ReturnedObjectCalls();
 		$this->recognizer = $recognizer;

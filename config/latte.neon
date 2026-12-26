@@ -263,6 +263,7 @@ services:
 			harvestProblemReporter: @latteHarvestProblemReporter
 			tagAvailabilityChecker: @latteTagAvailabilityChecker
 			questions: @orisai.trace.openQuestions
+			replacement: @orisai.trace.fileReplacement
 		autowired: false
 
 	# Tags on the tracing of render-time registrations: per way, what its engine installs (latteRenderTimeCustoms).
@@ -329,6 +330,7 @@ services:
 		class: OriPhpstan\Nette\Latte\Rule\IncludeSiteVariableRule
 		arguments:
 			universe: @latteUniverse
+			replacement: @orisai.trace.fileReplacement
 		tags: [phpstan.rules.rule]
 
 	# A declaration of a template against what the renders give to the variable
@@ -394,6 +396,7 @@ services:
 		class: OriPhpstan\Nette\Latte\Rule\GenericCallerVariableRule
 		arguments:
 			index: @latteMethodCallIndex
+			replacement: @orisai.trace.fileReplacement
 		tags: [phpstan.rules.rule]
 
 	-
@@ -508,6 +511,7 @@ services:
 			projectRootPath: %currentWorkingDirectory%
 			containerLoader: @orisai.nette.containerLoader
 			parser: @orisai.trace.sharedRichParser
+			replacement: @orisai.trace.fileReplacement
 		autowired: false
 
 	# Per-class render-fact extraction (SP1); template values are typed by latteScopeValueTyper. reflectionProvider is
@@ -529,6 +533,7 @@ services:
 			callIndex: @latteMethodCallIndex
 			testCode: @orisai.trace.testCode
 			genericRenders: @latteGenericRenders
+			replacement: @orisai.trace.fileReplacement
 		autowired: false
 
 	# dumpTrace() of a template object or an engine reads the trace its renders come from (orisai/phpstan-trace
@@ -577,6 +582,7 @@ services:
 			parser: @orisai.trace.sharedRichParser
 			configured: @orisai.nette.configuredCalls
 			receiverTypes: @latteReceiverTypes
+			replacement: @orisai.trace.fileReplacement
 		autowired: false
 
 	# The receivers the code alone does not type, by a scope pass over the body holding the call.
@@ -627,7 +633,7 @@ services:
 			discoveryResolver: @latteDiscoveryResolver
 			# The same boundary latteRenderFactsAssembler reads: it decides which classes qualify, so it is part
 			# of the envelope identity, not of any read-set file.
-			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
+			firstPartyPaths: @orisai.trace.projectPaths::configured()
 			reflectionProvider: @reflectionProvider
 			absentClassLog: @latteAbsentClassLog
 			templateLocators: tagged(orisai.nette.latte.templateLocator)
@@ -746,6 +752,7 @@ services:
 			job: @latteDiscoveryPreAnalysisFactsJob
 			outsideWrites: @latteOutsideTemplateWriteIndex
 			configured: @orisai.nette.configuredCalls
+			replacement: @orisai.trace.fileReplacement
 		autowired: false
 
 	# A unit of the build computed ahead of it, by a forked or a spawned worker (PreAnalysisFactsJob).
@@ -861,6 +868,7 @@ services:
 			projectRoot: %currentWorkingDirectory%
 			analysedPaths: %analysedPaths%
 			analysedPathsFromConfig: %analysedPathsFromConfig%
+			replacement: @orisai.trace.fileReplacement
 		tags: [phpstan.rules.rule]
 
 	# The phar's original class reflector under a delegate-able name (same pattern as
@@ -882,6 +890,7 @@ services:
 			paths: %paths%
 			projectRoot: %currentWorkingDirectory%
 			scanExcluder: @fileExcluderScan
+			replacement: @orisai.trace.fileReplacement
 		autowired: false
 
 	# OptimizedDirectorySourceLocator (the phar's directory-mode reflector) builds its class->file

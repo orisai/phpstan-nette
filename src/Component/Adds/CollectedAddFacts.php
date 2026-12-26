@@ -90,7 +90,8 @@ final class CollectedAddFacts implements AddFacts
 		$this->index = $index;
 		$this->judgesInstances = $judgesInstances;
 		$this->configured = $configured;
-		foreach ($node->get(TypedAddsCollector::class) as $file => $data) {
+		foreach ($node->get(TypedAddsCollector::class) as $collectedFile => $data) {
+			$file = $index->nameOf($collectedFile);
 			if ($data[0] === []) {
 				$this->collected[$file] = ['', [], []];
 				$this->resolved[$file] = [];
@@ -106,7 +107,8 @@ final class CollectedAddFacts implements AddFacts
 			}
 
 			[$resolved, $profiles, $subclasses] = $unpacked;
-			foreach ($unpacked[3] ?? [] as $traitFile => $traitFacts) {
+			foreach ($unpacked[3] ?? [] as $collectedTraitFile => $traitFacts) {
+				$traitFile = $index->nameOf($collectedTraitFile);
 				foreach ($traitFacts as $key => $factResolved) {
 					$this->traitResolutions[$traitFile][$key][] = $factResolved;
 				}
@@ -121,7 +123,8 @@ final class CollectedAddFacts implements AddFacts
 			}
 		}
 
-		foreach ($node->get(TypedAddsSiteCollector::class) as $file => $data) {
+		foreach ($node->get(TypedAddsSiteCollector::class) as $collectedFile => $data) {
+			$file = $index->nameOf($collectedFile);
 			foreach ($data as $typed) {
 				[$key, $classes, $component, $packed] = $typed;
 				/** @var array{array<string, Profile>, array<string, array<string, MethodSummary>>} $unpacked */

@@ -112,6 +112,22 @@ cold == warm.
 The discovery store and the narrowing store are outputs a run writes, not memos: the discovery store is rebuilt from
 `PhpFactsCache`'s facts, the narrowing store converges to its fixpoint ([latte.md](latte.md)).
 
+## Editor mode
+
+PHPStan's editor mode analyses a temporary copy instead of a file
+([rules](https://github.com/orisai/phpstan-trace/blob/v1.x/docs/internals/editor-mode.md)). Here:
+
+- `LatteUniverse` is where a template's names meet: its relative path is the project's for the copy too, its absolute
+  path is the one whose content is read. A file list, `__DIR__` of a locator, a path of a finding and a key of an index
+  go through `FileReplacement` the same way.
+- A store keyed by the configured paths takes `ProjectPaths::configured()`, a comparison of a file with them
+  `ProjectPaths::firstParty()`, which holds the copy.
+- `LatteSiteScopeWriterRule` compares the narrowing store with the captures and writes nothing.
+- A copy of a template not named `*.latte` is refused: PHPStan would parse it as PHP.
+- Runtime reflection (containers, `class_exists()`, the engine loader) sees the saved classes.
+
+`EditorModeTest` compares each kind of edited file with the same edit saved, and the runs after with the ones before.
+
 ## Scenario template
 
 For every cross-file input, add, change and **remove** a definition in file X, then check that every consumer in

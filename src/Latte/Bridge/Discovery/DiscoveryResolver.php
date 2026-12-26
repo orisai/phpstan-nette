@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Support\ContainerLoader;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
+use OriPhpstan\Trace\Support\FileReplacement;
 use PhpParser\Node;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\PropertyFetch;
@@ -84,6 +85,8 @@ final class DiscoveryResolver
 	/** @var MappingValue|null */
 	private ?array $mapping = null;
 
+	private FileReplacement $replacement;
+
 	/**
 	 * @param array<string, string|array<string, string>> $formulas
 	 */
@@ -92,9 +95,11 @@ final class DiscoveryResolver
 		array $formulas,
 		string $projectRootPath,
 		?ContainerLoader $containerLoader = null,
-		?Parser $parser = null
+		?Parser $parser = null,
+		?FileReplacement $replacement = null
 	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$this->parser = $parser;
 		$this->containerLoaderFile = $containerLoaderFile;
 		$this->formulas = $formulas;
@@ -154,7 +159,7 @@ final class DiscoveryResolver
 		array $formulaViews = []
 	): DiscoveryFact
 	{
-		$classFile = $entryClass->getFileName();
+		$classFile = $this->projectFileOf($entryClass);
 		if ($classFile === null) {
 			return new DiscoveryFact([], [], [], []); // @codeCoverageIgnore PHPStan reflects every class with a file
 		}
@@ -288,7 +293,7 @@ final class DiscoveryResolver
 	 */
 	public function offeredViews(ClassReflection $entryClass): array
 	{
-		$classFile = $entryClass->getFileName();
+		$classFile = $this->projectFileOf($entryClass);
 		$name = $classFile === null ? null : $this->presenterNameFor($entryClass->getName());
 		if ($classFile === null || $name === null) {
 			return ['views' => [], 'probes' => []];
@@ -340,7 +345,7 @@ final class DiscoveryResolver
 	 */
 	public function viewTemplates(ClassReflection $presenter, string $name, string $view): ?array
 	{
-		$classFile = $presenter->getFileName();
+		$classFile = $this->projectFileOf($presenter);
 		if ($classFile === null) {
 			return null; // @codeCoverageIgnore PHPStan reflects every class with a file
 		}
@@ -777,7 +782,7 @@ final class DiscoveryResolver
 			return $none;
 		}
 
-		$classFile = $entryClass->getFileName();
+		$classFile = $this->projectFileOf($entryClass);
 		if ($classFile === null) {
 			return $none; // @codeCoverageIgnore resolve() answers a class of no file before
 		}
@@ -811,7 +816,10 @@ final class DiscoveryResolver
 					$classFile,
 					$shortName,
 				),
-				'fallbackPath' => FormulaVocabulary::conventionFallbackCandidate($resolved['file'], $sharedFallback),
+				'fallbackPath' => FormulaVocabulary::conventionFallbackCandidate(
+					$this->replacement->toProject($resolved['file']),
+					$sharedFallback,
+				),
 			];
 		}
 
@@ -996,6 +1004,14 @@ final class DiscoveryResolver
 			'file' => $methodFile === false ? null : $methodFile,
 			'abstract' => $method->isAbstract(),
 		];
+	}
+
+	/** The file templates of the class are looked up beside. */
+	private function projectFileOf(ClassReflection $class): ?string
+	{
+		$file = $class->getFileName();
+
+		return $file === null ? null : $this->replacement->toProject($file);
 	}
 
 	/**

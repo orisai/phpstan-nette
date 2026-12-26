@@ -27,6 +27,7 @@ use OriPhpstan\Nette\Latte\Postprocess\RichAttributeDecorator;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
 use OriPhpstan\Trace\Support\BootstrapFilesLoader;
+use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
@@ -96,6 +97,8 @@ final class LatteRoutingParser implements Parser
 	/** @var array<string, Declarations|null> */
 	private array $declarationsCache = [];
 
+	private FileReplacement $replacement;
+
 	public function __construct(
 		Parser $delegate,
 		LatteVersionAdapterAccessor $adapterAccessor,
@@ -115,9 +118,11 @@ final class LatteRoutingParser implements Parser
 		?BootstrapFilesLoader $bootstrapFilesLoader = null,
 		?HarvestProblemReporter $harvestProblemReporter = null,
 		?TagAvailabilityChecker $tagAvailabilityChecker = null,
-		?OpenQuestions $questions = null
+		?OpenQuestions $questions = null,
+		?FileReplacement $replacement = null
 	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$this->questions = $questions;
 		$this->tagAvailabilityChecker = $tagAvailabilityChecker;
 		$this->delegate = $delegate;
@@ -204,7 +209,10 @@ final class LatteRoutingParser implements Parser
 			$this->questions->computing('template parse');
 		}
 
-		$relativePath = ProjectRelativePath::relativize($this->projectRoot, $file);
+		$relativePath = ProjectRelativePath::relativize(
+			$this->projectRoot,
+			$this->replacement->toProject($file),
+		);
 		$className = TemplateClassName::forPath($relativePath);
 
 		$template = $this->adapterAccessor->get()->compile($source, $className, $relativePath);
@@ -388,7 +396,9 @@ final class LatteRoutingParser implements Parser
 		}
 
 		try {
-			$source = FileSystem::read($this->projectRoot . '/' . $relativePath);
+			$source = FileSystem::read(
+				$this->replacement->toAnalysed($this->projectRoot . '/' . $relativePath),
+			);
 		} catch (IOException $e) { // @codeCoverageIgnore a template the edge index saw vanishing during the analysis
 			return $this->declarationsCache[$relativePath] = null; // @codeCoverageIgnore a template the edge index saw vanishing during the analysis
 		}

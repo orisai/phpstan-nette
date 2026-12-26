@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\OrphanTemplates;
 use OriPhpstan\Nette\Support\ConfiguredCalls;
 use OriPhpstan\Nette\Support\StoringFileReader;
+use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\FirstPartyFileReader;
 use OriPhpstan\Trace\Support\ForkedRunner;
 use OriPhpstan\Trace\Support\SpawnedJob;
@@ -84,6 +85,8 @@ final class PreAnalysisIndexBuilder
 
 	private ?ConfiguredCalls $configured;
 
+	private FileReplacement $replacement;
+
 	/**
 	 * @param list<string> $paths
 	 * @param list<FirstPartyFileReader> $readers
@@ -105,9 +108,11 @@ final class PreAnalysisIndexBuilder
 		int $nonRenderingUnitsPerSpawnedWorker = self::NON_RENDERING_UNITS_PER_SPAWNED_WORKER,
 		int $walkedUnitsPerSpawnedWorker = self::WALKED_UNITS_PER_SPAWNED_WORKER,
 		?OutsideTemplateWriteIndex $outsideWrites = null,
-		?ConfiguredCalls $configured = null
+		?ConfiguredCalls $configured = null,
+		?FileReplacement $replacement = null
 	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$this->configured = $configured;
 		$this->outsideWrites = $outsideWrites;
 		$this->templateProperties = $templateProperties;
@@ -549,7 +554,7 @@ final class PreAnalysisIndexBuilder
 			}
 		}
 
-		return $files;
+		return $this->replacement->analysedFiles($files);
 	}
 
 	private function isRenderSideClass(string $className, ?bool $declaredAsClass): bool

@@ -36,6 +36,7 @@ use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Ir\CallSite;
 use OriPhpstan\Trace\Summary\MethodSummaries;
+use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\TestCode;
 use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
@@ -176,6 +177,8 @@ final class RenderContextTracer
 	/** @var array<string, array{kind: MutationFact::KIND_*|LatteTraceHooks::SITE_RENDER|LatteTraceHooks::SITE_ASSIGN|LatteTraceHooks::SITE_OWN_FILE, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}> */
 	private array $lifecycleSites = [];
 
+	private FileReplacement $replacement;
+
 	/**
 	 * @param list<EventHandlerSource> $eventHandlerSources
 	 */
@@ -194,9 +197,11 @@ final class RenderContextTracer
 		?Finality $finality = null,
 		?MethodCallIndex $callIndex = null,
 		?TestCode $testCode = null,
-		?GenericRenders $genericRenders = null
+		?GenericRenders $genericRenders = null,
+		?FileReplacement $replacement = null
 	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$this->genericRenders = $genericRenders;
 		$this->callIndex = $callIndex;
 		$this->possibleCallers = $callIndex === null || $finality === null
@@ -484,11 +489,12 @@ final class RenderContextTracer
 			$this->recognizer,
 			$this->typer,
 			$this->valueTyper,
-			new TemplatePathResolver($this->reflectionProvider, $this->summaries, $this->calls),
+			new TemplatePathResolver($this->reflectionProvider, $this->summaries, $this->calls, $this->replacement),
 			$this->calls,
 			$this->summaries,
 			$this->reflectionProvider,
 			$this->locators,
+			$this->replacement,
 		);
 	}
 

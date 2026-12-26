@@ -17,6 +17,7 @@ use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Component\Tree\ComponentRemovals;
 use OriPhpstan\Nette\Support\ComponentModelPackages;
 use OriPhpstan\Trace\Hierarchy\Finality;
+use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PackageType;
 use OriPhpstan\Trace\Support\TestCode;
@@ -255,6 +256,8 @@ final class ComponentAdds implements ChildAdds
 	/** @var array<int, list<ComponentAdd>> the calls of methods and functions of each file no worker analysed */
 	private array $hands = [];
 
+	private FileReplacement $replacement;
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param list<string> $analysedPaths
@@ -271,9 +274,11 @@ final class ComponentAdds implements ChildAdds
 		TestCode $testCode,
 		Parser $parser,
 		?OpenQuestions $questions = null,
-		?Finality $finality = null
+		?Finality $finality = null,
+		?FileReplacement $replacement = null
 	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$this->questions = $questions;
 		$this->finality = $finality;
 		$this->parser = $parser;
@@ -3241,6 +3246,7 @@ final class ComponentAdds implements ChildAdds
 
 	private function relative(string $file): string
 	{
+		$file = $this->replacement->toProject($file);
 		$relative = strncmp($file, $this->root, strlen($this->root)) === 0 ? substr($file, strlen($this->root)) : $file;
 
 		return str_replace('\\', '/', $relative);

@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Rule;
 
 use OriPhpstan\Nette\Latte\Bridge\Callers\MethodCallIndex;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
+use OriPhpstan\Trace\Support\FileReplacement;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;
@@ -31,8 +32,14 @@ final class GenericCallerVariableRule implements Rule
 
 	private MethodCallIndex $index;
 
-	public function __construct(MethodCallIndex $index)
+	private FileReplacement $replacement;
+
+	public function __construct(
+		MethodCallIndex $index,
+		?FileReplacement $replacement = null
+	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$this->index = $index;
 	}
 
@@ -87,7 +94,7 @@ final class GenericCallerVariableRule implements Rule
 					sprintf('%s assigns it only %s.', $caller, RenderContextSelection::reasonFor($caller, $reason)),
 				);
 			$errors[] = $builder
-				->file($file)
+				->file($this->replacement->toProject($file))
 				->line(substr_count($contents, "\n", 0, $position) + 1)
 				->build();
 		}

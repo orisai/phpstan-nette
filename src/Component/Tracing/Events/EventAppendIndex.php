@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Support\DeclaredNames;
 use OriPhpstan\Trace\Ir\CallableCreation;
+use OriPhpstan\Trace\Support\FileReplacement;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -79,6 +80,8 @@ final class EventAppendIndex
 
 	private int $extracted = 0;
 
+	private FileReplacement $replacement;
+
 	/**
 	 * @param list<string> $paths
 	 */
@@ -88,9 +91,11 @@ final class EventAppendIndex
 		Parser $parser,
 		Cache $cache,
 		?PhpVersion $phpVersion = null,
-		?string $codeVersion = null
+		?string $codeVersion = null,
+		?FileReplacement $replacement = null
 	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$this->paths = $paths;
 		$this->fileFinder = $fileFinder;
 		$this->parser = $parser;
@@ -122,7 +127,7 @@ final class EventAppendIndex
 	{
 		if ($this->byEvent === null) {
 			$this->byEvent = [];
-			$files = $this->fileFinder->findFiles($this->paths)->getFiles();
+			$files = $this->replacement->analysedFiles($this->fileFinder->findFiles($this->paths)->getFiles());
 			sort($files);
 			foreach ($files as $file) {
 				foreach ($this->factsOf($file) as $append) {

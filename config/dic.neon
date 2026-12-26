@@ -34,6 +34,7 @@ services:
 			paths: %paths%
 			fileFinder: @fileFinderAnalyse
 			parser: @orisai.trace.sharedRichParser
+			replacement: @orisai.trace.fileReplacement
 		autowired: false
 
 	orisai.nette.dic.injections:

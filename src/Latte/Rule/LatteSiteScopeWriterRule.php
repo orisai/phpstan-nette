@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
+use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\RerunValueExtension;
 use PhpParser\Node;
 use PHPStan\Analyser\DependencyTracker;
@@ -50,6 +51,8 @@ final class LatteSiteScopeWriterRule implements Rule
 
 	private bool $analysesConfiguredPaths;
 
+	private FileReplacement $replacement;
+
 	/**
 	 * @param list<string> $analysedPaths
 	 * @param list<string> $analysedPathsFromConfig
@@ -60,9 +63,11 @@ final class LatteSiteScopeWriterRule implements Rule
 		TemplateEdgeIndex $edgeIndex,
 		string $projectRoot,
 		array $analysedPaths,
-		array $analysedPathsFromConfig
+		array $analysedPathsFromConfig,
+		?FileReplacement $replacement = null
 	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$guard->validate();
 		$this->store = $store;
 		$this->edgeIndex = $edgeIndex;
@@ -86,6 +91,10 @@ final class LatteSiteScopeWriterRule implements Rule
 	{
 		if (!$this->enabled) {
 			return [];
+		}
+
+		if ($this->replacement->getCopy() !== null) {
+			return $this->outdated($node);
 		}
 
 		$scope->trackValueDependency(RerunValueExtension::class, self::class);
@@ -120,9 +129,56 @@ final class LatteSiteScopeWriterRule implements Rule
 	}
 
 	/**
+	 * What a run of the saved files writes, read off the temporary copy, only reported.
+	 *
+	 * @return list<IdentifierRuleError>
+	 */
+	private function outdated(CollectedDataNode $node): array
+	{
+		$outdated = $this->store->outdatedIncluders(...$this->captured($node));
+		if ($outdated === []) {
+			return [];
+		}
+
+		return [
+			RuleErrorBuilder::message(sprintf(
+				'The Latte narrowing store does not hold what %d including %s: %s, so the templates included there are not'
+					. ' judged with the types of the edit.',
+				count($outdated),
+				count($outdated) === 1 ? 'template passes' : 'templates pass',
+				$this->capped($outdated),
+			))
+				->identifier(self::IDENTIFIER)
+				->file($this->store->slicePath($outdated[0]))
+				->line(1)
+				->tip('Save the file and run PHPStan without --tmp-file to update the store.')
+				->nonIgnorable()
+				->build(),
+		];
+	}
+
+	/**
 	 * @return array{list<string>, list<string>, list<string>}
 	 */
 	private function write(CollectedDataNode $node): array
+	{
+		[$includerRels, $entries] = $this->captured($node);
+
+		// The only writer: CollectedDataNode rules run once, in the main process, after the workers' data is merged.
+		$changed = $this->store->replaceForIncluders($includerRels, $entries);
+		$pruned = $this->store->pruneDeletedIncluders(
+			$this->projectRoot,
+			$includerRels,
+			$this->analysesConfiguredPaths && $includerRels !== [],
+		);
+
+		return [$includerRels, $changed, $pruned];
+	}
+
+	/**
+	 * @return array{list<string>, array<string, array{sha: string, vars: array<string, string>, args: array<string, string>}>}
+	 */
+	private function captured(CollectedDataNode $node): array
 	{
 		$includers = [];
 		$entries = [];
@@ -150,18 +206,10 @@ final class LatteSiteScopeWriterRule implements Rule
 			}
 		}
 
-		// The only writer: CollectedDataNode rules run once, in the main process, after the workers' data is merged.
 		$includerRels = array_keys($includers);
-		$changed = $this->store->replaceForIncluders($includerRels, $entries);
-		$pruned = $this->store->pruneDeletedIncluders(
-			$this->projectRoot,
-			$includerRels,
-			$this->analysesConfiguredPaths && $includerRels !== [],
-		);
-
 		sort($includerRels, SORT_STRING);
 
-		return [$includerRels, $changed, $pruned];
+		return [$includerRels, $entries];
 	}
 
 	/**

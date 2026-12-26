@@ -105,6 +105,51 @@ final class SiteScopeStore
 	 */
 	public function replaceForIncluders(array $analyzedIncluderRels, array $entries): array
 	{
+		$merged = $this->merged($analyzedIncluderRels, $entries);
+
+		$changed = [];
+		foreach ($analyzedIncluderRels as $rel) {
+			if (self::writeSliceIfChanged($this->storeDirPath, $rel, $merged)) {
+				$changed[$rel] = $rel;
+			}
+		}
+
+		$this->loadedEntries = $merged;
+
+		ksort($changed, SORT_STRING);
+
+		return array_values($changed);
+	}
+
+	/**
+	 * The includers whose slices replaceForIncluders() would change, nothing written.
+	 *
+	 * @param list<string> $analyzedIncluderRels
+	 * @param array<string, array{sha: string, vars: array<string, string>, args: array<string, string>}> $entries
+	 * @return list<string>
+	 */
+	public function outdatedIncluders(array $analyzedIncluderRels, array $entries): array
+	{
+		$merged = $this->merged($analyzedIncluderRels, $entries);
+		$outdated = [];
+		foreach ($analyzedIncluderRels as $rel) {
+			if (!self::isCurrent($this->storeDirPath, $rel, self::exportSlice($rel, $merged))) {
+				$outdated[] = $rel;
+			}
+		}
+
+		sort($outdated, SORT_STRING);
+
+		return $outdated;
+	}
+
+	/**
+	 * @param list<string> $analyzedIncluderRels
+	 * @param array<string, array{sha: string, vars: array<string, string>, args: array<string, string>}> $entries
+	 * @return array<string, array{sha: string, vars: array<string, string>, args: array<string, string>}>
+	 */
+	private function merged(array $analyzedIncluderRels, array $entries): array
+	{
 		$merged = $this->entries();
 
 		foreach ($analyzedIncluderRels as $rel) {
@@ -122,18 +167,7 @@ final class SiteScopeStore
 
 		self::deepKsort($merged);
 
-		$changed = [];
-		foreach ($analyzedIncluderRels as $rel) {
-			if (self::writeSliceIfChanged($this->storeDirPath, $rel, $merged)) {
-				$changed[$rel] = $rel;
-			}
-		}
-
-		$this->loadedEntries = $merged;
-
-		ksort($changed, SORT_STRING);
-
-		return array_values($changed);
+		return $merged;
 	}
 
 	/**
@@ -225,6 +259,21 @@ final class SiteScopeStore
 	 */
 	private static function writeSliceIfChanged(string $storeDirPath, string $rel, array $merged): bool
 	{
+		$exportedEntries = self::exportSlice($rel, $merged);
+		if (self::isCurrent($storeDirPath, $rel, $exportedEntries)) {
+			return false;
+		}
+
+		self::writeContents(self::sliceFilePath($storeDirPath, $rel), $rel, $exportedEntries);
+
+		return true;
+	}
+
+	/**
+	 * @param array<string, array{sha: string, vars: array<string, string>, args: array<string, string>}> $merged
+	 */
+	private static function exportSlice(string $rel, array $merged): string
+	{
 		$prefix = $rel . '#';
 		$sliceEntries = [];
 		foreach ($merged as $key => $entry) {
@@ -233,16 +282,14 @@ final class SiteScopeStore
 			}
 		}
 
+		return self::exportArray($sliceEntries, 0);
+	}
+
+	private static function isCurrent(string $storeDirPath, string $rel, string $exportedEntries): bool
+	{
 		$file = self::sliceFilePath($storeDirPath, $rel);
-		$exportedEntries = self::exportArray($sliceEntries, 0);
 
-		if (is_file($file) && FileSystem::read($file) === self::sliceContents($rel, $exportedEntries)) {
-			return false;
-		}
-
-		self::writeContents($file, $rel, $exportedEntries);
-
-		return true;
+		return is_file($file) && FileSystem::read($file) === self::sliceContents($rel, $exportedEntries);
 	}
 
 	private static function writeContents(string $file, string $includerRel, string $exportedEntries): void

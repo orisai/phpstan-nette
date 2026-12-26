@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Latte\Locator\LocatedTemplates;
 use OriPhpstan\Nette\Latte\Locator\LocatorCall;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
 use OriPhpstan\Trace\Compose\Frame;
+use OriPhpstan\Trace\Support\FileReplacement;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\BinaryOp\Concat;
@@ -23,8 +24,6 @@ use function array_merge;
 use function array_unique;
 use function array_values;
 use function count;
-use function dirname;
-use function realpath;
 
 /**
  * Asks a template locator about a call once per combination of the constant strings its arguments may be, and joins
@@ -39,8 +38,15 @@ final class LocatorQuestions
 
 	private ReflectionProvider $reflectionProvider;
 
-	public function __construct(AssignedValueTyper $typer, ReflectionProvider $reflectionProvider)
+	private FileReplacement $replacement;
+
+	public function __construct(
+		AssignedValueTyper $typer,
+		ReflectionProvider $reflectionProvider,
+		?FileReplacement $replacement = null
+	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$this->typer = $typer;
 		$this->reflectionProvider = $reflectionProvider;
 	}
@@ -100,7 +106,13 @@ final class LocatorQuestions
 		$listings = [];
 		$answers = [];
 		foreach ($combinations as $strings) {
-			$question = new LocatorCall($method, $frame->getFile(), $arguments, $strings, $this->reflectionProvider);
+			$question = new LocatorCall(
+				$method,
+				$this->replacement->toProject($frame->getFile()),
+				$arguments,
+				$strings,
+				$this->reflectionProvider,
+			);
 			$error = null;
 			try {
 				$answer = $locator->locate($question);
@@ -132,9 +144,9 @@ final class LocatorQuestions
 		}
 
 		if ($expr instanceof Dir) {
-			$real = realpath($frame->getFile());
+			$directory = $this->replacement->directoryOf($frame->getFile());
 
-			return $real === false ? [] : [dirname($real)];
+			return $directory === null ? [] : [$directory];
 		}
 
 		if ($expr instanceof Concat) {

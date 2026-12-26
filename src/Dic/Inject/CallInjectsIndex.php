@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Dic\Inject;
 
+use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\SourceTreeDigest;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -61,6 +62,8 @@ final class CallInjectsIndex
 	/** @var list<array{string, int, list<string>}>|null */
 	private ?array $facts = null;
 
+	private FileReplacement $replacement;
+
 	/**
 	 * @param list<string> $paths
 	 */
@@ -70,9 +73,11 @@ final class CallInjectsIndex
 		Parser $parser,
 		Cache $cache,
 		?PhpVersion $phpVersion = null,
-		?string $codeVersion = null
+		?string $codeVersion = null,
+		?FileReplacement $replacement = null
 	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$this->paths = $paths;
 		$this->fileFinder = $fileFinder;
 		$this->parser = $parser;
@@ -90,7 +95,7 @@ final class CallInjectsIndex
 			return $this->facts;
 		}
 
-		$files = $this->fileFinder->findFiles($this->paths)->getFiles();
+		$files = $this->replacement->analysedFiles($this->fileFinder->findFiles($this->paths)->getFiles());
 		sort($files);
 		$facts = [];
 		foreach ($files as $file) {

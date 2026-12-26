@@ -6,6 +6,7 @@ use LogicException;
 use Nette\Utils\Finder;
 use OriPhpstan\Nette\Latte\Compile\ProjectRelativePath;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Trace\Support\FileReplacement;
 use PHPStan\File\FileExcluder;
 use function array_key_exists;
 use function in_array;
@@ -39,11 +40,19 @@ final class LatteUniverse
 	/** @var array<string, string|null> */
 	private array $outsideFiles = [];
 
+	private FileReplacement $replacement;
+
 	/**
 	 * @param list<string> $paths
 	 */
-	public function __construct(array $paths, string $projectRoot, ?FileExcluder $scanExcluder = null)
+	public function __construct(
+		array $paths,
+		string $projectRoot,
+		?FileExcluder $scanExcluder = null,
+		?FileReplacement $replacement = null
+	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$this->paths = $paths;
 		$this->projectRoot = $projectRoot;
 		$this->scanExcluder = $scanExcluder;
@@ -81,7 +90,7 @@ final class LatteUniverse
 
 	public function relativePath(string $file): string
 	{
-		return ProjectRelativePath::relativize($this->projectRoot, $file);
+		return ProjectRelativePath::relativize($this->projectRoot, $this->replacement->toProject($file));
 	}
 
 	public function absolutePath(string $relativePath): string
@@ -93,7 +102,8 @@ final class LatteUniverse
 			}
 		}
 
-		return $this->absolutePaths[$relativePath] ?? $this->projectRoot . '/' . $relativePath;
+		return $this->absolutePaths[$relativePath]
+			?? $this->replacement->toAnalysed($this->projectRoot . '/' . $relativePath);
 	}
 
 	public function projectRoot(): string
@@ -103,7 +113,7 @@ final class LatteUniverse
 
 	public function contains(string $file): bool
 	{
-		return in_array($file, $this->files(), true);
+		return in_array($this->replacement->toAnalysed($file), $this->files(), true);
 	}
 
 	/**
@@ -118,7 +128,7 @@ final class LatteUniverse
 			return $this->outsideFiles[$relativePath];
 		}
 
-		$absolute = $this->projectRoot . '/' . $relativePath;
+		$absolute = $this->replacement->toAnalysed($this->projectRoot . '/' . $relativePath);
 		$readable = TemplatePath::is($absolute)
 			&& is_file($absolute)
 			&& !$this->contains($absolute)
@@ -138,7 +148,7 @@ final class LatteUniverse
 	 */
 	public function outsideDigest(string $relativePath): string
 	{
-		$absolute = $this->projectRoot . '/' . $relativePath;
+		$absolute = $this->replacement->toAnalysed($this->projectRoot . '/' . $relativePath);
 		if ($this->isExcluded($absolute)) {
 			return 'excluded';
 		}
@@ -187,6 +197,14 @@ final class LatteUniverse
 			}
 		}
 
+		$copy = $this->replacement->getCopy();
+		if ($copy !== null && TemplatePath::is($this->replacement->toProject($copy)) && !TemplatePath::is($copy)) {
+			throw new LogicException(
+				'The temporary copy of a template must be named *.latte to be analysed as one, ' . $copy . ' is not.',
+			);
+		}
+
+		$files = $this->replacement->analysedFiles($files);
 		sort($files);
 
 		return $files;

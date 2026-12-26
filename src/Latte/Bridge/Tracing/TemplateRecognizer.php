@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Latte\Bridge\FilterClosureStub;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Summary\MethodSummaries;
+use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -47,7 +48,6 @@ use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use function array_key_exists;
 use function count;
-use function dirname;
 use function in_array;
 use function ltrim;
 use function realpath;
@@ -84,14 +84,18 @@ final class TemplateRecognizer
 	/** @var array<string, array{type: Type, declaringClass: ClassReflection}|null> */
 	private array $returnSurfaces = [];
 
+	private FileReplacement $replacement;
+
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		MethodSummaries $summaries,
 		VendorBoundary $boundary,
 		CallResolver $calls,
-		?AbsentClassLog $absentClassLog
+		?AbsentClassLog $absentClassLog,
+		?FileReplacement $replacement = null
 	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$this->reflectionProvider = $reflectionProvider;
 		$this->summaries = $summaries;
 		$this->boundary = $boundary;
@@ -748,9 +752,7 @@ final class TemplateRecognizer
 		}
 
 		if ($expr instanceof Dir) {
-			$real = realpath($file);
-
-			return $real === false ? null : dirname($real);
+			return $this->replacement->directoryOf($file);
 		}
 
 		if ($expr instanceof Concat) {

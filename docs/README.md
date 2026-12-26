@@ -10,7 +10,7 @@ them.
 ## Content
 
 - [Quick start](#quick-start), [Configuration](#configuration), [Validation](#validation),
-  [Result cache](#result-cache), [Debugging functions](#debugging-functions),
+  [Result cache](#result-cache), [In an editor](#in-an-editor), [Debugging functions](#debugging-functions),
   [Extending the analysis](#extending-the-analysis), [For maintainers](#for-maintainers)
 - [DI](di.md) – typed service lookups, inject members, dead code detection
 - [Forms](forms.md) – form shapes, values, annotations, catalogs
@@ -317,6 +317,22 @@ extension.
 
 With `reuseCollectedDataRuleErrors` (bleeding edge), the extension's whole-project rules still run on every analysis:
 they read stores and files besides the collected data.
+
+## In an editor
+
+PHPStan's editor mode reports what an unsaved edit changes, in every file and template it reaches:
+
+```sh
+vendor/bin/phpstan analyse --tmp-file /tmp/edit/HomeControl.php --instead-of app/Home/HomeControl.php
+```
+
+- Run the whole analysis once before: the result cache and the stores it leaves are what makes these runs short.
+- Name the copy of a template `*.latte`.
+- PHPStan resolves `__DIR__` in the copy from the copy's directory and may report an existing path of a `require` as
+  missing; the extension resolves it from the file's directory.
+- What your loaders run (the containers, the Latte engine) is the saved code.
+- With [call-site narrowing](latte.md#call-site-narrowing) the store is not written;
+  `orisai.nette.latte.narrowingStoreChanged` says when the included templates are not judged with the types of the edit.
 
 ## Debugging functions
 

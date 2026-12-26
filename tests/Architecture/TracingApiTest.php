@@ -68,6 +68,7 @@ use OriPhpstan\Trace\Summary\ScopeReach;
 use OriPhpstan\Trace\Support\BootstrapFilesLoader;
 use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\FileRecords;
+use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\FirstPartyFileReader;
 use OriPhpstan\Trace\Support\ForkedRunner;
 use OriPhpstan\Trace\Support\InstalledPackages;
@@ -155,6 +156,7 @@ final class TracingApiTest
 				Selector::classname(BootstrapFilesLoader::class),
 				Selector::classname(FileHashes::class),
 				Selector::classname(FileRecords::class),
+				Selector::classname(FileReplacement::class),
 				Selector::classname(FirstPartyFileReader::class),
 				Selector::classname(ForkedRunner::class),
 				Selector::classname(InstalledPackages::class),

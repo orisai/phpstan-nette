@@ -90,6 +90,7 @@ services:
 			paths: %paths%
 			fileFinder: @fileFinderAnalyse
 			parser: @orisai.trace.sharedRichParser
+			replacement: @orisai.trace.fileReplacement
 		autowired: false
 
 	-
@@ -183,13 +184,14 @@ services:
 			children: @orisai.nette.component.children
 			packageType: @orisai.trace.packageType
 			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
-			analysedPaths: %paths%
+			analysedPaths: @orisai.trace.projectPaths::firstParty()
 			projectRoot: %currentWorkingDirectory%
 			packages: @orisai.nette.componentModelPackages
 			testCode: @orisai.nette.component.testCode
 			parser: @orisai.trace.sharedRichParser
 			questions: @orisai.trace.openQuestions
 			finality: @orisai.trace.finality
+			replacement: @orisai.trace.fileReplacement
 		autowired: false
 
 	# Whether the adds of test code count (component.adds.fromTests) and which files are test code.

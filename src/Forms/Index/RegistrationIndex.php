@@ -191,7 +191,9 @@ class RegistrationIndex implements FingerprintValidator
 	 */
 	protected function enumerateUniverse(): array
 	{
-		$files = $this->fileFinder->findFiles($this->analysedPaths)->getFiles();
+		$files = $this->fileHashes->getReplacement()->analysedFiles(
+			$this->fileFinder->findFiles($this->analysedPaths)->getFiles(),
+		);
 		sort($files);
 
 		return $files;
@@ -442,7 +444,9 @@ class RegistrationIndex implements FingerprintValidator
 	 */
 	private function contributorId(array $entry): string
 	{
-		return $entry['file'] . "\x1f" . $this->factIdentity($entry['fact']);
+		return $this->fileHashes->getReplacement()->toProject($entry['file']) . "\x1f" . $this->factIdentity(
+			$entry['fact'],
+		);
 	}
 
 	private function contentHash(string $file): string
