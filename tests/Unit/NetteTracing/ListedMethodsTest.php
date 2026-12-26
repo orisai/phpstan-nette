@@ -8,6 +8,7 @@ use PHPStan\BetterReflection\Reflection\Adapter\ReflectionClass;
 use PHPStan\BetterReflection\Reflection\Adapter\ReflectionEnum;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionMethod;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\NetteTracing\Fixtures\ListedMethods;
 use function array_filter;
 use function array_map;
@@ -21,6 +22,8 @@ use function strncasecmp;
  */
 final class ListedMethodsTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	public function testMethodsOfAPrefixAreThoseOfAFilteredList(): void
 	{
