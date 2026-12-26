@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\NetteTracing;
 
-use OriPhpstan\Nette\Support\NamedMethods;
+use OriPhpstan\Nette\Component\Model\NamedMethods;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Summary\BodyCollector;
 use OriPhpstan\Trace\Summary\MethodSummaries;

@@ -68,7 +68,6 @@ use function serialize;
 use function sha1;
 use function strpos;
 use function strrpos;
-use function strtolower;
 use function substr;
 use function usort;
 use const SORT_STRING;
@@ -738,7 +737,7 @@ final class ScopeValueTyper implements ExpressionTypes
 	/**
 	 * The method or function starting at the position, with the class declaring the method.
 	 *
-	 * @param array<Node> $ast
+	 * @param array<Stmt> $ast
 	 * @return array{ClassLike|null, ClassMethod|Function_|null}
 	 */
 	private static function nodesAt(array $ast, int $start): array

@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\NetteTracing;
 use Closure;
 use Nette\Application\Attributes\Requires;
 use Nette\Application\UI\Presenter;
-use OriPhpstan\Nette\Support\NamedMethods;
+use OriPhpstan\Nette\Component\Model\NamedMethods;
 use OriPhpstan\Trace\Compose\Composer;
 use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\PathState;

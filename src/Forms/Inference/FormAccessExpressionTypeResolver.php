@@ -184,7 +184,11 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		(new NodeFinder())->find(
 			$this->parser->parseFile($file),
 			static function (Node $node) use (&$stored, &$receivers): bool {
-				if ($node instanceof MethodCall || $node instanceof NullsafeMethodCall || $node instanceof ArrayDimFetch) {
+				if (
+					$node instanceof MethodCall
+					|| $node instanceof NullsafeMethodCall
+					|| $node instanceof ArrayDimFetch
+				) {
 					if ($node->var instanceof CallLike) {
 						$receivers[$node->var->getStartFilePos() . ':' . $node->var->getEndFilePos()] = true;
 					}

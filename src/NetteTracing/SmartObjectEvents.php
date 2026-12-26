@@ -3,7 +3,6 @@
 namespace OriPhpstan\Nette\NetteTracing;
 
 use Nette\SmartObject;
-use OriPhpstan\Nette\Support\NamedMethods;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Ir\CallableCreation;
 use OriPhpstan\Trace\Summary\MethodSummaries;
@@ -220,7 +219,7 @@ final class SmartObjectEvents
 		}
 
 		$bodies = [];
-		foreach (NamedMethods::writtenIn(
+		foreach (WrittenMethods::in(
 			$class->getNativeReflection(),
 			[$this->boundary, 'isFirstParty'],
 		) as $method) {

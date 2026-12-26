@@ -81,9 +81,7 @@ use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Global_;
 use PhpParser\Node\Stmt\Goto_;
 use PhpParser\Node\Stmt\Return_;
-use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\Unset_;
-use PhpParser\NodeFinder;
 use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\EnumCaseReflection;
@@ -133,6 +131,9 @@ final class ComponentTreeModel
 	private ?HierarchyOverrides $overrides;
 
 	private bool $lazyReadsYieldLaterAdds;
+
+	/** @var array<string, array{FunctionLike, bool}> */
+	private array $itemWrites = [];
 
 	/** @var array<string, array{FunctionLike, list<array{Expr, bool|null, list<int|string>}>|null}> */
 	private array $definitions = [];
@@ -2015,7 +2016,9 @@ final class ComponentTreeModel
 			$node = $frame->getNode();
 			foreach ($node->getParams() as $param) {
 				if ($param->var instanceof Variable && $param->var->name === $expr->name) {
-					$bound = WrittenLocals::of($node)->mayWrite($expr->name) ? null : $frame->boundParameter($expr->name);
+					$bound = WrittenLocals::of($node)->mayWrite($expr->name)
+						? null
+						: $frame->boundParameter($expr->name);
 					if ($bound !== null && $depth < ComponentTree::MAX_DEPTH) {
 						$cases = $this->enumCasesOf($bound[0], $bound[1], $depth + 1);
 						if ($cases !== null) {
@@ -2491,7 +2494,7 @@ final class ComponentTreeModel
 	private function writesItems(FunctionLike $node, string $name): bool
 	{
 		$key = spl_object_id($node) . "\0items\0" . $name;
-		$known = $this->writes[$key] ?? null;
+		$known = $this->itemWrites[$key] ?? null;
 		if ($known !== null && $known[0] === $node) {
 			return $known[1];
 		}
@@ -2563,7 +2566,7 @@ final class ComponentTreeModel
 			},
 			true,
 		) !== [];
-		$this->writes[$key] = [$node, $writes];
+		$this->itemWrites[$key] = [$node, $writes];
 
 		return $writes;
 	}
@@ -2574,7 +2577,7 @@ final class ComponentTreeModel
 	private function referencesItems(FunctionLike $node, string $name): bool
 	{
 		$key = spl_object_id($node) . "\0references\0" . $name;
-		$known = $this->writes[$key] ?? null;
+		$known = $this->itemWrites[$key] ?? null;
 		if ($known !== null && $known[0] === $node) {
 			return $known[1];
 		}
@@ -2627,7 +2630,7 @@ final class ComponentTreeModel
 			},
 			true,
 		) !== [];
-		$this->writes[$key] = [$node, $references];
+		$this->itemWrites[$key] = [$node, $references];
 
 		return $references;
 	}
@@ -2866,7 +2869,12 @@ final class ComponentTreeModel
 		if ($expr instanceof ConstFetch) {
 			$name = strtolower($expr->name->toString());
 			$null = $name === 'null' ? true : (in_array($name, ['true', 'false'], true) ? false : null);
-		} elseif ($expr instanceof String_ || $expr instanceof Int_ || $expr instanceof Array_ || $expr instanceof New_) {
+		} elseif (
+			$expr instanceof String_
+			|| $expr instanceof Int_
+			|| $expr instanceof Array_
+			|| $expr instanceof New_
+		) {
 			$null = false;
 		} elseif ($expr instanceof Variable) {
 			$null = $this->boundToNull($expr, $in, $depth + 1);

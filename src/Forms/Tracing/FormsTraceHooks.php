@@ -77,7 +77,6 @@ use ReflectionMethod;
 use function array_keys;
 use function array_map;
 use function array_values;
-use function assert;
 use function count;
 use function explode;
 use function in_array;
@@ -672,6 +671,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	{
 		$known = $node->getAttribute(self::PROPERTIES_READ);
 		if (is_array($known)) {
+			/** @var list<string> $known */
 			return $known;
 		}
 
