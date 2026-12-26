@@ -6,6 +6,7 @@ use Nette\Application\AbortException;
 use Nette\Application\UI\InvalidLinkException;
 use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\Status;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use function http_build_query;
 
 /**
  * Link targets declared with PHP 8 syntax: union and mixed parameters, #[Persistent], #[Parameter], #[Requires] and
@@ -115,7 +116,7 @@ final class AttributeParityTest extends LinkParityTestCase
 		self::assertSame(
 			$from33
 				? 'ok: /?status=active&action=show&presenter=Enum'
-				: 'ok: /?status%5Bname%5D=Active&status%5Bvalue%5D=active&action=show&presenter=Enum',
+				: 'ok: /?' . http_build_query(['status' => Status::Active]) . '&action=show&presenter=Enum',
 			self::outcome(static fn () => $source->link('Enum:show', [Status::Active])),
 		);
 		self::assertSame(
