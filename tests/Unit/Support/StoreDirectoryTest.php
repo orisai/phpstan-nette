@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Support;
 
 use Nette\Utils\FileSystem;
+use OriPhpstan\Nette\Forms\Cache\ComputationClaim;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Support\StoreDirectory;
@@ -88,6 +89,24 @@ final class StoreDirectoryTest extends BaseTestCase
 			->rememberRegistrationIndex('manifest', static fn (): array => ['m' => []]);
 
 		self::assertCount(1, (array) glob($this->root . '/forms/store/*/*.lock'));
+	}
+
+	public function testTheFirstValueClaimedInTheFormsStoreIsComputedByOneProcess(): void
+	{
+		$cache = new FormShapeCache($this->rivals . '/forms/store', null, 'test');
+		$peer = new FormShapeCache($this->rivals . '/forms/store', null, 'test');
+
+		$claim = $cache->claim('key', FormShapeCache::CLAIM_OUTSIDE_ADDS, false);
+		self::assertInstanceOf(ComputationClaim::class, $claim);
+		self::assertFalse($peer->claim('key', FormShapeCache::CLAIM_OUTSIDE_ADDS, false));
+
+		$cache->storeValidated('key', 'shape', []);
+		$cache->release($claim);
+
+		$late = $peer->claim('key', FormShapeCache::CLAIM_OUTSIDE_ADDS, false);
+		self::assertInstanceOf(ComputationClaim::class, $late);
+		self::assertSame('shape', $peer->readValidated('key'));
+		$peer->release($late);
 	}
 
 }
