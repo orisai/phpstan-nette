@@ -71,6 +71,7 @@ table below and in the test.
 | `Latte/Bridge/Tracing/LatteTraceHooks::statement`, `applied`, `assigned`, `called`, `handsOver`, `opaqueCall`, `sited` | statement, assignment, call (and `Frame::getCallSite()`) | trace; site ids until the class is joined | b: summaries and the composer |
 | `Latte/Bridge/Tracing/RenderContextTracer::lifecycleStatesOf` ×2, `withoutFailed` ×2 | `PathState` | one call | c |
 | `Latte/Bridge/Tracing/TemplateEffects::fresh`, `value`, `isEngineValue`, `originIdentity`, `createdBy`, `locatedRenders` ×2, `recordBindings` | call, `new` | trace | b: summaries (`locatedRenders` and `recordBindings` dedup in insertion order) |
+| `Latte/Bridge/Tracing/TemplateEffects::namedCalls` ×2 | expression | trace | a |
 | `Latte/Bridge/Tracing/TemplateEffects::arrayVariable` ×2, `TemplatePathResolver::inClosure` ×2 | nodes | one call | c |
 | `Latte/DeadCode/TemplateVariableReads::enterNode`, `write`, `Latte/Declarations/QualifyingTypeVisitor::enterNode` ×3 | nodes | one traversal | b: the tree traversed |
 | `Latte/Postprocess/Eliminator/IteratorEliminator::readsIteratorTemp` ×2, `Latte/Version/Latte2/Latte2EngineReader::macroSets` | nodes, macros | one call | c (dedup, first seen) |
@@ -80,5 +81,5 @@ table below and in the test.
 | `NetteTracing/ComponentTree/ComponentTreeTraceHooks::construction` | call | trace | b: summaries, the composer |
 | `NetteTracing/SignalWiring::of` ×2 | method | one call | c |
 
-Counts: 136 calls; a 17, b 52, c 67; no d, no e. No id orders output: a map keyed by ids is iterated in insertion
+Counts: 138 calls; a 19, b 52, c 67; no d, no e. No id orders output: a map keyed by ids is iterated in insertion
 order, `LifecycleSiteFacts` sorts sites by file, line and kind, `Selection::variables()` by position.

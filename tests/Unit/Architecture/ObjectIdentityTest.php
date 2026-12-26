@@ -226,6 +226,7 @@ final class ObjectIdentityTest extends BaseTestCase
 				'fresh' => 'b',
 				'isEngineValue' => 'b',
 				'locatedRenders' => 'bb',
+				'namedCalls' => 'aa',
 				'originIdentity' => 'b',
 				'recordBindings' => 'b',
 				'value' => 'b',

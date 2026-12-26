@@ -179,6 +179,9 @@ final class TemplateEffects
 	/** @var array<string, Binding> */
 	private array $bindings = [];
 
+	/** @var array<int, array{Expr, list<MethodCall|StaticCall>}> */
+	private array $namedCalls = [];
+
 	public function __construct(
 		TemplateRecognizer $recognizer,
 		AssignedValueTyper $typer,
@@ -651,6 +654,37 @@ final class TemplateEffects
 	}
 
 	/**
+	 * The calls in the expression of a method named as one of a template locator or of the datagrid taking a template.
+	 *
+	 * @return list<MethodCall|StaticCall>
+	 */
+	private function namedCalls(Expr $expr): array
+	{
+		$known = $this->namedCalls[spl_object_id($expr)] ?? null;
+		if ($known !== null && $known[0] === $expr) {
+			return $known[1];
+		}
+
+		$calls = [];
+		foreach ((new NodeFinder())->find(
+			[$expr],
+			fn (Node $node): bool => ($node instanceof MethodCall || $node instanceof StaticCall)
+				&& $node->name instanceof Identifier
+				&& (
+					$this->locators->locates($node->name->toString())
+					|| in_array($node->name->toLowerString(), DatagridModel::METHOD_NAMES, true)
+				),
+		) as $call) {
+			assert($call instanceof MethodCall || $call instanceof StaticCall);
+			$calls[] = $call;
+		}
+
+		$this->namedCalls[spl_object_id($expr)] = [$expr, $calls];
+
+		return $calls;
+	}
+
+	/**
 	 * @param Stmt|null $stmt the statement of the expression, null for one whose value leaves it
 	 * @param list<string> $readSet
 	 * @return list<Effect>
@@ -659,13 +693,11 @@ final class TemplateEffects
 	{
 		$locators = $this->locators;
 		$effects = [];
-		foreach ((new NodeFinder())->find(
-			[$expr],
-			static fn (Node $node): bool => ($node instanceof MethodCall || $node instanceof StaticCall)
-				&& $node->name instanceof Identifier
-				&& $locators->locates($node->name->toString()),
-		) as $call) {
-			assert($call instanceof MethodCall || $call instanceof StaticCall);
+		foreach ($this->namedCalls($expr) as $call) {
+			if (!$call->name instanceof Identifier || !$locators->locates($call->name->toString())) {
+				continue;
+			}
+
 			$target = $this->calledMethod($call, $frame, $readSet);
 			$match = $target === null ? null : $locators->forMethod($target);
 			if ($match === null) {
@@ -872,13 +904,15 @@ final class TemplateEffects
 			return;
 		}
 
-		foreach ((new NodeFinder())->find(
-			[$expr],
-			static fn (Node $node): bool => $node instanceof MethodCall
-				&& $node->name instanceof Identifier
-				&& in_array(strtolower($node->name->toString()), DatagridModel::METHOD_NAMES, true),
-		) as $call) {
-			assert($call instanceof MethodCall);
+		foreach ($this->namedCalls($expr) as $call) {
+			if (
+				!$call instanceof MethodCall
+				|| !$call->name instanceof Identifier
+				|| !in_array($call->name->toLowerString(), DatagridModel::METHOD_NAMES, true)
+			) {
+				continue;
+			}
+
 			$key = $frame->getFile() . ':' . $call->getStartLine() . ':' . spl_object_id($call);
 			$target = isset($this->bindings[$key]) ? null : $this->calledMethod($call, $frame, $readSet);
 			$modelled = $target === null
