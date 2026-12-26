@@ -17,11 +17,13 @@ use OriPhpstan\Trace\Support\SpawnedRunner;
 use OriPhpstan\Trace\Support\TokenFactsStore;
 use PHPStan\File\FileExcluder;
 use PHPStan\Reflection\ReflectionProvider;
+use function array_fill_keys;
 use function array_key_exists;
 use function array_keys;
 use function array_map;
 use function array_values;
 use function count;
+use function is_array;
 use function is_dir;
 use function is_file;
 use function is_readable;
@@ -313,9 +315,33 @@ final class PreAnalysisIndexBuilder
 				};
 			}
 
-			$results = $forked->run(
-				[...$stored, ...$pending],
-				static function (string $unit) use ($job, $kind, $storing) {
+			$ofFile = [];
+			$alone = $pending;
+			if ($stored !== []) {
+				$isPending = array_fill_keys($pending, true);
+				foreach ($readerFiles as $file) {
+					foreach ($this->scanner->declarationsIn($file) as [$className]) {
+						if (isset($isPending[$className])) {
+							$ofFile[self::STORE_JOB . $file][] = $className;
+							unset($isPending[$className]);
+						}
+					}
+				}
+
+				foreach ($readerFiles as $file) {
+					$name = $this->recordSource->scriptName($file);
+					if (isset($isPending[$name])) {
+						$ofFile[self::STORE_JOB . $file][] = $name;
+						unset($isPending[$name]);
+					}
+				}
+
+				$alone = array_map('strval', array_keys($isPending));
+			}
+
+			$found = $forked->run(
+				[...$stored, ...$alone],
+				static function (string $unit) use ($job, $kind, $storing, $ofFile) {
 					if ($unit[0] !== self::STORE_JOB) {
 						return $job->run(PreAnalysisFactsJob::job($kind, $unit));
 					}
@@ -324,11 +350,25 @@ final class PreAnalysisIndexBuilder
 						$reader->store(substr($unit, 1));
 					}
 
-					return null;
+					$facts = [];
+					foreach ($ofFile[$unit] ?? [] as $declared) {
+						$facts[$declared] = $job->run(PreAnalysisFactsJob::job($kind, $declared));
+					}
+
+					return $facts;
 				},
 				$workers,
 				$meanwhile,
 			);
+			$results = [];
+			foreach ($found as $unit => $result) {
+				if (is_array($result)) {
+					$results += $result;
+				} else {
+					$results[$unit] = $result;
+				}
+			}
+
 			if ($stored !== []) {
 				$this->readAll($readerFiles, $storing);
 			}
