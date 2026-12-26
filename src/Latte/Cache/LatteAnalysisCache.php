@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Cache;
 
 use Nette\Utils\FileSystem;
+use OriPhpstan\Nette\Support\StoreDirectory;
 use Throwable;
 use function fclose;
 use function flock;
@@ -151,6 +152,10 @@ final class LatteAnalysisCache
 
 	private function writeAtomic(string $key, string $serialized): void
 	{
+		if (!StoreDirectory::create($this->directory)) {
+			return;
+		}
+
 		$path = $this->directory . '/' . $key . '.ser';
 		$tmp = $this->directory . '/' . $key . '.' . getmypid() . '.' . uniqid('', true) . '.tmp';
 
@@ -171,9 +176,7 @@ final class LatteAnalysisCache
 	 */
 	private function acquireLock(string $key)
 	{
-		try {
-			FileSystem::createDir($this->directory);
-		} catch (Throwable $e) {
+		if (!StoreDirectory::create($this->directory)) {
 			return null;
 		}
 
