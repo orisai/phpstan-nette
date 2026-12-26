@@ -621,7 +621,7 @@ First run, one process:
 - Path variables (lifecycle and request state, thrown class) are what split otherwise equal states:
   `Lifecycle::presenter()` runs the constructor, inject, `startup()`, every signal arm and `shutdown()` once per action.
   Joins themselves are only 4 %.
-- The only reuse below an answer is `TracedFormShapes::$traces`, `DeclarationMemo` and the summaries; helper bodies run
+- The only reuse below an answer is `TracedFormShapes`' traces, `DeclarationMemo` and the summaries; helper bodies run
   once per calling form. Summaries (4,083 in one process) are keyed by node identity, so a re-parsed file is summarised
   again, at a small total cost.
 - On an empty store 200 of 283 local and script answers are computed while a re-entering question is cut short, so

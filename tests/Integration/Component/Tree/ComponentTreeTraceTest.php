@@ -8,14 +8,25 @@ use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceHooks;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Trace\Compose\Composer;
+use OriPhpstan\Trace\Compose\ExpressionTypes;
 use OriPhpstan\Trace\Compose\Flow;
+use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\PathState;
 use OriPhpstan\Trace\Compose\ValueId;
 use OriPhpstan\Trace\Dispatch\CallResolver;
+use OriPhpstan\Trace\Dispatch\DeclarationMemo;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\VendorBoundary;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\Param;
+use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Function_;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Testing\PHPStanTestCase;
+use PHPStan\Type\ObjectType;
+use PHPStan\Type\Type;
 use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeFactoryForm;
 use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeForm;
 use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeMadeOwner;
@@ -157,6 +168,60 @@ final class ComponentTreeTraceTest extends PHPStanTestCase
 		}
 
 		self::assertSame(['cmp:' . ValueId::ENTRY . '/declared->onReload'], $fields);
+	}
+
+	public function testTracesSharingTheDeclaredClassesOfMethodsEachAskTheScopeOfAFunction(): void
+	{
+		$reflectionProvider = self::getContainer()->getByType(ReflectionProvider::class);
+		$types = new class implements ExpressionTypes {
+
+			public int $asked = 0;
+
+			/**
+			 * @param list<string> $readSet
+			 */
+			public function typeOf(Expr $expr, Frame $frame, array &$readSet): Type
+			{
+				$this->asked++;
+				$readSet[] = $frame->getFile();
+
+				return new ObjectType(TreeOwner::class);
+			}
+
+		};
+		$owner = $reflectionProvider->getClass(TreeOwner::class);
+		$variable = new Variable('leaf');
+		$function = new Function_('built');
+		$method = new ClassMethod(
+			'built',
+			['params' => [new Param($variable, null, new FullyQualified(TreeOwner::class))]],
+		);
+		$inFunction = new Frame($owner, $owner, 'built', __FILE__, 'function', $function, null, null, 'built()');
+		$inMethod = new Frame($owner, $owner, 'built', __FILE__, 'method', $method);
+		$memo = new DeclarationMemo();
+		$reads = [];
+		foreach ([1, 2] as $asked) {
+			$hooks = new ComponentTreeTraceHooks(
+				$reflectionProvider,
+				new NetteModel(),
+				[],
+				null,
+				$memo,
+				$types,
+				VendorBoundary::ofPaths([__DIR__]),
+			);
+			$typed = $hooks->receiverClass($variable, $inFunction);
+			self::assertNotNull($typed);
+			self::assertSame(TreeOwner::class, $typed->getName());
+			self::assertSame($asked, $types->asked, 'what the scope answers may rest on an open question');
+			$declared = $hooks->receiverClass($variable, $inMethod);
+			self::assertNotNull($declared);
+			self::assertSame(TreeOwner::class, $declared->getName());
+			$reads[] = $hooks->getReadFiles();
+		}
+
+		self::assertContains(__FILE__, $reads[0]);
+		self::assertSame($reads[0], $reads[1], 'a shared answer brings the files it read');
 	}
 
 	public function testANameThatIsNoComponentPathHasNoAnswer(): void

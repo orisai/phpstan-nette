@@ -653,7 +653,10 @@ constant, or a parameter handed one unchanged through the bodies entered (`addTe
 domain, and the Latte and attachment domains, which embed a `ComponentTreeState` joined with their state. A held child
 stays held through a join where both paths hold it and is `maybe` (its factory runs again where read) where one does not.
 `TracedComponentChildren` keeps the declared receivers for all its answers in a process (the core's `DeclarationMemo`,
-each with the files it read).
+each with the files it read). `TracedFormShapes` keeps one for its traces too, holding only what a method's own
+declarations say: a class PHPStan's scope gives in a script or function, and whether a call makes a container (which
+asks the overrides), record the questions and values they rest on, so every trace asks for them itself
+(`ComponentTreeTraceHooks`, `$declaredInMethods`).
 
 **nette/forms is a tested model of the tree** (`Component\Model\FormFactories`), not followed: a factory of `Container`
 (`addText()` … `addContainer()`, each with its class) adds a new control under the name given and returns it, an

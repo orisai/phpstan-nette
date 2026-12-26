@@ -46,6 +46,7 @@ use OriPhpstan\Trace\Compose\PathState;
 use OriPhpstan\Trace\Compose\ValueId;
 use OriPhpstan\Trace\Debug\DumpedTrace;
 use OriPhpstan\Trace\Dispatch\CallResolver;
+use OriPhpstan\Trace\Dispatch\DeclarationMemo;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Ir\CallSite;
 use OriPhpstan\Trace\Summary\MethodSummaries;
@@ -174,6 +175,8 @@ final class TracedFormShapes implements FormShapes
 
 	private QuestionMemo $memo;
 
+	private DeclarationMemo $declarations;
+
 	/** @var array<string, array{int, ShapeAnswer, list<string>}> */
 	private array $provisional = [];
 
@@ -242,6 +245,7 @@ final class TracedFormShapes implements FormShapes
 		$this->types = $types;
 		$this->questions = $questions ?? new OpenQuestions();
 		$this->memo = new QuestionMemo($this->questions);
+		$this->declarations = new DeclarationMemo();
 		$this->reflectionProvider = $reflectionProvider;
 		$this->summaries = $summaries;
 		$this->catalog = $catalog;
@@ -268,6 +272,7 @@ final class TracedFormShapes implements FormShapes
 			new ExpressionDependencies($this->reflectionProvider, $this->cache->recorder()),
 			new HierarchyOverrides($this->finality, $this->boundary, [$this->cache->recorder(), 'recordValue']),
 			$this->summaries,
+			$this->declarations,
 		);
 		$hooks->whenSpent(function (): void {
 			$this->spentTraces++;

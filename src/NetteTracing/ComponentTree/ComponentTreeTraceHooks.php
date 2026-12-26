@@ -64,6 +64,8 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 
 	private DeclaredClasses $declared;
 
+	private DeclaredClasses $declaredInMethods;
+
 	/** @var list<ContainerFactories> */
 	private array $factories;
 
@@ -85,6 +87,7 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 
 	/**
 	 * @param list<ContainerFactories> $factories
+	 * @param DeclarationMemo|null $memo the classes declared in methods, for every trace given it; with $types nothing else is shared
 	 * @param ComponentAdds|null $adds where the trace keeps the adds it runs, null for a trace nobody asks for them
 	 */
 	public function __construct(
@@ -113,7 +116,10 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 			$summaries,
 			$adds,
 		);
-		$this->declared = new DeclaredClasses($reflectionProvider, $memo, $types, $boundary);
+		$this->declared = new DeclaredClasses($reflectionProvider, $types === null ? $memo : null, $types, $boundary);
+		$this->declaredInMethods = $types === null || $memo === null
+			? $this->declared
+			: new DeclaredClasses($reflectionProvider, $memo);
 		$this->boundary = $boundary;
 		$this->factories = $factories;
 	}
@@ -338,7 +344,12 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 
 	public function receiverClass(Expr $receiver, Frame $frame): ?ClassReflection
 	{
-		return $this->declared->classOf($receiver, $frame);
+		return $this->declaredClass($receiver, $frame);
+	}
+
+	private function declaredClass(Expr $expr, Frame $frame, int $depth = 0): ?ClassReflection
+	{
+		return ($frame->isFree() ? $this->declared : $this->declaredInMethods)->classOf($expr, $frame, $depth);
 	}
 
 	public function eventHandlers($call, ClassReflection $receiver, Frame $frame): ?array
@@ -540,7 +551,11 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 	 */
 	public function getReadFiles(): array
 	{
-		return [...$this->declared->getReadFiles(), ...$this->tree->getReadFiles()];
+		return [
+			...$this->declared->getReadFiles(),
+			...($this->declaredInMethods === $this->declared ? [] : $this->declaredInMethods->getReadFiles()),
+			...$this->tree->getReadFiles(),
+		];
 	}
 
 	/**
@@ -580,7 +595,7 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 	private function madeClass(CallLike $call, Frame $frame): ?string
 	{
 		assert($call->name instanceof Identifier);
-		$class = $this->declared->classOf($call, $frame);
+		$class = $this->declaredClass($call, $frame);
 		if (
 			$class === null
 			|| !$class->is(IContainer::class)
@@ -597,7 +612,7 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 	 */
 	private function createsModelled(Expr $receiver, string $name, Frame $frame): bool
 	{
-		$owner = $this->declared->classOf($receiver, $frame, 1);
+		$owner = $this->declaredClass($receiver, $frame, 1);
 		if ($owner === null) {
 			return false; // @codeCoverageIgnore asked only after the call's receiver class resolved
 		}

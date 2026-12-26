@@ -38,6 +38,7 @@ use OriPhpstan\Trace\Compose\TerminatingOperations;
 use OriPhpstan\Trace\Compose\TraceHooks;
 use OriPhpstan\Trace\Compose\ValueId;
 use OriPhpstan\Trace\Compose\Values;
+use OriPhpstan\Trace\Dispatch\DeclarationMemo;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
@@ -162,7 +163,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	/** @var list<string> */
 	private array $typedFiles = [];
 
-	/** @var array<string, bool> */
+	/** @var array<string, true> */
 	private array $attaching = [];
 
 	/** @var array<string, array<string, class-string>> */
@@ -185,7 +186,8 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		?VendorBoundary $boundary = null,
 		?ExpressionDependencies $dependencies = null,
 		?HierarchyOverrides $overrides = null,
-		?MethodSummaries $summaries = null
+		?MethodSummaries $summaries = null,
+		?DeclarationMemo $declarations = null
 	)
 	{
 		$this->types = $boundary === null ? null : $types;
@@ -200,7 +202,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			$nette,
 			[$this->factories],
 			null,
-			null,
+			$declarations,
 			$this->types,
 			$boundary,
 			$overrides,
