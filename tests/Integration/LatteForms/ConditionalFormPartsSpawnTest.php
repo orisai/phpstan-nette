@@ -386,6 +386,7 @@ PHP;
 			'if (!$this->isLocked()) {' . $add('open') . '}',
 			'if ($this->feature instanceof stdClass && $this->on) {' . $add('both') . '}',
 			'if ($this->on) {' . $add('on') . '} else {' . $add('off') . '}',
+			'if ($this->getPresenter()->isAjax()) {' . $add('ajax') . '}',
 			'$local = $this->on;',
 			'if ($local) {' . $add('local') . '}',
 			'foreach ($this->items as $item) { if ($this->on) {' . $add('looped') . '} }',
@@ -407,7 +408,12 @@ PHP;
 			['{if $control->on}{input box-inner}{/if}', 'inner', '`$control->on`', '{ifset $form[\'box-inner\']}', 'tag', 'box'],
 			['{if $control->on}{input $form[\'box\'][\'inner\']}{/if}', 'inner', '`$control->on`', '{ifset $form[\'box\'][\'inner\']}', 'read', 'box'],
 			['{if !$locked}{input last}{/if}', 'last', '`!$locked`', '{ifset $form[\'last\']}', 'tag'],
+			['{if $presenter->isAjax()}{input ajax}{/if}', 'ajax', '`$presenter->isAjax()`', '{ifset $form[\'ajax\']}', 'tag'],
+			['{if $given}{input on}{/if}', 'on', '`$given`', '{ifset $form[\'on\']}', 'tag'],
+			['{if $control->on}{$form->getComponent(\'on\')->getName()}{/if}', 'on', '`$control->on`', '{if $form->getComponent(\'on\', false)}', 'read'],
 			// The tip is the usual one.
+			['{if $twice}{input on}{/if}', 'on', null, '{ifset $form[\'on\']}', 'tag'],
+			['{if $negated}{input on}{/if}', 'on', null, '{ifset $form[\'on\']}', 'tag'],
 			['{input admin}', 'admin', null, '{ifset $form[\'admin\']}', 'tag'],
 			['{if $user->isGuest()}{input admin}{/if}', 'admin', null, '{ifset $form[\'admin\']}', 'tag'],
 			['{if $user->isAdmin() || $control->on}{input admin}{/if}', 'admin', null, '{ifset $form[\'admin\']}', 'tag'],
@@ -423,7 +429,9 @@ PHP;
 				. "\n\n\tpublic function isLocked(): bool\n\t{\n\t\treturn \$this->on;\n\t}\n\n\t/** @var bool */",
 			'$template->render();' => '$template->user = $this->user;' . "\n" . '$template->feature = $this->feature;' . "\n"
 				. '$template->locked = $this->isLocked();' . "\n" . '$template->rewritten = $this->on;' . "\n"
-				. '$local = $this->on;' . "\n" . '$template->local = $local;' . "\n" . '$template->render();',
+				. '$local = $this->on;' . "\n" . '$template->local = $local;' . "\n" . '$template->negated = !$this->on;' . "\n"
+				. '$template->twice = $this->on;' . "\n" . 'if ($this->isLocked()) { $template->twice = $this->isLocked(); }' . "\n"
+				. '$template->render(null, [\'given\' => $this->on]);',
 		]));
 		$this->project->write(
 			'src/LookingUser.php',
