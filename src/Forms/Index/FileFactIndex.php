@@ -94,7 +94,6 @@ final class FileFactIndex
 	 */
 	private function entry(string $file, string $contentHash): array
 	{
-
 		// Facts are content-addressed, so their dependencies are detached: a replay would make the enclosing frame
 		// depend on every file of the fold.
 		$recorder = $this->cache->recorder();
