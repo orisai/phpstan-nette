@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Dic\Type;
 use Nette\DI\Container;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry;
+use OriPhpstan\Nette\Support\NativeRead;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Identifier;
@@ -28,7 +29,7 @@ final class ParametersPropertyTypeExtension implements ExpressionTypeResolverExt
 
 	public function getType(Expr $expr, Scope $scope): ?Type
 	{
-		if (!$expr instanceof PropertyFetch) {
+		if (!$expr instanceof PropertyFetch || NativeRead::isAsked($scope)) {
 			return null;
 		}
 
