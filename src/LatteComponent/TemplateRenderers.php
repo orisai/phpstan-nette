@@ -25,6 +25,15 @@ final class TemplateRenderers
 
 	private bool $closed;
 
+	/** @var array<string, list<string>> */
+	private array $linking = [];
+
+	/** @var array<string, list<string>> */
+	private array $possiblyLinking = [];
+
+	/** @var array<string, array<string, list<string>>> template => variable => classes */
+	private array $ofVariable = [];
+
 	public function __construct(
 		ReachingRenderers $reaching,
 		LatteUniverse $universe,
@@ -53,7 +62,11 @@ final class TemplateRenderers
 	 */
 	public function classesOf(Scope $scope, string $variable): array
 	{
-		return $this->concrete($this->reaching->ofVariable($this->templateOf($scope), $variable));
+		$template = $this->templateOf($scope);
+
+		return $this->ofVariable[$template][$variable] ??= $this->concrete(
+			$this->reaching->ofVariable($template, $variable),
+		);
 	}
 
 	/**
@@ -63,7 +76,9 @@ final class TemplateRenderers
 	 */
 	public function linkingClassesOf(Scope $scope): array
 	{
-		return $this->concrete($this->reaching->ofProvider($this->templateOf($scope)));
+		$template = $this->templateOf($scope);
+
+		return $this->linking[$template] ??= $this->concrete($this->reaching->ofProvider($template));
 	}
 
 	/**
@@ -73,7 +88,9 @@ final class TemplateRenderers
 	 */
 	public function possiblyLinkingClassesOf(Scope $scope): array
 	{
-		return $this->concrete($this->reaching->possiblyOfProvider($this->templateOf($scope)));
+		$template = $this->templateOf($scope);
+
+		return $this->possiblyLinking[$template] ??= $this->concrete($this->reaching->possiblyOfProvider($template));
 	}
 
 	/**

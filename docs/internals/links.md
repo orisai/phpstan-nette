@@ -122,7 +122,7 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   them apart as `Helpers::uiLink()` and `Helpers::uiPresenterLink()`.
 - The linking classes of a template link are the classes rendering the template, or any template it is reached from by
   whatever tag, through Nette's template factory, whatever variables its template class declares
-  (`TemplateRenderers::linkingClassesOf()`): the factory gives Latte the `uiControl` and `uiPresenter` providers the
+  (`TemplateRenderers::linkingClassesOf()`, remembered per template, so a link costs no comparison of the classes): the factory gives Latte the `uiControl` and `uiPresenter` providers the
   tags link through, not the `$control` variable. Each is a reading in its own context (presenter or component), so a
   finding of a shared template is certain only where every renderer has it.
 - A presenter link is made by the rendering presenter; where a control renders the template, or no class is known to,
