@@ -11,7 +11,7 @@ change must come with is in [principles](principles.md#acceptance).
   `assertComponent()`/`dumpComponent()` for shapes) and an example in the user guide.
 - A deliberate bail-out has a fixture asserting that `IComponent`, `mixed` or `*ERROR*` stays.
 - A soundness fix comes with invalid code the analysis must still report: a wrong `@var` still reports
-  `varTag.nativeType`, a genuinely absent field still reports that it does not exist.
+  `varTag.type`, a genuinely absent field still reports that it does not exist.
 - A behaviour change of an existing fixture updates its expectation; the fixture is not deleted and recreated.
 - A mechanism with no effect on an application yet (latent infrastructure) has fixtures too; they are what it ships.
 

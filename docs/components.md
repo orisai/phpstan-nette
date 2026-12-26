@@ -11,6 +11,10 @@ is attached when it asks for its parent. Needs `orisai.nette.component.enabled` 
 - in templates, `$control['x']`, `$presenter['x']` and `{control x}` – the union of every renderer's answer
   ([Latte](latte.md#components-in-templates))
 
+These classes are proven by your code, not guaranteed by PHP: PHPStan treats them as PHPDoc types. A wrong `@var` above a
+read is reported with `reportWrongPhpDocTypeInVarTag: true` (phpstan-strict-rules sets it), and checks which always hold
+because of them are not reported with `treatPhpDocTypesAsCertain: false`.
+
 ## Findings
 
 | What is reported | Identifier | Notes |
