@@ -116,6 +116,19 @@ final class CallableFact
 		$this->body = $body;
 		$this->renderers = $renderers;
 		$this->variants = $variants;
+		$this->sites = self::ordered($sites);
+	}
+
+	/**
+	 * @param list<array{file: string, line: int}> $sites
+	 * @return list<array{file: string, line: int}>
+	 */
+	private static function ordered(array $sites): array
+	{
+		if (count($sites) < 2) {
+			return $sites;
+		}
+
 		$unique = [];
 		foreach ($sites as $site) {
 			$unique[$site['file'] . "\0" . $site['line']] = $site;
@@ -127,7 +140,8 @@ final class CallableFact
 
 			return $byFile !== 0 ? $byFile : $a['line'] <=> $b['line'];
 		});
-		$this->sites = $sites;
+
+		return $sites;
 	}
 
 	/**
@@ -204,17 +218,14 @@ final class CallableFact
 	 */
 	public function withCertainty(string $certainty): self
 	{
-		return new self(
-			$this->name,
-			$this->kind,
-			$this->target,
-			$this->contentAware,
-			$certainty,
-			$this->sites,
-			$this->body,
-			$this->renderers,
-			$this->variants,
-		);
+		if ($certainty === $this->certainty) {
+			return $this;
+		}
+
+		$fact = clone $this;
+		$fact->certainty = $certainty;
+
+		return $fact;
 	}
 
 	/**
@@ -222,17 +233,10 @@ final class CallableFact
 	 */
 	public function withSites(array $sites): self
 	{
-		return new self(
-			$this->name,
-			$this->kind,
-			$this->target,
-			$this->contentAware,
-			$this->certainty,
-			$sites,
-			$this->body,
-			$this->renderers,
-			$this->variants,
-		);
+		$fact = clone $this;
+		$fact->sites = self::ordered($sites);
+
+		return $fact;
 	}
 
 	/**
@@ -246,17 +250,11 @@ final class CallableFact
 			$variants[] = $variant;
 		}
 
-		return new self(
-			$this->name,
-			$this->kind,
-			$this->target,
-			$this->contentAware,
-			$this->certainty,
-			$this->sites,
-			$this->body,
-			[$renderer],
-			$variants,
-		);
+		$fact = clone $this;
+		$fact->renderers = [$renderer];
+		$fact->variants = $variants;
+
+		return $fact;
 	}
 
 	/**
@@ -288,23 +286,20 @@ final class CallableFact
 		$variants = array_values($merged);
 		/** @var Certainty::* $certainty */
 		$certainty = Certainty::join($this->certainty, $other->certainty);
-		$sites = array_merge($this->sites, $other->sites);
-		if (count($variants) === 1) {
-			$only = $variants[0];
-
-			return new self(
-				$this->name,
-				$only['kind'],
-				$only['target'],
-				$only['contentAware'],
-				$certainty,
-				$sites,
-				$only['body'],
-				$only['renderers'],
-			);
+		$only = count($variants) === 1 ? $variants[0] : null;
+		$fact = clone $this;
+		$fact->kind = $only === null ? self::KIND_UNTYPED : $only['kind'];
+		$fact->target = $only === null ? '' : $only['target'];
+		$fact->contentAware = $only !== null && $only['contentAware'];
+		$fact->certainty = $certainty;
+		$fact->body = $only === null ? '' : $only['body'];
+		$fact->renderers = $only === null ? [] : $only['renderers'];
+		$fact->variants = $only === null ? $variants : [];
+		if ($this->sites !== $other->sites) {
+			$fact->sites = self::ordered(array_merge($this->sites, $other->sites));
 		}
 
-		return new self($this->name, self::KIND_UNTYPED, '', false, $certainty, $sites, '', [], $variants);
+		return $fact;
 	}
 
 	/**

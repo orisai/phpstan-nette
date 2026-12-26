@@ -373,6 +373,12 @@ final class TemplateRegistry
 				continue;
 			}
 
+			if ($registration === $other) {
+				$joined[$name] = $registration;
+
+				continue;
+			}
+
 			$fact = $registration['fact']->mergedWith($other['fact']);
 			if ($registration['always'] && $other['always']) {
 				$joined[$name] = ['always' => true, 'fact' => $fact, 'reason' => null];
