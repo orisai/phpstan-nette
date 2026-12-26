@@ -35,13 +35,14 @@ final class OwnTip
 
 	/**
 	 * @param array<mixed> $message
+	 * @param list<string> $explained more identifiers whose tip is part of the finding
 	 */
-	public static function appended(array $message): string
+	public static function appended(array $message, array $explained = []): string
 	{
 		$text = (string) $message['message'];
 		$identifier = $message['identifier'] ?? null;
 		$tip = $message['tip'] ?? null;
-		if (!is_string($tip) || !in_array($identifier, self::EXPLAINED, true)) {
+		if (!is_string($tip) || !in_array($identifier, [...self::EXPLAINED, ...$explained], true)) {
 			return $text;
 		}
 

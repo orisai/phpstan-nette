@@ -73,6 +73,7 @@ PHP;
 
 	public function testOnlyACheckOfTheFormPartProvesIt(): void
 	{
+		$this->scenario->withTipsOf('orisai.nette.component.possiblyNoSuchComponent');
 		$this->scenario->write('PartsGrid.php', <<<PHP
 <?php declare(strict_types = 1);
 
@@ -106,6 +107,29 @@ PHP);
 
 LATTE);
 
+		$run = $this->scenario->settle();
+		foreach (
+			[
+				[2, 'submit', 'inline_edit', '$inlineEdit', '$filter[\'inline_edit\'][\'submit\']'],
+				[3, 'submit', 'inline_add', '$inlineAdd', '$filter[\'inline_add\'][\'submit\']'],
+				[4, 'perPage', null, '$control->isPaginated()', '$filter[\'perPage\']'],
+				[5, 'submit', 'filter', '!$control->hasAutoSubmit()', '$filter[\'filter\'][\'submit\']'],
+				[12, 'submit', 'inline_edit', null, ''],
+			] as [$line, $name, $container, $condition, $check]
+		) {
+			$method = $this->grid . '::createComponentFilter()';
+			self::assertStringContainsString(
+				"PartsGrid.latte:$line :: orisai.nette.component.possiblyNoSuchComponent :: Form component '$name' may not"
+					. ' exist. | The form holds it on some paths only.'
+					. ($container === null ? '' : " $method adds it to '$container' on some paths only.")
+					. ($condition === null
+						? ' Check it with isset() or getComponent($name, false) first.'
+						: " The condition `$condition` around it reads the same as the one that adds '$name' in $method, but"
+							. ' it is evaluated again and may give another result. Check the control instead: {ifset ' . $check . '}.'),
+				$run->getErrorText(),
+			);
+		}
+
 		self::assertSame(
 			[
 				'PartsGrid.latte:2 submit',
@@ -115,7 +139,7 @@ LATTE);
 				'PartsGrid.latte:12 submit',
 				'PartsGrid.latte:13 sumbit',
 			],
-			$this->missing($this->scenario->settle()),
+			$this->missing($run),
 		);
 	}
 

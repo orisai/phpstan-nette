@@ -42,7 +42,8 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		FormShapes $shapes,
 		ScopedBodies $scoped,
 		?Finality $finality = null,
-		?OverriddenReads $overridden = null
+		?OverriddenReads $overridden = null,
+		?ReadConditions $conditions = null
 	)
 	{
 		$guard->validate();
@@ -55,6 +56,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			$scoped,
 			$finality,
 			$overridden,
+			$conditions,
 		);
 		$this->existence = $existence;
 	}

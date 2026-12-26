@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
+use OriPhpstan\Nette\Forms\Shape\ShapeOrigin;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
@@ -304,6 +305,36 @@ final class ResolvedForm
 		}
 
 		return self::missing($current, $reasons, count($segments));
+	}
+
+	/**
+	 * The component WALK_PARTLY is for: the name itself or one its own '-' segments lead through.
+	 *
+	 * @param list<string> $containerPath
+	 * @param list<ExistenceProof> $proofs
+	 * @return array{ShapeOrigin, string, string|null}|null where the form or container holding it comes from, its name and the name of that container
+	 */
+	public function partlyHeld(array $containerPath, string $name, array $proofs): ?array
+	{
+		$segments = [...$containerPath, ...ComponentPath::split($name)];
+		$current = $this->shape;
+		foreach ($segments as $index => $segment) {
+			if (
+				$index >= count($containerPath)
+				&& self::mayLack($current, $segment)
+				&& !ExistenceProof::anyCovers($proofs, array_slice($segments, 0, $index + 1))
+			) {
+				return [$current->getOrigin(), $segment, $segments[$index - 1] ?? null];
+			}
+
+			$replicator = $current->getReplicators()[$segment] ?? null;
+			$current = $current->getContainers()[$segment] ?? ($replicator === null ? null : $replicator->getOwn());
+			if ($current === null) {
+				return null;
+			}
+		}
+
+		return null;
 	}
 
 	private static function mayLack(FormShape $shape, string $name): bool

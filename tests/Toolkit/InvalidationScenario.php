@@ -28,6 +28,9 @@ final class InvalidationScenario
 
 	private const NOT_FILE_SPECIFIC = '(not file-specific)';
 
+	/** @var list<string> */
+	private array $explained = [];
+
 	/**
 	 * Far above a project's cold analysis, which Symfony's 60 s default would abort; still finite, so a hung child
 	 * fails.
@@ -109,6 +112,16 @@ final class InvalidationScenario
 	public function singleProcess(): self
 	{
 		$this->analyseArguments = ['--debug'];
+
+		return $this;
+	}
+
+	/**
+	 * Takes the tips of the findings of the identifier for a part of them.
+	 */
+	public function withTipsOf(string $identifier): self
+	{
+		$this->explained[] = $identifier;
 
 		return $this;
 	}
@@ -299,7 +312,7 @@ final class InvalidationScenario
 			foreach ($fileMessages['messages'] as $message) {
 				$lines[] = $this->relativize($file) . ':' . ($message['line'] ?? 0)
 					. ' :: ' . ($message['identifier'] ?? '(none)')
-					. ' :: ' . $this->relativize(OwnTip::appended($message));
+					. ' :: ' . $this->relativize(OwnTip::appended($message, $this->explained));
 			}
 		}
 

@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
 use OriPhpstan\Nette\Component\Tree\OffsetGetOverride;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Forms\Shape\VariantTip;
 use OriPhpstan\Nette\Latte\Contradictions\ContradictedDeclarations;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
@@ -114,6 +115,8 @@ final class LatteFormsRule implements Rule
 
 	private ReferenceJudge $judge;
 
+	private LookAlikeConditions $lookAlikes;
+
 	private ?ReachingRenderers $reaching;
 
 	private MacroSuitability $suitability;
@@ -130,6 +133,7 @@ final class LatteFormsRule implements Rule
 		FormPairing $pairing,
 		MacroSuitability $suitability,
 		LatteUniverse $universe,
+		LookAlikeConditions $lookAlikes,
 		?ReachingRenderers $reaching = null,
 		?ContradictedDeclarations $contradicted = null
 	)
@@ -137,6 +141,7 @@ final class LatteFormsRule implements Rule
 		$guard->validate();
 		$this->contradicted = $contradicted;
 		$this->openForms = $openForms;
+		$this->lookAlikes = $lookAlikes;
 		$this->reaching = $reaching;
 		$this->pairing = $pairing;
 		$this->suitability = $suitability;
@@ -229,7 +234,12 @@ final class LatteFormsRule implements Rule
 					);
 					foreach ($outcomes as $outcome) {
 						$added = self::isAddedByTemplate($outcome, $relPath, $opened, $adds);
-						$error = self::outcomeError($outcome, $added, $file, self::checkOf($reference, $outcome));
+						$error = self::outcomeError(
+							$outcome,
+							$added,
+							$file,
+							$this->partlyTip($relPath, $reference, $outcome, $checks),
+						);
 						if ($error !== null) {
 							$errors[] = $error;
 						}
@@ -400,14 +410,14 @@ final class LatteFormsRule implements Rule
 
 	/**
 	 * @param Outcome $outcome
-	 * @param string|null $check the tag proving the component, null where none can
+	 * @param string|null $partlyTip as of partlyTip()
 	 * @return IdentifierRuleError|null null for a judgement at the end of the run
 	 */
 	private static function outcomeError(
 		array $outcome,
 		bool $added,
 		string $file,
-		?string $check
+		?string $partlyTip
 	): ?IdentifierRuleError
 	{
 		$reference = $outcome['reference'];
@@ -437,7 +447,7 @@ final class LatteFormsRule implements Rule
 				$file,
 				$line,
 				$subclassReason,
-				$check,
+				$partlyTip,
 			);
 		}
 
@@ -477,6 +487,41 @@ final class LatteFormsRule implements Rule
 		return $outcome['kind'] === ReferenceJudge::PENDING
 			? null
 			: self::unknownControl($path, $formName, $outcome['renderers'], $file, $line);
+	}
+
+	/**
+	 * Which containers have a component some forms hold on some paths only, and the check that proves it.
+	 *
+	 * @param Outcome $outcome
+	 */
+	private function partlyTip(
+		string $template,
+		ControlReference $reference,
+		array $outcome,
+		TagChecks $checks
+	): ?string
+	{
+		if ($outcome['partly'] === []) {
+			return null;
+		}
+
+		$check = self::checkOf($reference, $outcome);
+		$conditions = $checks->conditionsOf($reference);
+		$variants = [];
+		$lookAlike = null;
+		foreach ($outcome['partly'] as [$origin, $name, $container]) {
+			$variant = $container === null ? null : VariantTip::of($origin, $container, $name);
+			if ($variant !== null) {
+				$variants[$variant] = $variant;
+			}
+
+			$lookAlike ??= $this->lookAlikes->tip($template, $conditions, $origin, $name, 'this tag', $check);
+		}
+
+		$last = $lookAlike ?? ($check === null ? null : sprintf('Check it with %s first.', $check));
+		$sentences = [...array_values($variants), ...($last === null ? [] : [$last])];
+
+		return $sentences === [] ? null : implode(' ', $sentences);
 	}
 
 	/**
@@ -706,7 +751,7 @@ final class LatteFormsRule implements Rule
 		string $file,
 		int $line,
 		?string $subclassReason,
-		?string $check
+		?string $partlyTip
 	): IdentifierRuleError
 	{
 		$evidence = $possibly[1];
@@ -767,8 +812,8 @@ final class LatteFormsRule implements Rule
 		}
 
 		if ($mismatch === null) {
-			if ($partly !== [] && $check !== null) {
-				$why[] = sprintf('Check it with %s first.', $check);
+			if ($partly !== [] && $partlyTip !== null) {
+				$why[] = $partlyTip;
 			}
 
 			return self::possiblyUnknownControl(

@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Forms\Cache\TypeCanonicalizer;
 use OriPhpstan\Nette\Forms\Shape\ComponentSlot;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
+use OriPhpstan\Nette\Forms\Shape\ShapeOrigin;
 use OriPhpstan\Nette\Forms\Shape\UnknownInfo;
 use OriPhpstan\Nette\Support\HandedType;
 use PHPStan\Analyser\NameScope;
@@ -32,7 +33,7 @@ use function unserialize;
 final class HandedForm implements TypeNodeResolverExtension
 {
 
-	private const FORMAT_VERSION = 2;
+	private const FORMAT_VERSION = 3;
 
 	/** @var array<string, FormShapeType|null> */
 	private array $read = [];
@@ -145,6 +146,7 @@ final class HandedForm implements TypeNodeResolverExtension
 			$shape->getMappedTypes(),
 			$shape->getOutsideNames(),
 			self::type($shape->getRecordedRenderer(), $types),
+			$shape->getOrigin()->toArray(),
 		];
 	}
 
@@ -203,6 +205,7 @@ final class HandedForm implements TypeNodeResolverExtension
 			$written[10],
 			$written[11],
 			$written[12] === null ? null : $types[$written[12]],
+			ShapeOrigin::fromArray($written[13]),
 		);
 	}
 

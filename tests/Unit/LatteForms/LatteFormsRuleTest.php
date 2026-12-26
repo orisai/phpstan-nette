@@ -10,13 +10,17 @@ use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Tracing\TracedFormShapes;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
+use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
+use OriPhpstan\Nette\Latte\Includes\RendererExpressions;
+use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Rule\LatteAnalyzedFileMarkerCollector;
 use OriPhpstan\Nette\LatteForms\FormMacroCollector;
 use OriPhpstan\Nette\LatteForms\FormMacroTypeResolver;
 use OriPhpstan\Nette\LatteForms\FormPairing;
 use OriPhpstan\Nette\LatteForms\LatteFormsRule;
+use OriPhpstan\Nette\LatteForms\LookAlikeConditions;
 use OriPhpstan\Nette\LatteForms\MacroSuitability;
 use OriPhpstan\Nette\LatteForms\OpenForms;
 use PhpParser\Node;
@@ -25,6 +29,7 @@ use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\NodeCallbackInvoker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;
+use PHPStan\Node\Printer\ExprPrinter;
 use PHPStan\Rules\FileRuleError;
 use PHPStan\Rules\FixableNodeRuleError;
 use PHPStan\Rules\IdentifierRuleError;
@@ -876,6 +881,16 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 			new FormPairing($this->storeWith($rendererClassesByTemplate), $shapes, $cache),
 			new MacroSuitability(self::createReflectionProvider()),
 			$universe,
+			new LookAlikeConditions(
+				new RendererExpressions(
+					new TemplateNeighbourhood(new TemplateEdgeIndex($universe, TestAdapter::accessor()), $universe),
+					self::getContainer(),
+					self::getParser(),
+					self::createReflectionProvider(),
+				),
+				$universe,
+				self::getContainer()->getByType(ExprPrinter::class),
+			),
 		);
 
 		return $rule->processNode($this->collectedDataNode($analysedTemplates), $this->scope());

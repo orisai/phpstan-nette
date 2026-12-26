@@ -158,15 +158,19 @@ final class ComponentTreeModel
 	/** @var list<string> */
 	private array $typedFiles = [];
 
+	private ?ComponentAdds $adds;
+
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		?HierarchyOverrides $overrides = null,
 		bool $lazyReadsYieldLaterAdds = false,
 		?ExpressionTypes $types = null,
 		?VendorBoundary $boundary = null,
-		?MethodSummaries $summaries = null
+		?MethodSummaries $summaries = null,
+		?ComponentAdds $adds = null
 	)
 	{
+		$this->adds = $adds;
 		// A lazy read on a container a method running after the constructor may have added the child to gives that
 		// child: the factory runs only where the name is free.
 		$this->reflectionProvider = $reflectionProvider;
@@ -444,6 +448,7 @@ final class ComponentTreeModel
 				}
 
 				foreach ($names ?? [] as $one) {
+					$this->keepAdd($parent, $one, $frame, $call);
 					$held = $component === [] ? self::unknownChild($parent, $one) : $component;
 					$tree = $exact && $name !== null
 						? $tree->withPresent($parent, $one, $held)
@@ -868,6 +873,7 @@ final class ComponentTreeModel
 		$single = $exact && $names !== null && count($names) === 1;
 		foreach ($parents as $parent => $_) {
 			foreach ($names ?? [] as $one) {
+				$this->keepAdd($parent, $one, $frame, $call);
 				$tree = $single
 					? $tree->withPresent($parent, $one, [$created => true])
 					: $tree->withMaybePresent($parent, $one, [$created => true]);
@@ -880,9 +886,22 @@ final class ComponentTreeModel
 
 		if (is_a($class, IContainer::class, true)) {
 			$tree = $tree->withParent($created);
+			if ($this->adds !== null) {
+				$this->adds->created($created, $frame);
+			}
 		}
 
 		return [Flow::NEXT, self::withResult($call, $frame, self::withTree($state, $tree), [$created => true])];
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private function keepAdd(string $parent, string $name, Frame $frame, $call): void
+	{
+		if ($this->adds !== null) {
+			$this->adds->add($parent, $name, $frame, $call);
+		}
 	}
 
 	/**

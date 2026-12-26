@@ -2,15 +2,21 @@
 
 namespace OriPhpstan\Nette\Support;
 
+use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\BinaryOp\BooleanOr;
 use PhpParser\Node\Expr\BinaryOp\LogicalAnd;
 use PhpParser\Node\Expr\BinaryOp\LogicalOr;
 use PhpParser\Node\Expr\BooleanNot;
 use PhpParser\Node\Expr\Instanceof_;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Name;
+use PhpParser\NodeFinder;
 use PhpParser\PrettyPrinter\Standard;
+use function is_string;
 
 /**
  * One operand all operands of a condition need: an expression that is truthy, or falsy where it is negated.
@@ -48,6 +54,34 @@ final class ConditionTerm
 		}
 
 		return [new self($condition, $negated)];
+	}
+
+	/**
+	 * Whether the operand reads no variable but `$this` and writes nothing.
+	 */
+	public function readsOnlyThis(): bool
+	{
+		return (new NodeFinder())->findFirst(
+			$this->expr,
+			static fn (Node $node): bool => ($node instanceof Variable && $node->name !== 'this')
+				|| $node instanceof Assign
+				|| $node instanceof FunctionLike,
+		) === null;
+	}
+
+	/**
+	 * @return list<string> the variables the operand reads
+	 */
+	public function variables(): array
+	{
+		$names = [];
+		foreach ((new NodeFinder())->findInstanceOf($this->expr, Variable::class) as $variable) {
+			if (is_string($variable->name)) {
+				$names[] = $variable->name;
+			}
+		}
+
+		return $names;
 	}
 
 	/**

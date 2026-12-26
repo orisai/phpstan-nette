@@ -2,16 +2,20 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\LatteForms;
 
+use Nette\Utils\FileSystem;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use function array_column;
 use function array_fill_keys;
 use function basename;
 use function count;
 use function dirname;
+use function explode;
 use function implode;
 use function ksort;
 use function range;
+use function strpos;
 use function strtr;
 
 /**
@@ -271,6 +275,175 @@ PHP;
 			foreach ($found[$class . '.php'] ?? [] as $certainties) {
 				self::assertSame([$child], $certainties, $class);
 			}
+		}
+	}
+
+	/**
+	 * The tip of a child some of the containers under a name lack names the methods creating those with and without it.
+	 */
+	public function testTheTipNamesTheContainersWithTheChild(): void
+	{
+		$reads = ['{ifset $form[\'box\']}', '{input box-first}', '{input $form[\'box\'][\'first\']}', '{/ifset}'];
+		$this->writeControl(
+			'OfFactories',
+			"if (\$this->on) {\nreturn (new OtherFactory())->create();\n}\n\$form->addContainer('box')->addText('first');",
+			$reads,
+		);
+		$this->writeControl(
+			'OfOnePath',
+			"\$box = \$form->addContainer('box');\nforeach (\$this->items as \$item) {\n\$box->addText('first');\n}",
+			$reads,
+			"\$box = \$this['form']['box'];\n\$box['first']->getName();",
+		);
+
+		$tips = [];
+		foreach ($this->messages() as $message) {
+			if (($message['identifier'] ?? '') === 'orisai.nette.component.possiblyNoSuchComponent') {
+				$tip = $this->project->tipOf($message['file'], $message['line'], $message['message']);
+				$tips[basename($message['file'])][] = explode("\n", (string) $tip)[0];
+			}
+		}
+
+		$check = 'Check it with isset() or getComponent($name, false) first.';
+		$variants = "The 'box' of OfFactories::createComponentForm() has it, the 'box' of OtherFactory::create() does not.";
+		$adds = 'OfOnePath::createComponentForm() adds it to';
+		self::assertSame(
+			[
+				'OfFactories.latte' => [
+					"It exists on the form of OfFactories on some paths only. $variants Check it with {ifset \$form['box-first']} first.",
+					"The form holds it on some paths only. $variants $check",
+				],
+				'OfOnePath.latte' => [
+					"It exists on the form of OfOnePath on some paths only. $adds 'box' on some paths only."
+						. ' Check it with {ifset $form[\'box-first\']} first.',
+					"The form holds it on some paths only. $adds 'box' on some paths only. $check",
+				],
+				'OfOnePath.php' => ["The form holds it on some paths only. $adds the container on some paths only. $check"],
+			],
+			$tips,
+		);
+	}
+
+	/**
+	 * A warm run follows an edit of the condition around the add, and of the code the template variable is assigned from.
+	 */
+	public function testAnEditOfTheConditionChangesTheFindingOfAWarmRun(): void
+	{
+		$this->writeControl('Edited', "if (\$this->on) {\n\$form->addText('first');\n}", [
+			'{if $shown}',
+			'{input first}',
+			'{$form[\'first\']->getName()}',
+			'{/if}',
+		]);
+		$file = $this->project->path('src/Edited.php');
+		$source = strtr(FileSystem::read($file), [
+			'$template->render();' => "\$template->shown = \$this->on;\n\$template->render();",
+			"\t/** @var bool */" => "\t/** @var bool */\n\tpublic \$other = false;\n\n\t/** @var bool */",
+		]);
+		$runs = [
+			[$source, 2, true],
+			[strtr($source, ['if ($this->on) {' => 'if ($this->other) {']), 2, false],
+			[strtr($source, ['if ($this->on) {' => 'if ($this->other) {', '= $this->on;' => '= $this->other;']), 2, true],
+			[strtr($source, ['if ($this->on) {' => '{']), 0, false],
+			[$source, 2, true],
+		];
+		foreach ($runs as $index => [$written, $count, $told]) {
+			FileSystem::write($file, $written);
+			$tips = [];
+			foreach ($this->messages() as $message) {
+				if (($message['identifier'] ?? '') === 'orisai.nette.component.possiblyNoSuchComponent') {
+					$tips[] = $this->project->tipOf($message['file'], $message['line'], $message['message']);
+				}
+			}
+
+			self::assertCount($count, $tips, 'run ' . $index);
+			foreach ($tips as $tip) {
+				self::assertSame($told, strpos((string) $tip, 'The condition `$shown` around') !== false, "run $index: $tip");
+			}
+		}
+	}
+
+	/**
+	 * A condition of the template that reads the same as the one around the add leaves the finding and is told in its
+	 * tip, with the check that proves the component.
+	 */
+	public function testAConditionReadingAsTheOneOfTheAddIsToldInTheTip(): void
+	{
+		$add = static fn (string $name): string => "\$form->addText('$name');";
+		$body = implode("\n", [
+			'if ($this->user->isAdmin()) {' . $add('admin') . '}',
+			'if (!$this->isLocked()) {' . $add('open') . '}',
+			'if ($this->feature instanceof stdClass && $this->on) {' . $add('both') . '}',
+			'if ($this->on) {' . $add('on') . '} else {' . $add('off') . '}',
+			'$local = $this->on;',
+			'if ($local) {' . $add('local') . '}',
+			'foreach ($this->items as $item) { if ($this->on) {' . $add('looped') . '} }',
+			'$box = $form->addContainer(\'box\');',
+			'if ($this->on) { $box->addText(\'inner\'); }',
+			'if ($this->isLocked()) { return $form; }',
+			$add('last'),
+		]);
+		$cases = [
+			['{if $user->isAdmin()}{input admin}{/if}', 'admin', '`$user->isAdmin()`', '{ifset $form[\'admin\']}', 'tag'],
+			['{if $user->isAdmin()}{$form[\'admin\']->getName()}{/if}', 'admin', '`$user->isAdmin()`', '{ifset $form[\'admin\']}', 'read'],
+			['<p n:if="$user->isAdmin()"><input n:name="admin"></p>', 'admin', '`$user->isAdmin()`', 'n:ifset="$form[\'admin\']"', 'tag'],
+			['{if !$control->isLocked()}{input open}{/if}', 'open', '`!$control->isLocked()`', '{ifset $form[\'open\']}', 'tag'],
+			['{if $locked}{else}{input open}{/if}', 'open', '`!$locked`', '{ifset $form[\'open\']}', 'tag'],
+			['{if $control->on && $feature && $user->isAdmin()}{label both /}{/if}', 'both', '`$feature && $control->on`', '{ifset $form[\'both\']}', 'tag'],
+			['{if $control->on}{input on}{/if}', 'on', '`$control->on`', '{ifset $form[\'on\']}', 'tag'],
+			['{if $user->isAdmin()}{elseif $control->on}{input on}{/if}', 'on', '`$control->on`', '{ifset $form[\'on\']}', 'tag'],
+			['{if $control->on}{else}{input off}{/if}', 'off', '`!$control->on`', '{ifset $form[\'off\']}', 'tag'],
+			['{if $control->on}{input box-inner}{/if}', 'inner', '`$control->on`', '{ifset $form[\'box-inner\']}', 'tag', 'box'],
+			['{if $control->on}{input $form[\'box\'][\'inner\']}{/if}', 'inner', '`$control->on`', '{ifset $form[\'box\'][\'inner\']}', 'read', 'box'],
+			['{if !$locked}{input last}{/if}', 'last', '`!$locked`', '{ifset $form[\'last\']}', 'tag'],
+			// The tip is the usual one.
+			['{input admin}', 'admin', null, '{ifset $form[\'admin\']}', 'tag'],
+			['{if $user->isGuest()}{input admin}{/if}', 'admin', null, '{ifset $form[\'admin\']}', 'tag'],
+			['{if $user->isAdmin() || $control->on}{input admin}{/if}', 'admin', null, '{ifset $form[\'admin\']}', 'tag'],
+			['{if $feature}{input both}{/if}', 'both', null, '{ifset $form[\'both\']}', 'tag'],
+			['{if $local}{input local}{/if}', 'local', null, '{ifset $form[\'local\']}', 'tag'],
+			['{if $control->on}{input local}{/if}', 'local', null, '{ifset $form[\'local\']}', 'tag'],
+			['{if $control->on}{input looped}{/if}', 'looped', null, '{ifset $form[\'looped\']}', 'tag'],
+			['{foreach [1] as $rewritten}{if $rewritten}{input on}{/if}{/foreach}', 'on', null, '{ifset $form[\'on\']}', 'tag'],
+		];
+		$this->writeControl('Looking', $body, array_column($cases, 0));
+		$this->project->write('src/Looking.php', strtr(FileSystem::read($this->project->path('src/Looking.php')), [
+			"\n\t/** @var bool */" => "\n\t/** @var LookingUser */\n\tpublic \$user;\n\n\t/** @var stdClass|null */\n\tpublic \$feature;"
+				. "\n\n\tpublic function isLocked(): bool\n\t{\n\t\treturn \$this->on;\n\t}\n\n\t/** @var bool */",
+			'$template->render();' => '$template->user = $this->user;' . "\n" . '$template->feature = $this->feature;' . "\n"
+				. '$template->locked = $this->isLocked();' . "\n" . '$template->rewritten = $this->on;' . "\n"
+				. '$local = $this->on;' . "\n" . '$template->local = $local;' . "\n" . '$template->render();',
+		]));
+		$this->project->write(
+			'src/LookingUser.php',
+			"<?php declare(strict_types = 1);\n\nfinal class LookingUser\n{\n\n\t/** @var bool */\n\tpublic \$admin = false;\n\n"
+				. "\tpublic function isAdmin(): bool\n\t{\n\t\treturn \$this->admin;\n\t}\n\n"
+				. "\tpublic function isGuest(): bool\n\t{\n\t\treturn !\$this->admin;\n\t}\n\n}\n",
+		);
+
+		$tips = [];
+		foreach ($this->messages() as $message) {
+			if (
+				basename($message['file']) === 'Looking.latte'
+				&& ($message['identifier'] ?? '') === 'orisai.nette.component.possiblyNoSuchComponent'
+			) {
+				$tip = $this->project->tipOf($message['file'], $message['line'], $message['message']);
+				$tips[$message['line']] = explode("\n", (string) $tip)[0];
+			}
+		}
+
+		$method = 'Looking::createComponentForm()';
+		foreach ($cases as $index => $case) {
+			[$line, $name, $condition, $check, $construct] = $case;
+			$tip = $construct === 'tag'
+				? 'It exists on the form of Looking on some paths only.'
+				: 'The form holds it on some paths only.';
+			$tip .= isset($case[5]) ? " $method adds it to '{$case[5]}' on some paths only." : '';
+			$tip .= $condition === null
+				? " Check it with $check first."
+				: " The condition $condition around " . ($construct === 'tag' ? 'this tag' : 'it') . " reads the same as the one that adds '$name' in $method,"
+					. " but it is evaluated again and may give another result. Check the control instead: $check.";
+			self::assertSame($tip, $tips[$index + 2] ?? null, $line);
 		}
 	}
 

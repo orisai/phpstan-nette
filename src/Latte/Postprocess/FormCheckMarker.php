@@ -8,9 +8,13 @@ use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\Isset_;
+use PhpParser\Node\Expr\List_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
@@ -21,9 +25,13 @@ use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Else_;
 use PhpParser\Node\Stmt\ElseIf_;
+use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\If_;
+use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitorAbstract;
+use function array_flip;
+use function array_intersect_key;
 use function array_pop;
 use function count;
 use function in_array;
@@ -63,6 +71,9 @@ final class FormCheckMarker extends NodeVisitorAbstract
 	/** @var list<StaticCall> */
 	private array $references = [];
 
+	/** @var list<array{Expr, non-empty-list<ConditionTerm>}> */
+	private array $reads = [];
+
 	/** @var array<string, true> */
 	private array $written = [];
 
@@ -75,6 +86,7 @@ final class FormCheckMarker extends NodeVisitorAbstract
 		$traverser = new NodeTraverser();
 		$traverser->addVisitor($marker);
 		$traverser->traverse($stmts);
+		$marker->markReads();
 		$marker->markChecks();
 	}
 
@@ -105,17 +117,22 @@ final class FormCheckMarker extends NodeVisitorAbstract
 			foreach ($node->vars as $var) {
 				$this->check($var);
 			}
-		} elseif ($node instanceof Assign && $node->var instanceof Variable && is_string($node->var->name)) {
+		} elseif ($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp) {
 			if (!self::isReference($node->expr, 'form', 'formObject', 'formContainer')) {
-				$this->written[$node->var->name] = true;
+				$this->write($node->var);
+			}
+		} elseif ($node instanceof Foreach_) {
+			$this->write($node->valueVar);
+			if ($node->keyVar !== null) {
+				$this->write($node->keyVar);
 			}
 		} elseif (
 			$node instanceof ArrayDimFetch
 			|| ($node instanceof MethodCall && $node->name instanceof Identifier)
 		) {
-			$this->markConditions($node);
+			$this->keepConditions($node);
 		} elseif ($node instanceof StaticCall && self::isReference($node, ...self::REFERENCES)) {
-			$this->markConditions($node);
+			$this->keepConditions($node);
 			$this->references[] = $node;
 		}
 
@@ -172,11 +189,45 @@ final class FormCheckMarker extends NodeVisitorAbstract
 		}
 	}
 
-	private function markConditions(Expr $node): void
+	private function keepConditions(Expr $node): void
 	{
 		$conditions = $this->conditions[count($this->conditions) - 1];
 		if ($conditions !== []) {
-			$node->setAttribute(self::CONDITIONS_ATTRIBUTE, $conditions);
+			$this->reads[] = [$node, $conditions];
+		}
+	}
+
+	/**
+	 * Marks each read with its conditions but those on a variable the template writes.
+	 */
+	private function markReads(): void
+	{
+		foreach ($this->reads as [$node, $conditions]) {
+			$kept = [];
+			foreach ($conditions as $term) {
+				if (array_intersect_key($this->written, array_flip($term->variables())) === []) {
+					$kept[] = $term;
+				}
+			}
+
+			if ($kept !== []) {
+				$node->setAttribute(self::CONDITIONS_ATTRIBUTE, $kept);
+			}
+		}
+	}
+
+	private function write(Expr $target): void
+	{
+		foreach (
+			$target instanceof Variable
+				? [$target]
+				: ($target instanceof List_ || $target instanceof Array_
+					? (new NodeFinder())->findInstanceOf($target, Variable::class)
+					: []) as $variable
+		) {
+			if (is_string($variable->name)) {
+				$this->written[$variable->name] = true;
+			}
 		}
 	}
 

@@ -58,7 +58,17 @@ services:
 			universe: @latteUniverse
 			reaching: @latteReachingRenderers
 			contradicted: @latteContradictedDeclarations
+			lookAlikes: @latteFormsLookAlikeConditions
 		tags: [phpstan.rules.rule]
+
+	# The conditions of a template that read the same as the one a form component is added under. Autowired into the
+	# rule on plain reads.
+	latteFormsLookAlikeConditions:
+		class: OriPhpstan\Nette\LatteForms\LookAlikeConditions
+		arguments:
+			expressions: @latteRendererExpressions
+			universe: @latteUniverse
+			printer: @PHPStan\Node\Printer\ExprPrinter
 
 	# The references whose absence only the adds of every file decide, sent per template to the end of the run and
 	# judged there with the other reads pending on the adds (ComponentAddsJudgementRule).

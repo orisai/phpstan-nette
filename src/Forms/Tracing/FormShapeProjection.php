@@ -16,6 +16,7 @@ use OriPhpstan\Nette\Forms\Shape\ComponentSlot;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
 use OriPhpstan\Nette\Forms\Shape\ScopedSubmitter;
+use OriPhpstan\Nette\Forms\Shape\ShapeOrigin;
 use OriPhpstan\Nette\Forms\Shape\UnknownInfo;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
@@ -63,6 +64,8 @@ final class FormShapeProjection
 
 	private bool $spent;
 
+	private ?AddConditions $adds;
+
 	/** @var callable(string, string, string, string|null, string, string|null): (array{FormShape, list<ScopedSubmitter>}|null) */
 	private $rows;
 
@@ -80,9 +83,11 @@ final class FormShapeProjection
 		FieldValues $values,
 		HandlerEnds $ends,
 		callable $rows,
-		bool $spent = false
+		bool $spent = false,
+		?AddConditions $adds = null
 	)
 	{
+		$this->adds = $adds;
 		$this->spent = $spent;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->catalog = $catalog;
@@ -480,7 +485,32 @@ final class FormShapeProjection
 			$record === null ? [null] : $record->getMappedTypes(),
 			[],
 			$this->renderer($tree->openReasons($id), $class, $record),
+			$this->origin($id, $containerPresence + $replicatorPresence + $typePresence, $slots),
 		);
+	}
+
+	/**
+	 * @param array<int|string, string> $presence of the children contributing no value of a control
+	 * @param array<int|string, ComponentSlot> $slots
+	 */
+	private function origin(string $id, array $presence, array $slots): ShapeOrigin
+	{
+		if ($this->adds === null) {
+			return new ShapeOrigin();
+		}
+
+		foreach ($slots as $name => $slot) {
+			$presence[$name] ??= $slot->getPresence();
+		}
+
+		$names = [];
+		foreach ($presence as $name => $certainty) {
+			if ($certainty === Certainty::MAYBE) {
+				$names[] = (string) $name;
+			}
+		}
+
+		return $this->adds->originOf($id, $names);
 	}
 
 	/**

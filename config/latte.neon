@@ -1038,6 +1038,13 @@ services:
 			outsideWrites: @latteOutsideTemplateWrites
 		autowired: false
 
+	latteRendererExpressions:
+		class: OriPhpstan\Nette\Latte\Includes\RendererExpressions
+		arguments:
+			neighbourhood: @latteTemplateNeighbourhood
+			parser: @orisai.trace.sharedRichParser
+		autowired: false
+
 	latteReachingRenderers:
 		class: OriPhpstan\Nette\Latte\Includes\ReachingRenderers
 		arguments:

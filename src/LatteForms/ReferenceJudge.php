@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\LatteForms;
 
+use OriPhpstan\Nette\Forms\Shape\ShapeOrigin;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\ExistenceProof;
@@ -19,7 +20,7 @@ use const SORT_STRING;
  *
  * @phpstan-type Group array{form: OpenedForm, forms: list<ResolvedForm>, unresolved: list<string>, reference: ControlReference, rowsProven: bool}
  * @phpstan-type Other array{formName: string, renderers: list<string>, present: bool}
- * @phpstan-type Outcome array{kind: self::ABSENT|self::MISMATCH|self::PENDING|self::POSSIBLY, formName: string, byName: bool, reference: ControlReference, renderers: list<string>, questions: list<array{string, string, string}>, mismatch: Mismatch|null, evidence: Evidence|null, others: list<Other>, chosenAtRuntime: bool, possible: bool, override: array{string, string, bool, bool}|null}
+ * @phpstan-type Outcome array{kind: self::ABSENT|self::MISMATCH|self::PENDING|self::POSSIBLY, formName: string, byName: bool, reference: ControlReference, renderers: list<string>, questions: list<array{string, string, string}>, mismatch: Mismatch|null, evidence: Evidence|null, partly: list<array{ShapeOrigin, string, string|null}>, others: list<Other>, chosenAtRuntime: bool, possible: bool, override: array{string, string, bool, bool}|null}
  * @phpstan-import-type Mismatch from MacroVerdict
  * @phpstan-import-type Evidence from MacroVerdict
  */
@@ -198,6 +199,17 @@ final class ReferenceJudge
 			$outcome = self::outcome(self::POSSIBLY, $group, $found[1]['renderers']);
 			$outcome['evidence'] = $found[1];
 			$outcome['mismatch'] = $found[2] ?? null;
+			foreach ($outcome['mismatch'] === null ? $group['forms'] : [] as $form) {
+				$partly = $form->partlyHeld(
+					$group['reference']->getContainerPath(),
+					(string) $group['reference']->getName(),
+					$group['reference']->getProofs(),
+				);
+				if ($partly !== null) {
+					$outcome['partly'][] = $partly;
+				}
+			}
+
 			$outcomes[] = $outcome;
 		}
 
@@ -516,6 +528,7 @@ final class ReferenceJudge
 			'questions' => [],
 			'mismatch' => null,
 			'evidence' => null,
+			'partly' => [],
 			'others' => [],
 			'chosenAtRuntime' => false,
 			'possible' => false,

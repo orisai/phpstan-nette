@@ -59,6 +59,8 @@ final class FormShape
 
 	private ?Type $renderer;
 
+	private ShapeOrigin $origin;
+
 	/**
 	 * @param array<int|string, ComponentSlot> $slots
 	 * @param array<int|string, FormShape> $containers
@@ -85,7 +87,8 @@ final class FormShape
 		array $componentTypePresence = [],
 		array $mappedTypes = [null],
 		array $outside = [],
-		?Type $renderer = null
+		?Type $renderer = null,
+		?ShapeOrigin $origin = null
 	)
 	{
 		// Producers spell the class with and without the leading backslash; consumers compare it verbatim.
@@ -102,6 +105,12 @@ final class FormShape
 		$this->mappedTypes = $mappedTypes;
 		$this->outside = $outside;
 		$this->renderer = $renderer;
+		$this->origin = $origin ?? new ShapeOrigin();
+	}
+
+	public function getOrigin(): ShapeOrigin
+	{
+		return $this->origin;
 	}
 
 	public static function empty(?string $className = null): self
@@ -301,6 +310,7 @@ final class FormShape
 			$this->mappedTypes,
 			$this->outside,
 			$this->renderer,
+			$this->origin,
 		);
 	}
 
@@ -320,6 +330,7 @@ final class FormShape
 			$this->mappedTypes,
 			$this->outside,
 			$this->renderer,
+			$this->origin,
 		);
 	}
 
@@ -339,6 +350,7 @@ final class FormShape
 			$this->mappedTypes,
 			$this->outside,
 			$this->renderer,
+			$this->origin,
 		);
 	}
 
@@ -398,6 +410,7 @@ final class FormShape
 			$this->mappedTypes,
 			$marked,
 			self::joinRenderer($this->renderer, $later->renderer),
+			$this->origin->joinedWith($later->origin, [], []),
 		);
 	}
 
@@ -494,6 +507,11 @@ final class FormShape
 			self::joinMappedTypes($this->mappedTypes, $other->mappedTypes),
 			$this->joinOutside($other),
 			self::joinRenderer($this->renderer, $other->renderer),
+			$this->origin->joinedWith(
+				$other->origin,
+				$this->slots + $this->containers + $this->replicators + $this->componentTypes,
+				$other->slots + $other->containers + $other->replicators + $other->componentTypes,
+			),
 		);
 	}
 
@@ -591,6 +609,7 @@ final class FormShape
 			$this->mappedTypes,
 			array_intersect_key($this->outside, $held),
 			$this->renderer,
+			$this->origin,
 		);
 	}
 

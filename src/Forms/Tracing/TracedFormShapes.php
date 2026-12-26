@@ -125,7 +125,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 44;
+	private const FORMAT_VERSION = 45;
 
 	private const QUESTION = "forms\0";
 
@@ -3718,6 +3718,7 @@ final class TracedFormShapes implements FormShapes
 				return $this->row($hooks, $replicator, $name, $parent, $projection, $replaced, $class, $stated);
 			},
 			$hooks->isSpent(),
+			new AddConditions($hooks->getAdds()),
 		);
 
 		return $projection;

@@ -5,10 +5,13 @@ namespace Tests\OriPhpstan\Nette\Architecture;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
 use OriPhpstan\Nette\Forms\Graph\RegisteringMethodName;
+use OriPhpstan\Nette\Forms\Rule\ReadConditions;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
+use OriPhpstan\Nette\Forms\Shape\ShapeOrigin;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
+use OriPhpstan\Nette\Forms\Shape\VariantTip;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
@@ -29,6 +32,7 @@ use OriPhpstan\Nette\Latte\Forms\MissingFormCollector;
 use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\ReachingRenderers;
+use OriPhpstan\Nette\Latte\Includes\RendererExpressions;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Postprocess\FormCheckMarker;
 use OriPhpstan\Nette\Latte\Postprocess\FormTagMarker;
@@ -425,6 +429,7 @@ final class LayeringTest
 				Selector::classname(LatteVersionAdapterAccessor::class),
 				Selector::classname(MissingFormCollector::class),
 				Selector::classname(ReachingRenderers::class),
+				Selector::classname(RendererExpressions::class),
 				Selector::classname(ScriptUnit::class),
 				Selector::classname(TemplateEdgeIndex::class),
 				Selector::classname(TemplateNeighbourhood::class),
@@ -447,10 +452,13 @@ final class LayeringTest
 				Selector::classname(FormShapes::class),
 				Selector::classname(FormShapeCache::class),
 				Selector::classname(RegisteringMethodName::class),
+				Selector::classname(ReadConditions::class),
 				Selector::classname(ReplicatorShape::class),
 				Selector::classname(ReturnShapeSupport::class),
+				Selector::classname(ShapeOrigin::class),
 				Selector::classname(ShapePath::class),
 				Selector::classname(UnknownReason::class),
+				Selector::classname(VariantTip::class),
 			)
 			->because('the bridge uses the shapes and the traced forms Forms offers, never its internals');
 	}

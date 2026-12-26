@@ -78,11 +78,14 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 
 	private ?HierarchyOverrides $overrides;
 
+	private ?ComponentAdds $adds;
+
 	/** @var array<string, true> the bodies whose next call hands a value to their own template */
 	private array $handing = [];
 
 	/**
 	 * @param list<ContainerFactories> $factories
+	 * @param ComponentAdds|null $adds where the trace keeps the adds it runs, null for a trace nobody asks for them
 	 */
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
@@ -93,9 +96,11 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 		?ExpressionTypes $types = null,
 		?VendorBoundary $boundary = null,
 		?HierarchyOverrides $overrides = null,
-		?MethodSummaries $summaries = null
+		?MethodSummaries $summaries = null,
+		?ComponentAdds $adds = null
 	)
 	{
+		$this->adds = $adds;
 		$this->overrides = $overrides;
 		$this->nette = $nette;
 		$this->reflectionProvider = $reflectionProvider;
@@ -106,6 +111,7 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 			$types,
 			$boundary,
 			$summaries,
+			$adds,
 		);
 		$this->declared = new DeclaredClasses($reflectionProvider, $memo, $types, $boundary);
 		$this->boundary = $boundary;
@@ -464,6 +470,9 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 	{
 		if ($class->is(IContainer::class)) {
 			$this->tree->getMultipliers()->created($call, $id, $frame);
+			if ($this->adds !== null) {
+				$this->adds->created($id, $frame);
+			}
 
 			return ComponentTreeModel::allocated($class, $id, $state);
 		}

@@ -21,6 +21,7 @@ use OriPhpstan\Nette\Forms\Catalog\ChoiceKeys;
 use OriPhpstan\Nette\Forms\Catalog\ChoiceModel;
 use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentAdds;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceHooks;
@@ -124,6 +125,8 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 
 	private ComponentTreeTraceHooks $tree;
 
+	private ComponentAdds $adds;
+
 	private CatalogContainerFactories $factories;
 
 	private ReflectionProvider $reflectionProvider;
@@ -187,6 +190,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		$this->catalog = $catalog;
 		$this->probe = $probedMethod === null ? null : [strtolower($probedMethod), $probedIndex];
 		$this->factories = new CatalogContainerFactories($catalog);
+		$this->adds = new ComponentAdds();
 		$this->tree = new ComponentTreeTraceHooks(
 			$reflectionProvider,
 			$nette,
@@ -197,9 +201,15 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			$boundary,
 			$overrides,
 			$summaries,
+			$this->adds,
 		);
 		$this->literals = new LiteralTypes($reflectionProvider, $dependencies, $overrides);
 		$this->overrides = $overrides;
+	}
+
+	public function getAdds(): ComponentAdds
+	{
+		return $this->adds;
 	}
 
 	/**
@@ -807,6 +817,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 
 		$children = [];
 		foreach ($parents as $parent => $_) {
+			$this->adds->add($parent, $name, $frame, $call);
 			$child = ComponentTree::childId($parent, $name);
 			$held = $child === null ? [] : [$child => true];
 			$children += $held;

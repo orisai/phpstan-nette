@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Rule;
 
 use Nette\Forms\Container as NetteContainer;
+use Nette\Forms\Form;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ChildRead;
@@ -19,6 +20,7 @@ use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
+use OriPhpstan\Nette\Forms\Shape\VariantTip;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
@@ -81,6 +83,8 @@ final class FormReadJudge
 
 	private ?OverriddenReads $overridden;
 
+	private ?ReadConditions $conditions;
+
 	public function __construct(
 		ContainerModel $model,
 		ReflectionProvider $reflectionProvider,
@@ -88,9 +92,11 @@ final class FormReadJudge
 		FormShapes $shapes,
 		ScopedBodies $scoped,
 		?Finality $finality = null,
-		?OverriddenReads $overridden = null
+		?OverriddenReads $overridden = null,
+		?ReadConditions $conditions = null
 	)
 	{
+		$this->conditions = $conditions;
 		$this->overridden = $overridden;
 		$this->finality = $finality;
 		$this->scoped = $scoped;
@@ -466,7 +472,7 @@ final class FormReadJudge
 			&& ShapePath::heldPresence($shape, $name) === Certainty::MAYBE
 			&& !$this->addedBefore($node, $name, $displayName, $scope)
 		) {
-			return $this->heldOnSomePaths($displayName, $node, $scope);
+			return $this->heldOnSomePaths($displayName, $node, $scope, $shape, $name);
 		}
 
 		if (isset($slots[$name])) {
@@ -597,18 +603,23 @@ final class FormReadJudge
 				$walk->isLeaf() ? $instance : null,
 			);
 
-			return $verdict->isNone() && $this->throughPossiblyMissing($shape, $segments, $node, $displayName, $scope)
-				? $this->heldOnSomePaths($displayName, $node, $scope)
-				: $verdict;
+			$missing = $verdict->isNone()
+				? $this->throughPossiblyMissing($shape, $segments, $node, $displayName, $scope)
+				: null;
+
+			return $missing === null
+				? $verdict
+				: $this->heldOnSomePaths($displayName, $node, $scope, ...$missing);
 		}
 
 		return FormReadVerdict::none();
 	}
 
 	/**
-	 * Whether a joined name leads through a container the form holds on some paths only and no check proves.
+	 * The first container a joined name leads through that the form holds on some paths only and no check proves.
 	 *
 	 * @param non-empty-list<string> $segments
+	 * @return array{FormShape, string}|null the shape holding it and its name
 	 */
 	private function throughPossiblyMissing(
 		FormShape $shape,
@@ -616,10 +627,10 @@ final class FormReadJudge
 		Expr $node,
 		string $displayName,
 		Scope $scope
-	): bool
+	): ?array
 	{
 		if (!$node instanceof ArrayDimFetch && !$node instanceof MethodCall) {
-			return false; // @codeCoverageIgnore a joined name is read by an offset or a call
+			return null; // @codeCoverageIgnore a joined name is read by an offset or a call
 		}
 
 		$current = $shape;
@@ -632,16 +643,16 @@ final class FormReadJudge
 				&& !$this->provenAt($node->var, $path, $scope)
 				&& !$this->addedBefore($node, $displayName, $displayName, $scope)
 			) {
-				return true;
+				return [$current, $segment];
 			}
 
 			$current = $current->getContainers()[$segment] ?? null;
 			if ($current === null) {
-				return false;
+				return null;
 			}
 		}
 
-		return false;
+		return null;
 	}
 
 	/**
@@ -666,19 +677,63 @@ final class FormReadJudge
 		return false;
 	}
 
-	private function heldOnSomePaths(string $displayName, Expr $node, Scope $scope): FormReadVerdict
+	/**
+	 * @return string|null the name the container of the read child is read by, null where the code reads it from a variable
+	 */
+	private static function containerRead(Expr $node, string $displayName, Scope $scope): ?string
 	{
-		return ExistenceGuard::caught($node, $scope, $this->reflectionProvider)
-			? FormReadVerdict::none()
-			: FormReadVerdict::possible(
-				RuleErrorBuilder::message("Form component '" . $displayName . "' may not exist.")
-					->identifier('orisai.nette.component.possiblyNoSuchComponent')
-					->tip(
-						'The form holds it on some paths only. Check it with isset() or getComponent($name, false) first.',
-					)
-					->line($node->getStartLine())
-					->build(),
-			);
+		$path = ComponentPath::split($displayName);
+		if (count($path) > 1) {
+			return $path[count($path) - 2];
+		}
+
+		$container = $node instanceof ArrayDimFetch || $node instanceof MethodCall ? $node->var : null;
+		$name = $container instanceof ArrayDimFetch
+			? $container->dim
+			: ($container instanceof MethodCall ? $container->getArgs()[0]->value ?? null : null);
+		$names = $name === null ? [] : ComponentPath::offsetNames($scope->getType($name));
+		$read = count($names) === 1 ? ComponentPath::split($names[0]) : [];
+
+		return $read === [] ? null : $read[count($read) - 1];
+	}
+
+	/**
+	 * @param FormShape $shape the form or container holding the child on some paths only
+	 */
+	private function heldOnSomePaths(
+		string $displayName,
+		Expr $node,
+		Scope $scope,
+		FormShape $shape,
+		string $name
+	): FormReadVerdict
+	{
+		if (ExistenceGuard::caught($node, $scope, $this->reflectionProvider)) {
+			return FormReadVerdict::none();
+		}
+
+		$origin = $shape->getOrigin();
+		$class = $shape->getClassName();
+		$variants = $class !== null
+			&& $this->reflectionProvider->hasClass($class)
+			&& !$this->reflectionProvider->getClass($class)->is(Form::class)
+				? VariantTip::of($origin, self::containerRead($node, $displayName, $scope), $name)
+				: null;
+		$lookAlike = $this->conditions === null
+			? null
+			: $this->conditions->lookAlike($node, $scope, $origin, $name);
+
+		return FormReadVerdict::possible(
+			RuleErrorBuilder::message("Form component '" . $displayName . "' may not exist.")
+				->identifier('orisai.nette.component.possiblyNoSuchComponent')
+				->tip(
+					'The form holds it on some paths only.'
+					. ($variants === null ? '' : ' ' . $variants)
+					. ' ' . ($lookAlike ?? 'Check it with isset() or getComponent($name, false) first.'),
+				)
+				->line($node->getStartLine())
+				->build(),
+		);
 	}
 
 	/**
