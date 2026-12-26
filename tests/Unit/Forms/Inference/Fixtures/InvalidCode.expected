@@ -1,6 +1,6 @@
-tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:103:PHPDoc tag @var with type Nette\Forms\Controls\TextArea is not subtype of native type Nette\Forms\Controls\TextInput.
+tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:103:PHPDoc tag @var with type Nette\Forms\Controls\TextArea is not subtype of type Nette\Forms\Controls\TextInput.
 tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:114:Form component 'nope' does not exist.
-tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:125:PHPDoc tag @var with type Nette\Forms\Controls\TextArea is not subtype of native type Nette\Forms\Controls\Checkbox.
+tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:125:PHPDoc tag @var with type Nette\Forms\Controls\TextArea is not subtype of type Nette\Forms\Controls\Checkbox.
 tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:145:Access to an undefined property Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Dto::$notOnDto.
 tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:163:Form field 'neitherParentNorChild' is missing from the values: reading it warns and gives null.
 tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:176:Cannot call method format() on int|null.
@@ -14,7 +14,7 @@ tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:267:Strict comparison using 
 tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:276:Strict comparison using === between 'a'|'b'|null and 'zzz' will always evaluate to false.
 tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:40:Form field 'neverAdded' is missing from the values: reading it warns and gives null.
 tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:41:Form field 'earlyOnly' is missing from the values: reading it warns and gives null.
-tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:61:PHPDoc tag @var with type Nette\Forms\Controls\TextArea is not subtype of native type Nette\Forms\Controls\TextInput.
+tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:61:PHPDoc tag @var with type Nette\Forms\Controls\TextArea is not subtype of type Nette\Forms\Controls\TextInput.
 tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:72:Form component 'doesNotExist' does not exist.
-tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:81:PHPDoc tag @var with type Nette\Forms\Controls\TextArea is not subtype of native type Nette\Forms\Controls\TextInput.
+tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:81:PHPDoc tag @var with type Nette\Forms\Controls\TextArea is not subtype of type Nette\Forms\Controls\TextInput.
 tests/Unit/Forms/Inference/Fixtures/InvalidCode.php:92:Form field 'gone' is missing from the values: reading it warns and gives null.
