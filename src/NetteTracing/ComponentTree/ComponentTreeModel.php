@@ -2861,22 +2861,22 @@ final class ComponentTreeModel
 		}
 
 		$bound = $frame->boundParameter($variable->name);
-		if ($bound === null || $this->writes($frame->getNode(), $variable->name)) {
+		if ($bound === null) {
 			return null;
 		}
 
 		[$expr, $in] = $bound;
+		$null = null;
 		if ($expr instanceof ConstFetch) {
 			$name = strtolower($expr->name->toString());
-
-			return $name === 'null' ? true : (in_array($name, ['true', 'false'], true) ? false : null);
+			$null = $name === 'null' ? true : (in_array($name, ['true', 'false'], true) ? false : null);
+		} elseif ($expr instanceof String_ || $expr instanceof Int_ || $expr instanceof Array_ || $expr instanceof New_) {
+			$null = false;
+		} elseif ($expr instanceof Variable) {
+			$null = $this->boundToNull($expr, $in, $depth + 1);
 		}
 
-		if ($expr instanceof String_ || $expr instanceof Int_ || $expr instanceof Array_ || $expr instanceof New_) {
-			return false;
-		}
-
-		return $expr instanceof Variable ? $this->boundToNull($expr, $in, $depth + 1) : null;
+		return $null === null || $this->writes($frame->getNode(), $variable->name) ? null : $null;
 	}
 
 	/**
