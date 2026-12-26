@@ -11,6 +11,10 @@ class GetterOverriddenControl extends Control
 	public function render(): void
 	{
 		$this['lazy']->getName();
+	}
+
+	public function renderOther(): void
+	{
 		$this->getComponent('lazy')->getName();
 	}
 

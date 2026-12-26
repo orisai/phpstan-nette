@@ -128,7 +128,7 @@ final class ClosedProjectExistenceTest extends RuleTestCase
 				],
 				[
 					"Component 'lazy' may not exist on $overridden.",
-					14,
+					18,
 					$tip,
 				],
 			],

@@ -405,6 +405,41 @@ CASES, '{form form}', '{/form}');
 !{input @}
 {/formContainer}
 {/form}
+# the variable of a loop as a name
+{form form}
+{foreach ['@', 'box'] as $name}
+{input $name}
+{$form[$name]->getName()}
+{/foreach}
+!{input @}
+{/form}
+# rows of two loops
+{form form}
+!{foreach $form['rows@']->getContainers() as $id => $row}
+!{input "rows@-{$id}-sometimes"}
+{input "rows@-{$id}-sometimes"}
+{/foreach}
+{foreach $form['rows@']->getContainers() as $id => $row}
+!{input "rows@-{$id}-sometimes"}
+{/foreach}
+{/form}
+# a written row key
+{form form}
+!{foreach $form['rows@']->getContainers() as $id => $row}
+!{input "rows@-{$id}-sometimes"}
+{var $id = 5}
+!{input "rows@-{$id}-sometimes"}
+{/foreach}
+{/form}
+# a form container of a row
+{form form}
+!{foreach $form['rows@']->getContainers() as $id => $row}
+{formContainer "rows@-$id"}
+!{input sometimes}
+{input sometimes}
+{/formContainer}
+{/foreach}
+{/form}
 CASES);
 	}
 
@@ -795,6 +830,23 @@ CASES);
 		$this->writeLines('partial.latte', implode("\n", array_merge(...$cases)));
 		$this->write('Paths', count($cases), '', "{form form}\n{include 'partial.latte'}\n{/form}\n");
 		$this->assertFindings('partial.latte');
+	}
+
+	public function testAReadOfTheRenderMethodProvesNothingForTheTemplate(): void
+	{
+		$this->write('Paths', 1, '', "{form form}\n{input c0}\n{\$form['c0']->getName()}\n{/form}\n");
+		$source = FileSystem::read($this->project->path('src/Paths.php'));
+		$rendering = str_replace(
+			'$template = $this->getTemplate();',
+			"\$this['form']['c0']->getName();\n\t\t\$template = \$this->getTemplate();",
+			$source,
+		);
+		self::assertNotSame($source, $rendering);
+		$this->project->write('src/Paths.php', $rendering);
+
+		$findings = $this->findings();
+		self::assertCount(1, $findings['Paths.php'] ?? []);
+		self::assertSame([2 => [self::MAY]], $findings['Paths.latte'] ?? []);
 	}
 
 	/** A warm run follows an edit of the read proving the later ones, and of the factory adding the component. */
