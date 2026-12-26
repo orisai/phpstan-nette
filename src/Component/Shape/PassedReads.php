@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Shape;
 
+use Closure;
 use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -37,6 +38,9 @@ final class PassedReads
 	/** By getComponent(), which the container certainly answers itself. */
 	private const HELD = 'held';
 
+	/** @var (Closure(MutatingScope, MutatingScope): void)|null */
+	private static ?Closure $share = null;
+
 	private function __construct()
 	{
 	}
@@ -49,24 +53,36 @@ final class PassedReads
 	public static function pass(Expr $receiver, Expr $nameExpr, MutatingScope $scope, bool $byOffset): MutatingScope
 	{
 		$type = null;
+		$passed = $scope;
 		foreach (self::segments($nameExpr, $scope) as $index => $segment) {
 			foreach ($byOffset && $index === 0 ? [self::READ] : [self::READ, self::HELD] as $mark) {
 				$read = self::read($receiver, $segment, $mark, $scope);
-				if ($scope->hasExpressionType($read)->yes()) {
+				if ($passed->hasExpressionType($read)->yes()) {
 					continue;
 				}
 
 				$type ??= new ConstantBooleanType(true);
-				$types = $scope->resolvedTypes;
-				$scope = $scope->specifyExpressionType($read, $type, $type, TrinaryLogic::createYes());
-				// The passed read changes the type of no expression.
-				$scope->resolvedTypes = $types;
+				$passed = $passed->specifyExpressionType($read, $type, $type, TrinaryLogic::createYes());
 			}
 
 			$receiver = self::below($receiver, $segment);
 		}
 
-		return $scope;
+		if ($passed !== $scope) {
+			$passed->resolvedTypes = $scope->resolvedTypes;
+			self::shareNativeTypes($scope, $passed);
+		}
+
+		return $passed;
+	}
+
+	/** Gives both scopes one scope of native types, which a passed read changes no answer of. */
+	private static function shareNativeTypes(MutatingScope $from, MutatingScope $to): void
+	{
+		self::$share ??= Closure::bind(static function (MutatingScope $from, MutatingScope $to): void {
+			$to->scopeWithPromotedNativeTypes = $from->doNotTreatPhpDocTypesAsCertain();
+		}, null, MutatingScope::class);
+		(self::$share)($from, $to);
 	}
 
 	/**

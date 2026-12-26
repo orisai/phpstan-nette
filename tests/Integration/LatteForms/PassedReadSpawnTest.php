@@ -848,6 +848,77 @@ CASES);
 		$this->assertFindings('partial.latte');
 	}
 
+	/**
+	 * A passed read changes neither the type nor the native type PHPStan's own rules see.
+	 */
+	public function testAPassedReadChangesNoTypeOfPhpstan(): void
+	{
+		$this->project->write('src/VarTags.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Form;
+use Nette\Forms\Controls\MultiSelectBox;
+
+final class VarTags extends Nette\Application\UI\Control
+{
+
+	public function both(): void
+	{
+		/** @var MultiSelectBox $users */
+		$users = $this['form']['users'];
+		/** @var MultiSelectBox $others */
+		$others = $this['other']['users'];
+		$users->getName();
+		$others->getName();
+	}
+
+	public function second(): void
+	{
+		/** @var MultiSelectBox $others */
+		$others = $this['other']['users'];
+		$others->getName();
+	}
+
+	public function again(): void
+	{
+		$first = $this['other']['users'];
+		/** @var MultiSelectBox $others */
+		$others = $this['other']['users'];
+		$first->getName();
+		$others->getName();
+	}
+
+	protected function createComponentForm(): Form
+	{
+		$form = new Form();
+		$form->addMultiSelect('users');
+
+		return $form;
+	}
+
+	protected function createComponentOther(): Form
+	{
+		$form = new Form();
+		$form->addSelect('users');
+
+		return $form;
+	}
+
+}
+
+PHP);
+		$found = [];
+		foreach ($this->messages() as $message) {
+			if ($message['identifier'] !== null && strpos($message['identifier'], 'varTag.') === 0) {
+				$found[$message['line']][] = $message['identifier'] . ': ' . $message['message'];
+			}
+		}
+
+		$wrong = 'varTag.type: PHPDoc tag @var with type Nette\Forms\Controls\MultiSelectBox is not subtype of type'
+			. ' Nette\Forms\Controls\SelectBox.';
+		self::assertSame([14 => [$wrong], 22 => [$wrong], 30 => [$wrong]], $found);
+	}
+
 	public function testAReadOfTheRenderMethodProvesNothingForTheTemplate(): void
 	{
 		$this->write('Paths', 1, '', "{form form}\n{input c0}\n{\$form['c0']->getName()}\n{/form}\n");
