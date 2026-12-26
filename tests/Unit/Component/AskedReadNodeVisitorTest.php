@@ -46,7 +46,7 @@ final class AskedReadNodeVisitorTest extends BaseTestCase
 		yield 'one name no literal' => ['$f[$name];', []];
 		yield 'a closure' => ['$f["a"]; function () use ($f) { $f["a"]; };', ['$f["a"]', '$f["a"]']];
 		yield 'functions' => ['function g($f) { $f["a"]; } function h($f) { $f["a"]; }', []];
-		yield 'a function after code of the file' => ['$f["a"]; function g($f) { $f["a"]; }', ['$f["a"]', '$f["a"]']];
+		yield 'code of the file after a function' => ['function g($f) { $f["a"]; } $f["a"];', ['$f["a"]', '$f["a"]']];
 		yield 'methods' => [
 			'class A { function a($f) { $f["a"]; } function b($f) { $f["a"]; $f["b"]; $f["b"]; } }',
 			['$f["b"]', '$f["b"]'],

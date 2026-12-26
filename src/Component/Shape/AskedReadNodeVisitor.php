@@ -5,6 +5,8 @@ namespace OriPhpstan\Nette\Component\Shape;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
@@ -25,7 +27,8 @@ final class AskedReadNodeVisitor extends NodeVisitorAbstract
 	/** @var list<array{Expr, list<string>|null}> the reads with the names in their name, null for one no literal */
 	private array $reads = [];
 
-	private int $functions = 0;
+	/** Where the outermost function around the reads ends in the file. */
+	private int $functionEnd = -1;
 
 	private bool $ofTemplate = false;
 
@@ -36,7 +39,7 @@ final class AskedReadNodeVisitor extends NodeVisitorAbstract
 	public function beforeTraverse(array $nodes)
 	{
 		$this->reads = [];
-		$this->functions = 0;
+		$this->functionEnd = -1;
 		$this->ofTemplate = false;
 
 		return null;
@@ -44,11 +47,12 @@ final class AskedReadNodeVisitor extends NodeVisitorAbstract
 
 	public function enterNode(Node $node): ?Node
 	{
-		if ($node instanceof ClassMethod || $node instanceof Function_) {
-			$this->functions++;
-		}
-
-		if ($node instanceof StaticCall) {
+		if ($node instanceof ArrayDimFetch || $node instanceof MethodCall) {
+			$read = ChildRead::of($node);
+			if ($read !== null) {
+				$this->reads[] = [$node, self::namesIn($read[1])];
+			}
+		} elseif ($node instanceof StaticCall) {
 			if ($node->getAttribute(TagReads::ATTRIBUTE) instanceof TagReads) {
 				$this->ofTemplate = true;
 				$name = $node->args[0] ?? null;
@@ -56,26 +60,12 @@ final class AskedReadNodeVisitor extends NodeVisitorAbstract
 					$this->reads[] = [$node, self::namesIn($name->value)];
 				}
 			}
-
-			return null;
-		}
-
-		$read = ChildRead::of($node);
-		if ($read !== null && $node instanceof Expr) {
-			$this->reads[] = [$node, self::namesIn($read[1])];
-		}
-
-		return null;
-	}
-
-	/**
-	 * @return null
-	 */
-	public function leaveNode(Node $node)
-	{
-		if ($node instanceof ClassMethod || $node instanceof Function_) {
-			$this->functions--;
-			if ($this->functions === 0 && !$this->ofTemplate) {
+		} elseif (
+			($node instanceof ClassMethod || $node instanceof Function_)
+			&& $node->getStartFilePos() > $this->functionEnd
+		) {
+			$this->functionEnd = $node->getEndFilePos();
+			if (!$this->ofTemplate) {
 				$this->markAsked();
 			}
 		}
