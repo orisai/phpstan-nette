@@ -93,8 +93,11 @@ final class ControlAnnotationValueTypeReader
 
 	private TagFiles $tagFiles;
 
-	/** @var array<string, list<string>> the files declaring each class and its traits */
+	/** @var array<string, array<string, string>> the files declaring each class and its traits, with their hashes */
 	private array $classFiles = [];
+
+	/** @var array<string, array<string, string>> */
+	private array $hierarchyFiles = [];
 
 	/** @var array<string, array{ResolvedTag, list<ClassReflection>}> */
 	private array $resolved = [];
@@ -137,33 +140,50 @@ final class ControlAnnotationValueTypeReader
 	 */
 	private function recordClass(ClassReflection $class): void
 	{
-		if ($this->recorder === null) {
+		if ($this->recorder !== null && $this->recorder->hasActiveFrame()) {
+			$this->recorder->replay($this->filesOf($class, $this->recorder));
+		}
+	}
+
+	private function recordHierarchy(ClassReflection $class): void
+	{
+		if ($this->recorder === null || !$this->recorder->hasActiveFrame()) {
 			return;
 		}
 
+		$name = $class->getName();
+		if (!isset($this->hierarchyFiles[$name])) {
+			$files = [];
+			foreach ([$class, ...$class->getParents(), ...array_values($class->getInterfaces())] as $member) {
+				$files += $this->filesOf($member, $this->recorder);
+			}
+
+			$this->hierarchyFiles[$name] = $files;
+		}
+
+		$this->recorder->replay($this->hierarchyFiles[$name]);
+	}
+
+	/**
+	 * @return array<string, string> the hash of each file of the class and its traits
+	 */
+	private function filesOf(ClassReflection $class, DependencyRecorder $recorder): array
+	{
 		$name = $class->getName();
 		if (!isset($this->classFiles[$name])) {
 			$files = [];
 			foreach ([$class, ...array_values($class->getTraits(true))] as $declaring) {
 				$file = $declaring->getFileName();
-				if ($file !== null) {
-					$files[] = $file;
+				$hash = $file === null ? null : $recorder->hash($file);
+				if ($hash !== null) {
+					$files[$file] = $hash;
 				}
 			}
 
 			$this->classFiles[$name] = $files;
 		}
 
-		foreach ($this->classFiles[$name] as $file) {
-			$this->recorder->record($file);
-		}
-	}
-
-	private function recordHierarchy(ClassReflection $class): void
-	{
-		foreach ([$class, ...$class->getParents(), ...array_values($class->getInterfaces())] as $member) {
-			$this->recordClass($member);
-		}
+		return $this->classFiles[$name];
 	}
 
 	/**
