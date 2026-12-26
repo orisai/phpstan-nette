@@ -309,6 +309,25 @@ A check proves a control only where its expression denotes the same object:
   nothing, and neither does it for a form given by a value;
 - any other variable proves nothing, nor does `$form`, `$formContainer` or `$control` in a template that writes it.
 
+A tag or a read before the tag [proves the component as well](component.md#a-read-already-passed):
+
+- `Postprocess\Eliminator\FormScopes` follows which form and containers are open at each compiled call and whether
+  `$form` is that form; `Postprocess\TagReadMarker` marks the call with the expressions that are its container: `$form`,
+  `$control['form']` for a form opened by a constant name, each followed by the containers open in it. The call passes the
+  component on each of them, so tags and plain reads prove for one another. `$form` is left out where the template writes
+  it in a loop or opens a form in another one, `$control` where the template writes it. A tag opening a form forgets what
+  was passed on `$form`.
+- PHPStan forgets a removed component of the expression it is removed by only. In a body that may remove one
+  (`unset()`, `removeComponent()`, a call given `$form` or `$formContainer`) a tag passes the component on the first of
+  its expressions alone.
+- `FormTagCheckCollector` sends how much of its name each tag finds passed. `TagOrder` and `PassedTags` match it to the
+  reference of the same kind, name and line by their order, over every context the template is compiled for; where the
+  order does not tell them (the tags of two forms on one line) nothing is passed.
+- A tag outside any form (a block, an included template) reads of the form the body is rendered in, whichever it is:
+  such tags prove for one another within the body, but nothing for or from a plain read. No proof crosses into a
+  `{block}` or an `{include}`: their bodies are methods of their own.
+- Tags that name a row prove that row by the expression of its key; `rows` itself is passed by any read of it.
+
 Weaker than a proof is a check that may name the component (`Latte\Forms\ExistenceGuard`): the literal offsets of any
 variable end the reference's path, or its path cannot be read (`$form[$dyn]`). It is deliberate defensive markup, so it
 hides a component no form holds and one of the wrong kind, never one held on some paths.

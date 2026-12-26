@@ -349,6 +349,8 @@ A shape is the form's on every path, so a name held on some paths is `possiblyNo
 (function body, branch arm, loop or closure body) the statements before the one holding it, nothing inside an earlier
 branch.
 
+- **A read of the name the code has passed proves it** ([A read already passed](component.md#a-read-already-passed)),
+  by the scope, not by the statements.
 - **An add of the name on the read's receiver among them proves it**, on every shape, closed or open, since the add
   certainly made the name exist: an `add…('x')` call, `addComponent($c, 'x')`, `$form['x'] = …`, an `if` with an
   `else` every arm of which adds it or leaves the function, and a call `$this->m($form)` of a method that cannot be

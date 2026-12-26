@@ -187,6 +187,7 @@ version. Diff in the phar:
   `Testing\TestCaseSourceLocatorFactory`, `DependencyInjection\Container::getExtensionsCollection()`;
 - `Node\InClassNode`, `PropertyAssignNode`, `MethodReturnStatementsNode`, `Analyser\ExprHandlerRegistry` and the call
   handlers (first-class callables, partial application), the expression type resolver loop, `ExprHandler\CloneHandler`,
+  what [`PassedReadHandler`](phpstan-workarounds.md#reads-already-passed) wraps and calls,
   `Type\Type` additions, `TypeCombinator`, `VerbosityLevel`.
 
 Also read the phpstan.org blog post of a new minor, and check which nikic/php-parser the phar bundles

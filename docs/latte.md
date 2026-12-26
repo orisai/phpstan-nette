@@ -554,6 +554,18 @@ factory's is evaluated again and may give another result; the tip says so where 
 container covers the children every container of the name has: `{ifset $form['box']}{input box-street}{/ifset}` is fine
 where `street` is always added with `box`, and reported where `box` is added always and `street` in a condition.
 
+Only the first read of such a control is reported: what comes after it in the template is reached only where the control
+exists, or an exception was thrown. A read inside an `{if}`, a loop body or a `{block}` says nothing for the code after it:
+
+```latte
+{form edit}
+	{foreach $form['rows']->getContainers() as $id => $row}  {* Form component 'rows' may not exist. *}
+		{input "rows-$id-name"}                              {* fine where each row has the name *}
+	{/foreach}
+	{input rows-add}                                         {* fine where rows is always added with it *}
+{/form}
+```
+
 Where only some renderers have a form of the name, check it:
 
 ```latte

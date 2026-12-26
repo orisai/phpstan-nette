@@ -437,6 +437,44 @@ drops PHPStan's own answer to the same check, which knows no lazy creation).
   possible ([forms.md](forms.md)); such code needs an `isset()`. Recognising the correlation within one body is neither
   easy nor cheap; across methods it is not supported.
 
+### A read already passed
+
+`$c['x']` and `getComponent('x')` return the component or throw, so where the code gets past one, the component
+exists. The first read of a component that may not exist is reported; a later one of the same component, on a path every
+way to which passed a read of it, is not reported as possible. What the component holds is then judged by its
+contents, as [after a check of it](latte-forms.md#a-check-of-a-container).
+
+**How.** The scope after the read holds the fact, so branches, loops, `&&`, `??`, a ternary, `match` and an early return
+are PHPStan's own merging of scopes. `PassedReadHandler` wraps PHPStan's handlers of an offset, a method call and a
+static call ([workaround](phpstan-workarounds.md#reads-already-passed)) and `PassedReads` writes and asks the fact: the
+type of an offset of the receiver under a name no code uses. The offset itself is not narrowed, since that is a check's
+narrowing: it would change types and make a later `isset()` constant. A rule sees the scope before the expression, so the
+read that proves is still judged.
+
+- **Invalidation is that of a check** (`isset($c['x'])` before the read): PHPStan forgets the fact with the receiver, by
+  another value, a call given it, `unset()` or `removeComponent()` on it, and keeps it over an add, an offset write, a
+  call on something else, and in a closure created after the read. `testAPassedReadIsForgottenAsACheckIs()` runs the two
+  side by side.
+- **The same object** is the same expression as PHPStan spells it. A joined name (`'a-b'`) passes each component it leads
+  through and is found by the split spelling; `$c->getComponent('a')['b']` and `$c['a']['b']` do not know of each other,
+  nor do a local and the read it was assigned from, except as PHPStan links them.
+- **A name** that is not constant counts by its expression where it is a variable, a property or an offset of them, until
+  the scope forgets it; a call in a name proves nothing. `$c[$name]` proves nothing of `$c['x']`, unless `$name` is known
+  to be `'x'`.
+- **Not a proof:** what does not throw (`isset()`, `empty()`, `??`, `getComponent('x', false)` or with a throw argument
+  that is not known, `?->` on the receiver) and an `unset()` target.
+- **Not a proof: a read in a `try` whose `catch` catches a missing child**, by the test the guard above uses, also for the
+  code after a `catch` that leaves. PHPStan enters a `catch` from the calls declaring the exception where there are any
+  (`getComponent()` does), not from the reads that do not declare it, so the scope in and after the `catch` would hold
+  facts of reads that failed. A tag of a form in such a `try` stays reported each time, as it is not guarded either.
+- **An overridden `offsetGet()`** may give a component the container does not hold. A read by an offset that may run an
+  override, of the class, a scanned subclass or a renderer, proves the next reads by an offset only, not `getComponent()`
+  or `{control}`.
+- **A certain `noSuchComponent` is reported at each read**, as before: the fact drops only the possible verdict, in the
+  pending entries of the end of the run too.
+- `render()` proves nothing for the template it renders: the template is analysed on its own, and no other narrowing of
+  the renderer's code reaches it either.
+
 ## Outside adds
 
 `Component\Adds\ComponentAdds` answers, for a class C and a name N, what may add N to an object that may be of C after

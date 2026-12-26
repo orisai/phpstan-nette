@@ -319,7 +319,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   below it is judged by what the factory builds, a form's fields included),
   guarded by `isset()`, `offsetExists()`, a
   checked `getComponent('x', false)` and, where it may exist, a `try` (`{try}` in a template) catching what a missing
-  component throws (`Nette\InvalidArgumentException` or a supertype), and an `isset()` whose answer the tree proves (always with a factory, never on a
+  component throws (`Nette\InvalidArgumentException` or a supertype), and proven by an earlier read of it on every path
+  to the read, in PHP and by tags and reads of a template, as the read returns the component or throws, so one that
+  may not exist is reported at the first read only; and an `isset()` whose answer the tree proves (always with a factory, never on a
   container the method creates or on a class nothing adds the child to); the right operand of `$c['x'] ?? …` and a
   `$c['x'] === null` arm do not run where the container holds the child, as a component container's read never gives
   null; a read or an `isset()` of a local, `$this` or a child of either in an arm the component trace proves no path
@@ -528,7 +530,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   resolves no form, or one form holds it while another lacks it, possibly
   (`orisai.nette.component.possiblyNoSuchComponent`), as is one the form's factory adds on some paths only, unless the
   template checks the control itself (`{ifset $form['x']}`, `n:ifset`, `isset()`, `instanceof`) or a container every
-  form fills with it — the tip names the methods whose container has the child and tells a condition that reads the
+  form fills with it, or has read it by a tag or an expression before — the tip names the methods whose container has the child and tells a condition that reads the
   same as the one around the add —, and the three type checks proven on some of the forms only
   possibly too (`possiblyContainerAsControl`, `possiblyControlAsContainer`, `possiblyLabellessControl`), the tip naming
   the forms it exists on, those it is missing on and the reasons each open form is open; a nested name is judged like
