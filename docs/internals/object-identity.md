@@ -27,7 +27,8 @@ table below and in the test.
 - **One walk**: `ComponentAddExtractor` (one `extract()`, the `$ast` it is given; `$memo` holds every context it
   memoises), node visitors (`FileUses` with its `AttachmentFlow`, `ContainerUsageVisitor`, `TemplateVariableReads`,
   `QualifyingTypeVisitor`, `ImplicitBindingPruner`, `FormCheckMarker`) over the tree they traverse.
-- **A body's attribute**: `EventContextLocator`'s and `Selection::handlers()`' memos are attributes of the body's node,
+- **A body's attribute**: `EventContextLocator`'s and `Selection::handlers()`' memos, `WrittenLocals` (the variables a
+  body writes) and `FormsTraceHooks::propertiesRead()` (the properties a statement reads) are attributes of the node,
   freed with it.
 - **Facts decoded where they are asked about** are freed after: a memo over them is keyed by what the fact says, never
   by its id (`Instances::happens()`, `elsewhere()`, `InstancesIdentityTest`).
@@ -79,9 +80,9 @@ table below and in the test.
 | `Latte/Postprocess/ImplicitBindingPruner::collect` ×4, `readNames` ×4 | nodes | one call | c ×6; a ×2 (`$candidates` keeps the node) |
 | `Latte/Postprocess/ImplicitBindingPruner::leaveNode` ×2, `expression` | nodes | one prune | b: the tree pruned |
 | `NetteTracing/ComponentTree/ComponentAdds::add` | call | the hooks', trace | a: the entry keeps the call |
-| `NetteTracing/ComponentTree/ComponentTreeModel::definitions`, `writes`, `writesItems`, `referencesItems`, `stores` ×2 | function-like, statement | the hooks', trace | a |
+| `NetteTracing/ComponentTree/ComponentTreeModel::definitions`, `writesItems`, `referencesItems`, `stores` ×2 | function-like, statement | the hooks', trace | a |
 | `NetteTracing/ComponentTree/ComponentTreeTraceHooks::construction` | call | trace | b: summaries, the composer |
 | `NetteTracing/SignalWiring::of` ×2 | method | one call | c |
 
-Counts: 138 calls; a 19, b 52, c 67; no d, no e. No id orders output: a map keyed by ids is iterated in insertion
+Counts: 137 calls; a 18, b 52, c 67; no d, no e. No id orders output: a map keyed by ids is iterated in insertion
 order, `LifecycleSiteFacts` sorts sites by file, line and kind, `Selection::variables()` by position.

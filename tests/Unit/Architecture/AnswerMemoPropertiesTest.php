@@ -236,8 +236,9 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				self::PER_TRACE,
 			),
 			'Latte/Bridge/Tracing/ScopeValueTyper.php' => array_fill_keys(
-				['bodies', 'contextual', 'parsed'],
-				'scope passes kept by the open questions\' rules (consulted questions, cuts, taint)',
+				['bodies', 'contextual', 'places', 'readBack', 'parsed'],
+				'scope passes kept by the open questions\' rules (consulted questions, cuts, taint); the places of the bodies'
+					. ' of a file and a type string read back are input-only',
 			),
 			'Latte/Bridge/Tracing/TemplateEffects.php' => array_fill_keys(
 				[
@@ -256,6 +257,10 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				self::PER_TRACE,
 			),
 			'Latte/Bridge/Tracing/TemplatePathResolver.php' => ['readSet' => self::PER_TRACE],
+			'Latte/Bridge/Tracing/TemplateRecognizer.php' => array_fill_keys(
+				['propertySurfaces', 'returnSurfaces'],
+				self::INPUT_ONLY,
+			),
 			'Latte/Bridge/ValueDependencyLog.php' => array_fill_keys(['frames', 'current'], self::READ_LOG),
 			'LatteForms/FormMacroCollector.php' => ['factsByPath' => self::INPUT_ONLY],
 			'LatteForms/FormMacroTypeResolver.php' => ['resolving' => self::IN_PROGRESS],
@@ -276,7 +281,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 			'LatteForms/TagChecks.php' => array_fill_keys(['tags', 'labels'], self::INPUT_ONLY),
 			'NetteTracing/ComponentTree/ComponentAdds.php' => array_fill_keys(['adds', 'creators'], self::PER_TRACE),
 			'NetteTracing/ComponentTree/ComponentTreeModel.php' => array_fill_keys(
-				['writes', 'definitions', 'stores', 'changed', 'typedFiles'],
+				['itemWrites', 'definitions', 'stores', 'changed', 'typedFiles'],
 				self::PER_TRACE,
 			),
 			'NetteTracing/ComponentTree/ComponentTreeTraceHooks.php' => array_fill_keys(
@@ -288,6 +293,9 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				['given', 'classes', 'readFiles'],
 				self::PER_TRACE,
 			),
+			'NetteTracing/ComponentTree/WrittenLocals.php' => [
+				'names' => 'input-only: the variables a body writes, an attribute of the body',
+			],
 			'NetteTracing/HierarchyOverrides.php' => array_fill_keys(
 				['valueDependencies', 'tips', 'packageOverrides'],
 				self::PER_TRACE,
@@ -297,7 +305,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				self::INPUT_ONLY,
 			),
 			'NetteTracing/SmartObjectEvents.php' => array_fill_keys(
-				['handlers', 'files', 'complete', 'values'],
+				['handlers', 'appendingBodies', 'files', 'complete', 'values'],
 				self::PER_TRACE,
 			),
 			'NetteTracing/SubclassUniverse.php' => ['withHelpers' => self::INPUT_ONLY],
