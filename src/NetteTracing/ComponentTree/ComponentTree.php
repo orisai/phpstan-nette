@@ -6,6 +6,9 @@ use Nette\ComponentModel\ArrayAccess;
 use Nette\ComponentModel\Container;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Support\NamedMethods;
+use PHPStan\BetterReflection\Reflection\Adapter\ReflectionClass as ClassAdapter;
+use PHPStan\BetterReflection\Reflection\Adapter\ReflectionEnum as EnumAdapter;
 use ReflectionClass;
 use ReflectionMethod;
 use function lcfirst;
@@ -144,13 +147,13 @@ final class ComponentTree
 	/**
 	 * The children a class declares a factory of (`createComponent<Name>()`), by name.
 	 *
-	 * @param ReflectionClass<covariant object> $class
+	 * @param ClassAdapter|EnumAdapter $class
 	 * @return list<string>
 	 */
-	public static function factoryNames(ReflectionClass $class): array
+	public static function factoryNames($class): array
 	{
 		$names = [];
-		foreach ($class->getMethods() as $method) {
+		foreach (NamedMethods::startingWith($class, 'createComponent') as $method) {
 			if ($method->isStatic() || strlen($method->getName()) <= strlen('createComponent')) {
 				continue;
 			}
