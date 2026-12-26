@@ -8,6 +8,7 @@ use Nette\Utils\JsonException;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 use Throwable;
+use function array_push;
 use function count;
 use function explode;
 use function is_array;
@@ -93,6 +94,14 @@ final class InvalidationScenario
 		// Scripts the run's shared OPcache file cache holds were compiled with pcntl_fork defined; a process
 		// without it crashes on them.
 		$this->phpArguments = ['-d', 'disable_functions=pcntl_fork', '-d', 'opcache.enable_cli=0'];
+
+		return $this;
+	}
+
+	/** Code every process of the runs loads first, a class of it in place of the one autoloaded. */
+	public function prepend(string $file): self
+	{
+		array_push($this->phpArguments, '-d', 'auto_prepend_file=' . $file);
 
 		return $this;
 	}
