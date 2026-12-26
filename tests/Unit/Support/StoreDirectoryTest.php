@@ -103,10 +103,11 @@ final class StoreDirectoryTest extends BaseTestCase
 		$cache->storeValidated('key', 'shape', []);
 		$cache->release($claim);
 
-		$late = $peer->claim('key', FormShapeCache::CLAIM_OUTSIDE_ADDS, false);
+		$later = new FormShapeCache($this->rivals . '/forms/store', null, 'test');
+		$late = $later->claim('key', FormShapeCache::CLAIM_OUTSIDE_ADDS, false);
 		self::assertInstanceOf(ComputationClaim::class, $late);
-		self::assertSame('shape', $peer->readValidated('key'));
-		$peer->release($late);
+		self::assertSame('shape', $later->readValidated('key'));
+		$later->release($late);
 	}
 
 }
