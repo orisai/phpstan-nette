@@ -55,7 +55,7 @@ final class ComponentOffsetExistsTypeSpecifyingExtension implements MethodTypeSp
 	{
 		$read = new ArrayDimFetch($node->var, $node->getArgs()[0]->value);
 
-		return $this->typeSpecifier->create($read, $scope->getType($read), $context, $scope);
+		return $this->typeSpecifier->create($read, $scope->getNativeType($read), $context, $scope);
 	}
 
 }
