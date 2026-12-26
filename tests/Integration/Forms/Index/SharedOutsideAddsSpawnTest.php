@@ -4,11 +4,17 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Index;
 
 use Nette\Utils\FileSystem;
 use Nette\Utils\Finder;
+use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
+use PHPStan\Type\VerbosityLevel;
 use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\ComputationCountRule;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ComputationLogRule;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
+use function array_diff_key;
+use function array_intersect_key;
+use function array_key_exists;
 use function array_map;
 use function basename;
 use function count;
@@ -16,10 +22,16 @@ use function dirname;
 use function end;
 use function explode;
 use function implode;
+use function is_array;
+use function ksort;
 use function max;
 use function print_r;
 use function range;
+use function str_replace;
+use function strlen;
 use function strpos;
+use function substr;
+use function unserialize;
 
 /**
  * Two actions writing into a form of a component declared by its abstract base add to the form of every subclass: each
@@ -83,33 +95,133 @@ final class ListPresenter extends Presenter
 
 PHP;
 
+	private const BASE_WITHOUT_FACTORY = <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Benchmark\Outside;
+
+use Nette\Application\UI\Control;
+use Nette\Application\UI\Form;
+
+abstract class ListControl extends Control
+{
+
+	abstract protected function createComponentForm(): Form;
+
+}
+
+PHP;
+
+	private const CONTROL_HANDING = <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Benchmark\Outside;
+
+use Nette\Application\UI\Form;
+use Nette\Forms\Container;
+
+final class List1Control extends ListControl
+{
+
+	public function refill(Form $form): void
+	{
+		$form['owner']->setItems($form->getValues('array'));
+		$this->fillRows($form['rows']);
+	}
+
+	protected function fillRows(Container $rows): void
+	{
+		$rows->addSelect('kind', null, $rows->getValues('array'));
+	}
+
+	protected function createComponentForm(): Form
+	{
+		$form = new Form();
+		$form->addText('name')->setRequired();
+		$form->addSelect('owner', null, []);
+		$form->addSelect('state', null, []);
+		$form->addContainer('rows');
+		$form->onSuccess[] = [$this, 'refill'];
+		$this->refill($form);
+		$form['state']->setItems($form->getValues('array'));
+
+		return $form;
+	}
+
+}
+
+PHP;
+
+	private const CONSTRUCTOR = <<<'PHP'
+	public function __construct()
+	{
+		$this['form']->addText('made');
+		$this['form']['owner']->setItems($this['form']->getValues('array'));
+	}
+
+
+PHP;
+
 	/**
-	 * @return array<string, array{string|null}>
+	 * @return array<string, array{array<string, string>, string, int}>
 	 */
 	public function presenters(): array
 	{
 		return [
-			'writing into the form' => [null],
-			'reading the form it writes into' => [self::PRESENTER_READING],
+			'writing into the form' => [[], 'open', self::ACTIONS],
+			'reading the form it writes into' => [
+				['ListPresenter.php' => self::PRESENTER_READING],
+				'open',
+				self::ACTIONS,
+			],
+			'the factory handing the form to methods reading it' => [
+				[
+					'ListPresenter.php' => str_replace('ListControl', 'List1Control', self::PRESENTER_READING),
+					'ListControl.php' => self::BASE_WITHOUT_FACTORY,
+				]
+				+ self::children(),
+				'closed',
+				// Each traced once more where its trace is the first to meet the cycle of the factory and its handler.
+				2 * self::ACTIONS,
+			],
+			'constructors writing into the form of their own object' => [
+				[
+					'ListPresenter.php' => str_replace('ListControl', 'List1Control', self::PRESENTER_READING),
+					'ListControl.php' => self::BASE_WITHOUT_FACTORY,
+				]
+				+ array_map(
+					static fn (string $code): string => str_replace(
+						'	public function refill',
+						self::CONSTRUCTOR . '	public function refill',
+						$code,
+					),
+					self::children(),
+				),
+				'closed',
+				2 * (self::ACTIONS + count(self::children())),
+			],
 		];
 	}
 
 	/**
+	 * @param array<string, string> $files
+	 *
 	 * @dataProvider presenters
 	 */
-	public function testEachActionIsTracedOncePerRun(?string $presenter): void
+	public function testEachActionIsTracedOncePerRun(array $files, string $projectType, int $most): void
 	{
 		$reports = [];
+		$stores = [];
 		foreach ([1, 3] as $processes) {
-			$scenario = $this->scenario($processes);
+			$scenario = $this->scenario($processes, $projectType);
 
 			try {
 				foreach (Finder::findFiles('*.php')->in(self::CORPUS) as $file) {
 					$scenario->write(basename((string) $file), FileSystem::read((string) $file));
 				}
 
-				if ($presenter !== null) {
-					$scenario->write('ListPresenter.php', $presenter);
+				foreach ($files as $name => $code) {
+					$scenario->write($name, $code);
 				}
 
 				// Each reader asks for the form of another subclass, which both actions may write into.
@@ -132,8 +244,9 @@ PHP;
 				}
 
 				self::assertGreaterThan(0, $traced, $dump);
-				self::assertLessThanOrEqual(self::ACTIONS, $traced, $dump);
+				self::assertLessThanOrEqual($most, $traced, $dump);
 				$reports['first run, ' . $processes] = self::findings($dump);
+				$stores[$processes] = self::storedShapes($scenario->getTmpDir());
 				$reports['cold run, ' . $processes] = self::findings($scenario->cold()->getErrorText());
 			} finally {
 				$scenario->cleanup();
@@ -141,19 +254,86 @@ PHP;
 		}
 
 		self::assertGreaterThan(0, max(array_map('count', $reports)));
-		if ($presenter !== null) {
+		if ($files !== []) {
 			self::assertStringContainsString(
-				'copied?: string, edited?: string, ...<string, mixed>}',
+				'copied?: string, edited?: string, ',
 				implode("\n", $reports['first run, 1']),
 			);
 		}
 
 		foreach ($reports as $label => $findings) {
 			self::assertSame($reports['first run, 1'], $findings, $label);
+			if (isset($files['ListControl.php'])) {
+				// The form of the one subclass the actions write into covers every other's, so it is the joined one.
+				self::assertSame(
+					self::typeAt($findings, 'Reader1.php:13'),
+					self::typeAt($findings, 'Reader1.php:18'),
+					$label,
+				);
+			}
 		}
+
+		self::assertNotSame([], $stores[1]);
+		self::assertSame($stores[1], array_intersect_key($stores[3], $stores[1]));
 	}
 
-	private function scenario(int $processes): InvalidationScenario
+	/**
+	 * @param list<string> $findings
+	 */
+	private static function typeAt(array $findings, string $place): string
+	{
+		foreach ($findings as $finding) {
+			if (strpos($finding, $place . ' :: ') === 0) {
+				return substr($finding, strlen($place));
+			}
+		}
+
+		self::fail('No finding at ' . $place);
+	}
+
+	/**
+	 * The value of every entry of the form store, its shapes described, without the files it depends on.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function storedShapes(string $tmpDir): array
+	{
+		$stored = [];
+		foreach (Finder::findFiles('*.ser')->from($tmpDir . '/form-shape-cache') as $file) {
+			$entry = unserialize(FileSystem::read((string) $file));
+			if (is_array($entry) && array_key_exists('v', $entry)) {
+				$stored[basename((string) $file)] = self::shapesOf($entry['v']);
+			}
+		}
+
+		ksort($stored);
+
+		return $stored;
+	}
+
+	/**
+	 * @param mixed $value
+	 * @return mixed
+	 */
+	private static function shapesOf($value)
+	{
+		if ($value instanceof ShapeAnswer) {
+			return [self::shapesOf($value->getShape()), self::shapesOf($value->getForms())];
+		}
+
+		if ($value instanceof FormShape) {
+			return $value->describe(VerbosityLevel::precise(), true);
+		}
+
+		return is_array($value)
+			? array_map(
+				static fn ($item) => self::shapesOf($item),
+				array_diff_key($value, ['files' => true, 'recorded' => true, 'dependencies' => true]),
+			)
+			: $value;
+	}
+
+	private function scenario(int $processes, string $projectType): InvalidationScenario
 	{
 		return InvalidationScenario::create(
 			dirname(__DIR__, 4),
@@ -163,6 +343,8 @@ PHP;
 				$paths,
 				$tmpDir,
 				[
+					'projectType' => $projectType,
+					'orisai.trace.testPaths!' => [],
 					'parallel.jobSize' => 1,
 					'parallel.maximumNumberOfProcesses' => $processes,
 					'parallel.minimumNumberOfJobsPerProcess' => 1,
@@ -184,6 +366,22 @@ PHP;
 		}
 
 		return $findings;
+	}
+
+	/**
+	 * @return array<string, string>
+	 */
+	private static function children(): array
+	{
+		$children = [];
+		foreach (Finder::findFiles('List*Control.php')->in(self::CORPUS) as $file) {
+			$class = basename((string) $file, '.php');
+			if ($class !== 'ListControl') {
+				$children[$class . '.php'] = str_replace('List1Control', $class, self::CONTROL_HANDING);
+			}
+		}
+
+		return $children;
 	}
 
 	private static function reader(int $i): string

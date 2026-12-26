@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Support\DeclaredNames;
 use OriPhpstan\Nette\Support\HandedType;
 use OriPhpstan\Nette\Support\HandedUnion;
 use OriPhpstan\Nette\Support\HandedValues;
+use OriPhpstan\Nette\Support\OutsideStratum;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Facts\ScopePass;
@@ -79,7 +80,7 @@ use const SORT_STRING;
 final class ScopeValueTyper implements ExpressionTypes
 {
 
-	private const FORMAT_VERSION = 11;
+	private const FORMAT_VERSION = 12;
 
 	private const NODE_PREFIX = 'scope-values|';
 
@@ -521,7 +522,7 @@ final class ScopeValueTyper implements ExpressionTypes
 			throw $e; // @codeCoverageIgnore only a configured bootstrap file failing throws here
 		}
 
-		[$settled, $consulted] = $this->questions->leave();
+		[$settled, $consulted] = OutsideStratum::leave($this->questions);
 		$cut = $this->questions->lastCut();
 		$taint = $this->questions->lastTaint();
 

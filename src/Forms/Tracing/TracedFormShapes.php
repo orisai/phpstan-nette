@@ -38,6 +38,7 @@ use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\NetteTracing\SubclassUniverse;
 use OriPhpstan\Nette\Support\MagicProperties;
+use OriPhpstan\Nette\Support\OutsideStratum;
 use OriPhpstan\Trace\Compose\Composer;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
 use OriPhpstan\Trace\Compose\Flow;
@@ -127,17 +128,16 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 46;
+	private const FORMAT_VERSION = 47;
 
 	private const QUESTION = "forms\0";
-
-	/** Open while a method is traced for what it adds from outside. */
-	private const OUTSIDE = "\0forms outside\0";
 
 	private const OUTSIDE_GUARD = "\0guard\0forms outside\0";
 
 	/** A question asked beneath such a trace: the form without what methods add to it from outside. */
 	private const WITHOUT_OUTSIDE = "without outside\0";
+
+	private const STRATUM = "\0stratum";
 
 	private const FORM_EVENTS = ['onSuccess', 'onSubmit', 'onError', 'onValidate'];
 
@@ -178,6 +178,9 @@ final class TracedFormShapes implements FormShapes
 	private QuestionMemo $memo;
 
 	private QuestionMemo $memoWithoutOutside;
+
+	/** @var array<string, true> the values of the memo that asked for a form with its outside adds */
+	private array $withOutside = [];
 
 	private DeclarationMemo $declarations;
 
@@ -1509,13 +1512,13 @@ final class TracedFormShapes implements FormShapes
 
 	private function isWithoutOutside(): bool
 	{
-		if ($this->questions->isCut(self::OUTSIDE)) {
+		if ($this->questions->isCut(OutsideStratum::QUESTION)) {
 			$this->questions->taint([self::OUTSIDE_GUARD]);
 
 			return true;
 		}
 
-		$this->questions->ask(self::OUTSIDE);
+		$this->questions->ask(OutsideStratum::QUESTION);
 
 		return false;
 	}
@@ -1527,7 +1530,7 @@ final class TracedFormShapes implements FormShapes
 	 */
 	private function beneathOutside(callable $compute)
 	{
-		$this->questions->enter(self::OUTSIDE);
+		$this->questions->enter(OutsideStratum::QUESTION);
 		$this->questions->enterGuard(self::OUTSIDE_GUARD);
 		try {
 			return $compute();
@@ -1570,12 +1573,34 @@ final class TracedFormShapes implements FormShapes
 	 */
 	private function remembered(string $key, callable $compute)
 	{
-		[$memo, $other] = $this->questions->isCut(self::OUTSIDE)
+		[$memo, $other] = $this->questions->isCut(OutsideStratum::QUESTION)
 			? [$this->memoWithoutOutside, $this->memo]
 			: [$this->memo, $this->memoWithoutOutside];
 		[$found, $value] = $other->take($key);
+		if ($found) {
+			return $value;
+		}
 
-		return $found ? $value : $memo->remember($key, $compute);
+		$value = $memo->remember($key, function () use ($key, $compute) {
+			$this->questions->enter(self::STRATUM, false);
+			try {
+				return $compute();
+			} finally {
+				[, $consulted] = $this->questions->leave();
+				foreach ($consulted as $question => $_) {
+					$this->questions->ask($question);
+				}
+
+				if (isset($consulted[OutsideStratum::QUESTION])) {
+					$this->withOutside[$key] = true;
+				}
+			}
+		});
+		if (isset($this->withOutside[$key]) && !$this->questions->isCut(OutsideStratum::QUESTION)) {
+			$this->questions->ask(OutsideStratum::QUESTION);
+		}
+
+		return $value;
 	}
 
 	/**
@@ -2754,12 +2779,15 @@ final class TracedFormShapes implements FormShapes
 				return $added;
 			}
 
-			[$added, $context] = $this->tracedOutsideAdds($on, $method, $name, $built);
-			[, $validation] = $this->kept(null, $added['files'], [], $added['recorded']);
-			if ($this->cache->isUnkept($storeKey)) {
-				return $added;
-			}
+			// No question open here is asked beneath the trace, so its value is the one a trace asked for alone has.
+			[$added, $context] = $this->questions->detached(
+				fn (): array => $this->questions->settling(function () use ($on, $method, $name, $built): array {
+					$traced = $this->tracedOutsideAdds($on, $method, $name, $built);
 
+					return [$traced, $traced[1]];
+				}),
+			);
+			[, $validation] = $this->kept(null, $added['files'], [], $added['recorded']);
 			if ($context) {
 				$this->cache->markUnkept($storeKey, $validation);
 
@@ -4162,7 +4190,7 @@ final class TracedFormShapes implements FormShapes
 				},
 			);
 		} finally {
-			$this->questions->leave();
+			OutsideStratum::leave($this->questions);
 		}
 
 		if (count($this->rowFiles) === $before) {

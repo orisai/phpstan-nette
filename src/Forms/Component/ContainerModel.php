@@ -30,6 +30,7 @@ use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
 use OriPhpstan\Nette\Forms\Type\ReplicatorObjectType;
 use OriPhpstan\Nette\Support\DeclaredNames;
+use OriPhpstan\Nette\Support\OutsideStratum;
 use OriPhpstan\Nette\Support\PassedArguments;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use PhpParser\Node;
@@ -970,7 +971,7 @@ final class ContainerModel
 
 			return $answer->getShape();
 		} finally {
-			$this->questions->leave();
+			OutsideStratum::leave($this->questions);
 		}
 	}
 
@@ -1817,7 +1818,7 @@ final class ContainerModel
 		try {
 			return $this->eventAssignFormShape($assign, $enclosing, $scope);
 		} finally {
-			$this->questions->leave();
+			OutsideStratum::leave($this->questions);
 		}
 	}
 

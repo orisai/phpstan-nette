@@ -854,8 +854,13 @@ shape store with its own read files and recorded dependencies, which every reade
   never asks for itself, its value is the same whoever asks first, and both answers are stored. What a frame computed
   beneath the trace carries the taint of `OUTSIDE_GUARD`, so no memo gives it to a question asked elsewhere; a frame
   that asked for no form serves both strata.
-- It is kept only where no question open outside the trace was cut beneath it. It is otherwise marked unkept
-  (`markUnkept()`), and every process computes it.
+- The trace runs with no question of its asker open (`OpenQuestions::detached()`), so its value is the one a serial
+  build has. A first trace that meets a cycle nobody had met is provisional and is repeated once
+  (`OpenQuestions::settling()`); the second is kept. One still provisional is marked unkept (`markUnkept()`), and every
+  process computes it.
+- A value a frame computed by asking for a form belongs to the stratum it asked in. Frames that are no form question
+  (guards, memos, kept scope passes) hand the stratum to the frame around them (`Support\OutsideStratum::leave()`),
+  so a value of one stratum is never read in the other.
 - **Across processes** the first one asking claims the value (`FormShapeCache::claim()`, a lock per key) and its peers
   wait and read it; the methods no other process is tracing are traced first. The joined answer of an abstract class is
   claimed the same way. A process holding a claim waits only for a value of a higher rank (a joined answer for outside
