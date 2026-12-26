@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\NetteTracing;
 
+use OriPhpstan\Nette\Support\NamedMethods;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Summary\BodyCollector;
 use OriPhpstan\Trace\Summary\MethodSummaries;
@@ -21,7 +22,6 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Expression;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
-use ReflectionMethod;
 use function array_shift;
 use function assert;
 use function count;
@@ -129,10 +129,9 @@ final class SignalWiring implements BodyCollector
 	}
 
 	/**
-	 * @param list<ReflectionMethod> $methods every method of the class
 	 * @return array{targets: list<string>, closures: list<array{node: Closure|ArrowFunction, conditional: bool, file: string, declaringClass: ClassReflection}>}
 	 */
-	public function of(ClassReflection $class, array $methods): array
+	public function of(ClassReflection $class): array
 	{
 		$wired = ['targets' => [], 'closures' => []];
 		$entry = $class->getNativeReflection();
@@ -143,15 +142,11 @@ final class SignalWiring implements BodyCollector
 				continue;
 			}
 
-			$name = $current->getName();
-			foreach ($current === $entry ? $methods : $current->getMethods() as $method) {
+			foreach (NamedMethods::declaredBy($current) as $method) {
 				if (
-					$method->getDeclaringClass()->getName() === $name
-					&& (
-						$current === $entry
-						|| $method->isPrivate()
-						|| $entry->getMethod($method->getName())->getDeclaringClass()->getName() === $name
-					)
+					$current === $entry
+					|| $method->isPrivate()
+					|| $entry->getMethod($method->getName())->getDeclaringClass()->getName() === $current->getName()
 				) {
 					$queue[] = $method;
 				}
