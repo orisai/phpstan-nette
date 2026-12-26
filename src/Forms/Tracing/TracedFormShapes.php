@@ -62,16 +62,13 @@ use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\CallLike;
-use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
-use PhpParser\Node\Expr\Instanceof_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
-use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
@@ -1903,34 +1900,15 @@ final class TracedFormShapes implements FormShapes
 			return $this->absentNamed[$file];
 		}
 
+		$this->cache->recorder()->record($file);
 		$absent = [];
-		$nodes = (new NodeFinder())->find(
-			$this->parser->parseFile($file),
-			static fn (Node $node): bool => $node instanceof New_
-				|| $node instanceof StaticCall
-				|| $node instanceof ClassConstFetch
-				|| $node instanceof StaticPropertyFetch
-				|| $node instanceof Instanceof_,
-		);
-		foreach ($nodes as $node) {
-			assert(
-				$node instanceof New_
-				|| $node instanceof StaticCall
-				|| $node instanceof ClassConstFetch
-				|| $node instanceof StaticPropertyFetch
-				|| $node instanceof Instanceof_,
-			);
-			if (!$node->class instanceof Name || $node->class->isSpecialClassName()) {
-				continue;
-			}
-
-			$name = $node->class->toString();
+		foreach ($this->index->classesNamedIn($file) as $name) {
 			if (!$this->reflectionProvider->hasClass($name)) {
-				$absent[$name] = $name;
+				$absent[] = $name;
 			}
 		}
 
-		return $this->absentNamed[$file] = array_values($absent);
+		return $this->absentNamed[$file] = $absent;
 	}
 
 	/**

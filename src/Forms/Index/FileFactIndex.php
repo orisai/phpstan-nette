@@ -5,6 +5,12 @@ namespace OriPhpstan\Nette\Forms\Index;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
+use PhpParser\Node\Expr\ClassConstFetch;
+use PhpParser\Node\Expr\Instanceof_;
+use PhpParser\Node\Expr\New_;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\StaticPropertyFetch;
+use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Trait_;
@@ -12,7 +18,9 @@ use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Php\PhpVersion;
+use function array_keys;
 use function array_map;
+use function assert;
 
 final class FileFactIndex
 {
@@ -65,13 +73,27 @@ final class FileFactIndex
 	 */
 	public function factsFor(string $file, string $contentHash): array
 	{
-		/**
-		 * @return list<array<string, mixed>>
-		 */
-		$compute = fn (): array => array_map(
-			static fn (RegistrationFact $fact): array => $fact->toArray(),
-			$this->extractFacts($file),
+		return array_map(
+			static fn (array $data): RegistrationFact => RegistrationFact::fromArray($data),
+			$this->entry($file, $contentHash)['facts'],
 		);
+	}
+
+	/**
+	 * The classes the file names in a `new`, a static call, a constant or property fetch or an `instanceof`.
+	 *
+	 * @return list<string>
+	 */
+	public function classesNamedIn(string $file, string $contentHash): array
+	{
+		return $this->entry($file, $contentHash)['classes'];
+	}
+
+	/**
+	 * @return array{facts: list<array<string, mixed>>, classes: list<string>}
+	 */
+	private function entry(string $file, string $contentHash): array
+	{
 
 		// Facts are content-addressed, so their dependencies are detached: a replay would make the enclosing frame
 		// depend on every file of the fold.
@@ -79,25 +101,63 @@ final class FileFactIndex
 		$saved = $recorder->detachFrames();
 
 		try {
-			$stored = $this->cache->remember($contentHash, self::NODE_ID . '|' . $this->configIdentity(), $compute);
+			return $this->cache->remember(
+				$contentHash,
+				self::NODE_ID . '|' . $this->configIdentity(),
+				function () use ($file): array {
+					$this->extracted++;
+					$ast = $this->parseFile($file);
+
+					return [
+						'facts' => array_map(
+							static fn (RegistrationFact $fact): array => $fact->toArray(),
+							$this->extractFacts($ast),
+						),
+						'classes' => self::extractClasses($ast),
+					];
+				},
+			);
 		} finally {
 			$recorder->restoreFrames($saved);
 		}
-
-		return array_map(
-			static fn (array $data): RegistrationFact => RegistrationFact::fromArray($data),
-			$stored,
-		);
 	}
 
 	/**
+	 * @param array<Node> $ast
+	 * @return list<string>
+	 */
+	private static function extractClasses(array $ast): array
+	{
+		$names = [];
+		foreach ((new NodeFinder())->find(
+			$ast,
+			static fn (Node $node): bool => $node instanceof New_
+				|| $node instanceof StaticCall
+				|| $node instanceof ClassConstFetch
+				|| $node instanceof StaticPropertyFetch
+				|| $node instanceof Instanceof_,
+		) as $node) {
+			assert(
+				$node instanceof New_
+				|| $node instanceof StaticCall
+				|| $node instanceof ClassConstFetch
+				|| $node instanceof StaticPropertyFetch
+				|| $node instanceof Instanceof_,
+			);
+			if ($node->class instanceof Name && !$node->class->isSpecialClassName()) {
+				$names[$node->class->toString()] = true;
+			}
+		}
+
+		return array_map('strval', array_keys($names));
+	}
+
+	/**
+	 * @param array<Node> $ast
 	 * @return list<RegistrationFact>
 	 */
-	private function extractFacts(string $file): array
+	private function extractFacts(array $ast): array
 	{
-		$this->extracted++;
-		$ast = $this->parseFile($file);
-
 		$functions = [];
 		$classLikes = [];
 		foreach ((new NodeFinder())->find(
