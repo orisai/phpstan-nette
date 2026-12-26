@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Component;
 
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Support\NativeRead;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Variable;
 use PHPStan\Analyser\Scope;
@@ -32,7 +33,7 @@ final class HandlerParamFormTypeResolver implements ExpressionTypeResolverExtens
 
 	public function getType(Expr $expr, Scope $scope): ?Type
 	{
-		if (!$this->enabled || !$expr instanceof Variable) {
+		if (!$this->enabled || !$expr instanceof Variable || NativeRead::isAsked($scope)) {
 			return null;
 		}
 

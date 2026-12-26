@@ -7,6 +7,7 @@ use Nette\Utils\ArrayHash;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Type\FormMappedValuesType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
+use OriPhpstan\Nette\Support\NativeRead;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\Variable;
@@ -42,7 +43,12 @@ final class FormValuesParamTypeResolver implements ExpressionTypeResolverExtensi
 
 	public function getType(Expr $expr, Scope $scope): ?Type
 	{
-		if (!$this->enabled || !$expr instanceof Variable || !is_string($expr->name)) {
+		if (
+			!$this->enabled
+			|| !$expr instanceof Variable
+			|| !is_string($expr->name)
+			|| NativeRead::isAsked($scope)
+		) {
 			return null;
 		}
 

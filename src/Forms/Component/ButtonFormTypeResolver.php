@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Forms\Component;
 
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
+use OriPhpstan\Nette\Support\NativeRead;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
@@ -38,6 +39,7 @@ final class ButtonFormTypeResolver implements ExpressionTypeResolverExtension
 			|| !$expr instanceof MethodCall
 			|| !$expr->name instanceof Identifier
 			|| $expr->name->toString() !== 'getForm'
+			|| NativeRead::isAsked($scope)
 		) {
 			return null;
 		}
