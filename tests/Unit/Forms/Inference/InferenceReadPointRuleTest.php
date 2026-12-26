@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Forms\Rule\FormShapeUnknownAccessRule;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\ReadPointGuards;
 
 /**
  * @extends InferenceRuleTest<FormShapeUnknownAccessRule>
@@ -35,12 +36,12 @@ final class InferenceReadPointRuleTest extends InferenceRuleTest
 		$this->analyse(
 			[__DIR__ . '/Fixtures/Rule/ReadPointGuards.php'],
 			[
-				["Form component 'submit' may not exist.", 32, self::SOME_PATHS],
+				["Form component 'submit' may not exist.", 32, self::addedTo("'inline'")],
 				["Form component 'top' may not exist.", 35, self::SOME_PATHS],
 				["Form component 'rows' may not exist.", 56, self::SOME_PATHS],
-				["Form component 'submit' may not exist.", 93, self::SOME_PATHS],
+				["Form component 'submit' may not exist.", 93, self::addedTo('the container')],
 				["Form component 'inline' may not exist.", 97, self::SOME_PATHS],
-				["Form component 'submit' may not exist.", 97, self::SOME_PATHS],
+				["Form component 'submit' may not exist.", 97, self::addedTo("'inline'")],
 			],
 		);
 	}
@@ -127,6 +128,13 @@ final class InferenceReadPointRuleTest extends InferenceRuleTest
 				'The form shape is open. Form shape opened by: deferred_read. Check it with isset() or getComponent($name, false) first.',
 			],
 		]);
+	}
+
+	private static function addedTo(string $container): string
+	{
+		return 'The form holds it on some paths only. ' . ReadPointGuards::class
+			. "::createComponentForm() adds it to $container on some paths only."
+			. ' Check it with isset() or getComponent($name, false) first.';
 	}
 
 }

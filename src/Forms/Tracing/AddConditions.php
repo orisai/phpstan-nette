@@ -9,6 +9,7 @@ use PhpParser\Node\Expr\CallLike;
 use function array_values;
 use function implode;
 use function ksort;
+use function preg_match;
 use const SORT_STRING;
 
 /**
@@ -42,7 +43,7 @@ final class AddConditions
 			}
 		}
 
-		return new ShapeOrigin($creator === null ? [] : [$creator->label()], $adds);
+		return new ShapeOrigin($creator === null || !self::isNamed($creator) ? [] : [$creator->label()], $adds);
 	}
 
 	/**
@@ -52,6 +53,10 @@ final class AddConditions
 	{
 		$adds = [];
 		foreach ($this->adds->of($container, $name) as $key => [$frame, $call]) {
+			if (!self::isNamed($frame)) {
+				continue;
+			}
+
 			$add = $this->read[$container . "\0" . $key] ??= self::conditionOf($creator, $frame, $call);
 			$adds[$add[0] . "\0" . implode("\0", $add[1])] = $add;
 		}
@@ -59,6 +64,14 @@ final class AddConditions
 		ksort($adds, SORT_STRING);
 
 		return array_values($adds);
+	}
+
+	/**
+	 * Whether a tip can name the body: a closure and the code of a script have no name to read it by.
+	 */
+	private static function isNamed(Frame $frame): bool
+	{
+		return preg_match('~^[\\\\\w]+(?:::\w+)?\(\)$~', $frame->label()) === 1;
 	}
 
 	/**
@@ -72,7 +85,7 @@ final class AddConditions
 		$added = $call;
 		while (true) {
 			$terms = EnclosingConditions::of($at->getNode(), $added);
-			if ($terms !== null && $terms !== []) {
+			if ($terms !== null && $terms !== [] && self::isNamed($at)) {
 				return [$at->label(), $terms];
 			}
 

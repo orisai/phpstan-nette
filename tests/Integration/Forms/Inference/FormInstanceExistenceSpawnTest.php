@@ -388,6 +388,8 @@ PHP);
 		self::assertSame(
 			[
 				"reader.latte:3 Control 'nope' does not exist on form 'form' (ReaderPresenter).",
+				"reader.latte:4 Control 'filled' may not exist on form 'form' (ReaderPresenter).",
+				"reader.latte:5 Control 'written' may not exist on form 'form' (ReaderPresenter).",
 				"reader.latte:6 Control 'other' does not exist on form 'form' (ReaderPresenter).",
 			],
 			$findings,
@@ -479,7 +481,10 @@ PHP);
 			. ' src/FedFormPresenter.php). Check it with isset() or getComponent($name, false) first.';
 		self::assertSame([$possibly, $certain[1]], $php($this->findings([])));
 		self::assertSame(
-			["fed.latte:3 Control 'unfed' does not exist on form 'form' (FedFormPresenter)."],
+			[
+				"fed.latte:2 Control 'fed' may not exist on form 'form' (FedFormPresenter).",
+				"fed.latte:3 Control 'unfed' does not exist on form 'form' (FedFormPresenter).",
+			],
 			$template($this->findings([], true)),
 		);
 	}

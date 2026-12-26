@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Forms\Rule\FormShapeUnknownAccessRule;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\ComponentPathAccess;
 
 /**
  * @extends InferenceRuleTest<FormShapeUnknownAccessRule>
@@ -79,7 +80,9 @@ final class InferenceComponentPathRuleTest extends InferenceRuleTest
 				[
 					"Form component 'outer-a' may not exist.",
 					269,
-					'The form holds it on some paths only. Check it with isset() or getComponent($name, false) first.',
+					'The form holds it on some paths only. ' . ComponentPathAccess::class
+						. "::cp22() adds it to 'outer' on some paths only."
+						. ' Check it with isset() or getComponent($name, false) first.',
 				],
 			],
 		);
