@@ -95,9 +95,9 @@ final class RenderWalkBench
 
 	#[DataProvider('sets')]
 	#[Warmup(1)]
-	#[ExpectedFor(dataSet: 'App', instructions: '6.728B', cycles: '8.328B', memory: '40.69MiB')]
-	#[ExpectedFor(dataSet: 'Fleet', instructions: '1.236B', cycles: '1.553B', memory: '8.456MiB')]
-	#[ExpectedFor(dataSet: 'StressPresenter', instructions: '25.53B', cycles: '30.98B', memory: '200.7MiB')]
+	#[ExpectedFor(dataSet: 'App', instructions: '5.233B', cycles: '6.553B', memory: '33.53MiB')]
+	#[ExpectedFor(dataSet: 'Fleet', instructions: '1.080B', cycles: '1.365B', memory: '7.471MiB')]
+	#[ExpectedFor(dataSet: 'StressPresenter', instructions: '9.373B', cycles: '11.54B', memory: '68.80MiB')]
 	public function benchWalk(string $set): int
 	{
 		$walk = new RenderFactsAssembler(

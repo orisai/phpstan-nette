@@ -6,6 +6,7 @@ use Closure;
 use LogicException;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use Tally\Attribute\Before;
+use Tally\Attribute\Expected;
 use Tally\ScratchDirectory;
 use Tests\OriPhpstan\Nette\Benchmark\Outside\ListControl;
 use function assert;
@@ -51,6 +52,7 @@ final class SharedStoreBench
 		$this->ask = self::asking($projects);
 	}
 
+	#[Expected(instructions: '8.776B', cycles: '10.55B', memory: '79.42MiB')]
 	public function benchOutsideAdds(): int
 	{
 		if ($this->ask === null) {
