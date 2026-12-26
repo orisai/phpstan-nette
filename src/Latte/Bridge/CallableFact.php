@@ -120,6 +120,27 @@ final class CallableFact
 	}
 
 	/**
+	 * @param CallableShape $data
+	 */
+	public static function fromArray(array $data): self
+	{
+		/** @var list<Variant> $variants */
+		$variants = $data['variants'] ?? [];
+
+		return new self(
+			$data['name'],
+			$data['kind'],
+			$data['target'],
+			$data['contentAware'],
+			$data['certainty'],
+			$data['sites'],
+			$data['body'] ?? '',
+			$data['renderers'] ?? [],
+			$variants,
+		);
+	}
+
+	/**
 	 * @param list<array{file: string, line: int}> $sites
 	 * @return list<array{file: string, line: int}>
 	 */
@@ -142,27 +163,6 @@ final class CallableFact
 		});
 
 		return $sites;
-	}
-
-	/**
-	 * @param CallableShape $data
-	 */
-	public static function fromArray(array $data): self
-	{
-		/** @var list<Variant> $variants */
-		$variants = $data['variants'] ?? [];
-
-		return new self(
-			$data['name'],
-			$data['kind'],
-			$data['target'],
-			$data['contentAware'],
-			$data['certainty'],
-			$data['sites'],
-			$data['body'] ?? '',
-			$data['renderers'] ?? [],
-			$variants,
-		);
 	}
 
 	public function getName(): string

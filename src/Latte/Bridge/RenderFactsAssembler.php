@@ -25,7 +25,7 @@ use OriPhpstan\Nette\Latte\Packages\Datagrid\DatagridBinding;
 use OriPhpstan\Nette\Latte\Packages\Datagrid\DatagridModel;
 use OriPhpstan\Nette\NetteTracing\EventHandlerSource;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
-use OriPhpstan\Nette\Support\NamedMethods;
+use OriPhpstan\Nette\NetteTracing\WrittenMethods;
 use OriPhpstan\Trace\Debug\DumpedTrace;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Hierarchy\Finality;
@@ -47,8 +47,8 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\FileTypeMapper;
 use PHPStan\Type\ObjectType;
-use Throwable;
 use ReflectionNamedType;
+use Throwable;
 use function array_key_exists;
 use function array_keys;
 use function array_merge;
@@ -1019,7 +1019,7 @@ final class RenderFactsAssembler
 	 */
 	private function takesATemplate(ClassReflection $classReflection): bool
 	{
-		foreach (NamedMethods::writtenIn(
+		foreach (WrittenMethods::in(
 			$classReflection->getNativeReflection(),
 			[$this->firstPartyPaths, 'contains'],
 		) as $method) {

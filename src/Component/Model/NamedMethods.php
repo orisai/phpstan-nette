@@ -1,11 +1,10 @@
 <?php declare(strict_types = 1);
 
-namespace OriPhpstan\Nette\Support;
+namespace OriPhpstan\Nette\Component\Model;
 
 use PHPStan\BetterReflection\Reflection\Adapter\ReflectionClass;
 use PHPStan\BetterReflection\Reflection\Adapter\ReflectionEnum;
 use PHPStan\BetterReflection\Reflection\Adapter\ReflectionMethod;
-use PHPStan\BetterReflection\Util\FileHelper;
 use function strlen;
 use function strncasecmp;
 
@@ -50,27 +49,6 @@ final class NamedMethods
 		$methods = [];
 		foreach ($class->getBetterReflection()->getMethods() as $method) {
 			if ($method->getImplementingClass()->getName() === $declaring) {
-				$methods[] = new ReflectionMethod($method);
-			}
-		}
-
-		return $methods;
-	}
-
-	/**
-	 * The methods written in the accepted files, each file asked about once, in the order getMethods() lists them.
-	 *
-	 * @param ReflectionClass|ReflectionEnum $class
-	 * @param callable(string): bool $accepts
-	 * @return list<ReflectionMethod>
-	 */
-	public static function writtenIn($class, callable $accepts): array
-	{
-		$accepted = [];
-		$methods = [];
-		foreach ($class->getBetterReflection()->getMethods() as $method) {
-			$file = $method->getFileName();
-			if ($file !== null && ($accepted[$file] ??= $accepts(FileHelper::normalizeSystemPath($file)))) {
 				$methods[] = new ReflectionMethod($method);
 			}
 		}

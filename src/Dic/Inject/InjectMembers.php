@@ -3,7 +3,6 @@
 namespace OriPhpstan\Nette\Dic\Inject;
 
 use Nette\DI\Attributes\Inject;
-use OriPhpstan\Nette\Support\NamedMethods;
 use PHPStan\BetterReflection\Reflection\Adapter\ReflectionMethod;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ExtendedPropertyReflection;
@@ -28,8 +27,8 @@ final class InjectMembers
 	public static function methods(ClassReflection $class): array
 	{
 		$methods = [];
-		foreach (NamedMethods::startingWith($class->getNativeReflection(), 'inject') as $method) {
-			if (self::isMethod($method)) {
+		foreach ($class->getNativeReflection()->getBetterReflection()->getMethods() as $name => $method) {
+			if (strncmp($name, 'inject', 6) === 0 && self::isMethod(new ReflectionMethod($method))) {
 				$methods[] = $method->getName();
 			}
 		}

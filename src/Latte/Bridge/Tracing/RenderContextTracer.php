@@ -26,7 +26,7 @@ use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\NetteTracing\SignalArm;
 use OriPhpstan\Nette\NetteTracing\SignalWiring;
 use OriPhpstan\Nette\NetteTracing\SmartObjectEvents;
-use OriPhpstan\Nette\Support\NamedMethods;
+use OriPhpstan\Nette\NetteTracing\WrittenMethods;
 use OriPhpstan\Trace\Compose\Composer;
 use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\Frame;
@@ -1792,6 +1792,7 @@ final class RenderContextTracer
 	}
 
 	/**
+	 * @param list<ReflectionMethod> $all
 	 * @return list<ReflectionMethod>
 	 */
 	private function publicMethods(array $all, ClassReflection $class): array
@@ -1930,7 +1931,7 @@ final class RenderContextTracer
 	): array
 	{
 		$methods = [];
-		foreach (NamedMethods::writtenIn(
+		foreach (WrittenMethods::in(
 			$class->getNativeReflection(),
 			[$this->boundary, 'isFirstParty'],
 		) as $method) {
