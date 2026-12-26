@@ -27,7 +27,6 @@ use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ArrayItem;
-use PhpParser\Node\ClosureUse;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -134,9 +133,6 @@ final class ComponentTreeModel
 	private ?HierarchyOverrides $overrides;
 
 	private bool $lazyReadsYieldLaterAdds;
-
-	/** @var array<string, array{FunctionLike, bool}> */
-	private array $writes = [];
 
 	/** @var array<string, array{FunctionLike, list<array{Expr, bool|null, list<int|string>}>|null}> */
 	private array $definitions = [];
@@ -1687,7 +1683,7 @@ final class ComponentTreeModel
 			}
 
 			if ($parameter) {
-				if ($this->writes($node, $name)) {
+				if (WrittenLocals::of($node)->mayWrite($name)) {
 					return false;
 				}
 
@@ -1834,7 +1830,7 @@ final class ComponentTreeModel
 		$node = $frame->getNode();
 		foreach ($node->getParams() as $param) {
 			if ($param->var instanceof Variable && $param->var->name === $expr->name) {
-				$bound = $this->writes($node, $expr->name) ? null : $frame->boundParameter($expr->name);
+				$bound = WrittenLocals::of($node)->mayWrite($expr->name) ? null : $frame->boundParameter($expr->name);
 
 				return $bound === null ? null : $this->literalsOf($bound[0], $bound[1], $integer, $depth + 1);
 			}
@@ -1946,7 +1942,7 @@ final class ComponentTreeModel
 
 		foreach ($node->getParams() as $param) {
 			if ($param->var instanceof Variable && $param->var->name === $expr->name) {
-				$bound = $param->byRef || $this->writes($node, $expr->name)
+				$bound = $param->byRef || WrittenLocals::of($node)->mayWrite($expr->name)
 					? null
 					: $frame->boundParameter($expr->name);
 
@@ -2019,7 +2015,7 @@ final class ComponentTreeModel
 			$node = $frame->getNode();
 			foreach ($node->getParams() as $param) {
 				if ($param->var instanceof Variable && $param->var->name === $expr->name) {
-					$bound = $this->writes($node, $expr->name) ? null : $frame->boundParameter($expr->name);
+					$bound = WrittenLocals::of($node)->mayWrite($expr->name) ? null : $frame->boundParameter($expr->name);
 					if ($bound !== null && $depth < ComponentTree::MAX_DEPTH) {
 						$cases = $this->enumCasesOf($bound[0], $bound[1], $depth + 1);
 						if ($cases !== null) {
@@ -2249,7 +2245,7 @@ final class ComponentTreeModel
 
 		foreach ($node->getParams() as $param) {
 			if ($param->var instanceof Variable && $param->var->name === $expr->name) {
-				$bound = $param->byRef || $this->writes($node, $expr->name)
+				$bound = $param->byRef || WrittenLocals::of($node)->mayWrite($expr->name)
 					? null
 					: $frame->boundParameter($expr->name);
 
@@ -2876,58 +2872,7 @@ final class ComponentTreeModel
 			$null = $this->boundToNull($expr, $in, $depth + 1);
 		}
 
-		return $null === null || $this->writes($frame->getNode(), $variable->name) ? null : $null;
-	}
-
-	/**
-	 * Whether a body may change what a variable of its own holds after it is bound.
-	 */
-	private function writes(FunctionLike $node, string $name): bool
-	{
-		$key = spl_object_id($node) . "\0" . $name;
-		$known = $this->writes[$key] ?? null;
-		if ($known !== null && $known[0] === $node) {
-			return $known[1];
-		}
-
-		$writes = (new NodeFinder())->findFirst(
-			$node->getStmts() ?? [],
-			static function (Node $inner) use ($name): bool {
-				if ($inner instanceof Variable) {
-					return !is_string($inner->name);
-				}
-
-				if ($inner instanceof Assign || $inner instanceof AssignRef || $inner instanceof AssignOp) {
-					return self::names($inner->var, $name);
-				}
-
-				if ($inner instanceof Unset_) {
-					foreach ($inner->vars as $var) {
-						if (self::names($var, $name)) {
-							return true;
-						}
-					}
-
-					return false;
-				}
-
-				if ($inner instanceof Foreach_) {
-					return self::names($inner->valueVar, $name)
-						|| ($inner->keyVar !== null && self::names($inner->keyVar, $name));
-				}
-
-				if ($inner instanceof ClosureUse) {
-					return $inner->byRef && $inner->var->name === $name;
-				}
-
-				return $inner instanceof Static_ || $inner instanceof Global_
-					|| ($inner instanceof FuncCall && $inner->name instanceof Name
-						&& in_array(strtolower($inner->name->toString()), ['extract', 'parse_str'], true));
-			},
-		) !== null;
-		$this->writes[$key] = [$node, $writes];
-
-		return $writes;
+		return $null === null || WrittenLocals::of($frame->getNode())->mayWrite($variable->name) ? null : $null;
 	}
 
 	private static function names(Expr $target, string $name): bool
