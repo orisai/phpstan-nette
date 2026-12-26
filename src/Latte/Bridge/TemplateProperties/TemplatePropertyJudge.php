@@ -126,6 +126,12 @@ final class TemplatePropertyJudge
 	/** @var array<string, list<string>> */
 	private array $subclasses = [];
 
+	/** @var array<string, list<string>> */
+	private array $mentioning = [];
+
+	/** @var array<string, list<string>> */
+	private array $using = [];
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 */
@@ -193,21 +199,22 @@ final class TemplatePropertyJudge
 		$this->questions->computing('template properties');
 		$this->files = $files;
 		try {
-			$this->store->replace($key, $this->answers($renderers, $files));
+			$this->store->replace($key, $this->answers($renderers));
 		} finally {
 			$this->files = [];
 			$this->uses->release();
 			$this->attachments = [];
 			$this->subclasses = [];
+			$this->mentioning = [];
+			$this->using = [];
 		}
 	}
 
 	/**
 	 * @param array<string, PhpRenderFacts> $renderers
-	 * @param list<string> $files
 	 * @return Answers
 	 */
-	private function answers(array $renderers, array $files): array
+	private function answers(array $renderers): array
 	{
 		/** @var array<string, array<string, bool>> $renderersOf */
 		$renderersOf = [];
@@ -285,13 +292,13 @@ final class TemplatePropertyJudge
 				$judgedRenderers[$name] = [$renderers[$name], $own, $ownClasses[$name], $actionClasses[$name]];
 			}
 
-			$allowed = $this->allowedFiles($templateClass, $judgedRenderers, $files);
+			$allowed = $this->allowedFiles($templateClass, $judgedRenderers);
 			if ($allowed === null) {
 				continue;
 			}
 
 			foreach (array_keys($properties) as $property) {
-				$verdict = $this->judgeProperty($templateClass, $property, $judgedRenderers, $allowed, $files);
+				$verdict = $this->judgeProperty($templateClass, $property, $judgedRenderers, $allowed);
 				if ($verdict === null) {
 					continue;
 				}
@@ -314,7 +321,7 @@ final class TemplatePropertyJudge
 		foreach ($declared as $declaring => $properties) {
 			ksort($properties, SORT_STRING);
 			foreach (array_keys($properties) as $property) {
-				$state = $this->declaredState($declaring, $property, $judged, $renderersOf, $files);
+				$state = $this->declaredState($declaring, $property, $judged, $renderersOf);
 				if ($state !== null) {
 					$classes[$declaring][$property] = $state;
 				}
@@ -465,15 +472,13 @@ final class TemplatePropertyJudge
 	 *
 	 * @param array<string, array<string, TemplatePropertyStore::INITIALISED|TemplatePropertyStore::REPORTED>> $judged
 	 * @param array<string, array<string, bool>> $renderersOf
-	 * @param list<string> $files
 	 * @return TemplatePropertyStore::INITIALISED|TemplatePropertyStore::REPORTED|null null leaves it to PHPStan
 	 */
 	private function declaredState(
 		string $declaring,
 		string $property,
 		array $judged,
-		array $renderersOf,
-		array $files
+		array $renderersOf
 	): ?string
 	{
 		$state = null;
@@ -484,7 +489,7 @@ final class TemplatePropertyJudge
 				continue;
 			}
 
-			if (isset($renderersOf[$class]) || $this->allowedFiles($class, [], $files) === null) {
+			if (isset($renderersOf[$class]) || $this->allowedFiles($class, []) === null) {
 				return null;
 			}
 		}
@@ -740,12 +745,11 @@ final class TemplatePropertyJudge
 			}
 		}
 
-		foreach ($this->files as $file) {
-			if (
-				($this->tokenFacts->mentions($file, 'changeaction') || $this->tokenFacts->mentions($file, 'switch'))
-				&& $this->usesOf($file)->changesAction()
-			) {
-				return null;
+		foreach (['changeaction', 'switch'] as $name) {
+			foreach ($this->filesMentioning($name) as $file) {
+				if ($this->usesOf($file)->changesAction()) {
+					return null;
+				}
 			}
 		}
 
@@ -911,11 +915,10 @@ final class TemplatePropertyJudge
 	 * renderers read; a file only reading or writing its properties, or uncounted test code, is no obstacle.
 	 *
 	 * @param array<string, array{PhpRenderFacts, bool, list<string>, array{array<string, string|null>, list<string>}|null}> $renderers
-	 * @param list<string> $files
 	 * @return array<string, true>|null null where another first-party file may create the template, render it or hand
 	 *   it on
 	 */
-	private function allowedFiles(string $templateClass, array $renderers, array $files): ?array
+	private function allowedFiles(string $templateClass, array $renderers): ?array
 	{
 		$allowed = [];
 		foreach ($renderers as [$facts]) {
@@ -925,23 +928,35 @@ final class TemplatePropertyJudge
 		}
 
 		foreach ($this->lineage($templateClass) as $class) {
-			$name = self::shortName($class);
-			foreach ($files as $file) {
-				if (isset($allowed[$file]) || !$this->tokenFacts->mentions($file, $name)) {
-					continue;
-				}
-
-				if ($this->declaresSubclass($file, $class)) {
-					continue;
-				}
-
-				if (!$this->testCode->isExcluded($file) && $this->mayCreateOrHandOn($this->usesOf($file), $class)) {
+			foreach ($this->filesUsing($class) as $file) {
+				if (!isset($allowed[$file]) && $this->mayCreateOrHandOn($this->usesOf($file), $class)) {
 					return null;
 				}
 			}
 		}
 
 		return $allowed;
+	}
+
+	/**
+	 * The files mentioning the class that declare neither it nor a subclass and are not uncounted test code.
+	 *
+	 * @return list<string>
+	 */
+	private function filesUsing(string $class): array
+	{
+		if (isset($this->using[$class])) {
+			return $this->using[$class];
+		}
+
+		$using = [];
+		foreach ($this->filesMentioning(self::shortName($class)) as $file) {
+			if (!$this->testCode->isExcluded($file) && !$this->declaresSubclass($file, $class)) {
+				$using[] = $file;
+			}
+		}
+
+		return $this->using[$class] = $using;
 	}
 
 	private function declaresSubclass(string $file, string $class): bool
@@ -1057,7 +1072,6 @@ final class TemplatePropertyJudge
 	/**
 	 * @param array<string, array{PhpRenderFacts, bool, list<string>, array{array<string, string|null>, list<string>}|null}> $renderers
 	 * @param array<string, true> $allowed
-	 * @param list<string> $files
 	 * @return list<array{string, Finding}>|null null leaves the property to PHPStan, empty says it is initialised,
 	 *   otherwise the findings at each render call whose renders or template factory do not all assign it
 	 */
@@ -1065,8 +1079,7 @@ final class TemplatePropertyJudge
 		string $templateClass,
 		string $property,
 		array $renderers,
-		array $allowed,
-		array $files
+		array $allowed
 	): ?array
 	{
 		$findings = [];
@@ -1078,7 +1091,6 @@ final class TemplatePropertyJudge
 				$renderer,
 				[$facts, $own, $ownClasses, $byAction],
 				$allowed,
-				$files,
 				$outside,
 				false,
 			);
@@ -1096,7 +1108,6 @@ final class TemplatePropertyJudge
 				$renderer,
 				[$facts, $own, $ownClasses, $byAction],
 				$allowed,
-				$files,
 				$outside,
 			);
 			foreach ($unattached as $finding) {
@@ -1113,7 +1124,6 @@ final class TemplatePropertyJudge
 	 *
 	 * @param array{PhpRenderFacts, bool, list<string>, array{array<string, string|null>, list<string>}|null} $judged
 	 * @param array<string, true> $allowed
-	 * @param list<string> $files
 	 * @param string|false|null $outside
 	 * @return list<array{string, Finding}>
 	 */
@@ -1123,7 +1133,6 @@ final class TemplatePropertyJudge
 		string $renderer,
 		array $judged,
 		array $allowed,
-		array $files,
 		&$outside
 	): array
 	{
@@ -1143,7 +1152,6 @@ final class TemplatePropertyJudge
 			$renderer,
 			$judged,
 			$allowed,
-			$files,
 			$outside,
 			true,
 		);
@@ -1185,7 +1193,6 @@ final class TemplatePropertyJudge
 	/**
 	 * @param array{PhpRenderFacts, bool, list<string>, array{array<string, string|null>, list<string>}|null} $judged
 	 * @param array<string, true> $allowed
-	 * @param list<string> $files
 	 * @param string|false|null $outside
 	 * @return list<array{string, Finding}>|null
 	 */
@@ -1195,7 +1202,6 @@ final class TemplatePropertyJudge
 		string $renderer,
 		array $judged,
 		array $allowed,
-		array $files,
 		&$outside,
 		bool $unattached
 	): ?array
@@ -1281,7 +1287,7 @@ final class TemplatePropertyJudge
 		$certain = !$touched;
 		$outsideTip = null;
 		if ($certain && $locations !== []) {
-			$outside ??= $this->writtenOutside($templateClass, $property, $allowed, $files) ?? false;
+			$outside ??= $this->writtenOutside($templateClass, $property, $allowed) ?? false;
 			if ($outside !== false) {
 				$certain = false;
 				$outsideTip = sprintf(
@@ -1999,6 +2005,10 @@ final class TemplatePropertyJudge
 	 */
 	private function filesMentioning(string $lowercaseName): array
 	{
+		if (isset($this->mentioning[$lowercaseName])) {
+			return $this->mentioning[$lowercaseName];
+		}
+
 		$mentioning = [];
 		foreach ($this->files as $file) {
 			if ($this->tokenFacts->mentions($file, $lowercaseName)) {
@@ -2006,7 +2016,7 @@ final class TemplatePropertyJudge
 			}
 		}
 
-		return $mentioning;
+		return $this->mentioning[$lowercaseName] = $mentioning;
 	}
 
 	/**
@@ -2014,9 +2024,8 @@ final class TemplatePropertyJudge
 	 * value of the class or a supertype, a template the trace knows, or a value of unknown class where such may be.
 	 *
 	 * @param array<string, true> $allowed
-	 * @param list<string> $files
 	 */
-	private function writtenOutside(string $templateClass, string $property, array $allowed, array $files): ?string
+	private function writtenOutside(string $templateClass, string $property, array $allowed): ?string
 	{
 		$types = [FileUses::TEMPLATE => true];
 		foreach ($this->reflectionProvider->getClass($templateClass)->getAncestors() as $ancestor) {
@@ -2024,12 +2033,8 @@ final class TemplatePropertyJudge
 		}
 
 		$sites = [];
-		foreach ($files as $file) {
-			if (
-				isset($allowed[$file])
-				|| $this->testCode->isExcluded($file)
-				|| !$this->tokenFacts->mentions($file, strtolower($property))
-			) {
+		foreach ($this->filesMentioning(strtolower($property)) as $file) {
+			if (isset($allowed[$file]) || $this->testCode->isExcluded($file)) {
 				continue;
 			}
 

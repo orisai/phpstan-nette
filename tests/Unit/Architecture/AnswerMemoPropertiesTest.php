@@ -213,6 +213,8 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				'files' => self::INPUT_ONLY,
 				'attachments' => 'the build\'s attachment verdicts over its files, dropped when the build ends',
 				'subclasses' => 'the build\'s concrete subclasses of a template class over its files, dropped when the build ends',
+				'mentioning' => self::INPUT_ONLY,
+				'using' => 'the build\'s files naming a class without declaring a subclass of it, dropped when the build ends',
 			],
 			'Latte/Bridge/Tracing/AssignedValueTyper.php' => array_fill_keys(
 				['resolving', 'provisional', 'assumed', 'locals', 'declared'],
