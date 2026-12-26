@@ -25,10 +25,15 @@ use function unlink;
 use function unserialize;
 use const GLOB_ONLYDIR;
 use const LOCK_EX;
+use const LOCK_NB;
 use const LOCK_UN;
 
 final class FormShapeCache
 {
+
+	public const CLAIM_JOINED_ANSWER = 1;
+
+	public const CLAIM_OUTSIDE_ADDS = 2;
 
 	private const REMEMBER_CACHE_LIMIT = 2048;
 
@@ -52,6 +57,8 @@ final class FormShapeCache
 	private DependencyRecorder $recorder;
 
 	private BoundedMap $rememberCache;
+
+	private int $claimedRank = 0;
 
 	/**
 	 * @param list<string> $analysedPaths
@@ -202,6 +209,75 @@ final class FormShapeCache
 	}
 
 	/**
+	 * Claims the computing of a value, waiting where a peer computes it: the holder reads the store once more, computes
+	 * and stores the value, and releases the claim.
+	 *
+	 * @param self::CLAIM_* $rank a process waits only for a rank above every one it holds, so no two wait for each other
+	 * @return ComputationClaim|false|null false where a peer computes the value and $wait is false, null for a value every
+	 *   process computes on its own
+	 */
+	public function claim(string $key, int $rank, bool $wait = true)
+	{
+		if ($rank <= $this->claimedRank || $this->isUnkept($key)) {
+			return null;
+		}
+
+		$lock = $this->acquireLock(sha1('claim|' . $key), $wait);
+		if ($lock === false || $lock === null) {
+			return $lock;
+		}
+
+		$claim = new ComputationClaim($lock, $this->claimedRank);
+		$this->claimedRank = $rank;
+		if ($this->isUnkept($key)) {
+			$this->release($claim);
+
+			return null;
+		}
+
+		return $claim;
+	}
+
+	public function release(ComputationClaim $claim): void
+	{
+		$this->claimedRank = $claim->getOuterRank();
+		$this->releaseLock($claim->getLock());
+	}
+
+	/**
+	 * Notes that the value computed for the key cannot be kept: while the validation holds, no process waits for it.
+	 *
+	 * @param array<string, string> $validation
+	 */
+	public function markUnkept(string $key, array $validation): void
+	{
+		$this->writeEntry(sha1('unkept|' . $key), true, $validation);
+	}
+
+	/** Whether some process computed the value of the key and could not keep it. */
+	public function isUnkept(string $key): bool
+	{
+		return $this->readEntry(sha1('unkept|' . $key)) !== null;
+	}
+
+	public function isKept(string $key): bool
+	{
+		return $this->readEntry(sha1('validated|' . $key)) !== null;
+	}
+
+	/**
+	 * The value stored under the key while its validation holds.
+	 *
+	 * @return mixed null where there is none
+	 */
+	public function readValidated(string $key)
+	{
+		$entry = $this->readEntry(sha1('validated|' . $key));
+
+		return $entry === null ? null : $entry['v'];
+	}
+
+	/**
 	 * The RegistrationIndex's built map of mutation sites, content-addressed by a universe manifest hash; one process folds them
 	 * under an exclusive lock, peers reaching the same manifest wait and load its result.
 	 *
@@ -327,9 +403,10 @@ final class FormShapeCache
 	}
 
 	/**
-	 * @return resource|null
+	 * @return ($wait is true ? resource|null : resource|false|null) null where no lock file can be opened, false where a
+	 *   peer holds it
 	 */
-	private function acquireLock(string $key)
+	private function acquireLock(string $key, bool $wait = true)
 	{
 		try {
 			FileSystem::createDir($this->directory());
@@ -342,7 +419,11 @@ final class FormShapeCache
 			return null;
 		}
 
-		@flock($handle, LOCK_EX);
+		if (!@flock($handle, $wait ? LOCK_EX : LOCK_EX | LOCK_NB, $busy) && $busy === 1) {
+			fclose($handle);
+
+			return false;
+		}
 
 		return $handle;
 	}

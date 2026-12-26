@@ -28,6 +28,7 @@ without Xdebug and PCOV, which Tally strips.
 | `FormShapeBench::benchShapes@cold`, `@warm` | the scope analysis of the Forms `DumpType` corpus with every `dumpType()` argument resolved, without rules and collectors: the shapes Forms infers, with an empty shape store and with the store the same pass wrote |
 | `AnalysisBench::benchAnalyse@L`, `@F1`, `@F2`, `@LF` | a whole in-process analysis of a corpus as `phpstan analyse --debug` runs it, with the configs in `tools/tally/analysis` (`L`: Latte `App` + `Fleet`, `F1` and `F2`: the two halves of Forms `DumpType`, `LF`: `LatteForms`): the pre-analysis hooks (Latte's discovery build), every file, the rules on collected data and the ignored errors; it reports the same errors the CLI does over the same config |
 | `AnalysisBench::benchAnalyse@F2-forms-off` | `F2` with Forms off: the cost of Forms reads off `F2` minus this |
+| `SharedStoreBench::benchOutsideAdds` | four containers over one shape store, as the workers of a run, each asking for the form of an abstract base with 24 subclasses and of one of them (`O`: `tests/Benchmark/Outside`), which two actions of a presenter write into through a deep call tree: what one computes the others read |
 
 Every case runs in one process: `base.neon` sets `parallel.maximumNumberOfProcesses: 1`, so the pre-analysis build runs in
 the process Tally counts. The work of forked workers would run under the simulation without being counted, and a

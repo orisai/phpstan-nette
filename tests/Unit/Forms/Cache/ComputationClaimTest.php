@@ -1,0 +1,97 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\Forms\Cache;
+
+use Nette\Utils\FileSystem;
+use OriPhpstan\Nette\Forms\Cache\ComputationClaim;
+use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
+
+/**
+ * One process claims the computing of a value its peers wait for; two caches over one directory stand for two processes.
+ */
+final class ComputationClaimTest extends BaseTestCase
+{
+
+	private string $dir;
+
+	protected function setUp(): void
+	{
+		parent::setUp();
+		$this->dir = TempDirectory::path('orisai-computation-claim');
+	}
+
+	protected function tearDown(): void
+	{
+		FileSystem::delete($this->dir);
+		parent::tearDown();
+	}
+
+	public function testAPeerIsRefusedAClaimedValueUntilItIsReleased(): void
+	{
+		$cache = $this->cache();
+		$peer = $this->cache();
+		$claim = $cache->claim('key', FormShapeCache::CLAIM_OUTSIDE_ADDS);
+		self::assertInstanceOf(ComputationClaim::class, $claim);
+
+		self::assertFalse($peer->claim('key', FormShapeCache::CLAIM_OUTSIDE_ADDS, false));
+		$other = $peer->claim('other', FormShapeCache::CLAIM_OUTSIDE_ADDS, false);
+		self::assertInstanceOf(ComputationClaim::class, $other);
+		$peer->release($other);
+
+		self::assertNull($peer->readValidated('key'));
+		self::assertFalse($peer->isKept('key'));
+		$cache->storeValidated('key', 'value', []);
+		$cache->release($claim);
+
+		$late = $peer->claim('key', FormShapeCache::CLAIM_OUTSIDE_ADDS, false);
+		self::assertInstanceOf(ComputationClaim::class, $late);
+		self::assertSame('value', $peer->readValidated('key'));
+		self::assertTrue($peer->isKept('key'));
+		$peer->release($late);
+	}
+
+	/** Two processes waiting for a value the other holds would never end. */
+	public function testAHolderWaitsOnlyForAHigherRank(): void
+	{
+		$cache = $this->cache();
+		$joined = $cache->claim('joined', FormShapeCache::CLAIM_JOINED_ANSWER);
+		self::assertInstanceOf(ComputationClaim::class, $joined);
+		self::assertNull($cache->claim('other joined', FormShapeCache::CLAIM_JOINED_ANSWER));
+
+		$outside = $cache->claim('outside', FormShapeCache::CLAIM_OUTSIDE_ADDS);
+		self::assertInstanceOf(ComputationClaim::class, $outside);
+		self::assertNull($cache->claim('other outside', FormShapeCache::CLAIM_OUTSIDE_ADDS));
+		self::assertNull($cache->claim('other joined', FormShapeCache::CLAIM_JOINED_ANSWER));
+		$cache->release($outside);
+
+		self::assertNull($cache->claim('other joined', FormShapeCache::CLAIM_JOINED_ANSWER));
+		$cache->release($joined);
+		self::assertInstanceOf(
+			ComputationClaim::class,
+			$cache->claim('other joined', FormShapeCache::CLAIM_JOINED_ANSWER),
+		);
+	}
+
+	public function testNoProcessWaitsForAValueThatCannotBeKept(): void
+	{
+		$file = $this->dir . '/read.php';
+		FileSystem::write($file, '<?php');
+		$cache = $this->cache();
+		self::assertFalse($cache->isUnkept('key'));
+		$cache->markUnkept('key', [$file => (string) $cache->recorder()->hash($file)]);
+
+		self::assertTrue($this->cache()->isUnkept('key'));
+		self::assertNull($this->cache()->claim('key', FormShapeCache::CLAIM_JOINED_ANSWER));
+
+		FileSystem::write($file, '<?php changed();');
+		self::assertFalse($this->cache()->isUnkept('key'));
+	}
+
+	private function cache(): FormShapeCache
+	{
+		return new FormShapeCache($this->dir . '/store', null, 'code');
+	}
+
+}

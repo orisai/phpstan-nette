@@ -1,0 +1,9 @@
+includes:
+	- base.neon
+parameters:
+	paths:
+		- ../../../tests/Benchmark/Outside
+	orisai:
+		trace:
+			testPaths:
+				- %currentWorkingDirectory%/tests/Benchmark/Outside
