@@ -477,8 +477,8 @@ scope before the expression, so the read that proves is still judged.
   facts of reads that failed. A tag of a form in such a `try` stays reported each time, as it is not guarded either.
 - **An overridden `offsetGet()`** may give a component the container does not hold. A read by an offset that may run an
   override, of the class, a scanned subclass or a renderer, proves the next reads by an offset only, not `getComponent()`
-  or `{control}`; `PassedReads` keeps every read and, apart, the reads
-  by `getComponent()`, and asks `OverriddenReads` where only the first is known.
+  or `{control}`; `PassedReads` keeps every read and, apart, the reads by `getComponent()`, and asks
+  `OverriddenReads` where only the first is known.
 - **A certain `noSuchComponent` is reported at each read**, as before: the fact drops only the possible verdict, in the
   pending entries of the end of the run too.
 - `render()` proves nothing for the template it renders: the template is analysed on its own, and no other narrowing of

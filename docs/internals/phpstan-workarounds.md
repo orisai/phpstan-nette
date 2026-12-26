@@ -473,8 +473,8 @@ expression. `PassedReadHandler` is therefore an `ExprHandler` of its own delegat
   forgets those by a write of another offset of an array holding the receiver.
 - The new scope takes over the types the old one resolved (`MutatingScope::$resolvedTypes`), as PHPStan does where its
   own change of a scope changes no type.
-- Whether a receiver keeps its value between two reads is asked as PHPStan does for its own
-  narrowing (`DefaultNarrowingHelper::isSubjectValueRemembered()`).
+- Whether a receiver keeps its value between two reads is asked as PHPStan does for its own narrowing
+  (`DefaultNarrowingHelper::isSubjectValueRemembered()`).
 
 ### Re-entrant event-callback resolution
 
