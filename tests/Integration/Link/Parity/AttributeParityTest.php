@@ -4,11 +4,9 @@ namespace Tests\OriPhpstan\Nette\Integration\Link\Parity;
 
 use Nette\Application\AbortException;
 use Nette\Application\UI\InvalidLinkException;
-use Nette\Routing\Route;
 use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\Status;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use function http_build_query;
-use function method_exists;
 
 /**
  * Link targets declared with PHP 8 syntax: union and mixed parameters, #[Persistent], #[Parameter], #[Requires] and
@@ -115,7 +113,7 @@ final class AttributeParityTest extends LinkParityTestCase
 		$from33 = InstalledVersionsGuard::satisfies('nette/application', '>=3.3');
 		$typeName = InstalledVersionsGuard::satisfies('nette/application', '>=3.2') ? 'int' : 'integer';
 		// Older routers leave the object to http_build_query(), which PHP versions write differently.
-		$enum = method_exists(Route::class, 'objectsToArrays')
+		$enum = InstalledVersionsGuard::satisfies('nette/routing', '>=3.1.5')
 			? ['name' => 'Active', 'value' => 'active']
 			: Status::Active;
 

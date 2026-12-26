@@ -120,11 +120,11 @@ final class TraceBoundsTest extends PHPStanTestCase
 		self::assertArrayHasKey('delimiter', $shape->getSlots());
 
 		$answers = [];
-		foreach (Finder::findFiles('*.ser')->from((string) $this->store) as $file) {
+		foreach (Finder::findFiles('*.ser')->from($this->store) as $file) {
 			$entry = unserialize(FileSystem::read((string) $file));
 			self::assertIsArray($entry);
 			if ($entry['v'] instanceof ShapeAnswer) {
-				$answers[] = array_map('basename', array_keys($entry['d']));
+				$answers[] = array_map(static fn ($file): string => basename((string) $file), array_keys($entry['d']));
 			}
 		}
 
