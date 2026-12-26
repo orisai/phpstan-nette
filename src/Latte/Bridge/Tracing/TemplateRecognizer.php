@@ -45,6 +45,7 @@ use PHPStan\Type\NullType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
+use function array_key_exists;
 use function count;
 use function dirname;
 use function in_array;
@@ -76,6 +77,12 @@ final class TemplateRecognizer
 	private CallResolver $calls;
 
 	private ?AbsentClassLog $absentClassLog;
+
+	/** @var array<string, array{type: Type, declaringClass: ClassReflection}|null> */
+	private array $propertySurfaces = [];
+
+	/** @var array<string, array{type: Type, declaringClass: ClassReflection}|null> */
+	private array $returnSurfaces = [];
 
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
@@ -120,29 +127,39 @@ final class TemplateRecognizer
 	 */
 	public function templatePropertySurface(ClassReflection $classReflection): ?array
 	{
-		$class = $classReflection;
-		while ($class !== null) {
-			$resolvedPhpDoc = $class->getResolvedPhpDoc();
-			if ($resolvedPhpDoc !== null) {
-				$tag = $resolvedPhpDoc->getPropertyTags()[self::TEMPLATE_PROPERTY] ?? null;
-				if ($tag !== null) {
-					$type = $tag->getReadableType() ?? $tag->getWritableType();
-					if ($type !== null) {
-						return ['type' => $type, 'declaringClass' => $class];
-					}
-				}
-			}
-
-			if ($class->hasNativeProperty(self::TEMPLATE_PROPERTY)) {
-				$property = $class->getNativeProperty(self::TEMPLATE_PROPERTY);
-
-				return ['type' => $property->getReadableType(), 'declaringClass' => $property->getDeclaringClass()];
-			}
-
-			$class = $class->getParentClass();
+		$key = $classReflection->getCacheKey();
+		if (!array_key_exists($key, $this->propertySurfaces)) {
+			$this->propertySurfaces[$key] = $this->declaredTemplateProperty($classReflection);
 		}
 
-		return null;
+		return $this->propertySurfaces[$key];
+	}
+
+	/**
+	 * @return array{type: Type, declaringClass: ClassReflection}|null
+	 */
+	private function declaredTemplateProperty(ClassReflection $class): ?array
+	{
+		$resolvedPhpDoc = $class->getResolvedPhpDoc();
+		if ($resolvedPhpDoc !== null) {
+			$tag = $resolvedPhpDoc->getPropertyTags()[self::TEMPLATE_PROPERTY] ?? null;
+			if ($tag !== null) {
+				$type = $tag->getReadableType() ?? $tag->getWritableType();
+				if ($type !== null) {
+					return ['type' => $type, 'declaringClass' => $class];
+				}
+			}
+		}
+
+		if ($class->hasNativeProperty(self::TEMPLATE_PROPERTY)) {
+			$property = $class->getNativeProperty(self::TEMPLATE_PROPERTY);
+
+			return ['type' => $property->getReadableType(), 'declaringClass' => $property->getDeclaringClass()];
+		}
+
+		$parent = $class->getParentClass();
+
+		return $parent === null ? null : $this->templatePropertySurface($parent);
 	}
 
 	/**
@@ -150,16 +167,16 @@ final class TemplateRecognizer
 	 */
 	public function methodReturnSurface(ClassReflection $owner, string $method): ?array
 	{
-		if (!$owner->hasNativeMethod($method)) {
-			return null;
+		$key = $owner->getCacheKey() . '::' . strtolower($method);
+		if (!array_key_exists($key, $this->returnSurfaces)) {
+			$reflection = $owner->hasNativeMethod($method) ? $owner->getNativeMethod($method) : null;
+			$this->returnSurfaces[$key] = $reflection === null ? null : [
+				'type' => $reflection->getVariants()[0]->getReturnType(),
+				'declaringClass' => $reflection->getDeclaringClass(),
+			];
 		}
 
-		$reflection = $owner->getNativeMethod($method);
-
-		return [
-			'type' => $reflection->getVariants()[0]->getReturnType(),
-			'declaringClass' => $reflection->getDeclaringClass(),
-		];
+		return $this->returnSurfaces[$key];
 	}
 
 	public function isTemplateIshType(?Type $type): bool
