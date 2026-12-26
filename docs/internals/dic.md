@@ -203,9 +203,11 @@ With the two [inject identifiers](#inject-members-the-container-does-not-set) th
 - static calls, skipping `self`/`static`/`parent`.
 
 - **Read once per run in the main process** before any worker starts (`DicUsageMetaExtension`, a pre-analysis
-  `ResultCacheMetaExtension`): a forked worker inherits the usages, a spawned one reads them from PHPStan's cache, kept
-  per container file under its content hash, the extractor's sources (`Dic/DeadCode`),
-  `DicUsageProvider::FORMAT_VERSION`, the PHP version and the PHPStan and nikic/php-parser versions.
+  `ResultCacheMetaExtension`): a forked worker inherits the usages, a spawned one reads them from PHPStan's cache
+  (`ContainerUsages`), kept per container file under its content hash, the extractor's sources (`Dic/DeadCode`),
+  `ContainerUsages::FORMAT_VERSION`, the PHP version and the PHPStan and nikic/php-parser versions.
+  `ConfiguredMethodNames` reads the same entries; the Latte pre-analysis asks it for the names before its walk workers
+  start.
   `DicPreAnalysisSpawnTest` counts the extractions (`dic usages`) per process, forked and spawned.
 - **It reads the compiled containers**, so it covers services an extension or a factory defines; the detector's own
   `NetteUsageProvider` (`containerNeonPaths`) reads NEON, and a member marked by both is harmless. It replaces a blanket

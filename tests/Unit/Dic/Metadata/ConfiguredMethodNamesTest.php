@@ -4,11 +4,16 @@ namespace Tests\OriPhpstan\Nette\Unit\Dic\Metadata;
 
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Dic\DeadCode\ContainerUsageExtractor;
+use OriPhpstan\Nette\Dic\DeadCode\ContainerUsages;
 use OriPhpstan\Nette\Dic\Metadata\ConfiguredMethodNames;
 use OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry;
+use OriPhpstan\Trace\Support\OpenQuestions;
+use PHPStan\Cache\Cache;
+use PHPStan\Cache\MemoryCacheStorage;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function array_keys;
+use function count;
 use function strncmp;
 
 /**
@@ -54,11 +59,36 @@ final class ConfiguredMethodNamesTest extends BaseTestCase
 		self::assertSame(0, strncmp($names->digest(), 'neon:', 5));
 	}
 
-	private function names(MultiContainerRegistry $registry): ConfiguredMethodNames
+	public function testTheCompiledContainersAreParsedOnceForEveryProcess(): void
+	{
+		$registry = new MultiContainerRegistry(__DIR__ . '/../Fixtures/fixture-container-loader.php');
+		$cache = new Cache(new MemoryCacheStorage());
+		$parsed = [];
+		$names = [];
+		foreach (['first', 'second'] as $process) {
+			$questions = new OpenQuestions();
+			$names[$process] = $this->names($registry, $cache, $questions)->methodNames();
+			$parsed[$process] = $questions->computations()['dic usages'] ?? 0;
+		}
+
+		self::assertArrayHasKey('configureparent', $names['first']);
+		self::assertSame($names['first'], $names['second']);
+		self::assertSame(['first' => count($registry->getContainerFilePaths()), 'second' => 0], $parsed);
+	}
+
+	private function names(
+		MultiContainerRegistry $registry,
+		?Cache $cache = null,
+		?OpenQuestions $questions = null
+	): ConfiguredMethodNames
 	{
 		return new ConfiguredMethodNames(
 			$registry,
-			new ContainerUsageExtractor(),
+			new ContainerUsages(
+				new ContainerUsageExtractor(),
+				$cache ?? new Cache(new MemoryCacheStorage()),
+				$questions ?? new OpenQuestions(),
+			),
 			[$this->dir . '/named.neon', $this->dir . '/named.php', $this->dir . '/missing'],
 			[$this->dir . '/found'],
 		);

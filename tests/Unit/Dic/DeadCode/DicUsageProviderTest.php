@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Dic\DeadCode;
 
 use OriPhpstan\Nette\Dic\DeadCode\ContainerUsageExtractor;
+use OriPhpstan\Nette\Dic\DeadCode\ContainerUsages;
 use OriPhpstan\Nette\Dic\DeadCode\DicUsageProvider;
 use OriPhpstan\Nette\Dic\DeadCode\DicUsageValueExtension;
 use OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry;
@@ -93,10 +94,7 @@ final class DicUsageProviderTest extends PHPStanTestCase
 			$questions = new OpenQuestions();
 			$provider = new DicUsageProvider(
 				new MultiContainerRegistry($loader),
-				new ContainerUsageExtractor(),
-				$cache,
-				$questions,
-				$codeVersion,
+				new ContainerUsages(new ContainerUsageExtractor(), $cache, $questions, $codeVersion),
 			);
 			$provider->prepare();
 			self::assertSame(
@@ -116,9 +114,7 @@ final class DicUsageProviderTest extends PHPStanTestCase
 		$questions = new OpenQuestions();
 		(new DicUsageProvider(
 			new MultiContainerRegistry(null),
-			new ContainerUsageExtractor(),
-			new Cache(new MemoryCacheStorage()),
-			$questions,
+			new ContainerUsages(new ContainerUsageExtractor(), new Cache(new MemoryCacheStorage()), $questions),
 		))->prepare();
 
 		self::assertSame([], $questions->computations());
@@ -139,9 +135,11 @@ final class DicUsageProviderTest extends PHPStanTestCase
 	{
 		return new DicUsageProvider(
 			new MultiContainerRegistry($loaderFile),
-			new ContainerUsageExtractor(),
-			new Cache(new MemoryCacheStorage()),
-			new OpenQuestions(),
+			new ContainerUsages(
+				new ContainerUsageExtractor(),
+				new Cache(new MemoryCacheStorage()),
+				new OpenQuestions(),
+			),
 		);
 	}
 

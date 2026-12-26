@@ -286,7 +286,7 @@ parameters:
 			path: ../src/Dic/Inject/CallInjectsIndex.php
 		-
 			identifier: phpstanApi.method
-			path: ../src/Dic/DeadCode/DicUsageProvider.php
+			path: ../src/Dic/DeadCode/ContainerUsages.php
 		-
 			identifier: phpstanApi.method
 			path: ../src/Dic/Inject/ContainerInjections.php
@@ -323,7 +323,9 @@ parameters:
 			path: ../tests/Unit/Dic/Inject/CallInjectsIndexCodeVersionTest.php
 		-
 			identifier: phpstanApi.constructor
-			path: ../tests/Unit/Dic/DeadCode/DicUsageProviderTest.php
+			paths:
+				- ../tests/Unit/Dic/DeadCode/DicUsageProviderTest.php
+				- ../tests/Unit/Dic/Metadata/ConfiguredMethodNamesTest.php
 		-
 			identifier: phpstanApi.constructor
 			path: ../tests/Unit/Component/Events/ResolvedAppendStoreTest.php
