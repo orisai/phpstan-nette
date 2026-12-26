@@ -11,11 +11,7 @@ final class LatteFormsCodeVersion
 
 	/** Every source area the bridge code can load. */
 	public const SALTED_PACKAGES = [
-		'Component/Adds',
-		'Component/ComponentTracingCodeVersion.php',
-		'Component/Model',
-		'Component/Shape',
-		'Component/Tree',
+		'Component',
 		'Configuration',
 		'Forms',
 		'Latte',
