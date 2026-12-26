@@ -72,6 +72,11 @@ jobs:
     runs-on: "ubuntu-24.04"
     timeout-minutes: 15
 
+    # actions: read lists the runs of v1.x and downloads their results.
+    permissions:
+      contents: "read"
+      actions: "read"
+
     if: "${{ !cancelled() && needs.run.result != 'skipped' }}"
 
     steps:
@@ -89,6 +94,7 @@ jobs:
         run: "make update PRE_PHP=php"
 
       - name: "Download results"
+        id: "results"
         uses: "actions/download-artifact@v8"
         with:
           pattern: "tally-results-*"
@@ -100,6 +106,29 @@ jobs:
       - name: "Compare"
         run: "php tools/tally/vendor/bin/tally compare --config=tools/tally/tally.php --table var/tally/results"
 
+      # The expectations allow a drift of many small steps; this shows each step in the run it lands in and warns only.
+      # A run of v1.x is compared with the one before it, a push run, as a pull request's branch may be named v1.x too.
+      - name: "Compare with the last successful run of v1.x"
+        if: "${{ !cancelled() && steps.results.outcome == 'success' }}"
+        env:
+          GH_TOKEN: "${{ github.token }}"
+        run: |
+          previous="$(
+            gh run list --repo "$GITHUB_REPOSITORY" --workflow benchmarks.yaml --branch v1.x --event push \
+              --status success --limit 20 --json databaseId,headSha,url \
+              --jq "[.[] | select(.databaseId < $GITHUB_RUN_ID)][0] // empty | \"\(.databaseId) \(.headSha[:8]) \(.url)\""
+          )" || previous=""
+          read -r id sha url <<< "$previous" || true
+          if [ -n "$id" ] && gh run download "$id" --repo "$GITHUB_REPOSITORY" --name tally-results --dir var/tally/previous; then
+            {
+              printf '\n## Compared with v1.x at %s ([run %s](%s))\n\n' "$sha" "$id" "$url"
+              make -s bench-compare PRE_PHP=php BASE=var/tally/previous HEAD=var/tally/results ARGS=--markdown
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            printf '\n## Not compared with v1.x\n\nNo successful run of v1.x has results to download.\n' \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
       # make bench-accept RESULTS=<this artifact, downloaded> writes the counts into tests/Benchmark.
       - name: "Upload results of all shards"
         if: "${{ always() }}"
@@ -108,3 +137,7 @@ jobs:
           name: "tally-results"
           path: "var/tally/results"
           if-no-files-found: "ignore"
+
+      - name: "Tests of the comparison and of accepting"
+        if: "${{ !cancelled() }}"
+        run: "make tests-tally PRE_PHP=php"
