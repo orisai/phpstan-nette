@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Component\Type\ComponentTypeNarrowing;
 use OriPhpstan\Nette\Component\Type\DynamicChildRead;
 use OriPhpstan\Nette\Component\Type\ReadNarrowing;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Support\NativeScope;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\MethodCall;
@@ -78,7 +79,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 
 	public function getType(Expr $expr, Scope $scope): ?Type
 	{
-		if (!$this->enabled) {
+		if (!$this->enabled || NativeScope::is($scope)) {
 			return null;
 		}
 

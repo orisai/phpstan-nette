@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Component\Type\ComponentTypeNarrowing;
 use OriPhpstan\Nette\Component\Type\ReadNarrowing;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Support\NativeScope;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Instanceof_;
@@ -56,6 +57,7 @@ final class RendererReadTypeResolver implements ExpressionTypeResolverExtension
 	{
 		if (
 			!$this->enabled
+			|| NativeScope::is($scope)
 			|| (!$expr instanceof ArrayDimFetch && !$expr instanceof MethodCall)
 			|| !TemplatePath::is($scope->getFile())
 		) {

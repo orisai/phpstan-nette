@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Latte\Contradictions\ContradictedDeclarations;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Support\NativeScope;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -93,7 +94,11 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 
 	public function getType(Expr $expr, Scope $scope): ?Type
 	{
-		if (!$this->enabled || (!$expr instanceof StaticCall && !$expr instanceof ArrayDimFetch)) {
+		if (
+			!$this->enabled
+			|| (!$expr instanceof StaticCall && !$expr instanceof ArrayDimFetch)
+			|| NativeScope::is($scope)
+		) {
 			return null;
 		}
 
