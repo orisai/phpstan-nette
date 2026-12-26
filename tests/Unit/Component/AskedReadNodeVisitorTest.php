@@ -2,8 +2,8 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Component;
 
-use OriPhpstan\Nette\Component\Shape\AskedReadNodeVisitor;
 use OriPhpstan\Nette\Component\ComponentNodeVisitor;
+use OriPhpstan\Nette\Component\Shape\AskedReadNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\TagReads;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
