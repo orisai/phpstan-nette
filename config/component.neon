@@ -247,8 +247,9 @@ services:
 			children: @orisai.nette.component.children
 			narrowings: tagged(orisai.nette.component.typeNarrowing)
 			senders: OriPhpstan\Nette\Component\Tree\HandlerSenders(
-				parser: @currentPhpVersionSimpleDirectParser
+				parser: @orisai.trace.sharedRichParser
 				children: @orisai.nette.component.children
+				senders: OriPhpstan\Nette\Component\Model\EventSenders(parser: @currentPhpVersionSimpleDirectParser)
 			)
 		tags:
 			- phpstan.broker.expressionTypeResolverExtension

@@ -65,12 +65,17 @@ final class HandlerSenders
 	/** @var array<string, string|null> */
 	private array $paths = [];
 
-	public function __construct(ReflectionProvider $reflectionProvider, Parser $parser, ComponentChildren $children)
+	public function __construct(
+		ReflectionProvider $reflectionProvider,
+		Parser $parser,
+		ComponentChildren $children,
+		EventSenders $senders
+	)
 	{
 		$this->reflectionProvider = $reflectionProvider;
 		$this->parser = $parser;
 		$this->children = $children;
-		$this->senders = new EventSenders($reflectionProvider, $parser);
+		$this->senders = $senders;
 	}
 
 	public function pathOf(string $className, string $methodName, string $parameter): ?string
