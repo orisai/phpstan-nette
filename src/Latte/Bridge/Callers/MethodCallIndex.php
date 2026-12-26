@@ -425,9 +425,28 @@ final class MethodCallIndex
 		}
 
 		$finder = new NodeFinder();
+		$classes = $functions = $called = $arrays = $strings = [];
+		$finder->find(
+			$ast,
+			static function (Node $node) use (&$classes, &$functions, &$called, &$arrays, &$strings): bool {
+				if ($node instanceof String_) {
+					$strings[] = $node;
+				} elseif (self::isCall($node)) {
+					$called[] = $node;
+				} elseif ($node instanceof Array_) {
+					$arrays[] = $node;
+				} elseif ($node instanceof ClassLike) {
+					$classes[] = $node;
+				} elseif ($node instanceof Function_) {
+					$functions[] = $node;
+				}
+
+				return false;
+			},
+		);
 		$sites = [];
 		$receivers = [];
-		foreach ($finder->findInstanceOf($ast, ClassLike::class) as $class) {
+		foreach ($classes as $class) {
 			$className = DeclaredNames::ofClass($class);
 			if ($className === null) {
 				continue;
@@ -445,7 +464,7 @@ final class MethodCallIndex
 			}
 		}
 
-		foreach ($finder->findInstanceOf($ast, Function_::class) as $function) {
+		foreach ($functions as $function) {
 			self::bodySites(
 				$finder,
 				$function->stmts,
@@ -457,7 +476,7 @@ final class MethodCallIndex
 
 		$calls = [];
 		$names = [];
-		foreach ($finder->find($ast, static fn (Node $node): bool => self::isCall($node)) as $call) {
+		foreach ($called as $call) {
 			assert($call instanceof MethodCall || $call instanceof NullsafeMethodCall || $call instanceof StaticCall);
 			$name = $call->name instanceof Identifier ? strtolower($call->name->toString()) : self::DYNAMIC;
 			if ($call->isFirstClassCallable() && $name !== self::DYNAMIC) {
@@ -476,14 +495,14 @@ final class MethodCallIndex
 			];
 		}
 
-		foreach ($finder->findInstanceOf($ast, Array_::class) as $array) {
+		foreach ($arrays as $array) {
 			$callable = self::builtCallable($array);
 			if ($callable !== null) {
 				$calls[] = [$array->getEndFilePos(), self::DYNAMIC, null, self::receiversOfCallable($callable), false];
 			}
 		}
 
-		foreach ($finder->findInstanceOf($ast, String_::class) as $string) {
+		foreach ($strings as $string) {
 			foreach (self::quotedNames("'" . $string->value . "'") as $name) {
 				$names[$name] = true;
 			}
