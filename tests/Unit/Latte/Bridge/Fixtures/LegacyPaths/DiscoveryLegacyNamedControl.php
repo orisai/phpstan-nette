@@ -1,6 +1,8 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App;
+namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\LegacyPaths;
+
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FixtureLegacyPathControlBase;
 
 final class DiscoveryLegacyNamedControl extends FixtureLegacyPathControlBase
 {

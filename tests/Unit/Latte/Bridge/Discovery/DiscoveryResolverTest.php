@@ -32,9 +32,6 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryInheritedBase
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryInheritedChildPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryInheritedParentPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLayoutsPresenter;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLegacyComputedControl;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLegacyConstructedControl;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLegacyNamedControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLegacyPathControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLocatorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryMethodlessPresenter;
@@ -62,6 +59,9 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\HeirModule\DiscoveryIn
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\StaticReturn\StaticReturnTemplateFile;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\SubModule\DiscoveryDeepPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\UnrelatedServiceFixture;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\LegacyPaths\DiscoveryLegacyComputedControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\LegacyPaths\DiscoveryLegacyConstructedControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\LegacyPaths\DiscoveryLegacyNamedControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\DiscoveryRenderedElsewherePresenter;
 use function array_keys;
 use function array_map;
@@ -243,7 +243,12 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 	 */
 	public function testDirnameLcfirstNamesTheTemplateByItsNameProperty(string $class, string $path): void
 	{
-		$discovery = $this->discoveryFor($class, self::MappingLoaderFile, self::NamedLegacyFormulas);
+		$discovery = $this->discoveryFor(
+			$class,
+			self::MappingLoaderFile,
+			self::NamedLegacyFormulas,
+			['App', 'LegacyPaths'],
+		);
 
 		self::assertSame(
 			[[$path, false, true, CandidatePath::KIND_CONVENTION]],
@@ -258,8 +263,8 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 	public static function provideNamedByTheProperty(): iterable
 	{
 		yield 'no default: the class name' => [DiscoveryLegacyPathControl::class, 'App/discoveryLegacyPathControl.latte'];
-		yield 'the default of the rendered class' => [DiscoveryLegacyNamedControl::class, 'App/shared.latte'];
-		yield 'a literal the constructor assigns' => [DiscoveryLegacyConstructedControl::class, 'App/built.latte'];
+		yield 'the default of the rendered class' => [DiscoveryLegacyNamedControl::class, 'LegacyPaths/shared.latte'];
+		yield 'a literal the constructor assigns' => [DiscoveryLegacyConstructedControl::class, 'LegacyPaths/built.latte'];
 	}
 
 	public function testANamePropertyTheConstructorAssignsNoLiteralYieldsOpaque(): void
@@ -268,6 +273,7 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 			DiscoveryLegacyComputedControl::class,
 			self::MappingLoaderFile,
 			self::NamedLegacyFormulas,
+			['App', 'LegacyPaths'],
 		);
 
 		self::assertSame(['' => []], $discovery->getViewCandidates());
@@ -713,7 +719,7 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 			DiscoveryRenderedElsewherePresenter::class,
 			self::MappingLoaderFile,
 			self::AssignedFormulas,
-			'Edges',
+			['Edges'],
 		);
 
 		$tuples = [];
@@ -1170,15 +1176,16 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 
 	/**
 	 * @param array<string, string|array<string, string>> $formulas
+	 * @param list<string> $roots
 	 */
 	private function discoveryFor(
 		string $className,
 		?string $mappingLoaderFile = self::MappingLoaderFile,
 		array $formulas = self::AssignedFormulas,
-		string $root = 'App'
+		array $roots = ['App']
 	): DiscoveryFact
 	{
-		$facts = $this->walk($mappingLoaderFile, $formulas, $root)->factsFor($className);
+		$facts = $this->walk($mappingLoaderFile, $formulas, $roots)->factsFor($className);
 		$discovery = $facts->getDiscovery();
 		self::assertNotNull($discovery);
 
@@ -1187,11 +1194,16 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 
 	/**
 	 * @param array<string, string|array<string, string>> $formulas
+	 * @param list<string> $roots
 	 */
-	private function walk(?string $mappingLoaderFile, array $formulas, string $root = 'App'): RenderFactsAssembler
+	private function walk(?string $mappingLoaderFile, array $formulas, array $roots = ['App']): RenderFactsAssembler
 	{
-		$appRoot = realpath(__DIR__ . '/../Fixtures/' . $root);
-		self::assertNotFalse($appRoot);
+		$appRoots = [];
+		foreach ($roots as $root) {
+			$appRoot = realpath(__DIR__ . '/../Fixtures/' . $root);
+			self::assertNotFalse($appRoot);
+			$appRoots[] = $appRoot;
+		}
 
 		/** @var Parser $parser */
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
@@ -1199,7 +1211,7 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 		return new RenderFactsAssembler(
 			self::createReflectionProvider(),
 			new MethodSummaries($parser),
-			[$appRoot],
+			$appRoots,
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver($mappingLoaderFile, $formulas, self::fixturesRoot(), null, $parser),
 			ScopeValueTypers::create(self::getContainer()),

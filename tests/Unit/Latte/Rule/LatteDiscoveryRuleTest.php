@@ -37,6 +37,8 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 
 	private const FixtureDir = __DIR__ . '/../Bridge/Fixtures/App';
 
+	private const LegacyPathsDir = __DIR__ . '/../Bridge/Fixtures/LegacyPaths';
+
 	private const EdgesDir = __DIR__ . '/../Bridge/Fixtures/Edges';
 
 	private const MappingLoaderFile = __DIR__ . '/../Bridge/Fixtures/presenter-mapping-container-loader.php';
@@ -52,7 +54,8 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 
 	private ?string $guardLoader = self::MappingLoaderFile;
 
-	private string $appDir = self::FixtureDir;
+	/** @var list<string> */
+	private array $appDirs = [self::FixtureDir];
 
 	private string $mappingLoader = self::MappingLoaderFile;
 
@@ -69,8 +72,13 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 
 	protected function getRule(): Rule
 	{
-		$appRoot = realpath($this->appDir);
-		self::assertNotFalse($appRoot);
+		$appRoots = [];
+		foreach ($this->appDirs as $appDir) {
+			$appRoot = realpath($appDir);
+			self::assertNotFalse($appRoot);
+			$appRoots[] = $appRoot;
+		}
+
 		$projectRoot = realpath(__DIR__ . '/../Bridge/Fixtures');
 		self::assertNotFalse($projectRoot);
 
@@ -85,7 +93,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 			new RenderFactsAssembler(
 				self::createReflectionProvider(),
 				new MethodSummaries($parser),
-				[$appRoot],
+				$appRoots,
 				$factoryDefault,
 				$discoveryResolver,
 				ScopeValueTypers::create(self::getContainer()),
@@ -220,7 +228,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 
 		$this->analyse([self::FixtureDir . '/DiscoveryUnmappedEndpoint.php'], []);
 
-		$appRoot = realpath($this->appDir);
+		$appRoot = realpath(self::FixtureDir);
 		self::assertNotFalse($appRoot);
 		/** @var Parser $parser */
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
@@ -378,7 +386,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 	/** A setup of an inherited hook is reported in the file declaring it; a presenter without actions runs none named. */
 	public function testAnInheritedSetupOfAPresenterWithoutActionsIsReportedInItsOwnFile(): void
 	{
-		$this->appDir = self::EdgesDir;
+		$this->appDirs = [self::EdgesDir];
 		$this->mappingLoader = self::EdgesMappingLoaderFile;
 		$this->guardLoader = self::EdgesMappingLoaderFile;
 		$this->analyse([self::EdgesDir . '/UnsentStartupChildPresenter.php'], []);
@@ -463,12 +471,13 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 	/** Nothing outside calls a protected method; the class declaring it is reported, a descendant not calling it is not. */
 	public function testARenderEnteredByAnInheritedNonPublicMethodIsNeverReportedMissing(): void
 	{
-		$this->analyse([self::FixtureDir . '/DiscoveryLegacyUnrenderedControl.php'], []);
-		$errors = $this->gatherAnalyserErrors([self::FixtureDir . '/DiscoveryLegacyProtectedRenderControl.php']);
+		$this->appDirs = [self::FixtureDir, self::LegacyPathsDir];
+		$this->analyse([self::LegacyPathsDir . '/DiscoveryLegacyUnrenderedControl.php'], []);
+		$errors = $this->gatherAnalyserErrors([self::LegacyPathsDir . '/DiscoveryLegacyProtectedRenderControl.php']);
 
 		self::assertCount(1, $errors);
 		self::assertSame(TemplateTypeChecker::MISSING_IDENTIFIER, $errors[0]->getIdentifier());
-		self::assertSame(5, $errors[0]->getLine());
+		self::assertSame(7, $errors[0]->getLine());
 	}
 
 	public function testAnActionRespondingOnEveryPathIsNeverReportedMissing(): void
