@@ -1,3 +1,4 @@
+#!/usr/bin/env php
 <?php declare(strict_types = 1);
 
 // Usage: php tools/tally/tests.php <tally>
