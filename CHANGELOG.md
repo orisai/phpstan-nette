@@ -580,9 +580,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   the container loader file runs once per process and a compiled container is parsed once per content. What a file does
   with templates is read by the forked workers and stored per content; the classes linking in a template, the files
   mentioning a name and the classes declared in methods are found once; one node visitor sets every mark of the
-  component rules; a body is traced for a parent accessor only where the types say it may throw. Findings are the same;
+  component rules; a body is traced for a parent accessor only where the types say it may throw. What a method writes
+  into a form is asked apart from the forms it reads on the way, so two forms writing into each other have answers every
+  process can reuse, and the build's workers settle those answers before the templates needing them; an abstract form's
+  answer joins the stored answers of its subclasses; the read-ahead parses a file once, in batches of files; the
+  renderers of typed templates are read in workers. Findings are the same;
   `AnalysisBench` counts 2–8 % fewer instructions, `FormShapeBench` 6–9 %, `RenderWalkBench` 10–62 %,
-  `SharedStoreBench` 40 %
+  `SharedStoreBench` 48 %
 - Benchmarks: `make bench-native` compares checkouts or commits in seconds by the processor's own instruction counter;
   `RenderWalkBench` parses with the shared parser, as an analysis does
 - Tests: `make tests` runs every process with its temporary files in the directory of the run, removed at its end, an
