@@ -18,9 +18,6 @@ parameters:
 	parallel:
 		maximumNumberOfProcesses: 1
 	orisai:
-		trace:
-			testPaths:
-				- %currentWorkingDirectory%/tests/Doubles
 		nette:
 			latte:
 				enabled: true

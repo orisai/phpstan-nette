@@ -10,3 +10,7 @@ parameters:
 		trace:
 			testPaths:
 				- %currentWorkingDirectory%/tests/Unit/Forms/Component/Fixtures/DumpType
+				- %currentWorkingDirectory%/tests/Doubles/Forms/Catalog
+				- %currentWorkingDirectory%/tests/Doubles/Forms/Control
+				- %currentWorkingDirectory%/tests/Doubles/Forms/Entity
+				- %currentWorkingDirectory%/tests/Doubles/Forms/Form
