@@ -8,7 +8,6 @@ use PhpParser\Node\Expr\Variable;
 use PHPStan\Analyser\Scope;
 use PHPStan\Type\ExpressionTypeResolverExtension;
 use PHPStan\Type\Type;
-use function is_string;
 
 /**
  * Types a bare handler-param form variable (`$form` of an onSuccess/onClick handler) as the class the form is
@@ -34,15 +33,6 @@ final class HandlerParamFormTypeResolver implements ExpressionTypeResolverExtens
 	public function getType(Expr $expr, Scope $scope): ?Type
 	{
 		if (!$this->enabled || !$expr instanceof Variable) {
-			return null;
-		}
-
-		return $this->model->trackDependencies($scope, fn (): ?Type => $this->getTypeUntracked($expr, $scope));
-	}
-
-	private function getTypeUntracked(Expr $expr, Scope $scope): ?Type
-	{
-		if (!$expr instanceof Variable || !is_string($expr->name) || $expr->name === 'this') {
 			return null;
 		}
 

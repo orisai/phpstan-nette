@@ -14,6 +14,7 @@ use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Component\FormValidatedTypeSpecifyingExtension;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
 use OriPhpstan\Nette\Forms\Component\SubmitterContext;
+use OriPhpstan\Nette\Forms\Component\Subtypes;
 use OriPhpstan\Nette\Forms\Rule\FormReadJudge;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
@@ -86,6 +87,8 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 	private FormShapes $shapes;
 
+	private Subtypes $held;
+
 	private ObjectType $container;
 
 	private ObjectType $control;
@@ -131,6 +134,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		$this->enabled = $enabled;
 		$this->cache = $cache;
 		$this->parser = $parser;
+		$this->held = new Subtypes(NetteContainer::class, BaseControl::class);
 		$this->container = new ObjectType(NetteContainer::class);
 		$this->control = new ObjectType(BaseControl::class);
 		$this->visible = $visible;
@@ -461,7 +465,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 	private function heldType(Expr $expr, Type $type, Scope $scope, callable $traced): ?Type
 	{
 		if (
-			$type->getObjectClassNames() === []
+			!$this->held->areNamedBy($type)
 			|| (!$this->container->isSuperTypeOf($type)->yes() && !$this->control->isSuperTypeOf($type)->yes())
 		) {
 			return null;
