@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Component\Model\EventSenders;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Analyzer\HandlerEnds;
+use OriPhpstan\Nette\Forms\Cache\ComputationClaim;
 use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
 use OriPhpstan\Nette\Forms\Cache\ExpressionDependencies;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
@@ -160,6 +161,15 @@ final class TracedFormShapes implements FormShapes
 	/** @var array<string, array{non-empty-list<string>|null}> */
 	private array $factories = [];
 
+	/** @var array<string, array{traced: bool, holders: list<array{string|null, FormShape|null, bool, list<string>}>, files: list<string>, recorded: array<string, string>}> */
+	private array $outside = [];
+
+	/** @var array<string, true> */
+	private array $tracingOutside = [];
+
+	/** @var array<string, true> */
+	private array $reenteredOutside = [];
+
 	private OpenQuestions $questions;
 
 	private QuestionMemo $memo;
@@ -288,6 +298,7 @@ final class TracedFormShapes implements FormShapes
 		return $this->answer(
 			"shape\0" . $ownerClass . "\0" . $path,
 			fn (): array => $this->compute($ownerClass, $path),
+			$ownerClass,
 		);
 	}
 
@@ -1421,17 +1432,19 @@ final class TracedFormShapes implements FormShapes
 	 * depends on are unchanged.
 	 *
 	 * @param callable(): array{0: FormShape|null, 1: list<string>, 2: list<string>, 3?: list<string>, 4?: list<FormShape>} $compute
+	 * @param string|null $joinedOver the class whose subclasses' answers are joined where it is abstract: one process
+	 *   computes that answer
 	 */
-	private function answer(string $key, callable $compute): ShapeAnswer
+	private function answer(string $key, callable $compute, ?string $joinedOver = null): ShapeAnswer
 	{
-		return $this->questions->settling(fn (): array => $this->answerOnce($key, $compute));
+		return $this->questions->settling(fn (): array => $this->answerOnce($key, $compute, $joinedOver));
 	}
 
 	/**
 	 * @param callable(): array{0: FormShape|null, 1: list<string>, 2: list<string>, 3?: list<string>, 4?: list<FormShape>} $compute
 	 * @return array{ShapeAnswer, bool}
 	 */
-	private function answerOnce(string $key, callable $compute): array
+	private function answerOnce(string $key, callable $compute, ?string $joinedOver): array
 	{
 		if ($this->questions->ask(self::QUESTION . $key)) {
 			return [new ShapeAnswer(FormShape::empty(null)->withUnknownReason(UnknownReason::CYCLE), [], []), false];
@@ -1455,39 +1468,59 @@ final class TracedFormShapes implements FormShapes
 			return [$this->provisional[$key][1], false];
 		}
 
-		$this->retries[self::QUESTION . $key] = fn (): ShapeAnswer => $this->answer($key, $compute);
+		$this->retries[self::QUESTION . $key] = fn (): ShapeAnswer => $this->answer($key, $compute, $joinedOver);
 		$this->questions->enter(self::QUESTION . $key);
+		$storeKey = self::FORMAT_VERSION . "\0" . $key;
 		$validation = null;
+		$claim = null;
 		try {
-			$answer = $this->cache->rememberValidated(
-				self::FORMAT_VERSION . "\0" . $key,
-				function () use ($compute, &$validation): array {
-					$this->computed++;
-					$this->questions->computing('forms answer');
-					[$computed, $recorded] = $this->cache->recorder()->capture($compute);
-					[$answer, $validation] = $this->kept(
-						$computed[0],
-						$computed[1],
-						$computed[2],
-						$recorded,
-						$computed[3] ?? [],
-						$computed[4] ?? [],
-					);
+			try {
+				$answer = $this->cache->rememberValidated(
+					$storeKey,
+					function () use ($compute, $joinedOver, $storeKey, &$validation, &$claim): array {
+						$claim = $joinedOver !== null && $this->isAbstract($joinedOver)
+							? $this->cache->claim($storeKey, FormShapeCache::CLAIM_JOINED_ANSWER)
+							: null;
+						$kept = $claim instanceof ComputationClaim ? $this->cache->readValidated($storeKey) : null;
+						if ($kept !== null) {
+							return [$kept, null];
+						}
 
-					return [$answer, null];
-				},
-			);
+						$this->computed++;
+						$this->questions->computing('forms answer');
+						[$computed, $recorded] = $this->cache->recorder()->capture($compute);
+						[$answer, $validation] = $this->kept(
+							$computed[0],
+							$computed[1],
+							$computed[2],
+							$recorded,
+							$computed[3] ?? [],
+							$computed[4] ?? [],
+						);
+
+						return [$answer, null];
+					},
+				);
+			} finally {
+				[$settled] = $this->questions->leave();
+			}
+
+			$taint = $this->questions->lastTaint();
+			$cut = $this->questions->lastCut();
+			$raised = $this->questions->lastRaised();
+			assert($answer instanceof ShapeAnswer);
+			if ($validation !== null && $settled) {
+				$this->persist(self::QUESTION . $key, $storeKey, $answer, $validation, $cut, $key);
+				$answer = $this->answers[$key] ?? $answer;
+			}
+
+			if ($claim instanceof ComputationClaim && $validation !== null && !$this->cache->isKept($storeKey)) {
+				$this->cache->markUnkept($storeKey, $validation);
+			}
 		} finally {
-			[$settled] = $this->questions->leave();
-		}
-
-		$taint = $this->questions->lastTaint();
-		$cut = $this->questions->lastCut();
-		$raised = $this->questions->lastRaised();
-		assert($answer instanceof ShapeAnswer);
-		if ($validation !== null && $settled) {
-			$this->persist(self::QUESTION . $key, self::FORMAT_VERSION . "\0" . $key, $answer, $validation, $cut, $key);
-			$answer = $this->answers[$key] ?? $answer;
+			if ($claim instanceof ComputationClaim) {
+				$this->cache->release($claim);
+			}
 		}
 
 		$this->noteCut(self::QUESTION . $key, $cut, $raised);
@@ -2411,7 +2444,7 @@ final class TracedFormShapes implements FormShapes
 
 		$files = [];
 		$open = false;
-		$seen = [];
+		$sites = [];
 		$laters = null;
 		$handedLaters = null;
 		$handed = [];
@@ -2463,69 +2496,46 @@ final class TracedFormShapes implements FormShapes
 
 			$method = $native->getMethod($methodName);
 			$methodKey = $on->getName() . '::' . strtolower($method->getName());
-			if (isset($seen[$methodKey])) {
+			if (isset($sites[$methodKey])) {
 				continue;
 			}
 
-			$seen[$methodKey] = true;
-			if ($method->isAbstract() || $method->isStatic()) {
+			$outside = !$method->isAbstract() && !$method->isStatic()
+				&& (isset($handed[$mutating . '::' . strtolower($methodName)]) || $this->writesChildOf($method, $name));
+			$sites[$methodKey] = [$on, $method, $adds, $outside];
+		}
+
+		foreach ($this->outsideAddsOf($sites, $class, $name) as $methodKey => $added) {
+			[, , $adds, $outside] = $sites[$methodKey];
+			$open = $open || $outside;
+			if ($added === null) {
 				$open = $open || $adds;
 
 				continue;
 			}
 
-			$outside = isset($handed[$mutating . '::' . strtolower($methodName)]) || $this->writesChildOf(
-				$method,
-				$name,
-			);
-			$open = $open || $outside;
-
-			$trace = $this->traceMethod($on, $method, true, $on === $class ? $name : null);
-			if ($trace === null) {
+			$recorder->replay($added['recorded']);
+			$files = array_merge($files, $added['files']);
+			if (!$added['traced']) {
 				continue;
 			}
 
-			[$state, $hooks, $read] = $trace;
-			$files = array_merge($files, $read);
-			$tree = $state->getComponentTree();
-			$holders = false;
-			foreach ($tree->parents() as $parent) {
-				$held = $tree->held($parent, $name);
-				if ($held === []) {
-					continue;
-				}
-
-				$holders = true;
-				$holderClass = $parent === ValueId::ENTRY
-					? $on->getName()
-					: (ValueId::isAllocation($parent) ? ValueId::allocatedClass($parent) : null);
+			$open = $open || ($adds && $added['holders'] === []);
+			foreach ($added['holders'] as [$holderClass, $later, $escaped, $read]) {
 				if ($holderClass === null || !$this->isA($holderClass, $class->getName())) {
 					continue;
 				}
 
-				$forms = [];
-				foreach ($held as $id => $_) {
-					if (ValueId::isAllocation($id) && $this->isA(ValueId::allocatedClass($id), Container::class)) {
-						$forms[$id] = true;
-					} else {
-						$open = $open || $adds;
-					}
-				}
-
-				if ($forms !== []) {
-					$later = $this->projection($hooks)->project($state, $forms, $on->getName());
+				$open = $open || ($adds && $escaped);
+				if ($later !== null) {
 					if ($outside) {
 						$handedLaters = $handedLaters === null ? $later : $handedLaters->joinBranch($later);
 					} else {
 						$laters = $laters === null ? $later : $laters->joinBranch($later);
 					}
 
-					$files = array_merge($files, $this->takeRowFiles());
+					$files = array_merge($files, $read);
 				}
-			}
-
-			if (!$holders) {
-				$open = $open || $adds;
 			}
 		}
 
@@ -2533,6 +2543,193 @@ final class TracedFormShapes implements FormShapes
 		$shape = $handedLaters === null ? $shape : $shape->withLaterAdds($handedLaters, true);
 
 		return [$open ? $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED) : $shape, $files];
+	}
+
+	/**
+	 * What each method adds to components of that name, first of the methods no other process is tracing; null for a
+	 * method no trace runs.
+	 *
+	 * @param array<string, array{ClassReflection, ReflectionMethod, bool, bool}> $sites
+	 * @return array<string, array{traced: bool, holders: list<array{string|null, FormShape|null, bool, list<string>}>, files: list<string>, recorded: array<string, string>}|null>
+	 */
+	private function outsideAddsOf(array $sites, ClassReflection $class, string $name): array
+	{
+		$added = [];
+		foreach ([false, true] as $wait) {
+			foreach ($sites as $methodKey => [$on, $method]) {
+				if ($method->isAbstract() || $method->isStatic()) {
+					$added[$methodKey] = null;
+				} else {
+					$added[$methodKey] ??= $this->outsideAdds($on, $method, $name, $on === $class, $wait);
+				}
+			}
+		}
+
+		$ordered = [];
+		foreach ($sites as $methodKey => $_) {
+			$ordered[$methodKey] = $added[$methodKey];
+		}
+
+		return $ordered;
+	}
+
+	/**
+	 * What the method, run on its own, adds to the components of that name whoever holds them; kept in the shape store,
+	 * the same for every form asking.
+	 *
+	 * @param bool $built whether the method runs on the instance holding the component, built before it
+	 * @return array{traced: bool, holders: list<array{string|null, FormShape|null, bool, list<string>}>, files: list<string>, recorded: array<string, string>}|null
+	 *   null where another process traces it and $wait is false
+	 */
+	private function outsideAdds(
+		ClassReflection $on,
+		ReflectionMethod $method,
+		string $name,
+		bool $built,
+		bool $wait
+	): ?array
+	{
+		$key = $on->getName() . '::' . strtolower($method->getName()) . "\0" . $name . ($built ? "\0built" : '');
+		if (isset($this->outside[$key])) {
+			return $this->outside[$key];
+		}
+
+		if (isset($this->tracingOutside[$key])) {
+			// Asked by a question its own trace asks: its value depends on which was asked first.
+			$this->reenteredOutside[$key] = true;
+
+			return $this->tracedOutsideAdds($on, $method, $name, $built)[0];
+		}
+
+		$storeKey = self::FORMAT_VERSION . "\0outside\0" . $key;
+		$added = $this->keptOutsideAdds($key, $storeKey);
+		if ($added !== null) {
+			return $added;
+		}
+
+		$claim = $this->cache->claim($storeKey, FormShapeCache::CLAIM_OUTSIDE_ADDS, $wait);
+		if ($claim === false) {
+			return null;
+		}
+
+		$this->tracingOutside[$key] = true;
+		try {
+			$added = $claim === null ? null : $this->keptOutsideAdds($key, $storeKey);
+			if ($added !== null) {
+				return $added;
+			}
+
+			[$added, $context] = $this->tracedOutsideAdds($on, $method, $name, $built);
+			[, $validation] = $this->kept(null, $added['files'], [], $added['recorded']);
+			if ($this->cache->isUnkept($storeKey)) {
+				return $added;
+			}
+
+			if ($context || isset($this->reenteredOutside[$key])) {
+				$this->cache->markUnkept($storeKey, $validation);
+
+				return $added;
+			}
+
+			$this->cache->storeValidated($storeKey, $added, $validation);
+
+			return $this->outside[$key] = $added;
+		} finally {
+			unset($this->tracingOutside[$key]);
+			if ($claim !== null) {
+				$this->cache->release($claim);
+			}
+		}
+	}
+
+	/**
+	 * @return array{traced: bool, holders: list<array{string|null, FormShape|null, bool, list<string>}>, files: list<string>, recorded: array<string, string>}|null
+	 */
+	private function keptOutsideAdds(string $key, string $storeKey): ?array
+	{
+		/** @var array{traced: bool, holders: list<array{string|null, FormShape|null, bool, list<string>}>, files: list<string>, recorded: array<string, string>}|null $kept */
+		$kept = $this->cache->readValidated($storeKey);
+		if ($kept !== null) {
+			$this->outside[$key] = $kept;
+		}
+
+		return $kept;
+	}
+
+	/**
+	 * @return array{array{traced: bool, holders: list<array{string|null, FormShape|null, bool, list<string>}>, files: list<string>, recorded: array<string, string>}, bool}
+	 *   whether the value depends on the questions open here
+	 */
+	private function tracedOutsideAdds(ClassReflection $on, ReflectionMethod $method, string $name, bool $built): array
+	{
+		$this->questions->computing('forms outside adds');
+		$this->questions->enter("\0outside\0" . $name, false);
+		try {
+			[[$holders, $files], $recorded] = $this->cache->recorder()->capture(
+				fn (): array => $this->outsideHolders($on, $method, $name, $built),
+			);
+		} finally {
+			[, $consulted] = $this->questions->leave();
+		}
+
+		$context = !$this->questions->lastStorable();
+		foreach ($consulted as $question => $_) {
+			$this->questions->ask($question);
+		}
+
+		return [
+			['traced' => $holders !== null, 'holders' => $holders ?? [], 'files' => $files, 'recorded' => $recorded],
+			$context,
+		];
+	}
+
+	/**
+	 * @return array{list<array{string|null, FormShape|null, bool, list<string>}>|null, list<string>}
+	 */
+	private function outsideHolders(ClassReflection $on, ReflectionMethod $method, string $name, bool $built): array
+	{
+		$trace = $this->traceMethod($on, $method, true, $built ? $name : null);
+		if ($trace === null) {
+			return [null, []];
+		}
+
+		$pending = $this->takeRowFiles();
+		[$state, $hooks, $files] = $trace;
+		$tree = $state->getComponentTree();
+		$holders = [];
+		foreach ($tree->parents() as $parent) {
+			$held = $tree->held($parent, $name);
+			if ($held === []) {
+				continue;
+			}
+
+			$holderClass = $parent === ValueId::ENTRY
+				? $on->getName()
+				: (ValueId::isAllocation($parent) ? ValueId::allocatedClass($parent) : null);
+			$forms = [];
+			$escaped = false;
+			foreach ($held as $id => $_) {
+				if (ValueId::isAllocation($id) && $this->isA(ValueId::allocatedClass($id), Container::class)) {
+					$forms[$id] = true;
+				} else {
+					$escaped = true;
+				}
+			}
+
+			$later = $holderClass === null || $forms === []
+				? null
+				: $this->projection($hooks)->project($state, $forms, $on->getName());
+			$holders[] = [
+				$holderClass,
+				$later === null ? null : TypeCanonicalizer::canonicalizeShape($later),
+				$escaped,
+				$later === null ? [] : $this->takeRowFiles(),
+			];
+		}
+
+		$this->rowFiles = $pending;
+
+		return [$holders, $files];
 	}
 
 	/**
@@ -2687,6 +2884,11 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		return [$shape, $read, $absent];
+	}
+
+	private function isAbstract(string $class): bool
+	{
+		return $this->reflectionProvider->hasClass($class) && $this->reflectionProvider->getClass($class)->isAbstract();
 	}
 
 	private function recordSubclasses(ClassReflection $class): void

@@ -843,6 +843,20 @@ the access directly (`via`: the receiver of an `add*` call or the target of an o
   re-analyses the readers (`ExternalMutationInvalidationTest`). A nested container mutated from outside
   (`$ctrl['form']['address']->addText()`) is keyed to the container's name and not folded.
 
+**One trace for every form.** What a mutating method adds to components of a name does not depend on the form asking:
+`TracedFormShapes::outsideAdds()` traces the method once and keeps, per component holding a child of that name, the
+holder's class and the form projected; each asking class takes the holders it matches. The value is an entry of the
+shape store with its own read files and recorded dependencies, which every reader replays.
+
+- It is kept only where no question was cut beneath the trace and the trace did not ask for the same method again: a
+  value in such a cycle depends on which question was asked first. It is then marked unkept (`markUnkept()`), and every
+  process computes it.
+- **Across processes** the first one asking claims the value (`FormShapeCache::claim()`, a lock per key) and its peers
+  wait and read it; the methods no other process is tracing are traced first. The joined answer of an abstract class is
+  claimed the same way. A process holding a claim waits only for a value of a higher rank (a joined answer for outside
+  adds, never the reverse, never two of one rank) and computes the others itself, so no two processes wait for each
+  other. `SharedOutsideAddsSpawnTest` counts the traces of a run, `SharedStoreBench` their cost.
+
 ### The registration index
 
 `Forms\Index` reads the mutation sites from the syntax alone, scope-free, so the index is complete before any file is
