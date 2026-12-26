@@ -106,7 +106,7 @@ final class RenderWalkBench
 			[$this->root],
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], dirname($this->root)),
-			ScopeValueTypers::create($this->container),
+			ScopeValueTypers::create($this->container, null, $this->parser),
 		);
 
 		$contexts = 0;

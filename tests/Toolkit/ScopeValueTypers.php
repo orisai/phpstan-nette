@@ -30,9 +30,13 @@ final class ScopeValueTypers
 	{
 	}
 
-	public static function create(Container $container, ?LatteAnalysisCache $cache = null): ScopeValueTyper
+	public static function create(
+		Container $container,
+		?LatteAnalysisCache $cache = null,
+		?Parser $parser = null
+	): ScopeValueTyper
 	{
-		$parser = $container->getService('orisai.trace.sharedRichParser');
+		$parser ??= $container->getService('currentPhpVersionRichParser');
 		assert($parser instanceof Parser);
 		$collector = $container->getByType(ValueDependencyCollector::class);
 
