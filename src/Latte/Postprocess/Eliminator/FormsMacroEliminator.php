@@ -250,7 +250,10 @@ final class FormsMacroEliminator extends EliminatorVisitor
 			return null;
 		}
 
-		$this->noteScopeClose($node);
+		if ($node instanceof FuncCall || $node instanceof MethodCall) {
+			$this->noteScopeClose($node);
+		}
+
 		$element = $this->rebuildProviderElement($node);
 		if ($element !== null) {
 			return $element;

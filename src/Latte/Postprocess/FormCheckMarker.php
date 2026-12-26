@@ -26,6 +26,7 @@ use PhpParser\Node\Stmt\ElseIf_;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\NodeTraverser;
+use PhpParser\NodeVisitor;
 use PhpParser\NodeVisitorAbstract;
 use function array_flip;
 use function array_intersect_key;
@@ -77,12 +78,14 @@ final class FormCheckMarker extends NodeVisitorAbstract
 
 	/**
 	 * @param array<Stmt> $stmts
+	 * @param NodeVisitor $alongside another marker run by the same traversal
 	 */
-	public static function mark(array $stmts): void
+	public static function mark(array $stmts, NodeVisitor $alongside): void
 	{
 		$marker = new self();
 		$traverser = new NodeTraverser();
 		$traverser->addVisitor($marker);
+		$traverser->addVisitor($alongside);
 		$traverser->traverse($stmts);
 		$marker->markReads();
 		$marker->markChecks();

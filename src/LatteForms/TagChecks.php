@@ -31,9 +31,12 @@ final class TagChecks
 	/** @var array<string, array<int, list<FormTag>>> name pattern => line of the reference => labels */
 	private array $labels = [];
 
-	private TagOrder $order;
+	/** @var list<list<ControlReference>> */
+	private array $openings;
 
-	private PassedTags $passed;
+	private ?TagOrder $order = null;
+
+	private ?PassedTags $passed = null;
 
 	/**
 	 * @param list<FormTag> $collected
@@ -41,10 +44,13 @@ final class TagChecks
 	 */
 	private function __construct(array $collected, array $openings)
 	{
-		$this->order = new TagOrder($openings);
-		$this->passed = new PassedTags($collected);
+		$this->openings = $openings;
 		$labels = [];
 		foreach ($collected as $tag) {
+			if ($tag[7] > 0) {
+				$this->passed ??= new PassedTags($collected);
+			}
+
 			if ($tag[2]) {
 				$labels[$tag[3]][] = $tag;
 			} else {
@@ -131,6 +137,11 @@ final class TagChecks
 	 */
 	public function passedOf(ControlReference $reference): array
 	{
+		if ($this->passed === null) {
+			return [];
+		}
+
+		$this->order ??= new TagOrder($this->openings);
 		$depth = $this->passed->depthOf($this->order->keyOf($reference));
 
 		return $depth === 0 ? [] : [new ExistenceProof(ExistenceProof::PLACE, [

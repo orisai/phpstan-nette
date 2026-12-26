@@ -20,16 +20,15 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
-use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Do_;
 use PhpParser\Node\Stmt\For_;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Unset_;
 use PhpParser\Node\Stmt\While_;
-use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitorAbstract;
 use function array_slice;
+use function get_class;
 use function in_array;
 use function is_array;
 
@@ -57,6 +56,8 @@ final class TagReadMarker extends NodeVisitorAbstract
 
 	private const RENDERER_VARIABLE = 'control';
 
+	private const LOOPS = [Foreach_::class => true, For_::class => true, While_::class => true, Do_::class => true];
+
 	/** The container around the tags outside a form, which no variable of the template is known to be. */
 	private const OUTSIDE_VARIABLE = "\0outside";
 
@@ -71,16 +72,6 @@ final class TagReadMarker extends NodeVisitorAbstract
 	private int $loops = 0;
 
 	/**
-	 * @param array<Stmt> $stmts
-	 */
-	public static function mark(array $stmts): void
-	{
-		$traverser = new NodeTraverser();
-		$traverser->addVisitor(new self());
-		$traverser->traverse($stmts);
-	}
-
-	/**
 	 * @return null
 	 */
 	public function enterNode(Node $node)
@@ -92,7 +83,7 @@ final class TagReadMarker extends NodeVisitorAbstract
 			$this->loops = 0;
 		}
 
-		if (self::isLoop($node)) {
+		if (isset(self::LOOPS[get_class($node)])) {
 			$this->loops++;
 		}
 
@@ -121,11 +112,9 @@ final class TagReadMarker extends NodeVisitorAbstract
 	 */
 	public function leaveNode(Node $node)
 	{
-		if (self::isLoop($node)) {
+		if (isset(self::LOOPS[get_class($node)])) {
 			$this->loops--;
-		}
-
-		if ($node instanceof ClassMethod) {
+		} elseif ($node instanceof ClassMethod) {
 			foreach ($this->tags as [$call, $tag]) {
 				$this->markTag($call, $tag);
 			}
@@ -152,14 +141,6 @@ final class TagReadMarker extends NodeVisitorAbstract
 				$tag !== self::COMPONENT,
 			),
 		);
-	}
-
-	private static function isLoop(Node $node): bool
-	{
-		return $node instanceof Foreach_
-			|| $node instanceof For_
-			|| $node instanceof While_
-			|| $node instanceof Do_;
 	}
 
 	private static function tagOf(StaticCall $call): ?string
