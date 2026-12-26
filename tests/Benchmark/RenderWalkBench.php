@@ -75,7 +75,7 @@ final class RenderWalkBench
 		$container = BenchProject::boot($this->scratch, 'L')->getContainer();
 		$this->container = $container;
 		$this->reflectionProvider = $container->getByType(ReflectionProvider::class);
-		$parser = $container->getService('currentPhpVersionRichParser');
+		$parser = $container->getService('orisai.trace.sharedRichParser');
 		assert($parser instanceof Parser);
 		$this->parser = $parser;
 
