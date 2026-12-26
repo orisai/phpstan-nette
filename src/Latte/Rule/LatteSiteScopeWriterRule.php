@@ -142,8 +142,7 @@ final class LatteSiteScopeWriterRule implements Rule
 
 		return [
 			RuleErrorBuilder::message(sprintf(
-				'The Latte narrowing store does not hold what %d including %s: %s, so the templates included there are not'
-					. ' judged with the types of the edit.',
+				'The Latte narrowing store does not hold what %d including %s: %s.',
 				count($outdated),
 				count($outdated) === 1 ? 'template passes' : 'templates pass',
 				$this->capped($outdated),
@@ -151,7 +150,10 @@ final class LatteSiteScopeWriterRule implements Rule
 				->identifier(self::IDENTIFIER)
 				->file($this->store->slicePath($outdated[0]))
 				->line(1)
-				->tip('Save the file and run PHPStan without --tmp-file to update the store.')
+				->tip(
+					'The templates included there are not judged with the types of the edit. Save the file and run PHPStan'
+						. ' without --tmp-file to update the store.',
+				)
 				->nonIgnorable()
 				->build(),
 		];

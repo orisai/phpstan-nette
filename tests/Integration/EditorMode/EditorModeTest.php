@@ -141,7 +141,7 @@ final class EditorModeTest extends LatteInvalidationMatrixCase
 			$edited = $scenario->edited('above.latte', "{include 'below.latte', x => strtoupper('a')}\n", $copy);
 			self::assertStringContainsString(
 				'The Latte narrowing store does not hold what 1 including template passes: '
-				. $scenario->projectRelative('above.latte') . ', so',
+				. $scenario->projectRelative('above.latte') . '.',
 				$edited->getErrorText(),
 			);
 			self::assertStringNotContainsString(self::Copy, $edited->getErrorText());
