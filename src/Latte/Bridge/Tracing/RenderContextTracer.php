@@ -798,7 +798,7 @@ final class RenderContextTracer
 
 		$creation = $this->withPromoted($creation, $class);
 		$initialFile = LatteTraceHooks::initialFile($creation);
-		$wired = $this->wiring->of($class);
+		$wired = $this->wiring->of($class, $methods);
 
 		return [
 			'methods' => $methods,
