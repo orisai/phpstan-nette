@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\NetteTracing;
 use Closure;
 use Nette\Application\Attributes\Requires;
 use Nette\Application\UI\Presenter;
+use OriPhpstan\Nette\Support\NamedMethods;
 use OriPhpstan\Trace\Compose\Composer;
 use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\PathState;
@@ -410,16 +411,11 @@ final class Lifecycle
 	private static function injectMethods(Composer $composer): array
 	{
 		$methods = [];
-		foreach ($composer->getEntryClass()->getNativeReflection()->getMethods() as $method) {
-			if (
-				$method->isPublic()
-				&& !$method->isStatic()
-				&& strncmp(
-					strtolower($method->getName()),
-					'inject',
-					6,
-				) === 0
-			) {
+		foreach (NamedMethods::startingWith(
+			$composer->getEntryClass()->getNativeReflection(),
+			'inject',
+		) as $method) {
+			if ($method->isPublic() && !$method->isStatic()) {
 				$methods[] = $method;
 			}
 		}
