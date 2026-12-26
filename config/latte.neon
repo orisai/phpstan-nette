@@ -753,6 +753,7 @@ services:
 			outsideWrites: @latteOutsideTemplateWriteIndex
 			configured: @orisai.nette.configuredCalls
 			replacement: @orisai.trace.fileReplacement
+			ahead: tagged(orisai.nette.aheadAnswers)
 		autowired: false
 
 	# A unit of the build computed ahead of it, by a forked or a spawned worker (PreAnalysisFactsJob).

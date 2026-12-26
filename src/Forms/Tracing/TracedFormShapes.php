@@ -107,6 +107,7 @@ use function array_unique;
 use function array_values;
 use function assert;
 use function count;
+use function explode;
 use function implode;
 use function in_array;
 use function is_string;
@@ -356,6 +357,42 @@ final class TracedFormShapes implements FormShapes
 			"button\0" . $class . "\0" . $method,
 			fn (): array => $this->computeButton($class, $method),
 		);
+	}
+
+	/**
+	 * The methods writing into a component of another object, which every form of that name asks for.
+	 *
+	 * @return list<string>
+	 */
+	public function outsideQuestions(): array
+	{
+		$questions = [];
+		foreach ($this->index->mutatedComponents() as $name) {
+			foreach ($this->index->componentMutationSites($name) as ['fact' => $fact]) {
+				if ($fact->getOwnerScope() !== RegistrationFact::OWNER_SELF && $fact->getMutatedComponent() === $name) {
+					$questions[implode("\0", [$fact->getMutatingClass(), $fact->getMutatingMethod(), $name])] = true;
+				}
+			}
+		}
+
+		return array_keys($questions);
+	}
+
+	/** Computes and stores what the method of outsideQuestions() adds. */
+	public function settleOutside(string $question): void
+	{
+		[$className, $methodName, $name] = explode("\0", $question, 3);
+		$native = $this->reflectionProvider->hasClass($className)
+			? $this->reflectionProvider->getClass($className)->getNativeReflection()
+			: null;
+		if ($native === null || !$native->hasMethod($methodName)) {
+			return;
+		}
+
+		$method = $native->getMethod($methodName);
+		if (!$method->isAbstract() && !$method->isStatic()) {
+			$this->outsideAdds($this->reflectionProvider->getClass($className), $method, $name, false, true);
+		}
 	}
 
 	/**

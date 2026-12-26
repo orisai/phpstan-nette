@@ -126,6 +126,60 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 		}
 	}
 
+	public function testTheWorkersSettleWhatMethodsAddToFormsOfOtherObjects(): void
+	{
+		$app = TempDirectory::inProject('parallel-build-outside');
+		try {
+			$config = self::typedTemplates($app, 40);
+			FileSystem::write($app . '/app/HostPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+abstract class ListControl extends Nette\Application\UI\Control
+{
+
+	protected function createComponentForm(): Nette\Application\UI\Form
+	{
+		return new Nette\Application\UI\Form();
+	}
+
+}
+
+final class HostPresenter extends Nette\Application\UI\Presenter
+{
+
+	public function actionEdit(): void
+	{
+		$items = $this['list']['form']->getValues('array');
+		$this['list']['form']->addSelect('edited', null, $items);
+	}
+
+	public function actionCopy(): void
+	{
+		$this['list']['form']->addText('copied');
+	}
+
+	protected function createComponentList(): ListControl
+	{
+		return $this->context->getByType(ListControl::class);
+	}
+
+}
+
+PHP);
+
+			[, $serialCounts] = $this->build($config, $app . '/app', 1);
+			[, $counts] = $this->build($config, $app . '/app', 2);
+
+			self::assertSame(2, $serialCounts['aheadQuestions']);
+			self::assertSame(2, $counts['aheadQuestions']);
+			self::assertSame(4, $counts['forks']);
+			self::assertSame(2, $serialCounts['aheadLeft'], 'no unit of this application asks for them');
+			self::assertSame(0, $counts['aheadLeft']);
+		} finally {
+			FileSystem::delete($app);
+		}
+	}
+
 	public function testTheUnitsOfAWorkerThatDiesAreComputedInTheMainProcess(): void
 	{
 		$path = self::fixtures();
@@ -173,7 +227,7 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 	}
 
 	/**
-	 * @return array{array<string, array{string, list<string>}>, array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int, extracted: int, fileUses: int, dicUsages: int, judged: array{classes: array<string, array<string, string>>, findings: array<string, list<mixed>>}}}
+	 * @return array{array<string, array{string, list<string>}>, array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int, extracted: int, fileUses: int, dicUsages: int, aheadQuestions: int, aheadLeft: int, judged: array{classes: array<string, array<string, string>>, findings: array<string, list<mixed>>}}}
 	 */
 	private function build(
 		string $config,
@@ -208,7 +262,7 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 		$result = Json::decode($process->getOutput(), Json::FORCE_ARRAY);
 		self::assertIsArray($result);
 
-		/** @var array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int, extracted: int, fileUses: int, dicUsages: int, judged: array{classes: array<string, array<string, string>>, findings: array<string, list<mixed>>}} $counts */
+		/** @var array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int, extracted: int, fileUses: int, dicUsages: int, aheadQuestions: int, aheadLeft: int, judged: array{classes: array<string, array<string, string>>, findings: array<string, list<mixed>>}} $counts */
 		$counts = [
 			'linked' => $result['linked'],
 			'forks' => $result['forks'],
@@ -218,6 +272,8 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 			'extracted' => $result['extracted'],
 			'fileUses' => $result['fileUses'],
 			'dicUsages' => $result['dicUsages'],
+			'aheadQuestions' => $result['aheadQuestions'],
+			'aheadLeft' => $result['aheadLeft'],
 			'judged' => $result['judged'],
 		];
 

@@ -7,11 +7,13 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\OutsideTemplateWriteIndex;
 use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\TemplatePropertyJudge;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\OrphanTemplates;
+use OriPhpstan\Nette\Support\AheadAnswers;
 use OriPhpstan\Nette\Support\ConfiguredCalls;
 use OriPhpstan\Nette\Support\StoringFileReader;
 use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\FirstPartyFileReader;
 use OriPhpstan\Trace\Support\ForkedRunner;
+use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
 use OriPhpstan\Trace\Support\SpawnedJob;
 use OriPhpstan\Trace\Support\SpawnedRunner;
 use OriPhpstan\Trace\Support\TokenFactsStore;
@@ -23,6 +25,7 @@ use function array_keys;
 use function array_map;
 use function array_values;
 use function count;
+use function explode;
 use function is_array;
 use function is_dir;
 use function is_file;
@@ -50,6 +53,8 @@ final class PreAnalysisIndexBuilder
 
 	/** Marks a job storing the readers' facts of a file, which no unit name starts with. */
 	private const STORE_JOB = "\0";
+
+	private const AHEAD_JOB = "\1";
 
 	/** @var list<string> */
 	private array $paths;
@@ -89,9 +94,13 @@ final class PreAnalysisIndexBuilder
 
 	private FileReplacement $replacement;
 
+	/** @var list<AheadAnswers> */
+	private array $ahead;
+
 	/**
 	 * @param list<string> $paths
 	 * @param list<FirstPartyFileReader> $readers
+	 * @param list<AheadAnswers> $ahead
 	 */
 	public function __construct(
 		array $paths,
@@ -111,10 +120,12 @@ final class PreAnalysisIndexBuilder
 		int $walkedUnitsPerSpawnedWorker = self::WALKED_UNITS_PER_SPAWNED_WORKER,
 		?OutsideTemplateWriteIndex $outsideWrites = null,
 		?ConfiguredCalls $configured = null,
-		?FileReplacement $replacement = null
+		?FileReplacement $replacement = null,
+		array $ahead = []
 	)
 	{
 		$this->replacement = $replacement ?? new FileReplacement();
+		$this->ahead = $ahead;
 		$this->configured = $configured;
 		$this->outsideWrites = $outsideWrites;
 		$this->templateProperties = $templateProperties;
@@ -339,9 +350,18 @@ final class PreAnalysisIndexBuilder
 				$alone = array_map('strval', array_keys($isPending));
 			}
 
+			$ahead = $this->ahead;
 			$found = $forked->run(
-				[...$stored, ...$alone],
-				static function (string $unit) use ($job, $kind, $storing, $ofFile) {
+				[...$stored, ...($readerFiles === null ? $this->aheadJobs() : []), ...$alone],
+				static function (string $unit) use ($job, $kind, $storing, $ofFile, $ahead) {
+					if ($unit[0] === self::AHEAD_JOB) {
+						PhpstanRuntimeStubs::ensureLoaded();
+						[$answers, $question] = explode("\0", substr($unit, 1), 2);
+						$ahead[(int) $answers]->settle($question);
+
+						return true;
+					}
+
 					if ($unit[0] !== self::STORE_JOB) {
 						return $job->run(PreAnalysisFactsJob::job($kind, $unit));
 					}
@@ -421,6 +441,21 @@ final class PreAnalysisIndexBuilder
 		}
 
 		return [$storing, $others];
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function aheadJobs(): array
+	{
+		$jobs = [];
+		foreach ($this->ahead as $index => $answers) {
+			foreach ($answers->questions() as $question) {
+				$jobs[] = self::AHEAD_JOB . $index . "\0" . $question;
+			}
+		}
+
+		return $jobs;
 	}
 
 	/**

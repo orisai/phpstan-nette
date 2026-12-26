@@ -270,6 +270,9 @@ a run with kept stores forks and walks nothing (`PreAnalysisParallelBuildTest`).
   the workers do. Walk workers fork after the read-ahead and inherit the primed index and
   `MethodCallIndex`'s calls by name, arranged by its reader's `finish()`: no worker arranges them, and none holds the
   facts per file beside them.
+- The walks' queue starts with the questions of the `AheadAnswers` services: stored answers many units ask for, each a
+  job of its own, so they are computed side by side and no worker waits for a peer tracing one after another. Forms
+  name what methods add to forms of other objects (`TracedFormShapes::outsideQuestions()`).
 - The serial build then runs unchanged and reads every unit from the memo or the store; a unit a dead worker left
   uncomputed, or one with an empty read set (never stored), is computed there. Only the main process writes the store
   (`replaceWith()`).

@@ -8,6 +8,7 @@
 
 use OriPhpstan\Nette\Component\Tracing\Events\EventAppendIndex;
 use OriPhpstan\Nette\Forms\Index\FileFactIndex;
+use OriPhpstan\Nette\Forms\Tracing\OutsideAddsAhead;
 use OriPhpstan\Nette\Latte\Bridge\Callers\MethodCallIndex;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
@@ -97,6 +98,13 @@ $answers = new ReflectionProperty(TemplatePropertyStore::class, 'loaded');
 $answers->setAccessible(true);
 $loaded = $answers->getValue($judged);
 
+$ahead = $container->getService('orisai.nette.forms.outsideAddsAhead');
+assert($ahead instanceof OutsideAddsAhead);
+$questionsAhead = $ahead->questions();
+foreach ($questionsAhead as $question) {
+	$ahead->settle($question);
+}
+
 echo json_encode([
 	'linked' => count($store->linkedClasses()),
 	'read' => array_keys($read),
@@ -107,5 +115,7 @@ echo json_encode([
 	'extracted' => $extracted,
 	'fileUses' => $computations['file uses'] ?? 0,
 	'dicUsages' => $computations['dic usages'] ?? 0,
+	'aheadQuestions' => count($questionsAhead),
+	'aheadLeft' => ($questions->computations()['forms outside adds'] ?? 0),
 	'judged' => is_array($loaded) ? $loaded['answers'] : null,
 ]);

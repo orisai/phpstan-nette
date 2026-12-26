@@ -594,6 +594,16 @@ services:
 			- orisai.nette.firstPartyFileReader
 		autowired: false
 
+	# What methods add to forms of other objects, traced before the pre-analysis walks that ask for it.
+	orisai.nette.forms.outsideAddsAhead:
+		class: OriPhpstan\Nette\Forms\Tracing\OutsideAddsAhead
+		arguments:
+			enabled: @orisai.nette.configuration::get(forms.enabled)
+			shapes: @orisai.nette.forms.tracedShapes
+		tags:
+			- orisai.nette.aheadAnswers
+		autowired: false
+
 	# The children the code holding a read adds under a name, for a read on a container the trace cannot establish.
 	orisai.nette.forms.visibleAdds:
 		class: OriPhpstan\Nette\Forms\Inference\VisibleAdds

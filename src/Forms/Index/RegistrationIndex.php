@@ -10,6 +10,7 @@ use OriPhpstan\Trace\Support\OpenQuestions;
 use PHPStan\File\FileFinder;
 use Throwable;
 use function array_keys;
+use function array_map;
 use function array_merge;
 use function array_pop;
 use function count;
@@ -102,6 +103,18 @@ class RegistrationIndex implements FingerprintValidator
 		}
 
 		return array_merge($sites, $this->mutationContrib[RegistrationFact::MUTATED_ANY] ?? []);
+	}
+
+	/**
+	 * @return list<string> the component names some site mutates, the wildcard left out
+	 */
+	public function mutatedComponents(): array
+	{
+		$this->build();
+		$names = $this->mutationContrib;
+		unset($names[RegistrationFact::MUTATED_ANY]);
+
+		return array_map('strval', array_keys($names));
 	}
 
 	public function fingerprint(string $ipKey): string
