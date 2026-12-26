@@ -9,7 +9,7 @@ use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
-use OriPhpstan\Nette\Support\NativeScope;
+use OriPhpstan\Nette\Support\NativeRead;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -48,13 +48,17 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 
 	public function getType(Expr $expr, Scope $scope): ?Type
 	{
-		if (!$this->enabled || !$expr instanceof ArrayDimFetch || NativeScope::is($scope)) {
+		if (!$this->enabled || !$expr instanceof ArrayDimFetch) {
 			return null;
 		}
 
 		$dim = $expr->dim;
 		if ($dim === null) {
 			return null;
+		}
+
+		if (NativeRead::isAsked($scope)) {
+			return NativeRead::type($expr, $scope);
 		}
 
 		return $this->cache->trackDependencies($scope, fn (): ?Type => $this->getTypeUntracked($expr, $dim, $scope));

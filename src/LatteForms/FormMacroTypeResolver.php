@@ -13,7 +13,7 @@ use OriPhpstan\Nette\Latte\Contradictions\ContradictedDeclarations;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
-use OriPhpstan\Nette\Support\NativeScope;
+use OriPhpstan\Nette\Support\NativeRead;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -94,12 +94,14 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 
 	public function getType(Expr $expr, Scope $scope): ?Type
 	{
-		if (
-			!$this->enabled
-			|| (!$expr instanceof StaticCall && !$expr instanceof ArrayDimFetch)
-			|| NativeScope::is($scope)
-		) {
+		if (!$this->enabled || (!$expr instanceof StaticCall && !$expr instanceof ArrayDimFetch)) {
 			return null;
+		}
+
+		if (NativeRead::isAsked($scope)) {
+			$read = $expr instanceof StaticCall ? self::isHelperCall($expr) : self::isLatteFile($scope->getFile());
+
+			return $read ? NativeRead::type($expr, $scope) : null;
 		}
 
 		return $this->pairing->trackDependencies($scope, fn (): ?Type => $this->getTypeUntracked($expr, $scope));
@@ -255,11 +257,15 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 		return $identities === [] ? null : $identities;
 	}
 
+	private static function isHelperCall(StaticCall $call): bool
+	{
+		return $call->class instanceof Name && ltrim($call->class->toString(), '\\') === Helpers::class;
+	}
+
 	private function helperCallType(StaticCall $call, Scope $scope): ?Type
 	{
 		if (
-			!$call->class instanceof Name
-			|| ltrim($call->class->toString(), '\\') !== Helpers::class
+			!self::isHelperCall($call)
 			|| !$call->name instanceof Identifier
 			|| count($call->args) !== 1
 			|| !$call->args[0] instanceof Arg

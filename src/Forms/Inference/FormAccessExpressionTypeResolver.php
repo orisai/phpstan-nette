@@ -25,7 +25,7 @@ use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
-use OriPhpstan\Nette\Support\NativeScope;
+use OriPhpstan\Nette\Support\NativeRead;
 use PhpParser\Node;
 use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr;
@@ -242,8 +242,8 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 		$judged = $expr instanceof ArrayDimFetch
 			|| ($expr instanceof MethodCall && FormReadJudge::readsChildByName($expr));
-		if ($judged && NativeScope::is($scope)) {
-			return null;
+		if ($judged && NativeRead::isAsked($scope)) {
+			return NativeRead::type($expr, $scope);
 		}
 
 		if ($judged && $this->certainlyMissing($expr, $scope)) {
