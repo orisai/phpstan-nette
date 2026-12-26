@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\PreAnalysisIndexBuilder;
 use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
+use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\TemplatePropertyStore;
 use OriPhpstan\Trace\Support\ForkedRunner;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
@@ -90,6 +91,12 @@ foreach ($store->linkedClasses() as $renderer) {
 	}
 }
 
+$judged = $container->getService('latteTemplatePropertyStore');
+assert($judged instanceof TemplatePropertyStore);
+$answers = new ReflectionProperty(TemplatePropertyStore::class, 'loaded');
+$answers->setAccessible(true);
+$loaded = $answers->getValue($judged);
+
 echo json_encode([
 	'linked' => count($store->linkedClasses()),
 	'read' => array_keys($read),
@@ -100,4 +107,5 @@ echo json_encode([
 	'extracted' => $extracted,
 	'fileUses' => $computations['file uses'] ?? 0,
 	'dicUsages' => $computations['dic usages'] ?? 0,
+	'judged' => is_array($loaded) ? $loaded['answers'] : null,
 ]);

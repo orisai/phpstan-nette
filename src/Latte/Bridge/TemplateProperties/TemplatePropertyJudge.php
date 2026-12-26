@@ -16,6 +16,7 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteCodeVersion;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Nette\NetteTracing\Lifecycle;
+use OriPhpstan\Trace\Support\ForkedRunner;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\ProjectInstalledVersions;
 use OriPhpstan\Trace\Support\TestCode;
@@ -30,8 +31,10 @@ use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
+use function array_chunk;
 use function array_keys;
 use function array_map;
+use function array_merge;
 use function array_shift;
 use function array_slice;
 use function array_unique;
@@ -64,6 +67,7 @@ use const SORT_STRING;
  * Which typed properties of a first-party template class are assigned on every way it is rendered, judged where every
  * class that may create it is a renderer the trace follows; everything else is left to PHPStan.
  *
+ * @phpstan-type Rendered array{list<string>, array{array<string, string|null>, list<string>}|null, list<array{string, Finding}>, array<string, bool>, bool}
  * @phpstan-import-type Answers from TemplatePropertyStore
  * @phpstan-import-type Finding from TemplatePropertyStore
  */
@@ -74,6 +78,10 @@ final class TemplatePropertyJudge
 
 	/** Before this version, nette/application assigns the factory's variables without catching a TypeError. */
 	private const SKIPPING_MISMATCH_SINCE = '3.2.7';
+
+	private const RENDERERS_PER_JOB = 25;
+
+	private const JOBS_PER_WORKER = 4;
 
 	private const ASSIGNED = 'assigned';
 
@@ -117,6 +125,8 @@ final class TemplatePropertyJudge
 
 	private UseClassResolver $useClasses;
 
+	private ?ForkedRunner $runner;
+
 	/** @var list<string> */
 	private array $files = [];
 
@@ -144,9 +154,11 @@ final class TemplatePropertyJudge
 		TokenFactsStore $tokenFacts,
 		FileUsesStore $uses,
 		TestCode $testCode,
-		ProjectInstalledVersions $installedVersions
+		ProjectInstalledVersions $installedVersions,
+		?ForkedRunner $runner = null
 	)
 	{
+		$this->runner = $runner;
 		$this->store = $store;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->templateFactoryDefault = $templateFactoryDefault;
@@ -225,17 +237,7 @@ final class TemplatePropertyJudge
 		/** @var array<string, array{array<string, string|null>, list<string>}|null> $actionClasses */
 		$actionClasses = [];
 		$findings = [];
-		foreach ($renderers as $name => $facts) {
-			if (ScriptUnit::is($name) || !$this->reflectionProvider->hasClass($name)) {
-				continue;
-			}
-
-			$renderer = $this->reflectionProvider->getClass($name);
-			if ($renderer->isAbstract()) {
-				continue;
-			}
-
-			[$own, $atSites, $followed, $byAction] = $this->creations($renderer, $facts);
+		foreach ($this->rendered($renderers) as $name => [$own, $byAction, $notes, $creates, $followed]) {
 			$ownClasses[$name] = $own;
 			$actionClasses[$name] = $byAction;
 			if ($byAction !== null) {
@@ -246,27 +248,14 @@ final class TemplatePropertyJudge
 				}
 			}
 
-			foreach ($facts->getRenderContexts() as $context) {
-				foreach ($context->isOwn() ? [] : $this->createdClasses($context, $own) ?? [] as $created) {
-					$atSites[] = $created;
-				}
-			}
-
-			foreach ($this->notFollowed($renderer, $facts, [...$own, ...$atSites], $byAction) as [$at, $finding]) {
+			foreach ($notes as [$at, $finding]) {
 				$findings[$at][] = $finding;
 			}
 
-			foreach ([[$atSites, false], [$own, true]] as [$creates, $isOwn]) {
-				foreach ($creates as $created) {
-					$templateClass = $this->firstPartyClass($created);
-					if ($templateClass === null) {
-						continue;
-					}
-
-					$renderersOf[$templateClass][$name] = ($renderersOf[$templateClass][$name] ?? false) || $isOwn;
-					if (!$followed) {
-						$blocked[$templateClass] = true;
-					}
+			foreach ($creates as $templateClass => $isOwn) {
+				$renderersOf[$templateClass][$name] = $isOwn;
+				if (!$followed) {
+					$blocked[$templateClass] = true;
 				}
 			}
 		}
@@ -334,6 +323,81 @@ final class TemplatePropertyJudge
 		}
 
 		return ['classes' => $classes, 'findings' => $findings];
+	}
+
+	/**
+	 * What each concrete renderer creates its templates of, reflected in forked workers where there are many.
+	 *
+	 * @param array<string, PhpRenderFacts> $renderers
+	 * @return array<string, Rendered>
+	 */
+	private function rendered(array $renderers): array
+	{
+		$jobs = [];
+		foreach (array_chunk(array_keys($renderers), self::RENDERERS_PER_JOB) as $index => $names) {
+			$jobs['renderers ' . $index] = $names;
+		}
+
+		$work = function (string $job) use ($jobs, $renderers): array {
+			$rendered = [];
+			foreach ($jobs[$job] as $name) {
+				$one = $this->renderedBy($name, $renderers[$name]);
+				if ($one !== null) {
+					$rendered[$name] = $one;
+				}
+			}
+
+			return $rendered;
+		};
+
+		$workers = $this->runner === null
+			? 1
+			: $this->runner->workersFor(count($jobs), self::JOBS_PER_WORKER);
+		$parts = $this->runner === null || $workers < 2
+			? array_map($work, array_keys($jobs))
+			: array_values($this->runner->run(array_keys($jobs), $work, $workers));
+
+		return array_merge(...$parts);
+	}
+
+	/**
+	 * @return Rendered|null null for a script and a class that renders only through its subclasses
+	 */
+	private function renderedBy(string $name, PhpRenderFacts $facts): ?array
+	{
+		if (ScriptUnit::is($name) || !$this->reflectionProvider->hasClass($name)) {
+			return null;
+		}
+
+		$renderer = $this->reflectionProvider->getClass($name);
+		if ($renderer->isAbstract()) {
+			return null;
+		}
+
+		[$own, $atSites, $followed, $byAction] = $this->creations($renderer, $facts);
+		foreach ($facts->getRenderContexts() as $context) {
+			foreach ($context->isOwn() ? [] : $this->createdClasses($context, $own) ?? [] as $created) {
+				$atSites[] = $created;
+			}
+		}
+
+		$creates = [];
+		foreach ([[$atSites, false], [$own, true]] as [$classes, $isOwn]) {
+			foreach ($classes as $created) {
+				$templateClass = $this->firstPartyClass($created);
+				if ($templateClass !== null) {
+					$creates[$templateClass] = ($creates[$templateClass] ?? false) || $isOwn;
+				}
+			}
+		}
+
+		return [
+			$own,
+			$byAction,
+			$this->notFollowed($renderer, $facts, [...$own, ...$atSites], $byAction),
+			$creates,
+			$followed,
+		];
 	}
 
 	/**

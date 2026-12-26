@@ -104,6 +104,28 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 		}
 	}
 
+	public function testTypedTemplatesOfManyRenderersAreJudgedTheSameInWorkersAsInOneProcess(): void
+	{
+		$app = TempDirectory::inProject('parallel-build-typed');
+		try {
+			$config = self::typedTemplates($app, 200);
+
+			[, $serialCounts] = $this->build($config, $app . '/app', 1);
+			[, $counts] = $this->build($config, $app . '/app', 2);
+
+			self::assertSame(6, $counts['forks'], 'the read-ahead, the walks and the judged renderers each fork');
+			self::assertSame(0, $counts['failures']);
+			$judged = $counts['judged'];
+			self::assertCount(200, $judged['classes']);
+			self::assertSame(['title' => 'reported'], $judged['classes']['Item1Template']);
+			self::assertSame(['title' => 'initialised'], $judged['classes']['Item2Template']);
+			self::assertCount(100, $judged['findings']);
+			self::assertSame($serialCounts['judged'], $judged);
+		} finally {
+			FileSystem::delete($app);
+		}
+	}
+
 	public function testTheUnitsOfAWorkerThatDiesAreComputedInTheMainProcess(): void
 	{
 		$path = self::fixtures();
@@ -151,7 +173,7 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 	}
 
 	/**
-	 * @return array{array<string, array{string, list<string>}>, array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int, extracted: int, fileUses: int, dicUsages: int}}
+	 * @return array{array<string, array{string, list<string>}>, array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int, extracted: int, fileUses: int, dicUsages: int, judged: array{classes: array<string, array<string, string>>, findings: array<string, list<mixed>>}}}
 	 */
 	private function build(
 		string $config,
@@ -186,7 +208,7 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 		$result = Json::decode($process->getOutput(), Json::FORCE_ARRAY);
 		self::assertIsArray($result);
 
-		/** @var array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int, extracted: int, fileUses: int, dicUsages: int} $counts */
+		/** @var array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int, extracted: int, fileUses: int, dicUsages: int, judged: array{classes: array<string, array<string, string>>, findings: array<string, list<mixed>>}} $counts */
 		$counts = [
 			'linked' => $result['linked'],
 			'forks' => $result['forks'],
@@ -196,6 +218,7 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 			'extracted' => $result['extracted'],
 			'fileUses' => $result['fileUses'],
 			'dicUsages' => $result['dicUsages'],
+			'judged' => $result['judged'],
 		];
 
 		return [self::stores($tmpDir), $counts];
@@ -265,6 +288,62 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 		self::assertNotFalse($path);
 
 		return $path;
+	}
+
+	/** Controls each rendering a typed template of its own, every other one with its property assigned. */
+	private static function typedTemplates(string $app, int $controls): string
+	{
+		for ($i = 1; $i <= $controls; $i++) {
+			$assign = $i % 2 === 0 ? "\$this->template->title = 'title';" : '';
+			FileSystem::write($app . '/app/Item' . $i . 'Control.php', <<<PHP
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Item{$i}Template \$template
+ */
+final class Item{$i}Control extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		{$assign}
+		\$this->template->render(__DIR__ . '/item.latte');
+	}
+
+}
+
+PHP);
+			FileSystem::write($app . '/app/Item' . $i . 'Template.php', <<<PHP
+<?php declare(strict_types = 1);
+
+final class Item{$i}Template extends Nette\Bridges\ApplicationLatte\Template
+{
+
+	public string \$title;
+
+}
+
+PHP);
+		}
+
+		FileSystem::write($app . '/app/item.latte', '{$title}');
+		foreach (Finder::findFiles('*')->from($app) as $file => $info) {
+			touch($file, time() - 3600);
+		}
+
+		$config = $app . '/discovery-build.neon';
+		FileSystem::write($config, Neon::encode([
+			'includes' => [dirname(__DIR__, 5) . '/tests/extension.neon'],
+			'parameters' => [
+				'level' => 8,
+				'fileExtensions' => ['php', 'latte'],
+				'paths' => [$app . '/app'],
+				'checkUninitializedProperties' => true,
+				'orisai' => ['nette' => ['latte' => ['enabled' => true]]],
+			],
+		], true));
+
+		return $config;
 	}
 
 	private function generateApplication(string $app): string

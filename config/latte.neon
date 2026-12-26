@@ -830,6 +830,7 @@ services:
 			uses: @latteFileUses
 			testCode: @orisai.nette.component.testCode
 			installedVersions: @orisai.trace.installedVersions
+			runner: @orisai.trace.forkedRunner
 		autowired: false
 
 	-
