@@ -73,6 +73,13 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 			return null;
 		}
 
+		$var = $expr->var;
+		$root = $var instanceof ArrayDimFetch ? $var->var : $var;
+		$onThis = $root instanceof Variable && $root->name === 'this';
+		if (!$onThis && $scope->getType($var)->isObject()->no()) {
+			return null;
+		}
+
 		$this->resolving[$guardKey] = true;
 		try {
 			// Overrides only the bare IComponent phpstan-nette and the stub answer: a DynamicMethodReturnTypeExtension would be
@@ -88,9 +95,7 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 				return null;
 			}
 
-			$var = $expr->var;
-			$root = $var instanceof ArrayDimFetch ? $var->var : $var;
-			if (!$root instanceof Variable || $root->name !== 'this') {
+			if (!$onThis) {
 				return null;
 			}
 
