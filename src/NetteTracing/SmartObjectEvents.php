@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\NetteTracing;
 
 use Nette\SmartObject;
+use OriPhpstan\Nette\Support\NamedMethods;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Ir\CallableCreation;
 use OriPhpstan\Trace\Summary\MethodSummaries;
@@ -219,11 +220,14 @@ final class SmartObjectEvents
 		}
 
 		$bodies = [];
-		foreach ($class->getNativeReflection()->getMethods() as $method) {
+		foreach (NamedMethods::writtenIn(
+			$class->getNativeReflection(),
+			[$this->boundary, 'isFirstParty'],
+		) as $method) {
 			$file = $method->getFileName();
 			$line = $method->getStartLine();
-			if ($file === false || $line === false || !$this->boundary->isFirstParty($file)) {
-				continue;
+			if ($file === false || $line === false) {
+				continue; // @codeCoverageIgnore a method written in a file has both
 			}
 
 			$declaring = $method->getDeclaringClass()->getName();

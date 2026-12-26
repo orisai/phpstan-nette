@@ -26,6 +26,7 @@ use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\NetteTracing\SignalArm;
 use OriPhpstan\Nette\NetteTracing\SignalWiring;
 use OriPhpstan\Nette\NetteTracing\SmartObjectEvents;
+use OriPhpstan\Nette\Support\NamedMethods;
 use OriPhpstan\Trace\Compose\Composer;
 use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\Frame;
@@ -587,7 +588,7 @@ final class RenderContextTracer
 		$external = TemplateRegistry::empty();
 		$this->bodiesEntered += $composer->getBodiesEntered();
 		$runs = [];
-		foreach ($this->unreachedMethods($methods, $composer->getEntered(), $createTemplate, $class) as $method) {
+		foreach ($this->unreachedMethods($composer->getEntered(), $createTemplate, $class) as $method) {
 			if (!$this->mayRun($method, $class)) {
 				$uncalled[] = $method;
 
@@ -1791,7 +1792,6 @@ final class RenderContextTracer
 	}
 
 	/**
-	 * @param list<ReflectionMethod> $all
 	 * @return list<ReflectionMethod>
 	 */
 	private function publicMethods(array $all, ClassReflection $class): array
@@ -1920,24 +1920,22 @@ final class RenderContextTracer
 	/**
 	 * The first-party methods of the class no path entered: called from outside at times nothing proves.
 	 *
-	 * @param list<ReflectionMethod> $all
 	 * @param array<string, true> $entered
 	 * @return list<ReflectionMethod>
 	 */
 	private function unreachedMethods(
-		array $all,
 		array $entered,
 		?ReflectionMethod $createTemplate,
 		ClassReflection $class
 	): array
 	{
 		$methods = [];
-		foreach ($all as $method) {
-			$file = $method->getFileName();
+		foreach (NamedMethods::writtenIn(
+			$class->getNativeReflection(),
+			[$this->boundary, 'isFirstParty'],
+		) as $method) {
 			if (
-				$file === false
-				|| !$this->boundary->isFirstParty($file)
-				|| ($method->isStatic() && !$this->createsItsClass(
+				($method->isStatic() && !$this->createsItsClass(
 					$method,
 					$class,
 				) && !TemplateParameters::takesTemplate($method))
