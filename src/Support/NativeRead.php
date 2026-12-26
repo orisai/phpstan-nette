@@ -23,6 +23,7 @@ final class NativeRead
 	/** Whether the scope is asked for the types PHP itself guarantees. */
 	public static function isAsked(Scope $scope): bool
 	{
+		// @phpstan-ignore phpstanApi.class (PHPStan's own scope)
 		return $scope instanceof MutatingScope && $scope->nativeTypesPromoted;
 	}
 

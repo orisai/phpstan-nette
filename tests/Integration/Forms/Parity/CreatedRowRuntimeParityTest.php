@@ -122,7 +122,6 @@ final class CreatedRowRuntimeParityTest extends TestCase
 			// @phpstan-ignore empty.notAllowed
 			static fn (Multiplier $rows): bool => !empty($rows['5']),
 			static fn (Multiplier $rows): bool => ($rows['5'] ?? null) !== null,
-			// @phpstan-ignore method.alreadyNarrowedType
 			static fn (Multiplier $rows): bool => $rows->offsetExists('5'),
 			static fn (Multiplier $rows): bool => isset($rows['5']['name']),
 		];
