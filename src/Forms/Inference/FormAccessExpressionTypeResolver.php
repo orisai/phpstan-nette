@@ -165,44 +165,44 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 	private function isStored(Expr $expr, Scope $scope): bool
 	{
 		$file = $scope->getFile();
-		if (!isset($this->storedValues[$file])) {
-			$stored = [];
-			foreach ((new NodeFinder())->find(
-				$this->parser->parseFile($file),
-				static fn (Node $node): bool => $node instanceof Assign
-					|| $node instanceof AssignRef
-					|| $node instanceof ArrayItem
-					|| $node instanceof Yield_
-					|| $node instanceof ArrowFunction
-					|| $node instanceof Closure,
-			) as $node) {
-				$values = [];
-				if ($node instanceof Assign || $node instanceof AssignRef) {
-					$values[] = $node->expr;
+		$this->readFile($file);
+
+		return isset($this->storedValues[$file][$expr->getStartFilePos() . ':' . $expr->getEndFilePos()]);
+	}
+
+	/**
+	 * Reads the stored values of the file and the calls whose result a method or an offset is called on.
+	 */
+	private function readFile(string $file): void
+	{
+		if (isset($this->storedValues[$file])) {
+			return;
+		}
+
+		$stored = [];
+		$receivers = [];
+		(new NodeFinder())->find(
+			$this->parser->parseFile($file),
+			static function (Node $node) use (&$stored, &$receivers): bool {
+				if ($node instanceof MethodCall || $node instanceof NullsafeMethodCall || $node instanceof ArrayDimFetch) {
+					if ($node->var instanceof CallLike) {
+						$receivers[$node->var->getStartFilePos() . ':' . $node->var->getEndFilePos()] = true;
+					}
+				} elseif ($node instanceof Assign || $node instanceof AssignRef || $node instanceof ArrowFunction) {
+					self::markStored($node->expr, $stored);
 				} elseif ($node instanceof ArrayItem || $node instanceof Yield_) {
-					$values[] = $node->value;
-				} elseif ($node instanceof ArrowFunction) {
-					$values[] = $node->expr;
-				} else {
-					assert($node instanceof Closure);
-					foreach ((new NodeFinder())->find(
-						$node->stmts,
-						static fn (Node $inner): bool => $inner instanceof Return_,
-					) as $return) {
-						assert($return instanceof Return_);
-						$values[] = $return->expr;
+					self::markStored($node->value, $stored);
+				} elseif ($node instanceof Closure) {
+					foreach ((new NodeFinder())->findInstanceOf($node->stmts, Return_::class) as $return) {
+						self::markStored($return->expr, $stored);
 					}
 				}
 
-				foreach ($values as $value) {
-					self::markStored($value, $stored);
-				}
-			}
-
-			$this->storedValues[$file] = $stored;
-		}
-
-		return isset($this->storedValues[$file][$expr->getStartFilePos() . ':' . $expr->getEndFilePos()]);
+				return false;
+			},
+		);
+		$this->storedValues[$file] = $stored;
+		$this->receiverCalls[$file] = $receivers;
 	}
 
 	/**
@@ -398,22 +398,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 	private function isReceiver(CallLike $expr, Scope $scope): bool
 	{
 		$file = $scope->getFile();
-		if (!isset($this->receiverCalls[$file])) {
-			$calls = [];
-			foreach ((new NodeFinder())->find(
-				$this->parser->parseFile($file),
-				static fn (Node $node): bool => ($node instanceof MethodCall || $node instanceof NullsafeMethodCall
-						|| $node instanceof ArrayDimFetch)
-					&& $node->var instanceof CallLike,
-			) as $node) {
-				assert(
-					$node instanceof MethodCall || $node instanceof NullsafeMethodCall || $node instanceof ArrayDimFetch,
-				);
-				$calls[$node->var->getStartFilePos() . ':' . $node->var->getEndFilePos()] = true;
-			}
-
-			$this->receiverCalls[$file] = $calls;
-		}
+		$this->readFile($file);
 
 		return isset($this->receiverCalls[$file][$expr->getStartFilePos() . ':' . $expr->getEndFilePos()]);
 	}
