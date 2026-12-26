@@ -70,6 +70,7 @@ use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\FileRecords;
 use OriPhpstan\Trace\Support\FirstPartyFileReader;
 use OriPhpstan\Trace\Support\ForkedRunner;
+use OriPhpstan\Trace\Support\InstalledPackages;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PackageType;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
@@ -156,6 +157,7 @@ final class TracingApiTest
 				Selector::classname(FileRecords::class),
 				Selector::classname(FirstPartyFileReader::class),
 				Selector::classname(ForkedRunner::class),
+				Selector::classname(InstalledPackages::class),
 				Selector::classname(OpenQuestions::class),
 				Selector::classname(PackageType::class),
 				Selector::classname(PhpstanConfigSalt::class),

@@ -10,6 +10,7 @@ use OriPhpstan\Trace\Facts\ScopePass;
 use OriPhpstan\Trace\Facts\ScopeWalks;
 use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\FileRecords;
+use OriPhpstan\Trace\Support\InstalledPackages;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
 use OriPhpstan\Trace\Support\TokenFactsStore;
 use PHPStan\Analyser\NodeScopeResolver;
@@ -52,7 +53,7 @@ final class ScopeValueTypers
 			$container->getByType(TypeStringResolver::class),
 			new PhpstanConfigSalt($container),
 			new ValueDependencyLog($collector),
-			new FileRecords(new FileHashes(), new TokenFactsStore(), false),
+			new FileRecords(new FileHashes(), new TokenFactsStore(), new InstalledPackages(), false),
 			$cache,
 		);
 	}

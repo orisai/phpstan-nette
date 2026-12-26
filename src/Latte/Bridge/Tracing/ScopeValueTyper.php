@@ -114,10 +114,10 @@ final class ScopeValueTyper implements ExpressionTypes
 
 	private FileRecords $fileRecords;
 
-	/** @var array<string, array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>, consulted?: list<string>}> */
+	/** @var array<string, array{start: int, types: array<string, string>, files: list<string>, values: list<array{string, string, string}>, consulted?: list<string>}> */
 	private array $bodies = [];
 
-	/** @var array<string, list<array{int, array<string, bool>, array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>}, list<string>, list<string>}>> */
+	/** @var array<string, list<array{int, array<string, bool>, array{start: int, types: array<string, string>, files: list<string>, values: list<array{string, string, string}>}, list<string>, list<string>}>> */
 	private array $contextual = [];
 
 	/** @var array<string, list<array{kind: string, class: string|null, trait: bool, start: int, end: int, body: array{int, int}|null}>> */
@@ -203,7 +203,7 @@ final class ScopeValueTyper implements ExpressionTypes
 			return new MixedType();
 		}
 
-		foreach (array_keys($body['files']) as $file) {
+		foreach ($body['files'] as $file) {
 			if ($this->isFirstParty === null || ($this->isFirstParty)($file)) {
 				$readSet[] = $file;
 			}
@@ -398,7 +398,7 @@ final class ScopeValueTyper implements ExpressionTypes
 	}
 
 	/**
-	 * @return array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>, consulted?: list<string>}|null
+	 * @return array{start: int, types: array<string, string>, files: list<string>, values: list<array{string, string, string}>, consulted?: list<string>}|null
 	 */
 	private function body(string $file, int $start, int $end, Frame $frame): ?array
 	{
@@ -406,7 +406,7 @@ final class ScopeValueTyper implements ExpressionTypes
 	}
 
 	/**
-	 * @return array{array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>, consulted?: list<string>}|null, bool}
+	 * @return array{array{start: int, types: array<string, string>, files: list<string>, values: list<array{string, string, string}>, consulted?: list<string>}|null, bool}
 	 */
 	private function bodyOnce(string $file, int $start, int $end, Frame $frame): array
 	{
@@ -498,8 +498,8 @@ final class ScopeValueTyper implements ExpressionTypes
 		if ($stored !== null && $this->isFresh($stored, $context) && $this->answersHere($stored['consulted'] ?? [])) {
 			/** @var array<string, string> $types */
 			$types = $stored['types'];
-			/** @var array<string, string> $files */
-			$files = $stored['files'];
+			/** @var list<string> $files */
+			$files = array_keys($stored['files']);
 			/** @var list<array{string, string, string}> $values */
 			$values = $stored['values'];
 			/** @var list<string> $consulted */
@@ -536,9 +536,7 @@ final class ScopeValueTyper implements ExpressionTypes
 		}
 
 		if ($computed === null) {
-			return [$this->bodies[$memoKey] = ['start' => $topStart, 'types' => [], 'files' => [$file => $this->fileRecords->ofContent(
-				$file,
-			)], 'values' => []], false];
+			return [$this->bodies[$memoKey] = ['start' => $topStart, 'types' => [], 'files' => [$file], 'values' => []], false];
 		}
 
 		if ($this->cache !== null) {
@@ -546,7 +544,7 @@ final class ScopeValueTyper implements ExpressionTypes
 				'formatVersion' => self::FORMAT_VERSION,
 				'context' => $context,
 				'types' => $computed['types'],
-				'files' => $computed['files'],
+				'files' => $this->recordsOf($file, $computed['files']),
 				'values' => $computed['values'],
 				'consulted' => array_keys($consulted),
 			]);
@@ -607,6 +605,23 @@ final class ScopeValueTyper implements ExpressionTypes
 		}
 
 		return $this->valueDependencies->isCurrent($stored['values'] ?? null);
+	}
+
+	/**
+	 * The records a kept pass is compared by: PHPStan only reflected the files besides the body's own, what an
+	 * extension read of their bodies is in the values.
+	 *
+	 * @param list<string> $dependencies
+	 * @return array<string, string>
+	 */
+	private function recordsOf(string $file, array $dependencies): array
+	{
+		$records = [$file => $this->fileRecords->ofContent($file)];
+		foreach ($dependencies as $dependency) {
+			$records[$dependency] ??= $this->fileRecords->ofDeclarations($dependency);
+		}
+
+		return $records;
 	}
 
 	/**
@@ -749,7 +764,7 @@ final class ScopeValueTyper implements ExpressionTypes
 	 *
 	 * @param array<Node\Stmt> $ast
 	 * @param ClassMethod|Function_|null $top
-	 * @return array{array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>}|null, ScopeStage|null}
+	 * @return array{array{start: int, types: array<string, string>, files: list<string>, values: list<array{string, string, string}>}|null, ScopeStage|null}
 	 */
 	private function compute(
 		string $file,
@@ -817,11 +832,7 @@ final class ScopeValueTyper implements ExpressionTypes
 		$valueDependencies = $this->valueDependencyCollector->finishFile();
 		$this->restoreCollector($saved);
 
-		// PHPStan reflected the others: what an extension read of their bodies is in the values.
-		$files = [$file => $this->fileRecords->ofContent($file)];
-		foreach ($dependencies as $dependency) {
-			$files[$dependency] ??= $this->fileRecords->ofDeclarations($dependency);
-		}
+		$dependencies = array_keys([$file => true] + array_fill_keys($dependencies, true));
 
 		$values = [];
 		foreach ($valueDependencies['values'] as $id => $value) {
@@ -843,7 +854,7 @@ final class ScopeValueTyper implements ExpressionTypes
 
 		ksort($types, SORT_STRING);
 
-		return [['start' => $topStart, 'types' => $types, 'files' => $files, 'values' => array_values(
+		return [['start' => $topStart, 'types' => $types, 'files' => $dependencies, 'values' => array_values(
 			$values,
 		)], $stage];
 	}

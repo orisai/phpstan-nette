@@ -22,6 +22,7 @@ services:
 			fileRecords: OriPhpstan\Trace\Support\FileRecords(
 				OriPhpstan\Trace\Support\FileHashes(),
 				OriPhpstan\Trace\Support\TokenFactsStore(),
+				OriPhpstan\Trace\Support\InstalledPackages(),
 				false
 			)
 		autowired: false
