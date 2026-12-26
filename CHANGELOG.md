@@ -577,9 +577,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   class or file before PHPStan's reflection wraps them; equal component trees and callables are joined as they are;
   recorded dependencies are joined as whole sets; variables no form can be in are not looked up. A method writing into a
   form from outside its builder is traced once per run for every form it may write into, whichever process asks first;
-  the container loader file runs once per process and a compiled container is parsed once per content. Findings are the
-  same; `AnalysisBench` counts 2–8 % fewer instructions, `FormShapeBench` 6–9 %, `RenderWalkBench` 10–62 %,
+  the container loader file runs once per process and a compiled container is parsed once per content. What a file does
+  with templates is read by the forked workers and stored per content; the classes linking in a template, the files
+  mentioning a name and the classes declared in methods are found once; one node visitor sets every mark of the
+  component rules; a body is traced for a parent accessor only where the types say it may throw. Findings are the same;
+  `AnalysisBench` counts 2–8 % fewer instructions, `FormShapeBench` 6–9 %, `RenderWalkBench` 10–62 %,
   `SharedStoreBench` 40 %
+- Benchmarks: `make bench-native` compares checkouts or commits in seconds by the processor's own instruction counter;
+  `RenderWalkBench` parses with the shared parser, as an analysis does
 - Tests: `make tests` runs every process with its temporary files in the directory of the run, removed at its end, an
   OPcache file cache shared across the run and, where PHPStan ships it, the turbo extension loaded by ini instead of
   PHPStan's restart, and keeps the PHPStan test containers from run to run (`tools/tests/run.php`); a failed run keeps
