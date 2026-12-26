@@ -275,10 +275,15 @@ final class OverriddenReads
 		return null;
 	}
 
-	/** Whether the read runs an override on an object of its receiver's class or of a subclass of it. */
+	/**
+	 * Whether the read runs an override on an object of its receiver's class or of a subclass of it, which it may where
+	 * no subclasses are known.
+	 */
 	public function mayRunOverride(Expr $read, Scope $scope): bool
 	{
-		return $this->by($read, $scope) !== null || $this->bySubclass($read, $scope) !== null;
+		return $this->finality === null
+			|| $this->by($read, $scope) !== null
+			|| $this->bySubclass($read, $scope) !== null;
 	}
 
 	/** Whether the read runs an override on objects of a subclass of its receiver's class only. */
