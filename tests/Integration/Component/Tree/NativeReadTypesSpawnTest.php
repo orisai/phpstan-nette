@@ -10,6 +10,7 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function array_unique;
 use function array_values;
+use function basename;
 use function explode;
 use function in_array;
 use function strpos;
@@ -165,6 +166,47 @@ PHP;
 		foreach ($expected as $expression => $type) {
 			self::assertSame([$type], $types[$expression] ?? null, $expression);
 		}
+	}
+
+	/**
+	 * PHPStan keeps with a read that no resolver answered it, for the type and the native type alike.
+	 */
+	public function testAReadAskedForItsNativeTypeKeepsItsTracedType(): void
+	{
+		$this->project->write('src/Rows.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Form;
+use Nette\Forms\Container;
+use Tests\OriPhpstan\Nette\Unit\Forms\Support\RowsCreatedWhenRead;
+
+final class Rows
+{
+
+	public function check(): bool
+	{
+		$form = new Form();
+		$form['rows'] = new RowsCreatedWhenRead(static function (Container $row): void {
+			$row->addText('name');
+		});
+
+		return isset($form['rows'][0]);
+	}
+
+}
+
+PHP);
+		$found = [];
+		foreach ($this->messages(null) as $message) {
+			if (basename($message['file']) === 'Rows.php' && strpos($message['message'], 'isset()') !== false) {
+				$found[] = $message['identifier'] . ': ' . $message['message'];
+			}
+		}
+
+		self::assertSame(
+			['orisai.nette.component.constantExistenceCheck: Form component \'0\' in isset() always exists.'],
+			$found,
+		);
 	}
 
 	/**
