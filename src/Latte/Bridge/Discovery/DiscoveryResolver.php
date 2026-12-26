@@ -1171,7 +1171,7 @@ final class DiscoveryResolver
 	 */
 	public function relativize(string $path): string
 	{
-		return self::relativized($path, $this->projectRootPath);
+		return self::relativized($this->replacement->toProject($path), $this->projectRootPath);
 	}
 
 	/**

@@ -122,6 +122,8 @@ PHPStan's editor mode analyses a temporary copy instead of a file
   go through `FileReplacement` the same way.
 - A store keyed by the configured paths takes `ProjectPaths::configured()`, a comparison of a file with them
   `ProjectPaths::firstParty()`, which holds the copy.
+- `LatteRenderFactsValueExtension` hashes the facts with the project's names, so an edit has only the readers of what it
+  changed analysed again.
 - `LatteSiteScopeWriterRule` compares the narrowing store with the captures and writes nothing.
 - A copy of a template not named `*.latte` is refused: PHPStan would parse it as PHP.
 - Runtime reflection (containers, `class_exists()`, the engine loader) sees the saved classes.

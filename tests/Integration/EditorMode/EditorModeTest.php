@@ -98,6 +98,30 @@ final class EditorModeTest extends LatteInvalidationMatrixCase
 		}
 	}
 
+	public function testAnUnsavedEditReanalysesNoMoreFilesThanTheSavedOne(): void
+	{
+		$scenario = $this->newScenario('editor-reanalysed');
+		try {
+			$this->seedEditor($scenario);
+			$scenario->settle();
+			$saved = FileSystem::read($scenario->getSourceDir() . '/EditorControl.php');
+			$copy = self::Copy . '/EditorControl.php';
+			self::assertSame(0, $scenario->edited('EditorControl.php', $saved, $copy)->getReanalysedFiles());
+
+			$edited = str_replace("\t\t\$this->assignShared();\n", "\n\t\t\$this->assignShared();\n", $saved);
+			$editor = $scenario->edited('EditorControl.php', $edited, $copy);
+			$scenario->write('EditorControl.php', $edited);
+			self::assertSame(['EditorControl.php'], $scenario->run()->getAnalysedFiles());
+			self::assertSame(
+				[$scenario->getScratchDir() . '/' . $copy],
+				$editor->getAnalysedFiles(),
+				'neither the templates nor the readers of its facts',
+			);
+		} finally {
+			$scenario->cleanup();
+		}
+	}
+
 	public function testTheNarrowingStoreIsNotWrittenFromACopyAndItsLagIsReported(): void
 	{
 		$store = TempDirectory::inProject('editor-narrowing');

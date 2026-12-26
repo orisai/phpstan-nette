@@ -6,17 +6,22 @@ use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
+use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use Throwable;
 use function array_intersect_key;
+use function array_map;
 use function get_class;
 use function is_array;
+use function is_string;
 use function serialize;
 use function sha1;
+use function sort;
 use function strlen;
 use function strncmp;
 use function substr;
+use const SORT_STRING;
 
 /** Result cache value of a render-side class: the hash of its render facts. */
 final class LatteRenderFactsValueExtension implements ResultCacheValueExtension
@@ -37,8 +42,15 @@ final class LatteRenderFactsValueExtension implements ResultCacheValueExtension
 
 	private PhpFactsCache $renderFactsCache;
 
-	public function __construct(RenderFactsAssembler $renderWalk, PhpFactsCache $renderFactsCache)
+	private FileReplacement $replacement;
+
+	public function __construct(
+		RenderFactsAssembler $renderWalk,
+		PhpFactsCache $renderFactsCache,
+		?FileReplacement $replacement = null
+	)
 	{
+		$this->replacement = $replacement ?? new FileReplacement();
 		$this->renderWalk = $renderWalk;
 		$this->renderFactsCache = $renderFactsCache;
 	}
@@ -69,11 +81,22 @@ final class LatteRenderFactsValueExtension implements ResultCacheValueExtension
 			return 'unavailable:' . get_class($e);
 		} // @codeCoverageIgnoreEnd
 
-		if (!$siteless) {
+		if (!$siteless && $this->replacement->getCopy() === null) {
 			return $facts->getCanonicalHash();
 		}
 
 		$data = $facts->toArray();
+		if ($this->replacement->getCopy() !== null) {
+			$readSet = $data['readSet'];
+			$data = $this->byProject($data);
+			$data['readSet'] = array_map([$this->replacement, 'toProject'], $readSet);
+			sort($data['readSet'], SORT_STRING);
+		}
+
+		if (!$siteless) {
+			return sha1(serialize($data));
+		}
+
 		unset($data['discovery']);
 
 		return sha1(serialize(self::withoutSites($data)));
@@ -87,6 +110,25 @@ final class LatteRenderFactsValueExtension implements ResultCacheValueExtension
 	public function keyFromResultCache(string $storedKey): string
 	{
 		return $storedKey;
+	}
+
+	/**
+	 * The facts with the project's names of the files, as the last full run hashed them.
+	 *
+	 * @param array<mixed> $facts
+	 * @return array<mixed>
+	 */
+	private function byProject(array $facts): array
+	{
+		foreach ($facts as $key => $value) {
+			if (is_array($value)) {
+				$facts[$key] = $this->byProject($value);
+			} elseif (is_string($value)) {
+				$facts[$key] = $this->replacement->toProject($value);
+			}
+		}
+
+		return $facts;
 	}
 
 	/**
