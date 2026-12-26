@@ -19,6 +19,7 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionClass;
 use function array_shift;
+use function assert;
 
 /**
  * nette/utils' SmartObject events: `$this->onChange(...$args)` runs every handler the public `$onChange` property
@@ -38,6 +39,9 @@ final class SmartObjectEvents
 
 	/** @var array<string, list<array{0: Expr, 1: Frame, 2?: array<string, array<string, true>>}>> */
 	private array $handlers = [];
+
+	/** @var array<string, array<string, list<array{string, int, string, string}>>> */
+	private array $appendingBodies = [];
 
 	/** @var array<string, list<string>> */
 	private array $files = [];
@@ -121,41 +125,21 @@ final class SmartObjectEvents
 		}
 
 		$found = [];
-		foreach ($class->getNativeReflection()->getMethods() as $method) {
-			$file = $method->getFileName();
-			$line = $method->getStartLine();
-			$declaring = $method->getDeclaringClass()->getName();
-			if (
-				$file === false
-				|| $line === false
-				|| !$this->boundary->isFirstParty($file)
-				|| !$this->reflectionProvider->hasClass($declaring)
-			) {
-				continue;
-			}
-
-			$node = $this->summaries->methodNode(
-				$file,
-				$line,
-				$method->getName(),
-				$method->getDeclaringClass()->getName(),
-			);
-			if ($node === null || $node->stmts === null) {
-				continue;
-			}
-
+		foreach ($this->appendingBodies($class)[$name] ?? [] as [$file, $line, $method, $declaring]) {
+			$node = $this->summaries->methodNode($file, $line, $method, $declaring);
+			assert($node !== null && $node->stmts !== null);
 			$frame = new Frame(
 				$class,
 				$this->reflectionProvider->getClass($declaring),
-				$method->getName(),
+				$method,
 				$file,
 				Frame::bodyKey($file, $node),
 				$node,
 			);
-			foreach ((new NodeFinder())->find($node->stmts, static fn (Node $candidate): bool => self::appends(
-				$candidate,
-				$name,
-			)) as $append) {
+			foreach ((new NodeFinder())->find(
+				$node->stmts,
+				static fn (Node $candidate): bool => self::appendedEvent($candidate) === $name,
+			) as $append) {
 				if ($append instanceof Assign && CallableCreation::creates($append->expr)) {
 					$found[] = [$append->expr, $frame];
 				}
@@ -222,7 +206,53 @@ final class SmartObjectEvents
 		]];
 	}
 
-	private static function appends(Node $node, string $name): bool
+	/**
+	 * The first-party methods of the class appending to a property of $this, by the property.
+	 *
+	 * @return array<string, list<array{string, int, string, string}>>
+	 */
+	private function appendingBodies(ClassReflection $class): array
+	{
+		$key = $class->getName();
+		if (isset($this->appendingBodies[$key])) {
+			return $this->appendingBodies[$key];
+		}
+
+		$bodies = [];
+		foreach ($class->getNativeReflection()->getMethods() as $method) {
+			$file = $method->getFileName();
+			$line = $method->getStartLine();
+			if ($file === false || $line === false || !$this->boundary->isFirstParty($file)) {
+				continue;
+			}
+
+			$declaring = $method->getDeclaringClass()->getName();
+			if (!$this->reflectionProvider->hasClass($declaring)) {
+				continue;
+			}
+
+			$node = $this->summaries->methodNode($file, $line, $method->getName(), $declaring);
+			$events = [];
+			(new NodeFinder())->find(
+				$node === null ? [] : $node->stmts ?? [],
+				static function (Node $candidate) use (&$events): bool {
+					$event = self::appendedEvent($candidate);
+					if ($event !== null) {
+						$events[$event] = true;
+					}
+
+					return false;
+				},
+			);
+			foreach ($events as $event => $_) {
+				$bodies[$event][] = [$file, $line, $method->getName(), $declaring];
+			}
+		}
+
+		return $this->appendingBodies[$key] = $bodies;
+	}
+
+	private static function appendedEvent(Node $node): ?string
 	{
 		return $node instanceof Assign
 			&& $node->var instanceof ArrayDimFetch
@@ -231,7 +261,8 @@ final class SmartObjectEvents
 			&& $node->var->var->var instanceof Variable
 			&& $node->var->var->var->name === 'this'
 			&& $node->var->var->name instanceof Identifier
-			&& $node->var->var->name->toString() === $name;
+			? $node->var->var->name->toString()
+			: null;
 	}
 
 	/**
