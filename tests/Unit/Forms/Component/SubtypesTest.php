@@ -30,7 +30,15 @@ final class SubtypesTest extends PHPStanTestCase
 	{
 		yield 'the class' => [new ObjectType(Countable::class), true];
 		yield 'a subclass of the second class' => [new ObjectType(ArrayObject::class), true];
-		yield 'a nullable subclass' => [new UnionType([new ObjectType(SplObjectStorage::class), new NullType()]), true];
+		yield 'a union with a subclass' => [
+			new UnionType([new ObjectType(SplObjectStorage::class), new ObjectType(stdClass::class)]),
+			true,
+		];
+
+		yield 'a nullable subclass' => [new UnionType(
+			[new ObjectType(SplObjectStorage::class), new NullType()],
+		), false];
+
 		yield 'another class' => [new ObjectType(stdClass::class), false];
 		yield 'an unknown class' => [new ObjectType('Unknown'), false];
 		yield 'an object' => [new ObjectWithoutClassType(), false];
