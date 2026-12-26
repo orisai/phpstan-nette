@@ -2,7 +2,6 @@
 
 namespace OriPhpstan\Nette\Component\Shape;
 
-use Closure;
 use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -38,9 +37,6 @@ final class PassedReads
 	/** By getComponent(), which the container certainly answers itself. */
 	private const HELD = 'held';
 
-	/** @var (Closure(MutatingScope, MutatingScope): void)|null */
-	private static ?Closure $share = null;
-
 	private function __construct()
 	{
 	}
@@ -70,19 +66,9 @@ final class PassedReads
 
 		if ($passed !== $scope) {
 			$passed->resolvedTypes = $scope->resolvedTypes;
-			self::shareNativeTypes($scope, $passed);
 		}
 
 		return $passed;
-	}
-
-	/** Gives both scopes one scope of native types, which a passed read changes no answer of. */
-	private static function shareNativeTypes(MutatingScope $from, MutatingScope $to): void
-	{
-		self::$share ??= Closure::bind(static function (MutatingScope $from, MutatingScope $to): void {
-			$to->scopeWithPromotedNativeTypes = $from->doNotTreatPhpDocTypesAsCertain();
-		}, null, MutatingScope::class);
-		(self::$share)($from, $to);
 	}
 
 	/**
