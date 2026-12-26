@@ -10,8 +10,10 @@ use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
 use OriPhpstan\Nette\Forms\Tracing\TracedFormShapes;
 use OriPhpstan\Trace\Summary\MethodSummaries;
+use OriPhpstan\Trace\Support\OpenQuestions;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedCsvExportControl;
 use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedExportControl;
 use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedGridControl;
 use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedGrowth;
@@ -133,7 +135,26 @@ final class TraceBoundsTest extends PHPStanTestCase
 		}
 	}
 
-	private function shapes(): TracedFormShapes
+	public function testOnlyAMethodWithABodyIsTracedForWhatItAdds(): void
+	{
+		$questions = new OpenQuestions();
+		$shapes = $this->shapes($questions);
+		foreach ([
+			['Missing', 'actionEdit'],
+			[TracedCsvExportControl::class, 'actionEdit'],
+			[TracedExportControl::class, 'createComponentExport'],
+		] as [$class, $method]) {
+			$shapes->settleOutside($class . "\0" . $method . "\0export");
+		}
+
+		self::assertArrayNotHasKey('forms outside adds', $questions->computations());
+
+		$shapes->settleOutside(TracedCsvExportControl::class . "\0createComponentExport\0export");
+		$shapes->settleOutside(TracedCsvExportControl::class . "\0createComponentExport\0export");
+		self::assertSame(1, $questions->computations()['forms outside adds'] ?? 0);
+	}
+
+	private function shapes(?OpenQuestions $questions = null): TracedFormShapes
 	{
 		$this->store = TempDirectory::path('trace-bounds');
 		FileSystem::createDir($this->store);
@@ -154,6 +175,9 @@ final class TraceBoundsTest extends PHPStanTestCase
 			$container->getService('registrationIndex'),
 			$container->getService('orisai.nette.forms.subclasses'),
 			[__DIR__ . '/Fixtures', dirname(__DIR__, 3) . '/Doubles'],
+			[],
+			null,
+			$questions,
 		);
 	}
 
