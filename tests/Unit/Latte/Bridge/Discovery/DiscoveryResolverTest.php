@@ -59,10 +59,10 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\HeirModule\DiscoveryIn
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\StaticReturn\StaticReturnTemplateFile;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\SubModule\DiscoveryDeepPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\UnrelatedServiceFixture;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\DiscoveryRenderedElsewherePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\LegacyPaths\DiscoveryLegacyComputedControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\LegacyPaths\DiscoveryLegacyConstructedControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\LegacyPaths\DiscoveryLegacyNamedControl;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\DiscoveryRenderedElsewherePresenter;
 use function array_keys;
 use function array_map;
 use function dirname;
