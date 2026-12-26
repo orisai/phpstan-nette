@@ -473,13 +473,26 @@ expression. `PassedReadHandler` is therefore an `ExprHandler` of its own delegat
   forgets those by a write of another offset of an array holding the receiver.
 - The new scope takes over the types the old one resolved (`MutatingScope::$resolvedTypes`), as PHPStan does where its
   own change of a scope changes no type.
-- Both scopes have one scope of native types (the private `MutatingScope::$scopeWithPromotedNativeTypes`), as without a
-  passed read they would be one scope. An expression type resolver answers a native type too, and PHPStan remembers the
-  first answer, which may be `mixed` given while the resolver itself asks; the rules of the read run after the handler,
-  so a copy of the answers would come too early. With a scope of its own the statement around the read would be asked
-  again and PHPStan's own rules see the traced class as a native type (`varTag.nativeType` in place of `varTag.type`).
 - Whether a receiver keeps its value between two reads is asked as PHPStan does for its own narrowing
   (`DefaultNarrowingHelper::isSubjectValueRemembered()`).
+
+### The native type of a traced read
+
+- **Does.** Asked for the native type of a component or form read, the resolvers (`ComponentReadTypeResolver`,
+  `ComponentAccessTypeResolver`, `FormAccessExpressionTypeResolver`, `RendererReadTypeResolver`,
+  `FormMacroTypeResolver`) answer PHPStan's own one (`Support\NativeRead`): `IComponent` of `offsetGet()`,
+  `IComponent|null` of `getComponent()`, `mixed` of a read below another. `offsetExists()` narrows the read with it too
+  (`ComponentOffsetExistsTypeSpecifyingExtension`), as PHPStan applies a specified type to both types.
+- **Because.** PHP guarantees the native declarations only; a traced class answered as the native type is reported as
+  `varTag.nativeType` and holds against `treatPhpDocTypesAsCertain: false`. An `ExpressionTypeResolverExtension` is
+  asked for both types and told which by the scope alone (`MutatingScope::$nativeTypesPromoted`).
+- **How.** The answer is asked for on a marked copy of the read, never declined: PHPStan keeps with an expression that
+  every resolver declined it (`ExpressionResult::$extensionsDeclined`), whichever type it asked for, and would not ask
+  for the traced type afterwards (`NativeReadTypesSpawnTest::testAReadAskedForItsNativeTypeKeepsItsTracedType()`).
+- **Needs.** The interface telling the types apart, or PHPStan remembering a decline per type.
+- **Cost.** PHPStan's level 2 check of `@var` against the native type no longer sees the traced class: a wrong tag is
+  reported by `reportWrongPhpDocTypeInVarTag` only.
+- **Gone when.** PHPStan asks these extensions for the PHPDoc type alone.
 
 ### Re-entrant event-callback resolution
 
@@ -592,7 +605,8 @@ alternative looked for.
 | `FormValuesWriteIgnoreExtension` | `instanceof PropertyAssignNode`, `getPropertyFetch()` | the node `WritingToReadOnlyPropertiesRule` reports on ([above](#a-values-crate-cannot-be-writable)) | none |
 | `FormExistenceCheckIgnoreExtension` | `instanceof CoalesceExpressionNode` and `IssetExpressionNode`, `getOriginalExpr()`, `getVarResults()` | the nodes `NullCoalesceRule` and `IssetRule` report on ([forms](forms.md#existence-checks-whose-answer-is-already-known)) | none |
 | `LatteResultCacheMeta`, `DicUsageMetaExtension`, `InjectionsMetaExtension` | `ResultCacheMetaExtension` (deprecated, still `@api`) | [above](#the-pre-analysis-seam-is-a-deprecated-meta-extension) | near-miss: `ResultCacheValueExtension` and `DependencyTracker` (`@api`) do not run once in the main process before `restore()` |
-| `PassedReadHandler`, `PassedReads` | `ExprHandler` with the handlers it wraps, `ExpressionResult`, `ExpressionResultStorage`, `DefaultNarrowingHelper`, `MutatingScope::specifyExpressionType()`, `invalidateExpression()`, `getExprPrinter()`, `$resolvedTypes` and the private `$scopeWithPromotedNativeTypes`, `ExprPrinter::ATTRIBUTE_CACHE_KEY`, the tag `phpstan.exprHandler` and the order of its services | the scope after a throwing read ([above](#reads-already-passed)) | near-miss: `MethodTypeSpecifyingExtension` (`@api`) does not run for an offset or a nested call |
+| `NativeRead` | `instanceof MutatingScope`, `$nativeTypesPromoted` | whether a native type is asked for ([above](#the-native-type-of-a-traced-read)) | near-miss: `Scope::doNotTreatPhpDocTypesAsCertain()` returns the same scope then, but creates one otherwise |
+| `PassedReadHandler`, `PassedReads` | `ExprHandler` with the handlers it wraps, `ExpressionResult`, `ExpressionResultStorage`, `DefaultNarrowingHelper`, `MutatingScope::specifyExpressionType()`, `invalidateExpression()`, `getExprPrinter()`, `$resolvedTypes`, `ExprPrinter::ATTRIBUTE_CACHE_KEY`, the tag `phpstan.exprHandler` and the order of its services | the scope after a throwing read ([above](#reads-already-passed)) | near-miss: `MethodTypeSpecifyingExtension` (`@api`) does not run for an offset or a nested call |
 | `SimplifiedAstNameScopeCache` | `PathRoutingParser::returnsSimplifiedAst()`, `FileTypeMapper`'s `ftm-` key and entry shape | [above](#name-scope-maps-of-scanned-and-analysed-files) | none: the routing parser and the cache entry are internal |
 | `SharedRichParser` (tracing core) | `PathRoutingParser::returnsSimplifiedAst()`, `cachedRichParser`'s content-keyed node sharing | which files PHPStan analyses, so their AST is the one PHPStan cached ([tracing](tracing.md)) | none: the routing parser and `CachedParser` are internal |
 | tracing core's `extension.neon` | service name `pathRoutingParser` and its argument `currentPhpVersionRichParser`, set to a parser serving the living tree of a file around `cachedRichParser` | PHPStan's analysis and the shared parse have one tree of a file though the AST cache evicted it | none: service names and definitions are not part of the BC promise |
