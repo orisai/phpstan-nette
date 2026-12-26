@@ -14,6 +14,7 @@ use OriPhpstan\Nette\Forms\Inference\VisibleAdds;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
+use OriPhpstan\Nette\Support\NativeRead;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Scalar\String_;
@@ -87,6 +88,10 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 		Scope $scope
 	): ?Type
 	{
+		if (NativeRead::isAsked($scope)) {
+			return null;
+		}
+
 		return $this->model->trackDependencies(
 			$scope,
 			fn (): ?Type => $this->getTypeFromMethodCallUntracked($methodReflection, $methodCall, $scope),

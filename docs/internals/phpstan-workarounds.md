@@ -489,6 +489,9 @@ expression. `PassedReadHandler` is therefore an `ExprHandler` of its own delegat
 - **How.** The answer is asked for on a marked copy of the read, never declined: PHPStan keeps with an expression that
   every resolver declined it (`ExpressionResult::$extensionsDeclined`), whichever type it asked for, and would not ask
   for the traced type afterwards (`NativeReadTypesSpawnTest::testAReadAskedForItsNativeTypeKeepsItsTracedType()`).
+  PHPStan computes the copy of a call with its return type extensions, on the scope of native types: the one of
+  `getComponent()` (`ComponentModelAccessDynamicReturnTypeExtension`) declines there, as its receiver may be natively
+  `IComponent|null`, which has no `createComponent()`.
 - **Needs.** The interface telling the types apart, or PHPStan remembering a decline per type.
 - **Cost.** PHPStan's level 2 check of `@var` against the native type no longer sees the traced class: a wrong tag is
   reported by `reportWrongPhpDocTypeInVarTag` only.

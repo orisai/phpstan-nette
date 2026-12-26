@@ -211,6 +211,41 @@ PHP);
 	}
 
 	/**
+	 * A receiver whose native type has no createComponent(), asked for its children with the native types alone.
+	 */
+	public function testAReadBelowAReadIsAskedForItsNativeType(): void
+	{
+		$this->project->write('src/Below.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\ComponentModel\IComponent;
+use Nette\Forms\Container;
+use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
+
+final class Below
+{
+
+	public function read(int $i, string $name): ?IComponent
+	{
+		$form = new AppForm();
+		$rows = $form->addDynamic('rows', static function (Container $row): void {
+			$row->addText('name');
+		});
+		$rows->addContainer('own')->addText('x');
+		$rows->getComponent($i, false)->getComponent('name');
+
+		return $rows->getComponent('own', false)->getComponent($name);
+	}
+
+}
+
+PHP);
+
+		self::assertNotSame([], $this->messages(null, false));
+		self::assertNotSame([], $this->messages(true, false));
+	}
+
+	/**
 	 * @return array<string, list<string>> by the expression, the distinct types it has where it is read
 	 */
 	private function types(bool $nativeFirst): array
@@ -234,12 +269,13 @@ PHP);
 	 * @param bool|null $nativeFirst the order a rule before the others asks for the types in, null without the rule
 	 * @return list<array{file: string, line: int, message: string, identifier: string|null}>
 	 */
-	private function messages(?bool $nativeFirst): array
+	private function messages(?bool $nativeFirst, bool $phpDocCertain = true): array
 	{
 		$result = $this->project->analyse(
 			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
 				'projectType' => 'closed',
 				'reportWrongPhpDocTypeInVarTag' => true,
+				'treatPhpDocTypesAsCertain' => $phpDocCertain,
 			],
 			['src'],
 			$nativeFirst === null ? [] : [
