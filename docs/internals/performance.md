@@ -263,7 +263,7 @@ a run with kept stores forks and walks nothing (`PreAnalysisParallelBuildTest`).
 
 - Read-ahead workers fork before the `FirstPartyFileReader`s run. A reader that is a `StoringFileReader` has its work
   on each file (and on each template, where a lookup reads it) done by the workers too, queued before the units: they
-  store it (the job of a file computes the units the file declares too, so one worker parses it once), and the main
+  store it (in batches of files, each with the units it declares, so one worker parses a file once), and the main
   process then runs the readers in serial order over the stored entries
   (`RegistrationIndex::prime()` reads the prefix of its universe, so only its per-file entries are split; of two files
   of one source the worker stores the first, as the priming would). Any other reader runs in the main process while

@@ -19,6 +19,7 @@ use OriPhpstan\Trace\Support\SpawnedRunner;
 use OriPhpstan\Trace\Support\TokenFactsStore;
 use PHPStan\File\FileExcluder;
 use PHPStan\Reflection\ReflectionProvider;
+use function array_chunk;
 use function array_fill_keys;
 use function array_key_exists;
 use function array_keys;
@@ -26,6 +27,7 @@ use function array_map;
 use function array_values;
 use function count;
 use function explode;
+use function implode;
 use function is_array;
 use function is_dir;
 use function is_file;
@@ -55,6 +57,9 @@ final class PreAnalysisIndexBuilder
 	private const STORE_JOB = "\0";
 
 	private const AHEAD_JOB = "\1";
+
+	/** The workers take their jobs under one lock. */
+	private const FILES_PER_STORE_JOB = 8;
 
 	/** @var list<string> */
 	private array $paths;
@@ -333,7 +338,7 @@ final class PreAnalysisIndexBuilder
 				foreach ($readerFiles as $file) {
 					foreach ($this->scanner->declarationsIn($file) as [$className]) {
 						if (isset($isPending[$className])) {
-							$ofFile[self::STORE_JOB . $file][] = $className;
+							$ofFile[$file][] = $className;
 							unset($isPending[$className]);
 						}
 					}
@@ -342,7 +347,7 @@ final class PreAnalysisIndexBuilder
 				foreach ($readerFiles as $file) {
 					$name = $this->recordSource->scriptName($file);
 					if (isset($isPending[$name])) {
-						$ofFile[self::STORE_JOB . $file][] = $name;
+						$ofFile[$file][] = $name;
 						unset($isPending[$name]);
 					}
 				}
@@ -366,13 +371,15 @@ final class PreAnalysisIndexBuilder
 						return $job->run(PreAnalysisFactsJob::job($kind, $unit));
 					}
 
-					foreach ($storing as $reader) {
-						$reader->store(substr($unit, 1));
-					}
-
 					$facts = [];
-					foreach ($ofFile[$unit] ?? [] as $declared) {
-						$facts[$declared] = $job->run(PreAnalysisFactsJob::job($kind, $declared));
+					foreach (explode("\0", substr($unit, 1)) as $file) {
+						foreach ($storing as $reader) {
+							$reader->store($file);
+						}
+
+						foreach ($ofFile[$file] ?? [] as $declared) {
+							$facts[$declared] = $job->run(PreAnalysisFactsJob::job($kind, $declared));
+						}
 					}
 
 					return $facts;
@@ -479,7 +486,10 @@ final class PreAnalysisIndexBuilder
 	 */
 	private static function storeJobs(array $files): array
 	{
-		return array_map(static fn (string $file): string => self::STORE_JOB . $file, $files);
+		return array_map(
+			static fn (array $files): string => self::STORE_JOB . implode("\0", $files),
+			array_chunk($files, self::FILES_PER_STORE_JOB),
+		);
 	}
 
 	/**

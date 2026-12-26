@@ -50,11 +50,11 @@ if (isset($argv[6])) {
 $runner->notifyWith(static function (string $message): void {
 });
 if ($fault === 'kill') {
-	// The walks have a job per unit, the read-ahead one per file.
+	// The walks have a job per unit, the read-ahead one per batch of files.
 	assert(class_exists($faultUnit));
 	$faultFile = (new ReflectionClass($faultUnit))->getFileName();
 	$runner->injectWorkerFault(static function (string $job) use ($faultUnit, $faultFile): void {
-		if ($job === $faultUnit || $job === "\0" . $faultFile) {
+		if ($job === $faultUnit || in_array($faultFile, explode("\0", $job), true)) {
 			posix_kill((int) getmypid(), SIGKILL);
 		}
 	});
