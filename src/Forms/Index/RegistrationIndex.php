@@ -9,6 +9,7 @@ use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use PHPStan\File\FileFinder;
 use Throwable;
+use function array_intersect_key;
 use function array_keys;
 use function array_map;
 use function array_merge;
@@ -45,6 +46,9 @@ class RegistrationIndex implements FingerprintValidator
 
 	/** @var array<string, list<array{file: string, fact: RegistrationFact}>> */
 	private array $mutationContrib = [];
+
+	/** @var array<string, true> */
+	private array $componentFactories = [];
 
 	/** @var list<array{file: string, fact: RegistrationFact}> */
 	private array $pendingMutation = [];
@@ -116,13 +120,12 @@ class RegistrationIndex implements FingerprintValidator
 	}
 
 	/**
-	 * @return list<string> the component names some site mutates, the wildcard left out
+	 * @return list<string> the component names some site mutates and some class has a factory of
 	 */
 	public function mutatedComponents(): array
 	{
 		$this->build();
-		$names = $this->mutationContrib;
-		unset($names[RegistrationFact::MUTATED_ANY]);
+		$names = array_intersect_key($this->mutationContrib, $this->componentFactories);
 
 		return array_map('strval', array_keys($names));
 	}
@@ -238,6 +241,7 @@ class RegistrationIndex implements FingerprintValidator
 			: $this->cache->rememberRegistrationIndex($this->manifest($hashes), fn (): array => $this->fold($hashes));
 
 		$this->mutationContrib = $this->hydrate($maps['m']);
+		$this->componentFactories = $maps['f'];
 	}
 
 	/**
@@ -256,7 +260,7 @@ class RegistrationIndex implements FingerprintValidator
 
 	/**
 	 * @param array<string, string> $hashes file => content hash, in enumeration order
-	 * @return array{m: array<string, list<array{file: string, fact: array<string, mixed>}>>}
+	 * @return array{m: array<string, list<array{file: string, fact: array<string, mixed>}>>, f: array<string, true>}
 	 */
 	private function fold(array $hashes): array
 	{
@@ -288,7 +292,7 @@ class RegistrationIndex implements FingerprintValidator
 			}
 		}
 
-		return ['m' => $this->finalize($mutation)];
+		return ['m' => $this->finalize($mutation), 'f' => $this->componentFactories];
 	}
 
 	/**
@@ -324,6 +328,10 @@ class RegistrationIndex implements FingerprintValidator
 				break;
 			case RegistrationFact::KIND_PARAM_MUTATION:
 				$this->pendingParamMutation[] = $fact;
+
+				break;
+			case RegistrationFact::KIND_COMPONENT_FACTORY:
+				$this->componentFactories[$fact->getComponent()] = true;
 
 				break;
 		}

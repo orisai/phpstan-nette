@@ -365,7 +365,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * The methods writing into a component of another object, which every form of that name asks for.
+	 * The methods writing into a component from outside its builder, which every form of that name asks for.
 	 *
 	 * @return list<string>
 	 */
@@ -374,8 +374,13 @@ final class TracedFormShapes implements FormShapes
 		$questions = [];
 		foreach ($this->index->mutatedComponents() as $name) {
 			foreach ($this->index->componentMutationSites($name) as ['fact' => $fact]) {
-				if ($fact->getOwnerScope() !== RegistrationFact::OWNER_SELF && $fact->getMutatedComponent() === $name) {
-					$questions[implode("\0", [$fact->getMutatingClass(), $fact->getMutatingMethod(), $name])] = true;
+				if ($fact->getMutatedComponent() === $name) {
+					$questions[implode("\0", [
+						$fact->getMutatingClass(),
+						$fact->getMutatingMethod(),
+						$name,
+						$fact->getOwnerScope() === RegistrationFact::OWNER_SELF ? 'built' : '',
+					])] = true;
 				}
 			}
 		}
@@ -386,7 +391,7 @@ final class TracedFormShapes implements FormShapes
 	/** Computes and stores what the method of outsideQuestions() adds. */
 	public function settleOutside(string $question): void
 	{
-		[$className, $methodName, $name] = explode("\0", $question, 3);
+		[$className, $methodName, $name, $built] = explode("\0", $question, 4);
 		$native = $this->reflectionProvider->hasClass($className)
 			? $this->reflectionProvider->getClass($className)->getNativeReflection()
 			: null;
@@ -394,9 +399,24 @@ final class TracedFormShapes implements FormShapes
 			return;
 		}
 
+		// Its own form is asked of an object built of the class, and never for what the factory itself adds.
+		$factory = strtolower('createComponent' . $name);
+		if (
+			$built !== ''
+			&& ($native->isAbstract() || !$native->hasMethod($factory) || strtolower($methodName) === $factory)
+		) {
+			return;
+		}
+
 		$method = $native->getMethod($methodName);
 		if (!$method->isAbstract() && !$method->isStatic()) {
-			$this->outsideAdds($this->reflectionProvider->getClass($className), $method, $name, false, true);
+			$this->outsideAdds(
+				$this->reflectionProvider->getClass($className),
+				$method,
+				$name,
+				$built !== '',
+				true,
+			);
 		}
 	}
 

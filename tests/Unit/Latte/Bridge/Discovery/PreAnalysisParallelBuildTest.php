@@ -144,6 +144,21 @@ abstract class ListControl extends Nette\Application\UI\Control
 
 }
 
+final class OwnControl extends Nette\Application\UI\Control
+{
+
+	public function __construct()
+	{
+		$this['form']->addText('own');
+	}
+
+	protected function createComponentForm(): Nette\Application\UI\Form
+	{
+		return new Nette\Application\UI\Form();
+	}
+
+}
+
 final class HostPresenter extends Nette\Application\UI\Presenter
 {
 
@@ -156,6 +171,9 @@ final class HostPresenter extends Nette\Application\UI\Presenter
 	public function actionCopy(): void
 	{
 		$this['list']['form']->addText('copied');
+		$this['list']['form']['rows']->addText('nested');
+		$found = [];
+		$found['plain']['id'] = $this->getParameter('id');
 	}
 
 	protected function createComponentList(): ListControl
@@ -170,10 +188,10 @@ PHP);
 			[, $serialCounts] = $this->build($config, $app . '/app', 1);
 			[, $counts] = $this->build($config, $app . '/app', 2);
 
-			self::assertSame(2, $serialCounts['aheadQuestions']);
-			self::assertSame(2, $counts['aheadQuestions']);
+			self::assertSame(3, $serialCounts['aheadQuestions'], 'no class has a factory of the other two names');
+			self::assertSame(3, $counts['aheadQuestions']);
 			self::assertSame(4, $counts['forks']);
-			self::assertSame(2, $serialCounts['aheadLeft'], 'no unit of this application asks for them');
+			self::assertSame(3, $serialCounts['aheadLeft'], 'no unit of this application asks for them');
 			self::assertSame(0, $counts['aheadLeft']);
 		} finally {
 			FileSystem::delete($app);

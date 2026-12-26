@@ -145,13 +145,15 @@ final class TraceBoundsTest extends PHPStanTestCase
 			[TracedCsvExportControl::class, 'actionEdit'],
 			[TracedExportControl::class, 'createComponentExport'],
 		] as [$class, $method]) {
-			$shapes->settleOutside($class . "\0" . $method . "\0export");
+			$shapes->settleOutside($class . "\0" . $method . "\0export\0");
 		}
 
+		// A factory adds nothing to its own form from outside.
+		$shapes->settleOutside(TracedCsvExportControl::class . "\0createComponentExport\0export\0built");
 		self::assertArrayNotHasKey('forms outside adds', $questions->computations());
 
-		$shapes->settleOutside(TracedCsvExportControl::class . "\0createComponentExport\0export");
-		$shapes->settleOutside(TracedCsvExportControl::class . "\0createComponentExport\0export");
+		$shapes->settleOutside(TracedCsvExportControl::class . "\0createComponentExport\0export\0");
+		$shapes->settleOutside(TracedCsvExportControl::class . "\0createComponentExport\0export\0");
 		self::assertSame(1, $questions->computations()['forms outside adds'] ?? 0);
 	}
 

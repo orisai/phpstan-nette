@@ -88,6 +88,7 @@ PHP);
 
 		self::assertSame(
 			[
+				['kind' => RegistrationFact::KIND_COMPONENT_FACTORY, 'component' => 'order'],
 				[
 					'kind' => RegistrationFact::KIND_COMPONENT_MUTATION,
 					'mutatingClass' => 'Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\AllKinds',
@@ -108,7 +109,7 @@ PHP);
 			],
 			array_map(static fn (RegistrationFact $fact): array => $fact->toArray(), $facts),
 			'the mutation outside the builder and the hand-over of the parameter (fillForm decides whether the'
-			. ' hand-over registers anything), nothing from the builder or the plain form-returning method',
+			. ' hand-over registers anything), of the builder only its component or the plain form-returning method',
 		);
 	}
 

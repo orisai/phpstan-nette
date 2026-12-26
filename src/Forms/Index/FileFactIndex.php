@@ -21,11 +21,17 @@ use PHPStan\Php\PhpVersion;
 use function array_keys;
 use function array_map;
 use function assert;
+use function lcfirst;
+use function stripos;
+use function strlen;
+use function substr;
 
 final class FileFactIndex
 {
 
 	private const NODE_ID = 'registration-facts';
+
+	private const FACTORY = 'createComponent';
 
 	private FormShapeCache $cache;
 
@@ -199,6 +205,12 @@ final class FileFactIndex
 			}
 
 			foreach ($classLike->getMethods() as $method) {
+				$methodName = $method->name->toString();
+				$component = substr($methodName, strlen(self::FACTORY));
+				if ($component !== '' && stripos($methodName, self::FACTORY) === 0) {
+					$facts[] = RegistrationFact::componentFactory(lcfirst($component));
+				}
+
 				foreach ($this->recognizer->componentMutations($method, $className, $dispatchProperties) as $fact) {
 					$facts[] = $fact;
 				}

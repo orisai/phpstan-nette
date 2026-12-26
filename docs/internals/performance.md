@@ -272,7 +272,10 @@ a run with kept stores forks and walks nothing (`PreAnalysisParallelBuildTest`).
   facts per file beside them.
 - The walks' queue starts with the questions of the `AheadAnswers` services: stored answers many units ask for, each a
   job of its own, so they are computed side by side and no worker waits for a peer tracing one after another. Forms
-  name what methods add to forms of other objects (`TracedFormShapes::outsideQuestions()`).
+  name what methods add to a form from outside its builder (`TracedFormShapes::outsideQuestions()`): to forms of other
+  objects, and to their own where the class builds one. Only component names some class has a factory of are asked
+  (`RegistrationIndex::mutatedComponents()`): syntax alone also takes an offset write on a plain array or into a
+  container nested in a form for a write into a component. A question left out is answered by the unit asking it.
 - The serial build then runs unchanged and reads every unit from the memo or the store; a unit a dead worker left
   uncomputed, or one with an empty read set (never stored), is computed there. Only the main process writes the store
   (`replaceWith()`).

@@ -372,7 +372,7 @@ final class FormShapeCacheTest extends BaseTestCase
 
 	public function testACorruptRegistrationIndexEntryIsFoldedAgain(): void
 	{
-		$index = ['m' => []];
+		$index = ['m' => [], 'f' => []];
 		(new FormShapeCache($this->dir))->rememberRegistrationIndex('manifest', static fn (): array => $index);
 		FileSystem::write($this->entryFile(sha1('regidx|manifest')), serialize(['m' => 'not a map']));
 
@@ -391,7 +391,7 @@ final class FormShapeCacheTest extends BaseTestCase
 
 	public function testAStoreThatCannotBeWrittenStillFoldsTheRegistrationIndex(): void
 	{
-		$index = ['m' => []];
+		$index = ['m' => [], 'f' => []];
 		FileSystem::createDir($this->dir);
 		chmod($this->dir, 0555);
 		try {

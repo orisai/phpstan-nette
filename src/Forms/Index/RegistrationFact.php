@@ -15,6 +15,8 @@ final class RegistrationFact
 
 	public const KIND_PARAM_MUTATION = 'paramMutation';
 
+	public const KIND_COMPONENT_FACTORY = 'componentFactory';
+
 	/**
 	 * Owners of a mutated component as syntax names them: the mutating class, one of its own components, or nothing
 	 * nameable (every class is a candidate owner).
@@ -111,6 +113,11 @@ final class RegistrationFact
 			'className' => $className,
 			'traitName' => $traitName,
 		]);
+	}
+
+	public static function componentFactory(string $component): self
+	{
+		return new self(self::KIND_COMPONENT_FACTORY, ['component' => $component]);
 	}
 
 	/**
@@ -215,6 +222,11 @@ final class RegistrationFact
 	public function getTraitName(): string
 	{
 		return $this->stringField('traitName');
+	}
+
+	public function getComponent(): string
+	{
+		return $this->stringField('component');
 	}
 
 	/**
