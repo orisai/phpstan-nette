@@ -207,16 +207,6 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 				'the forms of AbstractEmpty1, AbstractEmptyBase',
 			),
 		];
-		$checks = ['{ifset $form[\'name\']}', '{ifset $form[\'box\']}', 'n:ifset="$form[\'name\']"'];
-		foreach (self::HELD as $index => $held) {
-			$closedAbstract['AbstractEmpty'][] = self::possibly(
-				[$held],
-				'It exists on the form of AbstractEmptyBase on some paths only. It is missing on the form of AbstractEmpty0.'
-					. " Check it with $checks[$index] first.",
-				'the form of AbstractEmpty1',
-			)[0];
-		}
-
 		$mixed = 'The form of AbstractMixed1 is not resolved.';
 		$closedAbstract['AbstractMixed'] = [
 			...self::possibly(
@@ -225,6 +215,22 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 			),
 			...self::possibly(self::MISMATCHED, $mixed, 'the forms of AbstractMixed0, AbstractMixedBase'),
 		];
+
+		$checks = ['{ifset $form[\'name\']}', '{ifset $form[\'box\']}', 'n:ifset="$form[\'name\']"'];
+		foreach (self::HELD as $index => $held) {
+			foreach (
+				[
+					'AbstractEmpty' => ['the form of AbstractEmpty1', 'It is missing on the form of AbstractEmpty0.'],
+					'AbstractMixed' => ['the form of AbstractMixed0', $mixed],
+				] as $template => [$holder, $other]
+			) {
+				$closedAbstract[$template][] = self::possibly(
+					[$held],
+					"It exists on the form of {$template}Base on some paths only. $other Check it with $checks[$index] first.",
+					$holder,
+				)[0];
+			}
+		}
 
 		yield 'closed' => ['closed', $cells + $closedAbstract];
 	}
