@@ -123,6 +123,9 @@ final class ScopeValueTyper implements ExpressionTypes
 	/** @var array<string, list<array{int, array<string, bool>, array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>}, list<string>, list<string>}>> */
 	private array $contextual = [];
 
+	/** @var array<string, list<array{kind: string, class: string|null, trait: bool, start: int, end: int, body: array{int, int}|null}>> */
+	private array $places = [];
+
 	private OpenQuestions $questions;
 
 	/** @var array<string, Type> */
@@ -376,32 +379,36 @@ final class ScopeValueTyper implements ExpressionTypes
 	 */
 	private function bodyOnce(string $file, int $start, int $end, Frame $frame): array
 	{
-		try {
-			$ast = $this->parser->parseFile($file);
-		} catch (Throwable $e) { // @codeCoverageIgnore a file the core already parsed failing to parse
-			return [null, false]; // @codeCoverageIgnore a file the core already parsed failing to parse
+		$ast = null;
+		$places = $this->places[$file] ?? null;
+		if ($places === null) {
+			try {
+				$ast = $this->parser->parseFile($file);
+			} catch (Throwable $e) { // @codeCoverageIgnore a file the core already parsed failing to parse
+				return [null, false]; // @codeCoverageIgnore a file the core already parsed failing to parse
+			}
+
+			$places = $this->places[$file] = self::places($ast);
 		}
 
-		[$kind, $classLike, $top] = self::locate($ast, $start, $end);
-		$scopeClass = null;
+		$place = self::placeAt($places, $start, $end);
+		if ($place !== null && $place['kind'] === self::METHOD && $place['class'] === null) {
+			return [null, false];
+		}
+
+		[$kind, $scopeClass, $inTrait, $topStart] = $place === null
+			? [self::SCRIPT, null, false, 0]
+			: [$place['kind'], $place['class'], $place['trait'], $place['start']];
 		$usingClass = null;
-		if ($classLike !== null) {
-			$scopeClass = DeclaredNames::ofClass($classLike);
-			if ($scopeClass === null) {
+		if ($inTrait) {
+			$usingClass = $frame->isFree() || $frame->getLexicalClass()->isTrait()
+				? ($frame->isFree() ? null : $frame->getEntryClass()->getName())
+				: $frame->getLexicalClass()->getName();
+			if ($usingClass === null) {
 				return [null, false];
 			}
-
-			if ($classLike instanceof Stmt\Trait_) {
-				$usingClass = $frame->isFree() || $frame->getLexicalClass()->isTrait()
-					? ($frame->isFree() ? null : $frame->getEntryClass()->getName())
-					: $frame->getLexicalClass()->getName();
-				if ($usingClass === null) {
-					return [null, false];
-				}
-			}
 		}
 
-		$topStart = $top === null ? 0 : (int) $top->getAttribute('startFilePos');
 		$memoKey = $file . "\0" . $kind . "\0" . $topStart . "\0" . $scopeClass . "\0" . $usingClass;
 		if (
 			array_key_exists($memoKey, $this->bodies)
@@ -437,9 +444,9 @@ final class ScopeValueTyper implements ExpressionTypes
 			return [null, false]; // @codeCoverageIgnore an IO failure after the file was parsed
 		}
 
-		$bodyText = $top === null
+		$bodyText = $place === null
 			? $source
-			: substr($source, $topStart, (int) $top->getAttribute('endFilePos') - $topStart + 1);
+			: substr($source, $topStart, $place['end'] - $topStart + 1);
 		$cacheKey = sha1(serialize([
 			self::FORMAT_VERSION,
 			$this->salt->get(),
@@ -449,7 +456,7 @@ final class ScopeValueTyper implements ExpressionTypes
 			$usingClass,
 			$bodyText,
 		]));
-		$context = self::context($source, $ast, $top);
+		$context = self::context($source, $places, $place);
 
 		$stored = $this->cache === null
 			? null
@@ -470,6 +477,8 @@ final class ScopeValueTyper implements ExpressionTypes
 			return [$this->bodies[$memoKey] = ['start' => $topStart, 'types' => $types, 'files' => $files, 'values' => $values, 'consulted' => $consulted], false];
 		}
 
+		$ast ??= $this->parser->parseFile($file);
+		[$classLike, $top] = $place === null ? [null, null] : self::nodesAt($ast, $topStart);
 		$generation = $this->questions->generation();
 		$this->questions->enter("pass\0" . $memoKey, false);
 		$this->questions->computing('scope pass');
@@ -580,33 +589,19 @@ final class ScopeValueTyper implements ExpressionTypes
 	 * The file without the bodies of its other methods and functions but a constructor's: the body's types read its
 	 * declarations, and a private property without a type is inferred from the constructor.
 	 *
-	 * @param array<Node> $ast
+	 * @param list<array{kind: string, class: string|null, trait: bool, start: int, end: int, body: array{int, int}|null}> $places
+	 * @param array{kind: string, class: string|null, trait: bool, start: int, end: int, body: array{int, int}|null}|null $place
 	 */
-	private static function context(string $source, array $ast, ?Node $top): string
+	private static function context(string $source, array $places, ?array $place): string
 	{
-		if ($top === null) {
+		if ($place === null) {
 			return sha1($source);
 		}
 
 		$ranges = [];
-		foreach ((new NodeFinder())->find(
-			$ast,
-			static fn (Node $node): bool => $node instanceof ClassMethod || $node instanceof Function_,
-		) as $body) {
-			if (
-				!$body instanceof ClassMethod && !$body instanceof Function_
-				|| $body === $top
-				|| ($body instanceof ClassMethod && strtolower($body->name->toString()) === '__construct')
-				|| $body->stmts === null
-				|| $body->stmts === []
-			) {
-				continue;
-			}
-
-			$first = $body->stmts[0]->getAttribute('startFilePos');
-			$last = $body->stmts[count($body->stmts) - 1]->getAttribute('endFilePos');
-			if (is_int($first) && is_int($last)) {
-				$ranges[] = [$first, $last];
+		foreach ($places as $other) {
+			if ($other['body'] !== null && $other['start'] !== $place['start']) {
+				$ranges[] = $other['body'];
 			}
 		}
 
@@ -626,23 +621,104 @@ final class ScopeValueTyper implements ExpressionTypes
 	}
 
 	/**
-	 * @param array<Stmt> $ast
-	 * @return array{string, ClassLike|null, ClassMethod|Function_|null}
+	 * The methods and functions a file declares by their positions, in the order of the source: the class of a method,
+	 * whether it is a trait, and the statements of a body a constructor does not have.
+	 *
+	 * @param array<Node> $ast
+	 * @return list<array{kind: string, class: string|null, trait: bool, start: int, end: int, body: array{int, int}|null}>
 	 */
-	private static function locate(array $ast, int $start, int $end): array
+	private static function places(array $ast): array
 	{
-		$method = null;
-		$function = null;
-		foreach (VariableEffects::ofStatements($ast)->declarationsAt($start, $end) as $declaration) {
-			$node = $declaration->getNode();
-			if ($node instanceof ClassMethod && $declaration->getClass() !== null) {
-				$method = [self::METHOD, $declaration->getClass(), $node];
-			} elseif ($node instanceof Function_) {
-				$function = [self::FUNCTION, null, $node];
+		$places = [];
+		foreach ((new NodeFinder())->find(
+			$ast,
+			static fn (Node $node): bool => $node instanceof ClassLike || $node instanceof Function_,
+		) as $holder) {
+			if ($holder instanceof Function_) {
+				$places[] = self::place(self::FUNCTION, $holder, null, false, false);
+
+				continue;
+			}
+
+			assert($holder instanceof ClassLike);
+			$class = DeclaredNames::ofClass($holder);
+			foreach ($holder->getMethods() as $method) {
+				$places[] = self::place(
+					self::METHOD,
+					$method,
+					$class,
+					$holder instanceof Stmt\Trait_,
+					$method->name->toLowerString() === '__construct',
+				);
 			}
 		}
 
-		return $method ?? $function ?? [self::SCRIPT, null, null];
+		return $places;
+	}
+
+	/**
+	 * @param ClassMethod|Function_ $node
+	 * @return array{kind: string, class: string|null, trait: bool, start: int, end: int, body: array{int, int}|null}
+	 */
+	private static function place(string $kind, Node $node, ?string $class, bool $trait, bool $constructor): array
+	{
+		$stmts = $node->stmts ?? [];
+
+		return [
+			'kind' => $kind,
+			'class' => $class,
+			'trait' => $trait,
+			'start' => $node->getStartFilePos(),
+			'end' => $node->getEndFilePos(),
+			'body' => $constructor || $stmts === []
+				? null
+				: [$stmts[0]->getStartFilePos(), $stmts[count($stmts) - 1]->getEndFilePos()],
+		];
+	}
+
+	/**
+	 * The innermost method holding the position, else the innermost function; null in the top level of a script.
+	 *
+	 * @param list<array{kind: string, class: string|null, trait: bool, start: int, end: int, body: array{int, int}|null}> $places
+	 * @return array{kind: string, class: string|null, trait: bool, start: int, end: int, body: array{int, int}|null}|null
+	 */
+	private static function placeAt(array $places, int $start, int $end): ?array
+	{
+		$found = null;
+		foreach ($places as $place) {
+			if (
+				$place['start'] <= $start
+				&& $place['end'] >= $end
+				&& (
+					$found === null
+					|| ($place['kind'] === $found['kind'] ? $place['start'] > $found['start'] : $place['kind'] === self::METHOD)
+				)
+			) {
+				$found = $place;
+			}
+		}
+
+		return $found;
+	}
+
+	/**
+	 * The method or function starting at the position, with the class declaring the method.
+	 *
+	 * @param array<Node> $ast
+	 * @return array{ClassLike|null, ClassMethod|Function_|null}
+	 */
+	private static function nodesAt(array $ast, int $start): array
+	{
+		foreach (VariableEffects::ofStatements($ast)->declarationsAt($start, $start) as $declaration) {
+			$node = $declaration->getNode();
+			if ($node instanceof ClassMethod || $node instanceof Function_) {
+				if ($node->getStartFilePos() === $start) {
+					return [$declaration->getClass(), $node];
+				}
+			}
+		}
+
+		return [null, null];
 	}
 
 	/**
