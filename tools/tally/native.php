@@ -139,7 +139,7 @@ foreach ($checkouts as $index => $checkout) {
 		$git . 'read-tree ' . escapeshellarg($checkout . '^{commit}')
 			. ' && ' . $git . 'checkout-index --all --prefix=' . escapeshellarg($root . '/')
 			. ' && cp -r ' . escapeshellarg($project . '/vendor') . ' ' . escapeshellarg($root)
-			. ' && cp -r ' . escapeshellarg($project . '/tools/tally/vendor') . ' ' . escapeshellarg($root . '/tools/tally'),
+			. ' && cp -r ' . escapeshellarg($project) . '/tools/tally/vendor ' . escapeshellarg($root) . '/tools/tally',
 		$code,
 	);
 	if ($code !== 0) {

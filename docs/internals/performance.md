@@ -86,7 +86,7 @@ make bench-native BASE=v1.x ARGS="--filter=F1 --runs=3 --jobs=8"
 `tools/tally/native.php` runs each case in a process of its own and reads the processor's counter of the instructions
 the process itself executes (`perf_event_open`, so Linux with `kernel.perf_event_paranoid` at most 2, and PHP's FFI),
 keeping the fewest of the runs. A commit is checked out with a copy of this checkout's dependencies, so both sides run
-on one set. The counts hold under load and repeat to about 0.1 %; they are not Tally's (no cycles, and
+on one set. The counts hold under load and repeat to about 0.3 %; they are not Tally's (no cycles, and
 nothing of the processes a case forks), so an expectation never comes from them.
 
 `make bench` fails only when a case is slower than a committed expectation or is not measured; without expectations
