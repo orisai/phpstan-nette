@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Component\Tree;
 use Nette\Application\UI\Form;
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Controls\SelectBox;
+use Nette\Forms\Controls\TextInput;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
@@ -163,6 +164,68 @@ PHP;
 			'$this->getComponent(\'form-users\')' => $users . ' | ' . $component . '|null',
 			'$this->getComponent(\'form\')' => $form . ' | ' . $component . '|null',
 			'$this->getComponent(\'form\')->getComponent(\'users\')' => $users . ' | mixed',
+		];
+		foreach ($expected as $expression => $type) {
+			self::assertSame([$type], $types[$expression] ?? null, $expression);
+		}
+	}
+
+	/**
+	 * Reads the forms answer with the type the read has anyway: of a parameter, of an unknown child, below one.
+	 */
+	public function testAReadTheFormsTypeAsItIsHasTheNativeTypeOfPhp(): void
+	{
+		$this->project->write('src/Declined.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Control;
+use Nette\Application\UI\Form;
+use Nette\ComponentModel\IComponent;
+use Nette\Forms\Controls\TextInput;
+
+abstract class Declined extends Control
+{
+
+	/**
+	 * @return list<mixed>
+	 */
+	public function reads(Control $control, Form $given): array
+	{
+		return [
+			$control['child'],
+			$given['field'],
+			$this['unknown'],
+			$this['declared'],
+			$this['below']['name'],
+			$this['below']['missing'],
+		];
+	}
+
+	abstract protected function createComponentDeclared(): TextInput;
+
+	protected function createComponentBelow(): Form
+	{
+		$form = new Form();
+		$form->addText('name');
+
+		return $form;
+	}
+
+}
+
+PHP);
+
+		$types = $this->types(false);
+		self::assertSame($types, $this->types(true));
+
+		$component = IComponent::class;
+		$expected = [
+			'$control[\'child\']' => 'mixed | ' . $component,
+			'$given[\'field\']' => $component . ' | ' . $component,
+			'$this[\'unknown\']' => 'mixed | ' . $component,
+			'$this[\'declared\']' => TextInput::class . ' | ' . $component,
+			'$this[\'below\'][\'name\']' => TextInput::class . ' | mixed',
+			'$this[\'below\'][\'missing\']' => $component . ' | mixed',
 		];
 		foreach ($expected as $expression => $type) {
 			self::assertSame([$type], $types[$expression] ?? null, $expression);
