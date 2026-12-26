@@ -42,21 +42,20 @@ final class FormValuesParamTypeResolver implements ExpressionTypeResolverExtensi
 
 	public function getType(Expr $expr, Scope $scope): ?Type
 	{
-		if (!$this->enabled || !$expr instanceof Variable) {
+		if (!$this->enabled || !$expr instanceof Variable || !is_string($expr->name)) {
+			return null;
+		}
+
+		$this->guard->validate();
+		if (!$scope->isInAnonymousFunction()) {
 			return null;
 		}
 
 		return $this->model->trackDependencies($scope, fn (): ?Type => $this->getTypeUntracked($expr, $scope));
 	}
 
-	private function getTypeUntracked(Expr $expr, Scope $scope): ?Type
+	private function getTypeUntracked(Variable $expr, Scope $scope): ?Type
 	{
-		if (!$expr instanceof Variable || !is_string($expr->name)) {
-			return null;
-		}
-
-		$this->guard->validate();
-
 		$shape = $this->model->resolveEventCallbackFormShape($expr, $scope);
 		if ($shape === null) {
 			return null;
