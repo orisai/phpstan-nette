@@ -9,6 +9,7 @@ use PHPStan\Analyser\MutatingScope;
 use PHPStan\Analyser\ValueDependencyCollector;
 use PHPStan\Reflection\ReflectionProvider;
 use Throwable;
+use function array_diff_key;
 use function array_key_exists;
 use function array_key_last;
 use function array_pop;
@@ -50,7 +51,7 @@ final class DependencyRecorder
 	/** @var array<string, array{string, string|null}> */
 	private array $decoded = [];
 
-	/** @var array<string, true> */
+	/** @var array<string, array<string, string>> */
 	private array $handed = [];
 
 	private int $handedContext = -1;
@@ -154,12 +155,14 @@ final class DependencyRecorder
 			return;
 		}
 
-		$hash = $this->hash($file);
-		if ($hash === null) {
+		if (isset($this->frames[$top][$file])) {
 			return;
 		}
 
-		$this->frames[$top][$file] = $hash;
+		$hash = $this->hash($file);
+		if ($hash !== null) {
+			$this->frames[$top][$file] = $hash;
+		}
 	}
 
 	public static function absentClassDependencyKey(string $className): string
@@ -216,15 +219,13 @@ final class DependencyRecorder
 		}
 
 		$handedAs = $this->handedAs($tracker);
+		if ($handedAs !== null) {
+			$this->handed[$handedAs] ??= [];
+			$dependencies = array_diff_key($dependencies, $this->handed[$handedAs]);
+			$this->handed[$handedAs] += $dependencies;
+		}
+
 		foreach ($dependencies as $key => $_) {
-			if ($handedAs !== null) {
-				if (isset($this->handed[$handedAs . $key])) {
-					continue;
-				}
-
-				$this->handed[$handedAs . $key] = true;
-			}
-
 			$this->handedOver++;
 			[$target, $valueKey] = $this->decoded[$key] ??= self::decode($key);
 			if ($valueKey === null) {
@@ -252,12 +253,7 @@ final class DependencyRecorder
 	public function endFrame(): array
 	{
 		$frame = array_pop($this->frames) ?? [];
-		$top = array_key_last($this->frames);
-		if ($top !== null) {
-			foreach ($frame as $key => $hash) {
-				$this->frames[$top][$key] = $hash;
-			}
-		}
+		$this->replay($frame);
 
 		return $frame;
 	}
@@ -272,8 +268,10 @@ final class DependencyRecorder
 			return;
 		}
 
-		foreach ($dependencies as $file => $hash) {
-			$this->frames[$top][$file] = $hash;
+		if ($this->frames[$top] === []) {
+			$this->frames[$top] = $dependencies;
+		} else {
+			$this->frames[$top] += $dependencies;
 		}
 	}
 
@@ -296,7 +294,7 @@ final class DependencyRecorder
 			$this->handed = [];
 		}
 
-		return (($this->insideWalk)($tracker) ? '' : $tracker->getFile()) . "\0";
+		return ($this->insideWalk)($tracker) ? '' : $tracker->getFile();
 	}
 
 	/**
