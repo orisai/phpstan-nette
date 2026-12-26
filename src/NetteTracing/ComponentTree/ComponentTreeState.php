@@ -513,7 +513,12 @@ final class ComponentTreeState implements ComponentTreeHolder
 				continue;
 			}
 
-			$open[$parent] += $reasons;
+			if ($reasons !== $this->open[$parent]) {
+				$open[$parent] += $reasons;
+			} elseif ($this->children[$parent] === $other->children[$parent]) {
+				continue;
+			}
+
 			$names = $this->children[$parent] + $other->children[$parent];
 			foreach ($names as $key => $_) {
 				$name = (string) $key;
