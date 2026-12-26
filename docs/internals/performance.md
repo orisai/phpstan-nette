@@ -40,12 +40,14 @@ a few more than one analysis of the whole directory. `FormShapeBench` passes ove
 
 A corpus is a fixture directory, so a fixture added to it moves the counts of its cases. A fixture only its own test
 needs goes to a sibling directory outside the corpora, such as Forms' `Fixtures/DumpTypeBailouts` beside
-`Fixtures/DumpType` or Latte's `Fixtures/Edges` and `Fixtures/OneLineBodies` beside `Fixtures/App`. A fixture enters
-a corpus only as a deliberate change of the benchmark, accepted with its reason. Each case treats its corpus as test
-code: its test paths (`orisai.trace.testPaths`) are the corpus and `tests/Doubles`, not the root package's
-`autoload-dev` (all of `tests/`): the class hierarchy tokenises every file of the test paths, and with all of `tests/`
-the cases counted a scan of about 3,300 files of the library's own suite (about 2,900 of them outside every corpus,
-30 MiB of their peak memory), which grew with every test added anywhere.
+`Fixtures/DumpType` or Latte's `Fixtures/Edges` and `Fixtures/LegacyPaths` beside `Fixtures/App`. A fixture enters
+a corpus only as a deliberate change of the benchmark, accepted with its reason: `BenchmarkCorporaTest` holds the list
+of the files of every corpus, and `UPDATE_SNAPSHOTS=1` rewrites it.
+
+Each case treats its corpus as test code: its test paths (`orisai.trace.testPaths`) are the corpus and, for the Forms
+corpora, the directories of `tests/Doubles` their fixtures build on, which the list holds as well. The root package's
+`autoload-dev` (all of `tests/`) and the rest of `tests/Doubles` stay out: the class hierarchy tokenises every file of
+the test paths, so the counts would grow with every test added anywhere.
 
 The analysis cases load the extensions `phpstan/extension-installer` registers, like the CLI. Before the counted call,
 an analysis of another project (`tests/Benchmark/Warmup`, `tools/tally/analysis/warmup.neon`) in a container of its
@@ -103,6 +105,17 @@ only, never from a laptop. To commit them, or to accept a deliberate change:
 2. Download its `tally-results` artifact, e.g. `gh run download <run id> -n tally-results -D var/tally/ci`.
 3. `make bench-accept RESULTS=var/tally/ci`, which rewrites the attributes in `tests/Benchmark/`.
 4. Review the diff and commit it.
+
+`make bench-accept` writes every measured case, whatever its difference: `tools/tally/accept.php` is `tally.php`
+without a tolerance. Plain `tally accept`, the command Tally's report names, skips the cases within the tolerance, so a
+case drifting there keeps its old base and later fails for a change that did not cause it.
+
+The tolerance hides steps smaller than it. The compare job therefore also compares each run with the last successful
+push run of `v1.x` before it (its `tally-results` artifact, by `make bench-compare ARGS=--markdown`), and the job
+summary warns of every case differing by more than ±0.3 % instructions, slower or faster. The warning fails nothing:
+explain the step in the change that brings it, or remove it. Without an earlier run or its artifact (artifacts expire)
+the summary says that nothing was compared. A branch behind `v1.x` is compared with commits it does not hold; rebase it
+before reading its steps. `make tests-tally`, run by the same job, tests the comparison and the accepting.
 
 Re-accept every case when the runner image, the PHP minor or patch release `setup-php` installs, or the dependency
 set changes enough to move the counts: the primary set is resolved at every run (`composer.lock` is not committed),

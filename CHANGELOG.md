@@ -905,3 +905,6 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`orisai.trace.fileHashes`), so a run hashes each file once
 - Latte: one decorator, `LatteProvenanceTipRule`, wraps every rule, stripping the fixes a template would receive,
   wording the errors by the template (`TemplateWording`) and appending the provenance tips
+- Benchmarks: each run is compared with the last successful run of `v1.x`, the job summary warning of every case more
+  than ±0.3 % instructions off it; `make bench-accept` writes every case, not only those outside the tolerance; the
+  files of the benchmarked corpora are pinned by a list, and the corpora read only the test doubles they use
