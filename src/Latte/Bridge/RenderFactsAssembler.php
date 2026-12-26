@@ -25,6 +25,7 @@ use OriPhpstan\Nette\Latte\Packages\Datagrid\DatagridBinding;
 use OriPhpstan\Nette\Latte\Packages\Datagrid\DatagridModel;
 use OriPhpstan\Nette\NetteTracing\EventHandlerSource;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
+use OriPhpstan\Nette\Support\NamedMethods;
 use OriPhpstan\Trace\Debug\DumpedTrace;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Hierarchy\Finality;
@@ -1018,13 +1019,11 @@ final class RenderFactsAssembler
 	 */
 	private function takesATemplate(ClassReflection $classReflection): bool
 	{
-		foreach ($classReflection->getNativeReflection()->getMethods() as $method) {
-			$file = $method->getFileName();
-			if (
-				$file !== false
-				&& $this->firstPartyPaths->contains($file)
-				&& TemplateParameters::takesTemplate($method)
-			) {
+		foreach (NamedMethods::writtenIn(
+			$classReflection->getNativeReflection(),
+			[$this->firstPartyPaths, 'contains'],
+		) as $method) {
+			if (TemplateParameters::takesTemplate($method)) {
 				return true;
 			}
 		}
