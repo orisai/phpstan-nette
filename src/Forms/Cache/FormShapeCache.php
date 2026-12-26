@@ -4,8 +4,8 @@ namespace OriPhpstan\Nette\Forms\Cache;
 
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Forms\Support\BoundedMap;
-use OriPhpstan\Nette\Support\StoreDirectory;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
+use OriPhpstan\Trace\Support\StoreDirectory;
 use PHPStan\Analyser\DependencyTracker;
 use Throwable;
 use function array_key_exists;

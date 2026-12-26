@@ -83,6 +83,7 @@ use OriPhpstan\Trace\Support\RuntimeClasses;
 use OriPhpstan\Trace\Support\SourceTreeDigest;
 use OriPhpstan\Trace\Support\SpawnedJob;
 use OriPhpstan\Trace\Support\SpawnedRunner;
+use OriPhpstan\Trace\Support\StoreDirectory;
 use OriPhpstan\Trace\Support\TestCode;
 use OriPhpstan\Trace\Support\TokenFactsStore;
 use OriPhpstan\Trace\VendorBoundary;
@@ -171,6 +172,7 @@ final class TracingApiTest
 				Selector::classname(SourceTreeDigest::class),
 				Selector::classname(SpawnedJob::class),
 				Selector::classname(SpawnedRunner::class),
+				Selector::classname(StoreDirectory::class),
 				Selector::classname(TestCode::class),
 				Selector::classname(TokenFactsStore::class),
 				Selector::classname(VendorBoundary::class),

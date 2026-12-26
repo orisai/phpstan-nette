@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Cache;
 
 use Nette\Utils\FileSystem;
-use OriPhpstan\Nette\Support\StoreDirectory;
+use OriPhpstan\Trace\Support\StoreDirectory;
 use Throwable;
 use function fclose;
 use function flock;
