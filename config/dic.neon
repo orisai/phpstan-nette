@@ -103,7 +103,7 @@ services:
 		class: OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry
 		arguments:
 			loaderFile: @orisai.nette.configuration::get(dic.containerLoader)
-			bootstrapFilesLoader: @orisai.trace.bootstrapFilesLoader
+			containerLoader: @orisai.nette.containerLoader
 
 	-
 		class: OriPhpstan\Nette\Dic\Cache\ContainerValueExtension

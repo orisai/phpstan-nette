@@ -2421,8 +2421,8 @@ parsed in the main process before the fork (every warm run with a changed templa
 reflection), resources a bootstrap file opens are inherited by forked workers, which PHPStan's deferral avoided.
 
 **Container loaders.** `TemplateFactoryDefaultResolver` (factory default, wiring, service types), `DiscoveryResolver`
-(presenter mapping) and `EngineSource` (harvested engine) run the same loader before their first `require` of a
-loader file. Each creates a service whose dependencies are often application classes only a bootstrap autoloader
+(presenter mapping) and `EngineSource` (harvested engine) read a loader file through `Support\ContainerLoader`, which
+runs the same loader before it. Each creates a service whose dependencies are often application classes only a bootstrap autoloader
 loads (an application's container loader commonly withdraws the autoloaders it registered while compiling). All three
 are first asked in the main process (the pre-analysis build, the value extensions `restore()` consults); without the
 early load the main process reads "no factory" while a spawned worker reads the real one — the `templateFactory` value

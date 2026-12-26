@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\Latte\Bridge;
 use Nette\Application\UI\TemplateFactory;
 use Nette\Bridges\ApplicationLatte\TemplateFactory as BridgeTemplateFactory;
 use Nette\DI\Container;
-use OriPhpstan\Trace\Support\BootstrapFilesLoader;
+use OriPhpstan\Nette\Support\ContainerLoader;
 use ReflectionMethod;
 use ReflectionNamedType;
 use ReflectionObject;
@@ -39,7 +39,7 @@ final class TemplateFactoryDefaultResolver
 
 	private ?string $containerLoaderFile;
 
-	private ?BootstrapFilesLoader $bootstrapFilesLoader;
+	private ContainerLoader $containerLoader;
 
 	private bool $resolved = false;
 
@@ -54,10 +54,10 @@ final class TemplateFactoryDefaultResolver
 	/** @var list<string>|null */
 	private ?array $containerSources = null;
 
-	public function __construct(?string $containerLoaderFile, ?BootstrapFilesLoader $bootstrapFilesLoader = null)
+	public function __construct(?string $containerLoaderFile, ?ContainerLoader $containerLoader = null)
 	{
 		$this->containerLoaderFile = $containerLoaderFile;
-		$this->bootstrapFilesLoader = $bootstrapFilesLoader;
+		$this->containerLoader = $containerLoader ?? new ContainerLoader();
 	}
 
 	public function resolve(): ?string
@@ -137,13 +137,8 @@ final class TemplateFactoryDefaultResolver
 			return [];
 		}
 
-		// The factory's dependencies may load only through an autoloader a bootstrap file registers.
-		if ($this->bootstrapFilesLoader !== null) {
-			$this->bootstrapFilesLoader->load();
-		}
-
 		try {
-			$loaded = require $this->containerLoaderFile;
+			$loaded = $this->containerLoader->load($this->containerLoaderFile);
 		} catch (Throwable $e) {
 			return [];
 		}

@@ -52,6 +52,12 @@ services:
 		factory: OriPhpstan\Nette\Support\ComponentModelPackages::fromProject()
 		autowired: false
 
+	orisai.nette.containerLoader:
+		class: OriPhpstan\Nette\Support\ContainerLoader
+		arguments:
+			bootstrapFilesLoader: @orisai.trace.bootstrapFilesLoader
+		autowired: false
+
 	orisai.nette.configuration:
 		class: OriPhpstan\Nette\Configuration\Configuration
 		arguments:
