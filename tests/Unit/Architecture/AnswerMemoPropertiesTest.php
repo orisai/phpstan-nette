@@ -250,6 +250,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 					'located',
 					'freshCreations',
 					'bindings',
+					'namedCalls',
 				],
 				self::PER_TRACE,
 			),
