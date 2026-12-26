@@ -11,7 +11,7 @@ services:
 		class: OriPhpstan\Nette\Link\Mapping\PresenterMappings
 		arguments:
 			loaderFile: @orisai.nette.configuration::get(dic.containerLoader)
-			bootstrapFilesLoader: @orisai.trace.bootstrapFilesLoader
+			containerLoader: @orisai.nette.containerLoader
 		autowired: false
 
 	orisai.nette.link.judge:

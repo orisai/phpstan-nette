@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\Link\Mapping;
 use Nette\Application\IPresenterFactory;
 use Nette\Application\PresenterFactory;
 use Nette\DI\Container;
-use OriPhpstan\Trace\Support\BootstrapFilesLoader;
+use OriPhpstan\Nette\Support\ContainerLoader;
 use Throwable;
 use function is_array;
 use function is_file;
@@ -18,17 +18,17 @@ final class PresenterMappings
 
 	private ?string $loaderFile;
 
-	private ?BootstrapFilesLoader $bootstrapFilesLoader;
+	private ContainerLoader $containerLoader;
 
 	private bool $loaded = false;
 
 	/** @var list<PresenterMapping>|null */
 	private ?array $mappings = null;
 
-	public function __construct(?string $loaderFile, ?BootstrapFilesLoader $bootstrapFilesLoader = null)
+	public function __construct(?string $loaderFile, ?ContainerLoader $containerLoader = null)
 	{
 		$this->loaderFile = $loaderFile;
-		$this->bootstrapFilesLoader = $bootstrapFilesLoader;
+		$this->containerLoader = $containerLoader ?? new ContainerLoader();
 	}
 
 	/**
@@ -54,12 +54,8 @@ final class PresenterMappings
 			return null;
 		}
 
-		if ($this->bootstrapFilesLoader !== null) {
-			$this->bootstrapFilesLoader->load();
-		}
-
 		try {
-			$containers = require $this->loaderFile;
+			$containers = $this->containerLoader->load($this->loaderFile);
 		} catch (Throwable $e) {
 			return null;
 		}

@@ -10,8 +10,8 @@ use Nette\DI\Container;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
+use OriPhpstan\Nette\Support\ContainerLoader;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
-use OriPhpstan\Trace\Support\BootstrapFilesLoader;
 use PhpParser\Node;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\PropertyFetch;
@@ -70,7 +70,7 @@ final class DiscoveryResolver
 
 	private ?string $containerLoaderFile;
 
-	private ?BootstrapFilesLoader $bootstrapFilesLoader;
+	private ContainerLoader $containerLoader;
 
 	private ?Parser $parser;
 
@@ -91,14 +91,14 @@ final class DiscoveryResolver
 		?string $containerLoaderFile,
 		array $formulas,
 		string $projectRootPath,
-		?BootstrapFilesLoader $bootstrapFilesLoader = null,
+		?ContainerLoader $containerLoader = null,
 		?Parser $parser = null
 	)
 	{
 		$this->parser = $parser;
 		$this->containerLoaderFile = $containerLoaderFile;
 		$this->formulas = $formulas;
-		$this->bootstrapFilesLoader = $bootstrapFilesLoader;
+		$this->containerLoader = $containerLoader ?? new ContainerLoader();
 
 		$real = realpath($projectRootPath);
 		$this->projectRootPath = $real === false ? $projectRootPath : $real;
@@ -1101,12 +1101,8 @@ final class DiscoveryResolver
 			return null;
 		}
 
-		if ($this->bootstrapFilesLoader !== null) {
-			$this->bootstrapFilesLoader->load();
-		}
-
 		try {
-			$containers = require $this->containerLoaderFile;
+			$containers = $this->containerLoader->load($this->containerLoaderFile);
 		} catch (Throwable $e) {
 			return null;
 		}

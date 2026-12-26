@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\Dic\Metadata;
 use LogicException;
 use Nette\DI\Container;
 use OriPhpstan\Nette\Dic\Cache\ContainerValueExtension;
-use OriPhpstan\Trace\Support\BootstrapFilesLoader;
+use OriPhpstan\Nette\Support\ContainerLoader;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
@@ -45,12 +45,12 @@ final class MultiContainerRegistry
 
 	private ParameterTypeWidener $widener;
 
-	private ?BootstrapFilesLoader $bootstrapFilesLoader;
+	private ContainerLoader $containerLoader;
 
-	public function __construct(?string $loaderFile, ?BootstrapFilesLoader $bootstrapFilesLoader = null)
+	public function __construct(?string $loaderFile, ?ContainerLoader $containerLoader = null)
 	{
 		$this->loaderFile = $loaderFile;
-		$this->bootstrapFilesLoader = $bootstrapFilesLoader;
+		$this->containerLoader = $containerLoader ?? new ContainerLoader();
 		$this->widener = new ParameterTypeWidener();
 	}
 
@@ -417,13 +417,7 @@ final class MultiContainerRegistry
 			);
 		}
 
-		// The coordinator values the tracked answers before PHPStan runs %bootstrapFiles%; the loaded
-		// container may need an autoloader only they register.
-		if ($this->bootstrapFilesLoader !== null) {
-			$this->bootstrapFilesLoader->load();
-		}
-
-		$containers = require $this->loaderFile;
+		$containers = $this->containerLoader->load($this->loaderFile);
 
 		if ($containers instanceof Container) {
 			$containers = ['default' => $containers];

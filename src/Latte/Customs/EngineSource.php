@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\Latte\Customs;
 use Latte\Engine;
 use Nette\Bridges\ApplicationLatte\ILatteFactory;
 use Nette\DI\Container;
-use OriPhpstan\Trace\Support\BootstrapFilesLoader;
+use OriPhpstan\Nette\Support\ContainerLoader;
 use Throwable;
 use function is_array;
 use function is_file;
@@ -17,17 +17,17 @@ final class EngineSource
 
 	private ?string $latteEngineLoaderFile;
 
-	private ?BootstrapFilesLoader $bootstrapFilesLoader;
+	private ContainerLoader $containerLoader;
 
 	public function __construct(
 		?string $containerLoader,
 		?string $latteEngineLoaderFile,
-		?BootstrapFilesLoader $bootstrapFilesLoader = null
+		?ContainerLoader $loader = null
 	)
 	{
 		$this->containerLoaderFile = $containerLoader;
 		$this->latteEngineLoaderFile = $latteEngineLoaderFile;
-		$this->bootstrapFilesLoader = $bootstrapFilesLoader;
+		$this->containerLoader = $loader ?? new ContainerLoader();
 	}
 
 	public function resolve(): ?Engine
@@ -57,10 +57,8 @@ final class EngineSource
 			return null;
 		}
 
-		$this->loadBootstrapFiles();
-
 		try {
-			$containers = require $containerLoaderFile;
+			$containers = $this->containerLoader->load($containerLoaderFile);
 		} catch (Throwable $e) {
 			return null;
 		}
@@ -113,22 +111,13 @@ final class EngineSource
 			return null;
 		}
 
-		$this->loadBootstrapFiles();
-
 		try {
-			$engine = require $this->latteEngineLoaderFile;
+			$engine = $this->containerLoader->run($this->latteEngineLoaderFile);
 		} catch (Throwable $e) {
 			return null;
 		}
 
 		return $engine instanceof Engine ? $engine : null;
-	}
-
-	private function loadBootstrapFiles(): void
-	{
-		if ($this->bootstrapFilesLoader !== null) {
-			$this->bootstrapFilesLoader->load();
-		}
 	}
 
 }

@@ -28,8 +28,11 @@ hundreds of megabytes.
   accepts a bare `Container` as `['default' => $container]`. `DiscoveryResolver::doResolveMapping()` and
   `TemplateFactoryDefaultResolver` (the Latte side, `orisai.nette.latte.templateFactoryContainerLoader`) accept the same
   two shapes.
-- A relative path resolves against the working directory. The loader may be required more than once per process, so it
-  must be idempotent, and lock where its rebuild races across processes (Nette's `ContainerLoader` does).
+- A relative path resolves against the working directory. `Support\ContainerLoader` runs a loader file once per process,
+  after the bootstrap files, for every reader of its containers (the registry, the presenter mappings, the Latte
+  readers), and hands each reader a shallow copy: a service one reader creates, or a dynamic parameter it reads, is not
+  in the containers of another. What the file throws is thrown to every reader. Each process still runs it, so a loader
+  must lock where its rebuild races across processes (Nette's `ContainerLoader` does).
 - **The loader must rebuild stale containers.** Vanilla `Nette\Bootstrap\Configurator` couples `autoRebuild` to debug
   mode, so a loader building with debug mode off never recompiles after NEON edits and the analysis reports a freshly
   registered service as `typeNotFound`. Such a loader forces `autoRebuild: true` itself (e.g. by overriding
