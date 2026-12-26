@@ -229,7 +229,10 @@ final class ComponentTreeModel
 			return $state;
 		}
 
-		$state = self::withArrowResult($stmt, $frame, $state, $hooks);
+		if ($frame->getNode() instanceof ArrowFunction) {
+			$state = self::withArrowResult($stmt, $frame, $state, $hooks);
+		}
+
 		$stored = [];
 		foreach ($this->stores($stmt) as $assign) {
 			if (KeptItems::ofAssignment($assign, $frame->getNode())) {

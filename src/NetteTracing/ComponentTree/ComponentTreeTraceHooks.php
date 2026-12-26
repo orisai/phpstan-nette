@@ -216,13 +216,15 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 
 	public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array
 	{
-		$template = TemplateObject::read(
-			$expr,
-			$frame,
-			$state,
-			$this,
-			fn (Expr $receiver): ?ClassReflection => $this->receiverClass($receiver, $frame),
-		);
+		$template = TemplateObject::isNamed($expr)
+			? TemplateObject::read(
+				$expr,
+				$frame,
+				$state,
+				$this,
+				fn (Expr $receiver): ?ClassReflection => $this->receiverClass($receiver, $frame),
+			)
+			: [];
 
 		return $template !== []
 			? $template
@@ -478,7 +480,10 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 
 	public function beforeCall(CallLike $call, Frame $frame, PathState $state): PathState
 	{
-		unset($this->handing[$frame->activation()]);
+		if ($this->handing !== []) {
+			unset($this->handing[$frame->activation()]);
+		}
+
 		if (TemplateObject::writes($call, $frame, $state, $this)) {
 			$this->handing[$frame->activation()] = true;
 		}

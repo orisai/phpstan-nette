@@ -25,7 +25,6 @@ use PhpParser\Node\Scalar\String_;
 use PHPStan\Reflection\ClassReflection;
 use ReflectionMethod;
 use function array_keys;
-use function in_array;
 use function strtolower;
 
 /**
@@ -40,17 +39,30 @@ final class TemplateObject
 	private const FIELD = 'template';
 
 	private const KEEPING = [
-		'render',
-		'rendertostring',
-		'__tostring',
-		'getlatte',
-		'setfile',
-		'getfile',
-		'settranslator',
+		'render' => true,
+		'rendertostring' => true,
+		'__tostring' => true,
+		'getlatte' => true,
+		'setfile' => true,
+		'getfile' => true,
+		'settranslator' => true,
 	];
 
 	/** The methods of the default template writing variables. */
-	private const WRITING = ['add', 'setparameters'];
+	private const WRITING = [
+		'add' => true,
+		'setparameters' => true,
+	];
+
+	/**
+	 * Whether the expression is named as a read of a control's template.
+	 */
+	public static function isNamed(Expr $expr): bool
+	{
+		return ($expr instanceof PropertyFetch || $expr instanceof MethodCall)
+			&& $expr->name instanceof Identifier
+			&& $expr->name->toLowerString() === ($expr instanceof PropertyFetch ? self::FIELD : 'gettemplate');
+	}
 
 	/**
 	 * @param callable(Expr): (ClassReflection|null) $classOf
@@ -58,11 +70,9 @@ final class TemplateObject
 	 */
 	public static function read(Expr $expr, Frame $frame, PathState $state, TraceHooks $hooks, callable $classOf): array
 	{
-		$property = $expr instanceof PropertyFetch;
 		if (
-			!($property || $expr instanceof MethodCall)
-			|| !$expr->name instanceof Identifier
-			|| $expr->name->toLowerString() !== ($property ? self::FIELD : 'gettemplate')
+			!($expr instanceof PropertyFetch || $expr instanceof MethodCall)
+			|| !self::isNamed($expr)
 			|| array_keys(Values::of($expr->var, $frame, $state, $hooks)) !== [ValueId::ENTRY]
 		) {
 			return [];
@@ -90,12 +100,17 @@ final class TemplateObject
 
 	public static function models(ReflectionMethod $target): bool
 	{
-		$class = $target->getDeclaringClass()->getName();
 		$method = strtolower($target->getName());
+		$keeping = isset(self::KEEPING[$method]);
+		if (!$keeping && !isset(self::WRITING[$method])) {
+			return false;
+		}
 
-		return $class === Template::class || $class === UiTemplate::class
-			? in_array($method, self::KEEPING, true)
-			: $class === DefaultTemplate::class && in_array($method, self::WRITING, true);
+		$class = $target->getDeclaringClass()->getName();
+
+		return $keeping
+			? $class === Template::class || $class === UiTemplate::class
+			: $class === DefaultTemplate::class;
 	}
 
 	/**
@@ -105,7 +120,7 @@ final class TemplateObject
 	{
 		return $call instanceof MethodCall
 			&& $call->name instanceof Identifier
-			&& in_array($call->name->toLowerString(), self::WRITING, true)
+			&& isset(self::WRITING[$call->name->toLowerString()])
 			&& Values::of($call->var, $frame, $state, $hooks) === [self::ID => true];
 	}
 
@@ -125,7 +140,7 @@ final class TemplateObject
 	): array
 	{
 		$method = strtolower($method);
-		if (!in_array($method, self::WRITING, true)) {
+		if (!isset(self::WRITING[$method])) {
 			return [Flow::NEXT, $state];
 		}
 
