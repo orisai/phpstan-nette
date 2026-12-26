@@ -21,8 +21,6 @@ use OriPhpstan\Trace\Support\ProjectInstalledVersions;
 use OriPhpstan\Trace\Support\TestCode;
 use OriPhpstan\Trace\Support\TokenFactsStore;
 use PHPStan\BetterReflection\Reflection\Adapter\ReflectionMethod;
-use PHPStan\Parser\Parser;
-use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ArrayType;
@@ -111,7 +109,7 @@ final class TemplatePropertyJudge
 
 	private TokenFactsStore $tokenFacts;
 
-	private Parser $parser;
+	private FileUsesStore $uses;
 
 	private TestCode $testCode;
 
@@ -121,9 +119,6 @@ final class TemplatePropertyJudge
 
 	/** @var list<string> */
 	private array $files = [];
-
-	/** @var array<string, FileUses> */
-	private array $fileUses = [];
 
 	/** @var array<string, array{self::ATTACHED|self::OUTSIDE|self::NEVER_ATTACHED|self::UNKNOWN, string|null, list<string>, list<array{string, int, string|null}>}> */
 	private array $attachments = [];
@@ -141,7 +136,7 @@ final class TemplatePropertyJudge
 		OpenQuestions $questions,
 		array $firstPartyPaths,
 		TokenFactsStore $tokenFacts,
-		Parser $parser,
+		FileUsesStore $uses,
 		TestCode $testCode,
 		ProjectInstalledVersions $installedVersions
 	)
@@ -152,7 +147,7 @@ final class TemplatePropertyJudge
 		$this->questions = $questions;
 		$this->firstPartyPaths = new FirstPartyPaths($firstPartyPaths);
 		$this->tokenFacts = $tokenFacts;
-		$this->parser = $parser;
+		$this->uses = $uses;
 		$this->testCode = $testCode;
 		$this->applicationVersion = $installedVersions->getVersion('nette/application');
 		$this->useClasses = new UseClassResolver($reflectionProvider);
@@ -201,7 +196,7 @@ final class TemplatePropertyJudge
 			$this->store->replace($key, $this->answers($renderers, $files));
 		} finally {
 			$this->files = [];
-			$this->fileUses = [];
+			$this->uses->release();
 			$this->attachments = [];
 			$this->subclasses = [];
 		}
@@ -996,17 +991,7 @@ final class TemplatePropertyJudge
 
 	private function usesOf(string $file): FileUses
 	{
-		if (!isset($this->fileUses[$file])) {
-			try {
-				$ast = $this->parser->parseFile($file);
-			} catch (ParserErrorsException $e) {
-				$ast = [];
-			}
-
-			$this->fileUses[$file] = FileUses::of($ast);
-		}
-
-		return $this->fileUses[$file];
+		return $this->uses->of($file) ?? FileUses::of([]);
 	}
 
 	/**

@@ -31,6 +31,9 @@ use const PREG_SET_ORDER;
  * @phpstan-type Use array{kind: 'read'|'write'|'call'|'return'|'attach'|'other', member: string|null, classes: list<string>, line: int, class: string|null, method: string|null, variable: string|null, receivers: list<string>, flow: 'attached'|'fresh'|'open'|null, fresh: string|null}
  * @phpstan-type TemplateWrite array{names: list<string>, owners: list<string>}
  * @phpstan-type ParameterWrite array{names: list<string>, classes: list<string>}
+ * @phpstan-type ReturnType array{class: string, inClass: string|null, method: string, private: bool}
+ * @phpstan-type HandedOn array{owners: list<string>, callee: string}
+ * @phpstan-type Facts array{named: array<string, true>, typeNames: array<string, true>, creations: list<Creation>, returnTypes: list<ReturnType>, uses: list<Use>, templateWrites: list<TemplateWrite>, templatesHandedOn: list<HandedOn>, parameterWrites: array<string, list<ParameterWrite>>, parametersPassed: array<string, array<string, true>>, passesItself: array<string, true>, changesAction: bool}
  * @phpstan-type Creation array{kind: 'new'|'class'|'static', class: string, line: int, inClass: string|null, method: string|null}
  */
 final class FileUses
@@ -63,7 +66,7 @@ final class FileUses
 	/** @var list<Creation> */
 	private array $creations = [];
 
-	/** @var list<array{class: string, inClass: string|null, method: string, private: bool}> */
+	/** @var list<ReturnType> */
 	private array $returnTypes = [];
 
 	/** @var list<Use> */
@@ -72,7 +75,7 @@ final class FileUses
 	/** @var list<TemplateWrite> */
 	private array $templateWrites = [];
 
-	/** @var list<array{owners: list<string>, callee: string}> */
+	/** @var list<HandedOn> */
 	private array $templatesHandedOn = [];
 
 	/** @var array<string, list<ParameterWrite>> */
@@ -121,6 +124,47 @@ final class FileUses
 		return $uses;
 	}
 
+	/**
+	 * @param Facts $facts
+	 */
+	public static function fromFacts(array $facts): self
+	{
+		$uses = new self();
+		$uses->named = $facts['named'];
+		$uses->typeNames = $facts['typeNames'];
+		$uses->creations = $facts['creations'];
+		$uses->returnTypes = $facts['returnTypes'];
+		$uses->uses = $facts['uses'];
+		$uses->templateWrites = $facts['templateWrites'];
+		$uses->templatesHandedOn = $facts['templatesHandedOn'];
+		$uses->parameterWrites = $facts['parameterWrites'];
+		$uses->parametersPassed = $facts['parametersPassed'];
+		$uses->passesItself = $facts['passesItself'];
+		$uses->changesAction = $facts['changesAction'];
+
+		return $uses;
+	}
+
+	/**
+	 * @return Facts everything the public methods answer from
+	 */
+	public function toFacts(): array
+	{
+		return [
+			'named' => $this->named,
+			'typeNames' => $this->typeNames,
+			'creations' => $this->creations,
+			'returnTypes' => $this->returnTypes,
+			'uses' => $this->uses,
+			'templateWrites' => $this->templateWrites,
+			'templatesHandedOn' => $this->templatesHandedOn,
+			'parameterWrites' => $this->parameterWrites,
+			'parametersPassed' => $this->parametersPassed,
+			'passesItself' => $this->passesItself,
+			'changesAction' => $this->changesAction,
+		];
+	}
+
 	public function names(string $class): bool
 	{
 		return isset($this->named[strtolower($class)]);
@@ -140,7 +184,7 @@ final class FileUses
 	}
 
 	/**
-	 * @return list<array{class: string, inClass: string|null, method: string, private: bool}>
+	 * @return list<ReturnType>
 	 */
 	public function returnTypes(): array
 	{
@@ -169,7 +213,7 @@ final class FileUses
 	/**
 	 * The templates of another object handed to a call.
 	 *
-	 * @return list<array{owners: list<string>, callee: string}> the classes of the object and the lowercase name of the
+	 * @return list<HandedOn> the classes of the object and the lowercase name of the
 	 *   function or method, `__construct` for a new object
 	 */
 	public function templatesHandedOn(): array

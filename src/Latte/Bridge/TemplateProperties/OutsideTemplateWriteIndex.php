@@ -9,8 +9,6 @@ use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\TestCode;
 use OriPhpstan\Trace\Support\TokenFactsStore;
-use PHPStan\Parser\Parser;
-use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_keys;
 use function array_merge;
@@ -39,7 +37,7 @@ final class OutsideTemplateWriteIndex
 
 	private TokenFactsStore $tokenFacts;
 
-	private Parser $parser;
+	private FileUsesStore $uses;
 
 	private TestCode $testCode;
 
@@ -51,14 +49,11 @@ final class OutsideTemplateWriteIndex
 
 	private UseClassResolver $useClasses;
 
-	/** @var array<string, FileUses> */
-	private array $uses = [];
-
 	public function __construct(
 		OutsideTemplateWrites $store,
 		ReflectionProvider $reflectionProvider,
 		TokenFactsStore $tokenFacts,
-		Parser $parser,
+		FileUsesStore $uses,
 		TestCode $testCode,
 		LatteUniverse $universe,
 		OpenQuestions $questions
@@ -66,7 +61,7 @@ final class OutsideTemplateWriteIndex
 	{
 		$this->store = $store;
 		$this->tokenFacts = $tokenFacts;
-		$this->parser = $parser;
+		$this->uses = $uses;
 		$this->testCode = $testCode;
 		$this->universe = $universe;
 		$this->questions = $questions;
@@ -150,7 +145,7 @@ final class OutsideTemplateWriteIndex
 		}
 
 		ksort($anywhere, SORT_STRING);
-		$this->uses = [];
+		$this->uses->release();
 		$this->store->replace(
 			$key,
 			self::byRenderer($byOwner, $classes),
@@ -224,15 +219,7 @@ final class OutsideTemplateWriteIndex
 	 */
 	private function usesOf(string $file): ?FileUses
 	{
-		if ($this->testCode->isExcluded($file)) {
-			return null;
-		}
-
-		try {
-			return $this->uses[$file] ??= FileUses::of($this->parser->parseFile($file));
-		} catch (ParserErrorsException $e) { // @codeCoverageIgnoreStart a file that does not parse ends the analysis with its parse error alone
-			return null;
-		} // @codeCoverageIgnoreEnd
+		return $this->testCode->isExcluded($file) ? null : $this->uses->of($file);
 	}
 
 	/**

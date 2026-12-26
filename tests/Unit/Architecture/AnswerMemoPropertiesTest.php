@@ -208,10 +208,9 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				],
 				self::INPUT_ONLY,
 			),
-			'Latte/Bridge/TemplateProperties/OutsideTemplateWriteIndex.php' => ['uses' => self::INPUT_ONLY],
+			'Latte/Bridge/TemplateProperties/FileUsesStore.php' => ['files' => self::INPUT_ONLY],
 			'Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php' => [
 				'files' => self::INPUT_ONLY,
-				'fileUses' => self::INPUT_ONLY,
 				'attachments' => 'the build\'s attachment verdicts over its files, dropped when the build ends',
 				'subclasses' => 'the build\'s concrete subclasses of a template class over its files, dropped when the build ends',
 			],

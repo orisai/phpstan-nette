@@ -250,7 +250,11 @@ PHP);
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
 		self::assertInstanceOf(Parser::class, $parser);
 
-		return FileUses::of($parser->parseString($code));
+		$facts = FileUses::of($parser->parseString($code))->toFacts();
+		$stored = FileUses::fromFacts($facts);
+		self::assertSame($facts, $stored->toFacts());
+
+		return $stored;
 	}
 
 }

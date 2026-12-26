@@ -6,12 +6,15 @@ use Nette\Neon\Neon;
 use Nette\Utils\FileSystem;
 use Nette\Utils\Finder;
 use Nette\Utils\Json;
+use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\FileUsesStore;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryStoreLinkedControl;
 use function array_diff;
+use function array_diff_key;
+use function array_filter;
 use function array_keys;
 use function array_values;
 use function dirname;
@@ -62,6 +65,7 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 		self::assertSame(0, $serialCounts['forks']);
 		self::assertGreaterThan(0, $serialCounts['bodiesEntered']);
 		self::assertGreaterThan(0, $serialCounts['extracted']);
+		self::assertGreaterThan(0, $serialCounts['fileUses']);
 
 		foreach ([2, 5] as $workers) {
 			[$parallel, $counts] = $this->build(self::CONFIG, $path, $workers);
@@ -69,6 +73,7 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 			self::assertSame(0, $counts['failures']);
 			self::assertSame(0, $counts['bodiesEntered'], 'the main process walks nothing the workers walked');
 			self::assertSame(0, $counts['extracted'], 'the main process reads what the workers extracted of the files');
+			self::assertSame(0, $counts['fileUses'], 'the main process reads the uses the workers stored');
 			self::assertSame($serialCounts['linked'], $counts['linked']);
 			self::assertSameStores($serial, $parallel);
 		}
@@ -86,6 +91,12 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 			self::assertSame(8, $counts['forks']);
 			self::assertSame(0, $counts['failures']);
 			self::assertGreaterThan(50, $serialCounts['linked']);
+			self::assertGreaterThan(0, $serialCounts['dicUsages']);
+			self::assertSame(
+				$serialCounts['dicUsages'],
+				$counts['dicUsages'],
+				'the main process parses the containers before the walks fork',
+			);
 			self::assertSame($serialCounts['linked'], $counts['linked']);
 			self::assertSameStores($serial, $parallel);
 		} finally {
@@ -121,12 +132,18 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 	}
 
 	/**
+	 * The workers store the uses of files the builds may ask for, one process those they asked for.
+	 *
 	 * @param array<string, array{string, list<string>}> $serial
 	 * @param array<string, array{string, list<string>}> $parallel
 	 */
 	private static function assertSameStores(array $serial, array $parallel): void
 	{
-		self::assertSame(array_keys($serial), array_keys($parallel));
+		$ahead = array_filter(
+			array_diff_key($parallel, $serial),
+			static fn (array $entry): bool => $entry[1] === [FileUsesStore::VARIABLE_KEY],
+		);
+		self::assertSame(array_keys($serial), array_keys(array_diff_key($parallel, $ahead)));
 		foreach ($serial as $file => [$content, $values]) {
 			self::assertSame($content, $parallel[$file][0], $file);
 			self::assertSame([], array_values(array_diff($values, $parallel[$file][1])), $file);
@@ -134,7 +151,7 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 	}
 
 	/**
-	 * @return array{array<string, array{string, list<string>}>, array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int, extracted: int}}
+	 * @return array{array<string, array{string, list<string>}>, array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int, extracted: int, fileUses: int, dicUsages: int}}
 	 */
 	private function build(
 		string $config,
@@ -169,7 +186,7 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 		$result = Json::decode($process->getOutput(), Json::FORCE_ARRAY);
 		self::assertIsArray($result);
 
-		/** @var array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int, extracted: int} $counts */
+		/** @var array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int, extracted: int, fileUses: int, dicUsages: int} $counts */
 		$counts = [
 			'linked' => $result['linked'],
 			'forks' => $result['forks'],
@@ -177,6 +194,8 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 			'failures' => $result['failures'],
 			'bodiesEntered' => $result['bodiesEntered'],
 			'extracted' => $result['extracted'],
+			'fileUses' => $result['fileUses'],
+			'dicUsages' => $result['dicUsages'],
 		];
 
 		return [self::stores($tmpDir), $counts];
@@ -200,7 +219,7 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 			}
 
 			$content = FileSystem::read($file);
-			$values = [];
+			$values = strpos($content, FileUsesStore::VARIABLE_KEY) === false ? [] : [FileUsesStore::VARIABLE_KEY];
 			$entry = strpos($relative, 'latte-analysis-cache/') === 0 ? @unserialize($content) : false;
 			if (is_array($entry)) {
 				foreach (['valueDependencies', 'values'] as $key) {

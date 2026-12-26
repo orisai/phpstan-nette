@@ -3,7 +3,7 @@
 // Runs Latte's discovery build of a config in a process of its own and prints, as JSON, the
 // files the renderers it linked read: argv[1] the config, argv[2] its tmpDir, argv[3] the analysed path, argv[4] a fault
 // of the build's forked workers ('kill' ends the worker computing argv[5], a unit of both steps), with the counts of the
-// build's work (bodies entered and files' reader facts extracted in this process); argv[6] the number of forked workers,
+// build's work (bodies entered, files' reader facts extracted and values computed in this process); argv[6] the number of forked workers,
 // on a machine with fewer CPU cores too, without it PHPStan's parallel.maximumNumberOfProcesses.
 
 use OriPhpstan\Nette\Component\Tracing\Events\EventAppendIndex;
@@ -14,6 +14,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\PreAnalysisIndexBuilder;
 use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Trace\Support\ForkedRunner;
+use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
 use PHPStan\DependencyInjection\ContainerFactory;
 
@@ -70,6 +71,10 @@ foreach ([
 	$extracted += $index->getExtracted();
 }
 
+$questions = $container->getService('orisai.trace.openQuestions');
+assert($questions instanceof OpenQuestions);
+$computations = $questions->computations();
+
 $store = $container->getService('latteDiscoveryStore');
 assert($store instanceof DiscoveryStore);
 $source = $container->getService('latteDiscoveryRecordSource');
@@ -90,4 +95,6 @@ echo json_encode([
 	'failures' => count($runner->getWorkerFailures()),
 	'bodiesEntered' => $bodiesEntered,
 	'extracted' => $extracted,
+	'fileUses' => $computations['file uses'] ?? 0,
+	'dicUsages' => $computations['dic usages'] ?? 0,
 ]);

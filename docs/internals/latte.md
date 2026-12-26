@@ -2110,9 +2110,14 @@ stores its answers beside the discovery store (`TemplatePropertyStore`, `templat
 facts' canonical hashes, the token digests of the universe's PHP files, `LatteCodeVersion`, the factory default and
 wiring, each file's test-code exclusion, the containers' service types and code hashes and the installed
 nette/application version. With the key unchanged nothing is computed (`OpenQuestions::computing('template
-properties')` counts a computation; `WarmRunCostSpawnTest`). Outside files are parsed only when the key changes,
-through the shared rich parser. Gated on `orisai.nette.latte.enabled`, `discovery.enabled` and
-`checkUninitializedProperties`.
+properties')` counts a computation; `WarmRunCostSpawnTest`). Gated on `orisai.nette.latte.enabled`,
+`discovery.enabled` and `checkUninitializedProperties`.
+
+**Reading outside files.** This build and `OutsideTemplateWriteIndex` read a file's `FileUses` through `FileUsesStore`,
+an entry of PHPStan's cache per file under its content hash. The read-ahead workers store the entries of the files whose
+source holds `template` or `createComponent` (`FileUsesReader`); one the builds ask for beyond these is read in the main
+process. What a file does is its own syntax only: a class it names is resolved by the build. The judge looks up the files
+mentioning a name once per name and build, never per template class.
 
 **Renderers.** Non-abstract classes; per renderer the classes it may create its own template of (class-level
 channels, the factory default when none names one, `<Name>Template` for a control, `<Base>Template` with the

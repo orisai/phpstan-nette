@@ -772,12 +772,31 @@ services:
 			discoveryEnabled: @orisai.nette.configuration::get(latte.discovery.enabled)
 		autowired: false
 
+	# What each first-party file does with templates and controls, read by the two builds below and stored ahead of them by
+	# the workers reading the files.
+	latteFileUses:
+		class: OriPhpstan\Nette\Latte\Bridge\TemplateProperties\FileUsesStore
+		arguments:
+			parser: @orisai.trace.sharedRichParser
+			fileHashes: @orisai.trace.fileHashes
+			questions: @orisai.trace.openQuestions
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Latte\Bridge\TemplateProperties\FileUsesReader
+		arguments:
+			uses: @latteFileUses
+			testCode: @orisai.nette.component.testCode
+		tags:
+			- orisai.nette.firstPartyFileReader
+		autowired: false
+
 	latteOutsideTemplateWriteIndex:
 		class: OriPhpstan\Nette\Latte\Bridge\TemplateProperties\OutsideTemplateWriteIndex
 		arguments:
 			store: @latteOutsideTemplateWrites
 			tokenFacts: @orisai.trace.tokenFacts
-			parser: @orisai.trace.sharedRichParser
+			uses: @latteFileUses
 			testCode: @orisai.nette.component.testCode
 			universe: @latteUniverse
 			questions: @orisai.trace.openQuestions
@@ -808,7 +827,7 @@ services:
 			questions: @orisai.trace.openQuestions
 			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 			tokenFacts: @orisai.trace.tokenFacts
-			parser: @orisai.trace.sharedRichParser
+			uses: @latteFileUses
 			testCode: @orisai.nette.component.testCode
 			installedVersions: @orisai.trace.installedVersions
 		autowired: false
