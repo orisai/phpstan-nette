@@ -21,7 +21,6 @@ services:
 			valueDependencies: OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog()
 			fileRecords: OriPhpstan\Trace\Support\FileRecords(
 				OriPhpstan\Trace\Support\FileHashes(),
-				OriPhpstan\Trace\Support\TokenFactsStore(),
 				OriPhpstan\Trace\Support\InstalledPackages(),
 				false
 			)
