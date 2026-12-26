@@ -710,15 +710,21 @@ final class ScopeValueTyper implements ExpressionTypes
 	private function valueType(Expr $value, Scope $scope): Type
 	{
 		$types = [];
+		$written = [];
 		foreach (ChosenValues::of($value, $scope) as $chosen) {
 			$type = $this->handedType($chosen, $scope) ?? $scope->getType($chosen);
 			if (!$type instanceof NeverType) {
-				$types[] = self::writtenAs($type, $chosen);
+				$types[] = $type;
+				$written[] = $chosen;
 			}
 		}
 
 		if (!HandedUnion::holdsHanded($types)) {
 			return $scope->getType($value);
+		}
+
+		foreach ($types as $at => $type) {
+			$types[$at] = self::writtenAs($type, $written[$at]);
 		}
 
 		$joined = HandedUnion::of($types);
