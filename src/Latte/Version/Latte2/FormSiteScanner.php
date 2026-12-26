@@ -14,10 +14,12 @@ use OriPhpstan\Nette\Latte\Forms\FormFrames;
 use OriPhpstan\Nette\Latte\Forms\FormOutlet;
 use OriPhpstan\Nette\Latte\Forms\FormRegion;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
+use function array_key_last;
 use function array_pop;
 use function array_splice;
 use function count;
 use function explode;
+use function in_array;
 use function is_string;
 use function preg_split;
 use function strpos;
@@ -47,6 +49,10 @@ final class FormSiteScanner
 
 	private const MACRO_IFSET = 'ifset';
 
+	private const MACRO_IF = 'if';
+
+	private const MACROS_ELSE = ['else', 'elseif', 'elseifset'];
+
 	private const ATTRIBUTE_NAME = MacroPairing::N_ATTRIBUTE_PREFIX . 'name';
 
 	private const ATTRIBUTE_LABEL = MacroPairing::N_ATTRIBUTE_PREFIX . self::MACRO_LABEL;
@@ -54,6 +60,8 @@ final class FormSiteScanner
 	private const ATTRIBUTE_FORM_CONTAINER = MacroPairing::N_ATTRIBUTE_PREFIX . self::MACRO_FORM_CONTAINER;
 
 	private const ATTRIBUTE_IFSET = MacroPairing::N_ATTRIBUTE_PREFIX . self::MACRO_IFSET;
+
+	private const ATTRIBUTE_IF = MacroPairing::N_ATTRIBUTE_PREFIX . self::MACRO_IF;
 
 	private const MACRO_BLOCK = 'block';
 
@@ -141,6 +149,7 @@ final class FormSiteScanner
 				}
 			} elseif ($token->type === Token::HTML_ATTRIBUTE_BEGIN) {
 				if ($opening !== null) {
+					$collected->noteArguments($token->value);
 					$this->applyAttribute($token, $opening['tag'], $collected, $frames, $elementRefs);
 				}
 			} elseif ($token->type === Token::HTML_TAG_END) {
@@ -171,6 +180,7 @@ final class FormSiteScanner
 				}
 
 				$opensBody = MacroPairing::opensBody($tokens, (int) $index);
+				$collected->noteArguments($token->value);
 				$this->applyMacro($token, $opensBody, $depth, $collected, $frames);
 
 				if ($opensBody) {
@@ -196,6 +206,13 @@ final class FormSiteScanner
 	{
 		if ($token->name === self::ATTRIBUTE_IFSET) {
 			$this->openGuard($token->value, self::CLOSER_HTML, 0, $collected, $frames, $elementRefs);
+
+			return;
+		}
+
+		$checked = $token->name === self::ATTRIBUTE_IF ? ExistenceGuard::checkedBy($token->value) : null;
+		if ($checked !== null) {
+			$frames[] = self::check(FormFrames::FRAME_CHECK, $checked, self::CLOSER_HTML, 0, $collected);
 
 			return;
 		}
@@ -295,6 +312,27 @@ final class FormSiteScanner
 		} elseif ($token->name === self::MACRO_IFSET) {
 			if ($opensBody) {
 				$this->openGuard($token->value, self::CLOSER_MACRO, $depth + 1, $collected, $frames, []);
+			}
+		} elseif ($token->name === self::MACRO_IF) {
+			$checked = $opensBody ? ExistenceGuard::checkedBy($token->value) : null;
+			if ($checked !== null) {
+				$frames[] = self::check(
+					FormFrames::FRAME_CHECK,
+					$checked,
+					self::CLOSER_MACRO,
+					$depth + 1,
+					$collected,
+				);
+			}
+		} elseif (in_array($token->name, self::MACROS_ELSE, true)) {
+			$last = array_key_last($frames);
+			if (
+				$last !== null
+				&& in_array($frames[$last]['kind'], [FormFrames::FRAME_GUARD, FormFrames::FRAME_CHECK], true)
+				&& $frames[$last]['closer'] === self::CLOSER_MACRO
+				&& $frames[$last]['depth'] === $depth
+			) {
+				$frames[$last]['container'] = null;
 			}
 		} elseif ($token->name === self::MACRO_FORM_CONTAINER) {
 			$container = $this->singlePattern($token->value);
@@ -396,22 +434,35 @@ final class FormSiteScanner
 			return;
 		}
 
-		$guard = ExistenceGuard::pathOf($args);
-
-		$frames[] = [
-			'kind' => FormFrames::FRAME_GUARD,
-			'closer' => $closer,
-			'depth' => $depth,
-			'siteIndex' => 0,
-			'container' => null,
-			'line' => 0,
-			'guard' => $guard,
-		];
+		$frames[] = self::check(FormFrames::FRAME_GUARD, $args, $closer, $depth, $collected);
 
 		// n:ifset guards its whole element, including the n:name Latte parsed before it.
 		foreach ($elementRefs as $kept) {
-			$collected->guard($kept, $guard);
+			$collected->guard($kept, ExistenceGuard::pathOf($args));
 		}
+	}
+
+	/**
+	 * @param FormFrames::FRAME_GUARD|FormFrames::FRAME_CHECK $kind
+	 * @return array{kind: FormFrames::FRAME_*, closer: string, depth: int, siteIndex: int, container: string|null, line: int, guard: list<string>|null}
+	 */
+	private static function check(
+		string $kind,
+		string $checked,
+		string $closer,
+		int $depth,
+		FormFrames $collected
+	): array
+	{
+		return [
+			'kind' => $kind,
+			'closer' => $closer,
+			'depth' => $depth,
+			'siteIndex' => $collected->formVariable(),
+			'container' => ExistenceGuard::receiverOf($checked),
+			'line' => 0,
+			'guard' => ExistenceGuard::pathOf($checked),
+		];
 	}
 
 	/**

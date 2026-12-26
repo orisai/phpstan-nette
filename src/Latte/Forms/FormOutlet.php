@@ -2,13 +2,15 @@
 
 namespace OriPhpstan\Nette\Latte\Forms;
 
+use function array_map;
 use function in_array;
 
 /**
  * A place of a form scope, or of a region outside every one, from which another template or a block is rendered with
  * the form open there.
  *
- * @phpstan-type FormOutletData array{kind: self::KIND_*, block: string|null, line: int, order: int, containerPath: list<string>, dynamicNames: list<array{int, string}>, guards: list<list<string>|null>}
+ * @phpstan-type FormOutletData array{kind: self::KIND_*, block: string|null, line: int, order: int, containerPath: list<string>, dynamicNames: list<array{int, string}>, guards: list<list<string>|null>, proofs: list<ExistenceProofData>}
+ * @phpstan-import-type ExistenceProofData from ExistenceProof
  */
 final class FormOutlet
 {
@@ -42,11 +44,15 @@ final class FormOutlet
 	/** @var list<list<string>|null> */
 	private array $guards;
 
+	/** @var list<ExistenceProof> */
+	private array $proofs;
+
 	/**
 	 * @param self::KIND_* $kind
 	 * @param list<string> $containerPath
 	 * @param list<array{int, string}> $dynamicNames
 	 * @param list<list<string>|null> $guards
+	 * @param list<ExistenceProof> $proofs
 	 */
 	public function __construct(
 		string $kind,
@@ -55,7 +61,8 @@ final class FormOutlet
 		int $order,
 		array $containerPath,
 		array $dynamicNames,
-		array $guards
+		array $guards,
+		array $proofs = []
 	)
 	{
 		$this->kind = $kind;
@@ -65,6 +72,7 @@ final class FormOutlet
 		$this->containerPath = $containerPath;
 		$this->dynamicNames = $dynamicNames;
 		$this->guards = $guards;
+		$this->proofs = $proofs;
 	}
 
 	/**
@@ -80,6 +88,10 @@ final class FormOutlet
 			$data['containerPath'],
 			$data['dynamicNames'],
 			$data['guards'],
+			array_map(
+				static fn (array $proof): ExistenceProof => ExistenceProof::fromArray($proof),
+				$data['proofs'],
+			),
 		);
 	}
 
@@ -96,6 +108,7 @@ final class FormOutlet
 			'containerPath' => $this->containerPath,
 			'dynamicNames' => $this->dynamicNames,
 			'guards' => $this->guards,
+			'proofs' => array_map(static fn (ExistenceProof $proof): array => $proof->toArray(), $this->proofs),
 		];
 	}
 
@@ -158,6 +171,14 @@ final class FormOutlet
 	public function getGuards(): array
 	{
 		return $this->guards;
+	}
+
+	/**
+	 * @return list<ExistenceProof> what the existence checks around the place prove
+	 */
+	public function getProofs(): array
+	{
+		return $this->proofs;
 	}
 
 }

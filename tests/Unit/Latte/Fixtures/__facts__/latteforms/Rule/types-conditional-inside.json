@@ -23,7 +23,9 @@
                     "containerPath": [],
                     "line": 2,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "input",
@@ -33,7 +35,9 @@
                     ],
                     "line": 3,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "container",
@@ -43,7 +47,9 @@
                     ],
                     "line": 4,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "container",
@@ -51,7 +57,9 @@
                     "containerPath": [],
                     "line": 6,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "input",
@@ -61,7 +69,9 @@
                     ],
                     "line": 7,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 }
             ],
             "outlets": [],

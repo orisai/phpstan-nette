@@ -399,6 +399,8 @@ final class FormMacroCollectorTest extends BaseTestCase
 								'line' => 2,
 								'guarded' => false,
 								'dynamicNames' => [],
+								'ofFormVariable' => true,
+								'proofs' => [],
 							],
 						],
 						'outlets' => [],
@@ -410,12 +412,12 @@ final class FormMacroCollectorTest extends BaseTestCase
 			],
 			$cache->readContentAddressed(
 				sha1(FileSystem::read($root . '/' . $relPath)),
-				'latteforms-macros-v4|' . TestAdapter::accessor()->get()->family()->id() . '|'
+				'latteforms-macros-v5|' . TestAdapter::accessor()->get()->family()->id() . '|'
 				. LatteFormsCodeVersion::get() . '|' . TestAdapter::accessor()->get()->factsSalt(),
 			),
 		);
 		self::assertNull(
-			$cache->readContentAddressed(sha1(FileSystem::read($root . '/' . $relPath)), 'latteforms-macros-v4'),
+			$cache->readContentAddressed(sha1(FileSystem::read($root . '/' . $relPath)), 'latteforms-macros-v5'),
 		);
 
 		$reloaded = (new FormMacroCollector(

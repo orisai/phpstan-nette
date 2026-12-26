@@ -58,18 +58,21 @@ final class NodeFormSiteCollector
 
 	public function enter(Node $node): void
 	{
+		$this->endGuardAtElse($node);
 		$record = $this->recorder->recordFor($node);
 		if ($record === null) {
 			return;
 		}
 
 		$line = $record->getLine();
+		$this->collected->noteArguments($record->getArgumentsText());
 
 		if ($node instanceof FormNode && self::isScope($node) && $this->insideAForm()) {
 			// nette/forms 3.3: {form scope x} inside a form takes the enclosing form's container x.
 			$container = $this->namePattern($node->name);
 			$this->addReference(ControlReference::KIND_CONTAINER, $container, $line, $record);
 			$this->frames[] = $this->frame(FormFrames::FRAME_CONTAINER, $node, 0, $container, null, $line);
+			$this->collected->rebindFormVariable();
 		} elseif ($node instanceof FormNode || $node instanceof FormNNameNode) {
 			$site = $this->collected->openForm(
 				$this->literalName($node->name),
@@ -90,8 +93,14 @@ final class NodeFormSiteCollector
 			$this->addReference(ControlReference::KIND_NAME_ATTR, $this->namePattern($node->name), $line, $record);
 		} elseif ($node instanceof InputErrorNode) {
 			$this->addReference(ControlReference::KIND_INPUT_ERROR, $this->namePattern($node->name), $line, $record);
-		} elseif ($node instanceof IfNode && $node->ifset) {
-			$this->openGuard($node, $record);
+		} elseif ($node instanceof IfNode) {
+			$args = $record->getArgumentsText();
+			$checked = $node->ifset ? null : ExistenceGuard::checkedBy($args);
+			if ($node->ifset) {
+				$this->openGuard($node, $record);
+			} elseif ($checked !== null) {
+				$this->frames[] = $this->check(FormFrames::FRAME_CHECK, $node, $checked);
+			}
 		} elseif ($node instanceof BlockNode && $node->block !== null) {
 			$name = NodeReader::blockName($node->block);
 			if ($name !== null) {
@@ -150,6 +159,19 @@ final class NodeFormSiteCollector
 		return false;
 	}
 
+	/** What the check of an {ifset} proves does not hold in its {else}. */
+	private function endGuardAtElse(Node $node): void
+	{
+		$last = array_key_last($this->frames);
+		if (
+			$last !== null
+			&& $this->frames[$last]['node'] instanceof IfNode
+			&& $this->frames[$last]['node']->else === $node
+		) {
+			$this->frames[$last]['container'] = null;
+		}
+	}
+
 	private function openGuard(IfNode $node, TagRecord $record): void
 	{
 		$args = $record->getArgumentsText();
@@ -158,7 +180,7 @@ final class NodeFormSiteCollector
 		}
 
 		$guard = ExistenceGuard::pathOf($args);
-		$this->frames[] = $this->frame(FormFrames::FRAME_GUARD, $node, 0, null, $guard);
+		$this->frames[] = $this->check(FormFrames::FRAME_GUARD, $node, $args);
 
 		// n:ifset guards its whole element, including an n:name Latte nested the other way round.
 		$element = $record->getTag()->htmlElement;
@@ -183,6 +205,21 @@ final class NodeFormSiteCollector
 			$locations[] = $kept;
 			$this->elementReferences[$element] = $locations;
 		}
+	}
+
+	/**
+	 * @param FormFrames::FRAME_GUARD|FormFrames::FRAME_CHECK $kind
+	 * @return array{kind: FormFrames::FRAME_*, node: Node, siteIndex: int, container: string|null, line: int, guard: list<string>|null}
+	 */
+	private function check(string $kind, IfNode $node, string $checked): array
+	{
+		return $this->frame(
+			$kind,
+			$node,
+			$this->collected->formVariable(),
+			ExistenceGuard::receiverOf($checked),
+			ExistenceGuard::pathOf($checked),
+		);
 	}
 
 	/**

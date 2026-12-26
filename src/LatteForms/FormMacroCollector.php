@@ -23,7 +23,7 @@ use function sha1;
 final class FormMacroCollector
 {
 
-	private const CACHE_NODE_ID = 'latteforms-macros-v4';
+	private const CACHE_NODE_ID = 'latteforms-macros-v5';
 
 	private LatteUniverse $universe;
 

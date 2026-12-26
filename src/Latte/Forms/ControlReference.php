@@ -2,11 +2,17 @@
 
 namespace OriPhpstan\Nette\Latte\Forms;
 
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
+use function array_map;
+use function array_slice;
+use function count;
+
 /**
  * One lexical reference to a control on the form opened by the enclosing FormSite, or on the one open where a FormRegion
  * is rendered, resolved against no PHP class.
  *
- * @phpstan-type ControlReferenceData array{kind: self::KIND_*, name: string|null, containerPath: list<string>, line: int, guarded: bool, dynamicNames: list<array{int, string}>}
+ * @phpstan-type ControlReferenceData array{kind: self::KIND_*, name: string|null, containerPath: list<string>, line: int, guarded: bool, dynamicNames: list<array{int, string}>, ofFormVariable: bool, proofs: list<ExistenceProofData>}
+ * @phpstan-import-type ExistenceProofData from ExistenceProof
  */
 final class ControlReference
 {
@@ -36,10 +42,16 @@ final class ControlReference
 	/** @var list<array{int, string}> */
 	private array $dynamicNames;
 
+	private bool $ofFormVariable;
+
+	/** @var list<ExistenceProof> */
+	private array $proofs;
+
 	/**
 	 * @param self::KIND_* $kind
 	 * @param list<string> $containerPath
 	 * @param list<array{int, string}> $dynamicNames
+	 * @param list<ExistenceProof> $proofs
 	 */
 	public function __construct(
 		string $kind,
@@ -47,7 +59,9 @@ final class ControlReference
 		array $containerPath,
 		int $line,
 		bool $guarded = false,
-		array $dynamicNames = []
+		array $dynamicNames = [],
+		bool $ofFormVariable = false,
+		array $proofs = []
 	)
 	{
 		$this->kind = $kind;
@@ -56,6 +70,8 @@ final class ControlReference
 		$this->line = $line;
 		$this->guarded = $guarded;
 		$this->dynamicNames = $dynamicNames;
+		$this->ofFormVariable = $ofFormVariable;
+		$this->proofs = $proofs;
 	}
 
 	/**
@@ -70,6 +86,11 @@ final class ControlReference
 			$data['line'],
 			$data['guarded'],
 			$data['dynamicNames'],
+			$data['ofFormVariable'],
+			array_map(
+				static fn (array $proof): ExistenceProof => ExistenceProof::fromArray($proof),
+				$data['proofs'],
+			),
 		);
 	}
 
@@ -85,12 +106,25 @@ final class ControlReference
 			'line' => $this->line,
 			'guarded' => $this->guarded,
 			'dynamicNames' => $this->dynamicNames,
+			'ofFormVariable' => $this->ofFormVariable,
+			'proofs' => array_map(static fn (ExistenceProof $proof): array => $proof->toArray(), $this->proofs),
 		];
 	}
 
 	public function asGuarded(): self
 	{
-		return new self($this->kind, $this->name, $this->containerPath, $this->line, true, $this->dynamicNames);
+		$guarded = clone $this;
+		$guarded->guarded = true;
+
+		return $guarded;
+	}
+
+	public function asUnguarded(): self
+	{
+		$unguarded = clone $this;
+		$unguarded->guarded = false;
+
+		return $unguarded;
 	}
 
 	/**
@@ -135,6 +169,51 @@ final class ControlReference
 	public function isGuarded(): bool
 	{
 		return $this->guarded;
+	}
+
+	/** Whether `$form` where the reference stands is the form of the innermost form tag around it. */
+	public function isOfFormVariable(): bool
+	{
+		return $this->ofFormVariable;
+	}
+
+	/**
+	 * @return list<ExistenceProof> what existence checks around the block the reference stands in prove
+	 */
+	public function getProofs(): array
+	{
+		return $this->proofs;
+	}
+
+	/**
+	 * Whether a check proves the named component.
+	 */
+	public function isProven(): bool
+	{
+		return $this->provenDepth() === count($this->path());
+	}
+
+	/**
+	 * How many components on the path to the named one the checks prove, the named one included.
+	 */
+	public function provenDepth(): int
+	{
+		$path = $this->path();
+		for ($depth = $this->proofs === [] ? 0 : count($path); $depth > 0; $depth--) {
+			if (ExistenceProof::anyCovers($this->proofs, array_slice($path, 0, $depth))) {
+				return $depth;
+			}
+		}
+
+		return 0;
+	}
+
+	/**
+	 * @return non-empty-list<string>
+	 */
+	private function path(): array
+	{
+		return [...$this->containerPath, ...ComponentPath::split((string) $this->name)];
 	}
 
 }

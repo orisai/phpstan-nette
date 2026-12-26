@@ -25,7 +25,8 @@
                     "order": 0,
                     "containerPath": [],
                     "dynamicNames": [],
-                    "guards": []
+                    "guards": [],
+                    "proofs": []
                 }
             ]
         }

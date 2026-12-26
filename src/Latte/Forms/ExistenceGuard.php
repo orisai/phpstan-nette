@@ -18,10 +18,34 @@ final class ExistenceGuard
 	/** Any variable with an offset: a {formContainer} body may check through a local other than `$form`. */
 	private const RECEIVER_PATTERN = '~^\\$[a-zA-Z_][a-zA-Z0-9_]*(?=\\s*\\[)~';
 
+	private const CONDITION_PATTERN = '~^\\s*\\\\?isset\\s*\\((?<checked>[^()]*)\\)\\s*$~i';
+
 	private const OFFSET_PATTERN = '~^\\s*\\[\\s*(?:\'([^\']*)\'|"([^"]*)")\\s*\\]~';
 
 	private function __construct()
 	{
+	}
+
+	/**
+	 * What a condition that is one isset() of a component of literal names checks, null for any other.
+	 */
+	public static function checkedBy(string $condition): ?string
+	{
+		return preg_match(self::CONDITION_PATTERN, $condition, $matches) === 1
+			&& self::isComponentCheck($matches['checked'])
+			&& self::pathOf($matches['checked']) !== null
+				? $matches['checked']
+				: null;
+	}
+
+	/**
+	 * The name of the variable the check reads the component from.
+	 */
+	public static function receiverOf(string $expression): ?string
+	{
+		return preg_match(self::RECEIVER_PATTERN, trim($expression), $matches) === 1
+			? substr($matches[0], 1)
+			: null;
 	}
 
 	/** Whether the check can name a component of the form; `{ifset $var}`, `{ifset #block}` or `$item->x` cannot. */

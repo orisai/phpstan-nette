@@ -23,6 +23,7 @@ use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use function array_column;
 use function array_diff;
 use function array_fill_keys;
 use function array_intersect;
@@ -34,6 +35,7 @@ use function array_values;
 use function count;
 use function explode;
 use function implode;
+use function in_array;
 use function ksort;
 use function sort;
 use function sprintf;
@@ -163,6 +165,7 @@ final class LatteFormsRule implements Rule
 		$rowKeys = self::rowKeyLines($node);
 		$checked = self::checkedForms($node);
 		$adds = self::templateAdds($node);
+		$tags = TagChecks::collected($node);
 		$this->judge = $this->judge->withValues(self::values($node));
 		$missing = [];
 		foreach ($node->get(MissingFormCollector::class) as $perFile) {
@@ -175,7 +178,12 @@ final class LatteFormsRule implements Rule
 		foreach ($this->analysedTemplates($node) as $relPath) {
 			$file = $this->universe->projectRoot() . '/' . $relPath;
 
-			foreach ($this->openForms->openingsOf($relPath) as $opening) {
+			$openings = $this->openForms->openingsOf($relPath);
+			$checks = TagChecks::of(
+				$tags[$relPath] ?? [],
+				array_merge(...array_column($openings, 'references')),
+			);
+			foreach ($openings as $opening) {
 				$site = $opening['site'];
 				$opened = $opening['opened'];
 				if ($site !== null && !($checked[$relPath][$site->getLine()][(string) $site->getFormName()] ?? false)) {
@@ -212,9 +220,16 @@ final class LatteFormsRule implements Rule
 						$containers[$reference->getDynamicNames()[0][0] ?? $reference->getLine()] = true;
 					}
 
-					foreach ($this->judge->judge($relPath, $opened, $reference, $rowKeys) as $outcome) {
+					$outcomes = $this->judge->judge(
+						$relPath,
+						$opened,
+						$reference,
+						$rowKeys,
+						$checks->proofsOf($reference),
+					);
+					foreach ($outcomes as $outcome) {
 						$added = self::isAddedByTemplate($outcome, $relPath, $opened, $adds);
-						$error = self::outcomeError($outcome, $added, $file);
+						$error = self::outcomeError($outcome, $added, $file, self::checkOf($reference, $outcome));
 						if ($error !== null) {
 							$errors[] = $error;
 						}
@@ -385,9 +400,15 @@ final class LatteFormsRule implements Rule
 
 	/**
 	 * @param Outcome $outcome
+	 * @param string|null $check the tag proving the component, null where none can
 	 * @return IdentifierRuleError|null null for a judgement at the end of the run
 	 */
-	private static function outcomeError(array $outcome, bool $added, string $file): ?IdentifierRuleError
+	private static function outcomeError(
+		array $outcome,
+		bool $added,
+		string $file,
+		?string $check
+	): ?IdentifierRuleError
 	{
 		$reference = $outcome['reference'];
 		$formName = $outcome['formName'];
@@ -416,6 +437,7 @@ final class LatteFormsRule implements Rule
 				$file,
 				$line,
 				$subclassReason,
+				$check,
 			);
 		}
 
@@ -455,6 +477,49 @@ final class LatteFormsRule implements Rule
 		return $outcome['kind'] === ReferenceJudge::PENDING
 			? null
 			: self::unknownControl($path, $formName, $outcome['renderers'], $file, $line);
+	}
+
+	/**
+	 * The existence check that proves the component of the reference, in the syntax of its tag.
+	 *
+	 * @param Outcome $outcome
+	 */
+	private static function checkOf(ControlReference $reference, array $outcome): ?string
+	{
+		$name = (string) $reference->getName();
+		$around = $reference->getContainerPath();
+		if (ComponentNameSyntax::hasDynamicSegment($name)) {
+			return null;
+		}
+
+		if ($reference->isOfFormVariable() && !in_array(ComponentNameSyntax::DYNAMIC_SEGMENT, $around, true)) {
+			$read = '$form' . self::offsets([...$around, $name]);
+		} elseif ($around !== []) {
+			$read = '$formContainer' . self::offsets([$name]);
+		} elseif (
+			$outcome['byName']
+			&& !in_array(ComponentNameSyntax::DYNAMIC_SEGMENT, $outcome['reference']->getContainerPath(), true)
+		) {
+			$read = '$control' . self::offsets([
+				$outcome['formName'],
+				...$outcome['reference']->getContainerPath(),
+				$name,
+			]);
+		} else {
+			return null;
+		}
+
+		return $reference->getKind() === ControlReference::KIND_NAME_ATTR
+			? sprintf('n:ifset="%s"', $read)
+			: sprintf('{ifset %s}', $read);
+	}
+
+	/**
+	 * @param non-empty-list<string> $names
+	 */
+	private static function offsets(array $names): string
+	{
+		return "['" . implode("']['", $names) . "']";
 	}
 
 	/**
@@ -640,7 +705,8 @@ final class LatteFormsRule implements Rule
 		string $formName,
 		string $file,
 		int $line,
-		?string $subclassReason = null
+		?string $subclassReason,
+		?string $check
 	): IdentifierRuleError
 	{
 		$evidence = $possibly[1];
@@ -701,6 +767,10 @@ final class LatteFormsRule implements Rule
 		}
 
 		if ($mismatch === null) {
+			if ($partly !== [] && $check !== null) {
+				$why[] = sprintf('Check it with %s first.', $check);
+			}
+
 			return self::possiblyUnknownControl(
 				$path,
 				$formName,

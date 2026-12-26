@@ -102,9 +102,9 @@ final class FormOpeningsSpawnTest extends BaseTestCase
 			[
 				'panel:2 ' . self::unknown('gone', '$f'),
 				'panel:2 possiblyNoSuchComponent Control \'name\' may not exist on form \'$f\' (Nette\Application\UI\Form).'
-					. ' | It exists on the form of Nette\Application\UI\Form on some paths only.',
+					. ' | It exists on the form of Nette\Application\UI\Form on some paths only. Check it with {ifset $form[\'name\']} first.',
 				'panel:2 possiblyNoSuchComponent Control \'only\' may not exist on form \'$f\' (Nette\Application\UI\Form).'
-					. ' | It exists on the form of Nette\Application\UI\Form on some paths only.',
+					. ' | It exists on the form of Nette\Application\UI\Form on some paths only. Check it with {ifset $form[\'only\']} first.',
 			],
 		];
 

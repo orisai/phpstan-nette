@@ -29,6 +29,8 @@ final class FormTagMarker extends NodeVisitorAbstract
 
 	public const N_NAME = 'name';
 
+	public const LABEL = 'label';
+
 	private const REFERENCES = ['formField', 'formFieldPart', 'formInput', 'formLabel'];
 
 	/** What only `n:name` calls, on the element the control or its label gives. */
@@ -37,8 +39,8 @@ final class FormTagMarker extends NodeVisitorAbstract
 	private const CONTROL_CALLS = [
 		'getControl' => 'input',
 		'getControlPart' => 'input',
-		'getLabel' => 'label',
-		'getLabelPart' => 'label',
+		'getLabel' => self::LABEL,
+		'getLabelPart' => self::LABEL,
 		'getError' => 'inputError',
 	];
 
@@ -65,7 +67,7 @@ final class FormTagMarker extends NodeVisitorAbstract
 		} elseif ($node instanceof MethodCall) {
 			$this->markReceiver($node);
 		} elseif ($node instanceof StaticCall && self::isReference($node, 'formLabel')) {
-			$this->markReference($node, 'label');
+			$this->markReference($node, self::LABEL);
 		} elseif ($node instanceof StaticCall && self::isReference($node, 'formInput')) {
 			$this->markReference($node, 'input');
 		}

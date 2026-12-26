@@ -23,7 +23,9 @@
                     "containerPath": [],
                     "line": 1,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 }
             ],
             "outlets": [],

@@ -78,7 +78,8 @@
                     "order": 0,
                     "containerPath": [],
                     "dynamicNames": [],
-                    "guards": []
+                    "guards": [],
+                    "proofs": []
                 },
                 {
                     "kind": "block",
@@ -87,7 +88,8 @@
                     "order": 0,
                     "containerPath": [],
                     "dynamicNames": [],
-                    "guards": []
+                    "guards": [],
+                    "proofs": []
                 }
             ]
         }

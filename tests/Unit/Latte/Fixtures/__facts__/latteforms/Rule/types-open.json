@@ -23,7 +23,9 @@
                     "containerPath": [],
                     "line": 2,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "input",
@@ -31,7 +33,9 @@
                     "containerPath": [],
                     "line": 3,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 }
             ],
             "outlets": [],

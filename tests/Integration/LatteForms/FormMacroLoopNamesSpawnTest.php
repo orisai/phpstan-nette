@@ -66,6 +66,10 @@ final class FormMacroLoopNamesSpawnTest extends BaseTestCase
 			);
 		}
 
+		$expected[] = 'Skipped.latte:2 orisai.nette.component.possiblyNoSuchComponent Control \'presetAll\' may not exist on'
+			. ' form \'form\' (SkippedControl). | It exists on the form of SkippedControl on some paths only.'
+			. ' Check it with {ifset $form[\'presetAll\']} first.';
+
 		foreach (['presetAll' => 2, 'nope' => 4] as $name => $line) {
 			$expected[] = sprintf(
 				"Dynamic.latte:%d orisai.nette.component.possiblyNoSuchComponent Control '%s' may not exist on form 'form'"

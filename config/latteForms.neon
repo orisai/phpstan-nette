@@ -103,6 +103,15 @@ services:
 			universe: @latteUniverse
 		tags: [phpstan.collector]
 
+	# What the existence checks of a template prove at its form tags, and the conditions around them.
+	-
+		class: OriPhpstan\Nette\LatteForms\FormTagCheckCollector
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			universe: @latteUniverse
+			printer: @PHPStan\Node\Printer\ExprPrinter
+		tags: [phpstan.collector]
+
 	# What the forms the template opens are, per template line: checked by the template to be a form.
 	-
 		class: OriPhpstan\Nette\LatteForms\FormOpeningCollector

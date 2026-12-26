@@ -28,7 +28,9 @@
                             2,
                             "*"
                         ]
-                    ]
+                    ],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "nameAttr",
@@ -36,7 +38,9 @@
                     "containerPath": [],
                     "line": 3,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 }
             ],
             "outlets": [],

@@ -41,6 +41,7 @@ final class FactoryServiceFormsSpawnTest extends BaseTestCase
 		'ContractControl.latte:4 Dumped type: Nette\Forms\Controls\TextInput',
 		'FilterControl.latte:3 Form component \'filter\' in isset() always exists.',
 		'PersonaControl.latte:5 Form component \'gdpr\' in isset() always exists.',
+		'UploadControl.latte:11 Control \'save\' may not exist on form \'form\' (~UploadControl).',
 		'UploadControl.latte:12 Control \'nope\' does not exist on form \'form\' (~UploadControl).',
 		'UploadControl.latte:13 Form component \'cancel\' may not exist.',
 		'UploadControl.latte:2 Dumped type: Nette\Forms\Controls\TextInput',

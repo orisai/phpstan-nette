@@ -23,7 +23,9 @@
                     "containerPath": [],
                     "line": 2,
                     "guarded": true,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "nameAttr",
@@ -31,7 +33,9 @@
                     "containerPath": [],
                     "line": 3,
                     "guarded": true,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "nameAttr",
@@ -39,7 +43,9 @@
                     "containerPath": [],
                     "line": 5,
                     "guarded": true,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "nameAttr",
@@ -47,7 +53,9 @@
                     "containerPath": [],
                     "line": 6,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "nameAttr",
@@ -55,7 +63,9 @@
                     "containerPath": [],
                     "line": 9,
                     "guarded": true,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "nameAttr",
@@ -63,7 +73,9 @@
                     "containerPath": [],
                     "line": 12,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "nameAttr",
@@ -71,7 +83,9 @@
                     "containerPath": [],
                     "line": 14,
                     "guarded": true,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "container",
@@ -79,7 +93,9 @@
                     "containerPath": [],
                     "line": 15,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "nameAttr",
@@ -89,7 +105,9 @@
                     ],
                     "line": 17,
                     "guarded": true,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "nameAttr",
@@ -99,7 +117,9 @@
                     ],
                     "line": 18,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "nameAttr",
@@ -107,7 +127,9 @@
                     "containerPath": [],
                     "line": 21,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 }
             ],
             "outlets": [],

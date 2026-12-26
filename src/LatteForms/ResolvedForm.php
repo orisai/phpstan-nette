@@ -10,12 +10,14 @@ use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
+use OriPhpstan\Nette\Latte\Forms\ExistenceProof;
 use PHPStan\Type\VerbosityLevel;
 use function array_intersect;
 use function array_key_exists;
 use function array_keys;
 use function array_map;
 use function array_pop;
+use function array_slice;
 use function count;
 use function in_array;
 use function levenshtein;
@@ -38,6 +40,9 @@ final class ResolvedForm
 	public const LOOKUP_UNRESOLVED = 'unresolved';
 
 	public const WALK_OPEN = 'open';
+
+	/** The form holds the name, or a component its own '-' segments lead through, on some paths only. */
+	public const WALK_PARTLY = 'partly';
 
 	private string $rendererClass;
 
@@ -179,6 +184,10 @@ final class ResolvedForm
 	{
 		$status = $this->walk($containerPath, $name, $rowsProven)[0];
 
+		if ($status === self::WALK_PARTLY) {
+			return self::LOOKUP_PRESENT;
+		}
+
 		return $status === self::WALK_OPEN ? self::LOOKUP_UNRESOLVED : $status;
 	}
 
@@ -194,14 +203,22 @@ final class ResolvedForm
 	}
 
 	/**
-	 * lookup() with the evidence; absence needs every shape on the path complete.
+	 * lookup() with the evidence; absence needs every shape on the path complete. A container of the chain held on some
+	 * paths only is its own reference's question.
 	 *
 	 * @param list<string> $containerPath
-	 * @return array{self::LOOKUP_PRESENT|self::LOOKUP_UNRESOLVED, null, list<string>}|array{self::LOOKUP_ABSENT|self::WALK_OPEN, int, list<string>} the status, the index of the segment leaving the shape, and the unknown reasons of every incomplete shape on the path
+	 * @param list<ExistenceProof> $proofs
+	 * @return array{self::LOOKUP_PRESENT|self::LOOKUP_UNRESOLVED|self::WALK_PARTLY, null, list<string>}|array{self::LOOKUP_ABSENT|self::WALK_OPEN, int, list<string>} the status, the index of the segment leaving the shape, and the unknown reasons of every incomplete shape on the path
 	 */
-	public function walk(array $containerPath, string $name, bool $rowsProven = false): array
+	public function walk(
+		array $containerPath,
+		string $name,
+		bool $rowsProven = false,
+		array $proofs = []
+	): array
 	{
 		$segments = [...$containerPath, ...ComponentPath::split($name)];
+		$partly = false;
 		$leaf = array_pop($segments);
 
 		$current = $this->shape;
@@ -231,6 +248,10 @@ final class ResolvedForm
 				return [self::LOOKUP_UNRESOLVED, null, []];
 			}
 
+			if ($index >= count($containerPath) && self::mayLack($current, $segment)) {
+				$partly = $partly || !ExistenceProof::anyCovers($proofs, array_slice($segments, 0, $index + 1));
+			}
+
 			$containers = $current->getContainers();
 			if (isset($containers[$segment])) {
 				$reasons = self::openedBy($current, $reasons);
@@ -256,9 +277,18 @@ final class ResolvedForm
 		}
 
 		if ($replicator !== null) {
-			return self::rowAfter($replicator, $leaf, $rowsProven) !== null || self::has($replicator->getOwn(), $leaf)
-				? [self::LOOKUP_PRESENT, null, []]
-				: [self::LOOKUP_UNRESOLVED, null, []];
+			$row = self::rowAfter($replicator, $leaf, $rowsProven);
+			if ($row === null && !self::has($replicator->getOwn(), $leaf)) {
+				return [self::LOOKUP_UNRESOLVED, null, []];
+			}
+
+			$partly = $partly || (
+				$row === null
+				&& self::mayLack($replicator->getOwn(), $leaf)
+				&& !ExistenceProof::anyCovers($proofs, [...$segments, $leaf])
+			);
+
+			return [$partly ? self::WALK_PARTLY : self::LOOKUP_PRESENT, null, []];
 		}
 
 		if (ComponentNameSyntax::isDynamic($leaf)) {
@@ -266,10 +296,19 @@ final class ResolvedForm
 		}
 
 		if (self::has($current, $leaf)) {
-			return [self::LOOKUP_PRESENT, null, []];
+			$partly = $partly || (
+				self::mayLack($current, $leaf) && !ExistenceProof::anyCovers($proofs, [...$segments, $leaf])
+			);
+
+			return [$partly ? self::WALK_PARTLY : self::LOOKUP_PRESENT, null, []];
 		}
 
 		return self::missing($current, $reasons, count($segments));
+	}
+
+	private static function mayLack(FormShape $shape, string $name): bool
+	{
+		return ShapePath::heldPresence($shape, $name) === Certainty::MAYBE;
 	}
 
 	/**

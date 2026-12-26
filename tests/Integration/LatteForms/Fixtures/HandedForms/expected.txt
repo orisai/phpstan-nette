@@ -17,6 +17,7 @@ ChoiceControl.latte:14 The form is not named by a constant: the names in it are 
 ChoiceControl.latte:15 Control 'extra' may not exist on form '$fallback' (~ChoiceControl).
 ChoiceControl.latte:15 Control 'gone' does not exist on form '$fallback' (~ChoiceControl).
 ChoiceControl.latte:15 Form component 'extra' may not exist.
+ChoiceControl.latte:16 Control 'extra' may not exist on form '$conditional' (~ChoiceControl).
 ChoiceControl.latte:16 Control 'gone' does not exist on form '$conditional' (~ChoiceControl).
 ChoiceControl.latte:16 Form component 'extra' may not exist.
 ChoiceControl.latte:17 Form component 'extra' may not exist.
@@ -81,6 +82,7 @@ UntracedControl.latte:1 The form is not named by a constant: the names in it are
 WaysControl.latte:1 Control 'gone' does not exist on form '$component' (~WaysControl).
 WaysControl.latte:10 Control 'gone' does not exist on form '$fresh' (~WaysControl).
 WaysControl.latte:11 Control 'gone' does not exist on form '$passed' (~WaysControl).
+WaysControl.latte:12 Control 'later' may not exist on form '$local' (~WaysControl).
 WaysControl.latte:13 Control 'gone' does not exist on form '$list['edit']' (~WaysControl).
 WaysControl.latte:14 Form component 'gone' does not exist.
 WaysControl.latte:15 Form component 'gone' does not exist.

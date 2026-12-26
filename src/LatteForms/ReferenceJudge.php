@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\LatteForms;
 
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
+use OriPhpstan\Nette\Latte\Forms\ExistenceProof;
 use function array_filter;
 use function array_intersect_key;
 use function array_unique;
@@ -18,7 +19,7 @@ use const SORT_STRING;
  *
  * @phpstan-type Group array{form: OpenedForm, forms: list<ResolvedForm>, unresolved: list<string>, reference: ControlReference, rowsProven: bool}
  * @phpstan-type Other array{formName: string, renderers: list<string>, present: bool}
- * @phpstan-type Outcome array{kind: self::ABSENT|self::MISMATCH|self::PENDING|self::POSSIBLY, formName: string, reference: ControlReference, renderers: list<string>, questions: list<array{string, string, string}>, mismatch: Mismatch|null, evidence: Evidence|null, others: list<Other>, chosenAtRuntime: bool, possible: bool, override: array{string, string, bool, bool}|null}
+ * @phpstan-type Outcome array{kind: self::ABSENT|self::MISMATCH|self::PENDING|self::POSSIBLY, formName: string, byName: bool, reference: ControlReference, renderers: list<string>, questions: list<array{string, string, string}>, mismatch: Mismatch|null, evidence: Evidence|null, others: list<Other>, chosenAtRuntime: bool, possible: bool, override: array{string, string, bool, bool}|null}
  * @phpstan-import-type Mismatch from MacroVerdict
  * @phpstan-import-type Evidence from MacroVerdict
  */
@@ -87,20 +88,24 @@ final class ReferenceJudge
 	 * One finding where an override of offsetGet() may give another component than the forms hold.
 	 *
 	 * @param array<string, array<int, array<string, bool>>>|null $rowKeyLines template => line => name pattern => whether every value of it is a row key; null for every one
+	 * @param list<ExistenceProof> $proofs what the checks around the reference prove
 	 * @return list<Outcome>
 	 */
 	public function judge(
 		string $template,
 		OpenedForms $opened,
 		ControlReference $reference,
-		?array $rowKeyLines
+		?array $rowKeyLines,
+		array $proofs = []
 	): array
 	{
 		if ($reference->getName() === null) {
 			return [];
 		}
 
-		$groups = self::unguarded($this->groups($template, $opened, $reference, $rowKeyLines));
+		$every = $this->groups($template, $opened, $reference, $rowKeyLines, $proofs);
+		$partly = $this->partly($every);
+		$groups = self::unguarded($every);
 		$known = array_filter($groups, static fn (array $group): bool => !$group['form']->isPossible());
 		$certain = [];
 		$all = $known !== [] && !$opened->isChosenAtRuntime();
@@ -114,7 +119,7 @@ final class ReferenceJudge
 		}
 
 		if ($all) {
-			return $this->withOverride(array_values(array_intersect_key($certain, $known)), $known);
+			return [...$this->withOverride(array_values(array_intersect_key($certain, $known)), $known), ...$partly];
 		}
 
 		$outcomes = [];
@@ -129,23 +134,74 @@ final class ReferenceJudge
 				continue;
 			}
 
-			foreach (
-				$this->verdict->possibly(
-					$group['forms'],
-					$group['unresolved'],
-					$group['reference'],
+			$outcomes = [...$outcomes, ...$this->possibly($group)];
+		}
+
+		return [...$this->withOverride($outcomes, $groups), ...$partly];
+	}
+
+	/**
+	 * The findings of the references a check the template cannot prove to be of the form guards: it hides a component no
+	 * form holds, never one a form holds on some paths only.
+	 *
+	 * @param array<string, Group> $groups
+	 * @return list<Outcome>
+	 */
+	private function partly(array $groups): array
+	{
+		$outcomes = [];
+		foreach ($groups as $group) {
+			if (!$group['reference']->isGuarded()) {
+				continue;
+			}
+
+			$group['reference'] = $group['reference']->asUnguarded();
+			foreach ($group['forms'] as $form) {
+				$walk = $form->walk(
+					$group['reference']->getContainerPath(),
+					(string) $group['reference']->getName(),
 					$group['rowsProven'],
-					$group['form']->getValueLine() === null,
-				) as $possibly
-			) {
-				$outcome = self::outcome(self::POSSIBLY, $group, $possibly[1]['renderers']);
-				$outcome['evidence'] = $possibly[1];
-				$outcome['mismatch'] = $possibly[2] ?? null;
-				$outcomes[] = $outcome;
+					$group['reference']->getProofs(),
+				);
+				if ($walk[0] !== ResolvedForm::WALK_PARTLY) {
+					continue;
+				}
+
+				foreach ($this->possibly($group) as $outcome) {
+					if ($outcome['mismatch'] === null) {
+						$outcomes[] = $outcome;
+					}
+				}
+
+				break;
 			}
 		}
 
-		return $this->withOverride($outcomes, $groups);
+		return $outcomes;
+	}
+
+	/**
+	 * @param Group $group
+	 * @return list<Outcome>
+	 */
+	private function possibly(array $group): array
+	{
+		$possibly = $this->verdict->possibly(
+			$group['forms'],
+			$group['unresolved'],
+			$group['reference'],
+			$group['rowsProven'],
+			$group['form']->getValueLine() === null,
+		);
+		$outcomes = [];
+		foreach ($possibly as $found) {
+			$outcome = self::outcome(self::POSSIBLY, $group, $found[1]['renderers']);
+			$outcome['evidence'] = $found[1];
+			$outcome['mismatch'] = $found[2] ?? null;
+			$outcomes[] = $outcome;
+		}
+
+		return $outcomes;
 	}
 
 	/**
@@ -256,13 +312,15 @@ final class ReferenceJudge
 	 * The forms the reference may find open, those of one form at one path together, apart where a check guards it.
 	 *
 	 * @param array<string, array<int, array<string, bool>>>|null $rowKeyLines
+	 * @param list<ExistenceProof> $proofs
 	 * @return array<string, Group>
 	 */
 	public function groups(
 		string $template,
 		OpenedForms $opened,
 		ControlReference $reference,
-		?array $rowKeyLines
+		?array $rowKeyLines,
+		array $proofs = []
 	): array
 	{
 		$groups = [];
@@ -272,8 +330,9 @@ final class ReferenceJudge
 				continue;
 			}
 
-			$resolved = $form->resolve($reference);
+			$resolved = $form->resolve($reference, $proofs);
 			$path = $form->path()
+				. "\0" . $resolved->provenDepth()
 				. ($resolved->isGuarded() ? "\0guarded" : '')
 				. ($form->isPossible() ? "\0possible" : '');
 			$rowsProven = $rowKeyLines === null || self::rowsProven($template, $form, $reference, $rowKeyLines);
@@ -343,7 +402,7 @@ final class ReferenceJudge
 		}
 
 		// No object of the component tree is known of a value, so nothing decides at the end of the run.
-		$absence = $group['form']->getValueLine() !== null ? null : AbsenceJoin::of(
+		$absence = $group['form']->getValueLine() !== null || $group['reference']->isProven() ? null : AbsenceJoin::of(
 			$group['forms'],
 			$group['reference']->getContainerPath(),
 			$name,
@@ -397,12 +456,12 @@ final class ReferenceJudge
 			$present = $group['unresolved'] === [];
 			foreach ($group['forms'] as $form) {
 				$renderers[] = $form->getRendererClass();
-				$lookup = $form->lookup(
+				$walk = $form->walk(
 					$group['reference']->getContainerPath(),
 					(string) $group['reference']->getName(),
 					$group['rowsProven'],
 				);
-				$present = $present && $lookup === ResolvedForm::LOOKUP_PRESENT;
+				$present = $present && $walk[0] === ResolvedForm::LOOKUP_PRESENT;
 			}
 
 			$renderers = array_values(array_unique([...$renderers, ...$group['unresolved']]));
@@ -451,6 +510,7 @@ final class ReferenceJudge
 		return [
 			'kind' => $kind,
 			'formName' => $group['form']->getFormName(),
+			'byName' => $group['form']->getValueLine() === null,
 			'reference' => $group['reference'],
 			'renderers' => $renderers,
 			'questions' => [],

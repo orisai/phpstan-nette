@@ -733,6 +733,9 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 
 		self::assertSame(
 			[
+				LatteFormsRule::POSSIBLY_UNKNOWN_CONTROL_IDENTIFIER . " Control 'maybe' may not exist on form"
+				. " 'conditionalForm' (" . ConditionalRenderer::class . '). | It exists on the form of '
+				. ConditionalRenderer::class . ' on some paths only. Check it with {ifset $form[\'maybe\']} first.',
 				LatteFormsRule::UNKNOWN_CONTROL_IDENTIFIER . " Control 'maybe.nope' does not exist on form 'conditionalForm' ("
 				. ConditionalRenderer::class . ').',
 				LatteFormsRule::CONTROL_AS_CONTAINER_IDENTIFIER . " Component 'maybe.inside' on form 'conditionalForm' is a"
@@ -742,7 +745,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 			],
 			$this->described($errors),
 		);
-		self::assertSame([3, 4, 6], $this->lines($errors));
+		self::assertSame([2, 3, 4, 6], $this->lines($errors));
 	}
 
 	public function testDisabledFormsReportsNothing(): void

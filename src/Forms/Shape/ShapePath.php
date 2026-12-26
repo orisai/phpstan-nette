@@ -81,6 +81,26 @@ final class ShapePath
 	}
 
 	/**
+	 * The recorded presence of a child in the channel answering for it, null for a name the shape does not hold.
+	 */
+	public static function heldPresence(FormShape $shape, string $name): ?string
+	{
+		if (isset($shape->getSlots()[$name])) {
+			return $shape->getSlots()[$name]->getPresence();
+		}
+
+		if (isset($shape->getContainers()[$name])) {
+			return $shape->getContainerPresence()[$name] ?? Certainty::HAPPENS;
+		}
+
+		if (isset($shape->getReplicators()[$name])) {
+			return $shape->getReplicatorPresence()[$name] ?? Certainty::HAPPENS;
+		}
+
+		return isset($shape->getComponentTypes()[$name]) ? $shape->componentTypePresence($name) : null;
+	}
+
+	/**
 	 * The presence of one child: HAPPENS as hasDefiniteChild(), NEVER for a closed shape holding the name in no
 	 * channel, MAYBE otherwise.
 	 */

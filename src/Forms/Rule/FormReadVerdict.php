@@ -99,6 +99,12 @@ final class FormReadVerdict
 		);
 	}
 
+	/** Whether nothing is known against the read. */
+	public function isNone(): bool
+	{
+		return $this->errors === [] && $this->pending === null;
+	}
+
 	/** Whether the verdict is that the child may be missing. */
 	public function isPossiblyMissing(): bool
 	{

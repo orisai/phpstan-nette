@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\InterpolatedStringPart;
@@ -73,28 +74,14 @@ final class FormMacroNameCollector implements Collector
 		}
 
 		$value = $arg->value;
-		if ($value instanceof InterpolatedString) {
-			$parts = [];
-			$rowKeys = true;
-			foreach ($value->parts as $part) {
-				if ($part instanceof InterpolatedStringPart) {
-					$parts[] = [true, $part->value];
-
-					continue;
-				}
-
-				$parts[] = [false, ''];
-				$rowKeys = $rowKeys && self::isRowKey($scope->getType($part));
-			}
-
-			$pattern = ComponentNameSyntax::interpolatedPattern($parts);
-		} else {
-			$pattern = ComponentNameSyntax::DYNAMIC_SEGMENT;
-			$rowKeys = self::isRowKey($scope->getType($value));
-		}
-
+		$pattern = self::patternOf($value);
 		if ($pattern === null) {
 			return null;
+		}
+
+		$rowKeys = true;
+		foreach (self::valuesIn($value) as $inName) {
+			$rowKeys = $rowKeys && self::isRowKey($scope->getType($inName));
 		}
 
 		$line = $node->getStartLine();
@@ -105,6 +92,46 @@ final class FormMacroNameCollector implements Collector
 			$pattern,
 			$rowKeys,
 		];
+	}
+
+	/**
+	 * The name of a form macro's compiled Helpers call as of ControlReference::getName(), null for no name pattern.
+	 */
+	public static function patternOf(Expr $name): ?string
+	{
+		if ($name instanceof String_) {
+			return ComponentNameSyntax::literalName($name->value);
+		}
+
+		if (!$name instanceof InterpolatedString) {
+			return ComponentNameSyntax::DYNAMIC_SEGMENT;
+		}
+
+		$parts = [];
+		foreach ($name->parts as $part) {
+			$parts[] = $part instanceof InterpolatedStringPart ? [true, $part->value] : [false, ''];
+		}
+
+		return ComponentNameSyntax::interpolatedPattern($parts);
+	}
+
+	/**
+	 * @return list<Expr> the values a name with values in it is written with
+	 */
+	public static function valuesIn(Expr $name): array
+	{
+		if (!$name instanceof InterpolatedString) {
+			return $name instanceof String_ ? [] : [$name];
+		}
+
+		$values = [];
+		foreach ($name->parts as $part) {
+			if (!$part instanceof InterpolatedStringPart) {
+				$values[] = $part;
+			}
+		}
+
+		return $values;
 	}
 
 	private static function isRowKey(Type $type): bool

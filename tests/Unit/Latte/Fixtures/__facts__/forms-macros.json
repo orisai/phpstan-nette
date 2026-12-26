@@ -23,7 +23,9 @@
                     "containerPath": [],
                     "line": 2,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "label",
@@ -31,7 +33,9 @@
                     "containerPath": [],
                     "line": 3,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "inputError",
@@ -39,7 +43,9 @@
                     "containerPath": [],
                     "line": 4,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 }
             ],
             "outlets": [],
@@ -56,7 +62,9 @@
                     "containerPath": [],
                     "line": 8,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "container",
@@ -64,7 +72,9 @@
                     "containerPath": [],
                     "line": 9,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 },
                 {
                     "kind": "input",
@@ -74,7 +84,9 @@
                     ],
                     "line": 10,
                     "guarded": false,
-                    "dynamicNames": []
+                    "dynamicNames": [],
+                    "ofFormVariable": true,
+                    "proofs": []
                 }
             ],
             "outlets": [],

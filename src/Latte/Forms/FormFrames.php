@@ -3,16 +3,18 @@
 namespace OriPhpstan\Nette\Latte\Forms;
 
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
+use function array_slice;
 use function array_values;
 use function count;
 use function is_int;
+use function preg_match;
 
 /**
  * Collects the form scopes and regions of one template from the scopes open around each tag: a tag belongs to the
  * innermost form open around it, to the innermost define, or to the region outside both.
  *
  * @phpstan-type Frame array{kind: self::FRAME_*, siteIndex: int, container: string|null, line: int, guard: list<string>|null, ...}
- * @phpstan-type Location array{site: int|null, block: string|null, containerPath: list<string>, dynamicNames: list<array{int, string}>, guards: list<list<string>|null>}
+ * @phpstan-type Location array{site: int|null, block: string|null, containerPath: list<string>, dynamicNames: list<array{int, string}>, guards: list<list<string>|null>, proofs: list<ExistenceProof>, outerProofs: list<ExistenceProof>}
  */
 final class FormFrames
 {
@@ -22,14 +24,36 @@ final class FormFrames
 	/** Its `container` is the name pattern of the container, null for an argument that is none. */
 	public const FRAME_CONTAINER = 'container';
 
-	/** An existence check of a component; its `guard` is the checked path. */
+	/**
+	 * An existence check of a component; its `guard` is the checked path, its `container` the variable the path starts at
+	 * and its `siteIndex` the form `$form` was there, formVariable().
+	 */
 	public const FRAME_GUARD = 'guard';
+
+	/** An `isset()` condition on a component, as FRAME_GUARD but only a proof: it hides no finding of a missing component. */
+	public const FRAME_CHECK = 'check';
 
 	/** A named block rendered in place; its `container` is the name. */
 	public const FRAME_BLOCK = 'block';
 
 	/** A define, rendered only where it is called; its `container` is the name, '' for one that is no literal. */
 	public const FRAME_DEFINE = 'define';
+
+	private const NO_SITE = -1;
+
+	private const FORM_VARIABLE = 'form';
+
+	private const CONTAINER_VARIABLE = 'formContainer';
+
+	private const RENDERER_VARIABLE = 'control';
+
+	/** A write to a variable a check may read a component from: an assignment, a `foreach` value, a destructuring. */
+	private const WRITE_PATTERN = '~\$(?:form|formContainer|control)\b(?=\s*(?:=(?![=>\~])|[-+*/.%&|^]=|\?\?=|(?:,[^=\]]*)?\]\s*=(?!=)))'
+		. '|\bas\b[^=]*(?:=>)?[^=]*\$(?:form|formContainer|control)\b~';
+
+	private int $formVariable = self::NO_SITE;
+
+	private bool $written = false;
 
 	/** @var list<array{name: string|null, line: int, scope: bool, block: string|null}> */
 	private array $sites = [];
@@ -52,15 +76,43 @@ final class FormFrames
 	 */
 	public function openForm(?string $name, int $line, array $frames = [], bool $scope = false): int
 	{
-		$location = $scope ? self::locate($frames) : null;
+		$location = $scope ? $this->locate($frames) : null;
 		$this->sites[] = [
 			'name' => $name,
 			'line' => $line,
 			'scope' => $scope,
 			'block' => $location === null ? null : $location['block'],
 		];
+		$this->formVariable = count($this->sites) - 1;
 
-		return count($this->sites) - 1;
+		return $this->formVariable;
+	}
+
+	/**
+	 * Notes a tag inside a form that gives `$form` a container of it.
+	 */
+	public function rebindFormVariable(): void
+	{
+		$this->formVariable = self::NO_SITE;
+	}
+
+	/**
+	 * Notes the arguments of a tag: a template writing one of the variables proves nothing outside the code of the check.
+	 */
+	public function noteArguments(string $arguments): void
+	{
+		if (preg_match(self::WRITE_PATTERN, $arguments) === 1) {
+			$this->written = true;
+			$this->rebindFormVariable();
+		}
+	}
+
+	/**
+	 * @return int the site whose form `$form` is, by the tags read so far
+	 */
+	public function formVariable(): int
+	{
+		return $this->formVariable;
 	}
 
 	/**
@@ -70,7 +122,7 @@ final class FormFrames
 	 */
 	public function addReference(string $kind, ?string $name, int $line, array $frames): ?array
 	{
-		$location = self::locate($frames);
+		$location = $this->locate($frames);
 		if ($location === null) {
 			return null;
 		}
@@ -89,6 +141,8 @@ final class FormFrames
 				? ExistenceGuard::covers($location['guards'], $location['containerPath'], $name)
 				: ExistenceGuard::mayCover($location['guards'], $location['containerPath'], $name),
 			ComponentNameSyntax::sortedNames($dynamicNames),
+			$location['site'] === $this->formVariable,
+			$location['outerProofs'],
 		);
 
 		if ($location['site'] !== null) {
@@ -187,7 +241,7 @@ final class FormFrames
 	 */
 	private function addOutlet(string $kind, ?string $block, int $line, int $order, array $frames): void
 	{
-		$location = self::locate($frames);
+		$location = $this->locate($frames);
 		if ($location === null) {
 			return;
 		}
@@ -200,6 +254,7 @@ final class FormFrames
 			$location['containerPath'],
 			ComponentNameSyntax::sortedNames($location['dynamicNames']),
 			$location['guards'],
+			$location['proofs'],
 		);
 		if ($location['site'] !== null) {
 			$this->outlets[$location['site']][] = $outlet;
@@ -222,31 +277,38 @@ final class FormFrames
 	 * @param list<Frame> $frames
 	 * @return Location|null null below a container that is no name pattern, whose names cannot be resolved
 	 */
-	private static function locate(array $frames): ?array
+	private function locate(array $frames): ?array
 	{
 		$path = [];
 		$dynamicNames = [];
 		$guards = [];
+		$checks = [];
+		$blocks = 0;
 		$inBlock = null;
 		$outside = false;
 		for ($i = count($frames) - 1; $i >= 0; $i--) {
 			$frame = $frames[$i];
-			$here = [
-				'site' => null,
-				'block' => $frame['container'],
-				'containerPath' => $path,
-				'dynamicNames' => $dynamicNames,
-				'guards' => $guards,
-			];
+			if ($frame['kind'] === self::FRAME_GUARD || $frame['kind'] === self::FRAME_CHECK) {
+				if ($frame['kind'] === self::FRAME_GUARD) {
+					$guards[] = $frame['guard'];
+				}
 
-			if ($frame['kind'] === self::FRAME_GUARD) {
-				$guards[] = $frame['guard'];
+				if ($frame['guard'] !== null && $frame['container'] !== null) {
+					$checks[] = [$frame['container'], $frame['guard'], $frame['siteIndex'], count($path), $blocks > 0];
+				}
 			} elseif ($frame['kind'] === self::FRAME_FORM) {
-				return $outside ? null : ['site' => $frame['siteIndex'], 'block' => null] + $here;
+				return $outside
+					? null
+					: $this->location($frame['siteIndex'], null, $path, $dynamicNames, $guards, $checks);
 			} elseif ($frame['kind'] === self::FRAME_DEFINE) {
-				return $inBlock ?? ($outside ? null : $here);
+				return $inBlock ?? ($outside
+					? null
+					: $this->location(null, $frame['container'], $path, $dynamicNames, $guards, $checks));
 			} elseif ($frame['kind'] === self::FRAME_BLOCK) {
-				$inBlock ??= $outside ? null : $here;
+				$blocks++;
+				$inBlock ??= $outside
+					? null
+					: $this->location(null, $frame['container'], $path, $dynamicNames, $guards, $checks);
 			} elseif ($frame['container'] === null) {
 				$outside = true;
 			} else {
@@ -261,15 +323,54 @@ final class FormFrames
 			return $inBlock;
 		}
 
-		return $outside
-			? null
-			: [
-				'site' => null,
-				'block' => null,
-				'containerPath' => $path,
-				'dynamicNames' => $dynamicNames,
-				'guards' => $guards,
-			];
+		return $outside ? null : $this->location(null, null, $path, $dynamicNames, $guards, $checks);
+	}
+
+	/**
+	 * @param list<string> $path
+	 * @param list<array{int, string}> $dynamicNames
+	 * @param list<list<string>|null> $guards
+	 * @param list<array{string, list<string>, int, int, bool}> $checks variable, path, the site of `$form`, the segments of the containers inside the check, and whether a block is inside it
+	 * @return Location
+	 */
+	private function location(
+		?int $site,
+		?string $block,
+		array $path,
+		array $dynamicNames,
+		array $guards,
+		array $checks
+	): array
+	{
+		$proofs = [];
+		$outerProofs = [];
+		foreach ($this->written ? [] : $checks as [$variable, $checked, $formVariable, $inside, $aroundBlock]) {
+			$around = array_slice($path, 0, count($path) - $inside);
+			if ($variable === self::RENDERER_VARIABLE) {
+				$proof = new ExistenceProof(ExistenceProof::RENDERER, $checked);
+			} elseif ($variable === self::FORM_VARIABLE && $formVariable === $site) {
+				$proof = new ExistenceProof(ExistenceProof::PLACE, $checked);
+			} elseif ($variable === self::CONTAINER_VARIABLE && $around !== []) {
+				$proof = new ExistenceProof(ExistenceProof::PLACE, [...$around, ...$checked]);
+			} else {
+				continue;
+			}
+
+			$proofs[] = $proof;
+			if ($aroundBlock) {
+				$outerProofs[] = $proof;
+			}
+		}
+
+		return [
+			'site' => $site,
+			'block' => $block,
+			'containerPath' => $path,
+			'dynamicNames' => $dynamicNames,
+			'guards' => $guards,
+			'proofs' => $proofs,
+			'outerProofs' => $outerProofs,
+		];
 	}
 
 }

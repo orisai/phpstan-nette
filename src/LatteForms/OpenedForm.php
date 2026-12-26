@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\LatteForms;
 
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\ExistenceGuard;
+use OriPhpstan\Nette\Latte\Forms\ExistenceProof;
 use OriPhpstan\Nette\Latte\Forms\FormOutlet;
 use function array_map;
 use function implode;
@@ -34,6 +35,9 @@ final class OpenedForm
 	private bool $ofPossibleRenderers;
 
 	private ?int $valueLine;
+
+	/** @var list<ExistenceProof> */
+	private array $proofs = [];
 
 	/**
 	 * @param list<string> $containerPath
@@ -84,16 +88,10 @@ final class OpenedForm
 
 	public function asPossible(): self
 	{
-		return new self(
-			$this->template,
-			$this->formName,
-			$this->containerPath,
-			$this->dynamicNames,
-			$this->guards,
-			true,
-			$this->ofPossibleRenderers,
-			$this->valueLine,
-		);
+		$possible = clone $this;
+		$possible->possible = true;
+
+		return $possible;
 	}
 
 	/**
@@ -154,22 +152,19 @@ final class OpenedForm
 	 */
 	public function at(string $template, FormOutlet $outlet): self
 	{
-		return new self(
-			$this->template,
-			$this->formName,
-			[...$this->containerPath, ...$outlet->getContainerPath()],
-			[
-				...$this->dynamicNames,
-				...array_map(
-					static fn (array $name): array => [$template, $name[0], $name[1]],
-					$outlet->getDynamicNames(),
-				),
-			],
-			[...$this->guards, ...$outlet->getGuards()],
-			$this->possible,
-			$this->ofPossibleRenderers,
-			$this->valueLine,
-		);
+		$form = clone $this;
+		$form->containerPath = [...$this->containerPath, ...$outlet->getContainerPath()];
+		$form->dynamicNames = [
+			...$this->dynamicNames,
+			...array_map(
+				static fn (array $name): array => [$template, $name[0], $name[1]],
+				$outlet->getDynamicNames(),
+			),
+		];
+		$form->guards = [...$this->guards, ...$outlet->getGuards()];
+		$form->proofs = [...$this->proofs, ...$this->proven($outlet->getProofs())];
+
+		return $form;
 	}
 
 	/**
@@ -177,22 +172,18 @@ final class OpenedForm
 	 */
 	public function below(array $path): self
 	{
-		return new self(
-			$this->template,
-			$this->formName,
-			[...$this->containerPath, ...$path],
-			$this->dynamicNames,
-			$this->guards,
-			$this->possible,
-			$this->ofPossibleRenderers,
-			$this->valueLine,
-		);
+		$form = clone $this;
+		$form->containerPath = [...$this->containerPath, ...$path];
+
+		return $form;
 	}
 
 	/**
-	 * The reference with its path from the form.
+	 * The reference with its path from the form and everything proven of the form there.
+	 *
+	 * @param list<ExistenceProof> $proofs what the checks in the reference's own code prove
 	 */
-	public function resolve(ControlReference $reference): ControlReference
+	public function resolve(ControlReference $reference, array $proofs = []): ControlReference
 	{
 		$containerPath = [...$this->containerPath, ...$reference->getContainerPath()];
 
@@ -203,7 +194,26 @@ final class OpenedForm
 			$reference->getLine(),
 			$reference->isGuarded() || ExistenceGuard::covers($this->guards, $containerPath, $reference->getName()),
 			$reference->getDynamicNames(),
+			$reference->isOfFormVariable(),
+			[...$this->proofs, ...$this->proven([...$reference->getProofs(), ...$proofs])],
 		);
+	}
+
+	/**
+	 * @param list<ExistenceProof> $proofs of a place in the form
+	 * @return list<ExistenceProof> of the form
+	 */
+	private function proven(array $proofs): array
+	{
+		$proven = [];
+		foreach ($proofs as $proof) {
+			$ofForm = $proof->inForm($this->valueLine === null ? $this->formName : null, $this->containerPath);
+			if ($ofForm !== null) {
+				$proven[] = $ofForm;
+			}
+		}
+
+		return $proven;
 	}
 
 	/**
@@ -231,6 +241,7 @@ final class OpenedForm
 			$this->possible,
 			$this->ofPossibleRenderers,
 			$this->valueLine,
+			array_map(static fn (ExistenceProof $proof): array => $proof->toArray(), $this->proofs),
 		]);
 	}
 

@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\LatteForms;
 
 use function array_unique;
 use function array_values;
+use function in_array;
 
 /** The join of a name's absence over the forms of every linked renderer. */
 final class AbsenceJoin
@@ -23,7 +24,7 @@ final class AbsenceJoin
 			$walk = $form->walk($containerPath, $name, $rowsProven);
 			$verdict = $walk[0];
 
-			if ($verdict === ResolvedForm::LOOKUP_PRESENT) {
+			if (in_array($verdict, [ResolvedForm::LOOKUP_PRESENT, ResolvedForm::WALK_PARTLY], true)) {
 				return null;
 			}
 

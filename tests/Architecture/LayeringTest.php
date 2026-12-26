@@ -21,6 +21,7 @@ use OriPhpstan\Nette\Latte\Contradictions\ContradictedDeclarations;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\ExistenceGuard;
+use OriPhpstan\Nette\Latte\Forms\ExistenceProof;
 use OriPhpstan\Nette\Latte\Forms\FormOutlet;
 use OriPhpstan\Nette\Latte\Forms\FormRegion;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
@@ -29,6 +30,8 @@ use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\ReachingRenderers;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
+use OriPhpstan\Nette\Latte\Postprocess\FormCheckMarker;
+use OriPhpstan\Nette\Latte\Postprocess\FormTagMarker;
 use OriPhpstan\Nette\Latte\Rule\LatteAnalyzedFileMarkerCollector;
 use OriPhpstan\Nette\Latte\Rule\LatteProvenanceTipRule;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
@@ -408,9 +411,12 @@ final class LayeringTest
 				Selector::classname(ControlReference::class),
 				Selector::classname(DiscoveryStore::class),
 				Selector::classname(ExistenceGuard::class),
+				Selector::classname(ExistenceProof::class),
+				Selector::classname(FormCheckMarker::class),
 				Selector::classname(FormOutlet::class),
 				Selector::classname(FormRegion::class),
 				Selector::classname(FormSite::class),
+				Selector::classname(FormTagMarker::class),
 				Selector::classname(Helpers::class),
 				Selector::classname(IncludeTarget::class),
 				Selector::classname(LatteAnalysisCache::class),

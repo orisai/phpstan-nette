@@ -40,7 +40,7 @@ final class MacroVerdict
 	}
 
 	/**
-	 * The certain verdict; none for an argument that is no name pattern, a guarded reference, or a name absent only
+	 * The certain verdict; none for an argument that is no name pattern, a guarded reference, a proven absent name, or a name absent only
 	 * from forms open for outside adds, judged at the end of the run.
 	 *
 	 * @param list<ResolvedForm> $forms
@@ -55,7 +55,7 @@ final class MacroVerdict
 
 		$absence = AbsenceJoin::of($forms, $reference->getContainerPath(), $name, $rowsProven);
 		if ($absence !== null) {
-			return $absence[1] === [] ? [self::ABSENT, $absence[0]] : null;
+			return $absence[1] === [] && !$reference->isProven() ? [self::ABSENT, $absence[0]] : null;
 		}
 
 		$mismatch = $this->mismatchAcross($forms, $reference, $name, $rowsProven);
@@ -88,7 +88,8 @@ final class MacroVerdict
 		$ofSubclass = null;
 		foreach ($forms as $form) {
 			$containerPath = $reference->getContainerPath();
-			if ($form->lookup($containerPath, $name, $rowsProven) === ResolvedForm::LOOKUP_PRESENT) {
+			$walk = $form->walk($containerPath, $name, $rowsProven, $reference->getProofs());
+			if ($walk[0] === ResolvedForm::LOOKUP_PRESENT) {
 				$identity = $form->identify($containerPath, $name, $rowsProven, true);
 				if ($identity === null || $this->suitability->mismatch($reference->getKind(), $identity) === null) {
 					continue;
@@ -150,7 +151,7 @@ final class MacroVerdict
 		$renderers = $unresolved;
 		foreach ($forms as $at => $form) {
 			$renderers[] = $form->getRendererClass();
-			$walk = $form->walk($containerPath, $name, $rowsProven);
+			$walk = $form->walk($containerPath, $name, $rowsProven, $reference->getProofs());
 			if (ResolvedForm::leavesAt($walk, $containerPath)) {
 				if ($walk[0] === ResolvedForm::WALK_OPEN) {
 					$walks[$at] = [$owners[$at], $walk];
@@ -170,7 +171,14 @@ final class MacroVerdict
 		$renderers = self::sorted($renderers);
 
 		$absent = [];
-		if ($unresolved !== [] || !$atEnd || AbsenceJoin::of($forms, $containerPath, $name, $rowsProven) === null) {
+		if (
+			!$reference->isProven()
+			&& (
+				$unresolved !== []
+				|| !$atEnd
+				|| AbsenceJoin::of($forms, $containerPath, $name, $rowsProven) === null
+			)
+		) {
 			$evidence = self::evidence($walks, $unresolved, []);
 			if (
 				$evidence !== null
@@ -246,7 +254,7 @@ final class MacroVerdict
 	}
 
 	/**
-	 * What the walks of a name say on each form: where it is, where it provably is not, and the forms open for it with
+	 * What the walks of a name say on each form: where it is, where it provably is not, both where on some paths, and the forms open for it with
 	 * their reasons. Null where a walk has no answer at all, unless only the kind is asked ($kinds), when the forms
 	 * fitting the macro are given and every other one is of no known kind.
 	 *
@@ -267,7 +275,10 @@ final class MacroVerdict
 			'unresolved' => $unresolved,
 		];
 		foreach ($walks as $at => [$renderer, [$status, , $reasons]]) {
-			if ($status === ResolvedForm::LOOKUP_ABSENT) {
+			if ($status === ResolvedForm::WALK_PARTLY && !$kinds) {
+				$evidence['present'][] = $renderer;
+				$evidence['lacking'][] = $renderer;
+			} elseif ($status === ResolvedForm::LOOKUP_ABSENT) {
 				$evidence['lacking'][] = $renderer;
 			} elseif ($status === ResolvedForm::WALK_OPEN) {
 				$evidence['open'][$renderer] = array_values(

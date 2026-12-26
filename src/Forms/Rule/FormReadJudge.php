@@ -33,6 +33,7 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassLike;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
@@ -462,18 +463,10 @@ final class FormReadJudge
 
 		if (
 			!$isValues
-			&& self::presence($shape, $name) === Certainty::MAYBE
+			&& ShapePath::heldPresence($shape, $name) === Certainty::MAYBE
 			&& !$this->addedBefore($node, $name, $displayName, $scope)
 		) {
-			return $caught ? FormReadVerdict::none() : FormReadVerdict::possible(
-				RuleErrorBuilder::message("Form component '" . $displayName . "' may not exist.")
-					->identifier('orisai.nette.component.possiblyNoSuchComponent')
-					->tip(
-						'The form holds it on some paths only. Check it with isset() or getComponent($name, false) first.',
-					)
-					->line($node->getStartLine())
-					->build(),
-			);
+			return $this->heldOnSomePaths($displayName, $node, $scope);
 		}
 
 		if (isset($slots[$name])) {
@@ -594,7 +587,7 @@ final class FormReadJudge
 			$walk->isLeaf()
 			|| $walk->getOutcome() === ComponentPathWalk::OUTCOME_MISSING
 		) {
-			return $this->classifyLeaf(
+			$verdict = $this->classifyLeaf(
 				$walk->getShape(),
 				$walk->getSegment(),
 				$node,
@@ -603,9 +596,89 @@ final class FormReadJudge
 				$scope,
 				$walk->isLeaf() ? $instance : null,
 			);
+
+			return $verdict->isNone() && $this->throughPossiblyMissing($shape, $segments, $node, $displayName, $scope)
+				? $this->heldOnSomePaths($displayName, $node, $scope)
+				: $verdict;
 		}
 
 		return FormReadVerdict::none();
+	}
+
+	/**
+	 * Whether a joined name leads through a container the form holds on some paths only and no check proves.
+	 *
+	 * @param non-empty-list<string> $segments
+	 */
+	private function throughPossiblyMissing(
+		FormShape $shape,
+		array $segments,
+		Expr $node,
+		string $displayName,
+		Scope $scope
+	): bool
+	{
+		if (!$node instanceof ArrayDimFetch && !$node instanceof MethodCall) {
+			return false; // @codeCoverageIgnore a joined name is read by an offset or a call
+		}
+
+		$current = $shape;
+		$path = [];
+		foreach (array_slice($segments, 0, -1) as $segment) {
+			$path[] = $segment;
+			if (
+				ShapePath::heldPresence($current, $segment) === Certainty::MAYBE
+				&& implode('-', $segments) === $displayName
+				&& !$this->provenAt($node->var, $path, $scope)
+				&& !$this->addedBefore($node, $displayName, $displayName, $scope)
+			) {
+				return true;
+			}
+
+			$current = $current->getContainers()[$segment] ?? null;
+			if ($current === null) {
+				return false;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Whether the scope proves the component at the path, by whichever split of it into names.
+	 *
+	 * @param non-empty-list<string> $path
+	 */
+	private function provenAt(Expr $receiver, array $path, Scope $scope): bool
+	{
+		for ($length = count($path); $length > 0; $length--) {
+			$name = new String_(implode('-', array_slice($path, 0, $length)));
+			$rest = array_slice($path, $length);
+			if (
+				$rest === []
+					? ExistenceGuard::guarded($receiver, $name, $scope)
+					: $this->provenAt(new ArrayDimFetch($receiver, $name), $rest, $scope)
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private function heldOnSomePaths(string $displayName, Expr $node, Scope $scope): FormReadVerdict
+	{
+		return ExistenceGuard::caught($node, $scope, $this->reflectionProvider)
+			? FormReadVerdict::none()
+			: FormReadVerdict::possible(
+				RuleErrorBuilder::message("Form component '" . $displayName . "' may not exist.")
+					->identifier('orisai.nette.component.possiblyNoSuchComponent')
+					->tip(
+						'The form holds it on some paths only. Check it with isset() or getComponent($name, false) first.',
+					)
+					->line($node->getStartLine())
+					->build(),
+			);
 	}
 
 	/**
@@ -800,23 +873,6 @@ final class FormReadJudge
 			$shape->getUnknown()->getReasons(),
 			$shape->getUnknown()->getNameReasons(),
 		))));
-	}
-
-	private static function presence(FormShape $shape, string $name): ?string
-	{
-		if (isset($shape->getSlots()[$name])) {
-			return $shape->getSlots()[$name]->getPresence();
-		}
-
-		if (isset($shape->getContainers()[$name])) {
-			return $shape->getContainerPresence()[$name] ?? Certainty::HAPPENS;
-		}
-
-		if (isset($shape->getReplicators()[$name])) {
-			return $shape->getReplicatorPresence()[$name] ?? Certainty::HAPPENS;
-		}
-
-		return isset($shape->getComponentTypes()[$name]) ? $shape->componentTypePresence($name) : null;
 	}
 
 }

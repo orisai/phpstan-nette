@@ -202,11 +202,21 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 		$closedAbstract['AbstractEmpty'] = [
 			...self::MISSING,
 			...self::possibly(
-				[...self::HELD, ...self::MISMATCHED],
+				self::MISMATCHED,
 				'It is missing on the form of AbstractEmpty0.',
 				'the forms of AbstractEmpty1, AbstractEmptyBase',
 			),
 		];
+		$checks = ['{ifset $form[\'name\']}', '{ifset $form[\'box\']}', 'n:ifset="$form[\'name\']"'];
+		foreach (self::HELD as $index => $held) {
+			$closedAbstract['AbstractEmpty'][] = self::possibly(
+				[$held],
+				'It exists on the form of AbstractEmptyBase on some paths only. It is missing on the form of AbstractEmpty0.'
+					. " Check it with $checks[$index] first.",
+				'the form of AbstractEmpty1',
+			)[0];
+		}
+
 		$mixed = 'The form of AbstractMixed1 is not resolved.';
 		$closedAbstract['AbstractMixed'] = [
 			...self::possibly(
