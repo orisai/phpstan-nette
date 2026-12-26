@@ -128,6 +128,9 @@ final class ScopeValueTyper implements ExpressionTypes
 
 	private OpenQuestions $questions;
 
+	/** @var array<string, Type|null> the types the spelled descriptions read back as */
+	private array $readBack = [];
+
 	/** @var array<string, Type> */
 	private array $parsed = [];
 
@@ -265,7 +268,25 @@ final class ScopeValueTyper implements ExpressionTypes
 			return 'mixed';
 		}
 
-		$plain = TypeTraverser::map($type, static function (Type $type, callable $traverse): Type {
+		$plain = self::plain($type);
+		$description = $plain->describe(VerbosityLevel::precise());
+
+		return self::isSpelled($description)
+			&& ($readBack === null || self::readsBack($description, $plain, $readBack))
+			? $description
+			: 'mixed';
+	}
+
+	private static function isSpelled(string $description): bool
+	{
+		return strpos($description, '*') === false
+			&& strpos($description, '@') === false
+			&& PhpDocTypeQualifier::parse($description) !== null;
+	}
+
+	private static function plain(Type $type): Type
+	{
+		return TypeTraverser::map($type, static function (Type $type, callable $traverse): Type {
 			if ($type instanceof HandedType) {
 				return $type->spelled();
 			}
@@ -303,18 +324,6 @@ final class ScopeValueTyper implements ExpressionTypes
 
 			return $traversed;
 		});
-
-		$description = $plain->describe(VerbosityLevel::precise());
-		if (
-			strpos($description, '*') !== false
-			|| strpos($description, '@') !== false
-			|| PhpDocTypeQualifier::parse($description) === null
-			|| ($readBack !== null && !self::readsBack($description, $plain, $readBack))
-		) {
-			return 'mixed';
-		}
-
-		return $description;
 	}
 
 	/**
@@ -347,7 +356,32 @@ final class ScopeValueTyper implements ExpressionTypes
 
 	public function describeReadable(Type $type): string
 	{
-		return self::describe($type, $this->typeStringResolver);
+		if ($type instanceof NeverType) {
+			return 'mixed';
+		}
+
+		$plain = self::plain($type);
+		$description = $plain->describe(VerbosityLevel::precise());
+		if (!array_key_exists($description, $this->readBack)) {
+			$this->readBack[$description] = $this->readBack($description);
+		}
+
+		$read = $this->readBack[$description];
+
+		return $read !== null && $read->isSuperTypeOf($plain)->yes() ? $description : 'mixed';
+	}
+
+	private function readBack(string $description): ?Type
+	{
+		if (!self::isSpelled($description)) {
+			return null;
+		}
+
+		try {
+			return $this->typeStringResolver->resolve($description);
+		} catch (Throwable $e) {
+			return null;
+		}
 	}
 
 	/**
@@ -355,7 +389,7 @@ final class ScopeValueTyper implements ExpressionTypes
 	 */
 	public function describeStated(Type $type): string
 	{
-		$description = self::describe($type, $this->typeStringResolver);
+		$description = $this->describeReadable($type);
 
 		return (strpos($description, 'mixed') !== false && self::isLostIn($type, $description) ? self::UNSTATED : '')
 			. $description;
