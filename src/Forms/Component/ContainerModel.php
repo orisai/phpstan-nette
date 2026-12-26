@@ -117,6 +117,8 @@ final class ContainerModel
 
 	private PassedArguments $passedArguments;
 
+	private Subtypes $containers;
+
 	public function __construct(
 		Parser $parser,
 		FormShapeCache $cache,
@@ -126,6 +128,7 @@ final class ContainerModel
 		ReflectionProvider $reflectionProvider
 	)
 	{
+		$this->containers = new Subtypes(NetteContainer::class);
 		$this->passedArguments = new PassedArguments($reflectionProvider);
 		$this->shapes = $shapes;
 		$this->questions = $questions;
@@ -2095,38 +2098,45 @@ final class ContainerModel
 	 * The type of a bare handler-param variable narrowed to the registered form's constructed class, where that is
 	 * strictly more specific than the declared parameter type and the variable still holds what the parameter was given.
 	 *
+	 * @param Scope&DependencyTracker $scope
 	 * @return Type|null null when the variable is no Form/Container parameter, the class is unresolvable or no strict subtype, the variable may be rebound, and inside an anonymous function, whose parameters may shadow the method's
 	 */
 	public function handlerParamType(Variable $node, Scope $scope): ?Type
 	{
-		$this->evictOnFileChange($scope->getFile());
-
+		$name = $node->name;
 		if (
-			!is_string($node->name)
-			|| $node->name === 'this'
+			!is_string($name)
+			|| $name === 'this'
 			|| !$scope->isInClass()
 			|| $scope->getFunctionName() === null
 			|| $scope->isInAnonymousFunction()
-			|| !$scope->hasVariableType($node->name)->yes()
+			|| !$scope->hasVariableType($name)->yes()
 		) {
 			return null;
 		}
 
-		$current = $scope->getVariableType($node->name);
-		$class = $this->handlerParamClass(
-			$scope->getClassReflection()->getName(),
-			$scope->getFunctionName(),
-			$node->name,
-			$current,
-			$scope,
-		);
-		if ($class === null || !ValuesOrigin::parameterAt($this, $node, $node, $scope)) {
+		$current = $scope->getVariableType($name);
+		if (!$this->containers->areNamedBy($current)) {
 			return null;
 		}
 
-		$narrowed = TypeCombinator::intersect($current, TypeCombinator::addNull(new ObjectType($class)));
+		$ownerClass = $scope->getClassReflection()->getName();
+		$function = $scope->getFunctionName();
 
-		return $narrowed instanceof NeverType || $narrowed->equals($current) ? null : $narrowed;
+		return $this->trackDependencies(
+			$scope,
+			function () use ($node, $name, $current, $ownerClass, $function, $scope): ?Type {
+				$this->evictOnFileChange($scope->getFile());
+				$class = $this->handlerParamClass($ownerClass, $function, $name, $current, $scope);
+				if ($class === null || !ValuesOrigin::parameterAt($this, $node, $node, $scope)) {
+					return null;
+				}
+
+				$narrowed = TypeCombinator::intersect($current, TypeCombinator::addNull(new ObjectType($class)));
+
+				return $narrowed instanceof NeverType || $narrowed->equals($current) ? null : $narrowed;
+			},
+		);
 	}
 
 	private function handlerParamClass(
