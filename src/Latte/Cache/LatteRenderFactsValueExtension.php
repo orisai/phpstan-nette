@@ -12,6 +12,7 @@ use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use Throwable;
 use function array_intersect_key;
 use function array_map;
+use function array_unique;
 use function get_class;
 use function is_array;
 use function is_string;
@@ -89,7 +90,7 @@ final class LatteRenderFactsValueExtension implements ResultCacheValueExtension
 		if ($this->replacement->getCopy() !== null) {
 			$readSet = $data['readSet'];
 			$data = $this->byProject($data);
-			$data['readSet'] = array_map([$this->replacement, 'toProject'], $readSet);
+			$data['readSet'] = array_unique(array_map([$this->replacement, 'toProject'], $readSet));
 			sort($data['readSet'], SORT_STRING);
 		}
 
