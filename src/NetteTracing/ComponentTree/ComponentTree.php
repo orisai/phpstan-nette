@@ -90,10 +90,6 @@ final class ComponentTree
 			}
 		}
 
-		if (!self::isArrayAccess($method)) {
-			return null;
-		}
-
 		$operations = [
 			'offsetget' => [self::READ, 0, null, null],
 			'offsetexists' => [self::EXISTS, 0, null, null],
@@ -101,7 +97,7 @@ final class ComponentTree
 			'offsetunset' => [self::UNSET, 0, null, null],
 		];
 
-		return $operations[$name] ?? null;
+		return isset($operations[$name]) && self::isArrayAccess($method) ? $operations[$name] : null;
 	}
 
 	/**
