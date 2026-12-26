@@ -1156,9 +1156,16 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	public function beforeCall(CallLike $call, Frame $frame, PathState $state): PathState
 	{
 		$state = $this->tree->beforeCall($call, $frame, $this->heldInProperties($call, $frame, $state));
-		$this->attaching[$frame->activation()] = $call instanceof MethodCall
+		if (
+			$call instanceof MethodCall
 			&& $call->name instanceof Identifier
-			&& in_array($call->name->toLowerString(), ['addcomponent', 'offsetset'], true);
+			&& in_array($call->name->toLowerString(), ['addcomponent', 'offsetset'], true)
+		) {
+			$this->attaching[$frame->activation()] = true;
+		} else {
+			unset($this->attaching[$frame->activation()]);
+		}
+
 		if (
 			!($call instanceof MethodCall || $call instanceof NullsafeMethodCall)
 			|| !$call->name instanceof Identifier
