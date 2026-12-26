@@ -297,6 +297,14 @@ deliberate defensive markup.
 - `n:ifset` marks the references of its own element both ways: Latte streams `n:name` and `n:ifset` in source order and
   either may come first.
 
+- **A condition equal to the one a part was added under is no guard.** `{if $inlineEdit}` in a template of
+  ublaboo/datagrid repeats the condition of `createComponentFilter()`, evaluated when the form is created, while the
+  template's variable is read when the grid renders. Only three things prove a part: a check of the part, one evaluation
+  the part and the variable are both derived from with no write between, or a variable computed from the form. The
+  grid's features have none of them: `addInlineEdit()`, `setPagination()` and `setAutoSubmit()` are public and may run
+  between the two, in a handler, `onRender`, a subclass, a package or by a computed name, which no scan of the
+  analysed code excludes (`DatagridFilterFormSpawnTest`).
+
 ## The mutation surface
 
 The closed verdict rests on one contract: a component whose interior can change from outside its builder is not closed.

@@ -256,6 +256,10 @@ A template handed to the grid by its path is checked as the grid's templates inc
 - Hand the grid an absolute path (`__DIR__ . '/column.latte'`). A file that does not exist is
   `orisai.nette.latte.templateMissing`; a relative path or one that is not a constant string
   `orisai.nette.latte.fileDiscoveryOpaque`.
+- In a template of a grid, the parts of the filter form a feature adds (`submit` and `cancel` of `inline_edit` and
+  `inline_add`, `perPage`, `perPage_submit`, `submit` of the filters) may not exist, inside `{if $inlineEdit}` or
+  `{if $control->isPaginated()}` as well: the feature may be switched after the form is created. Check the part itself:
+  `{ifset $filter['inline_edit']['submit']}{input $filter['inline_edit']['submit']}{/ifset}`.
 - `DataGrid::setTemplateFile()` and the tree view are not modelled. Do not register a template locator for the
   modelled calls.
 

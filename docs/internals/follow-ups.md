@@ -192,6 +192,9 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   `setItemsDetail()` returns (`getItemsDetail()`). A template locator for a modelled call adds a render of its own —
   `DatagridModel`, `TemplateEffects::recordBindings()`, `RenderFactsAssembler::withBindings()`,
   `TemplateEdgeIndex::bindingEdges()`.
+- **A container of a form of several renderers** — `$filter['inline_edit']['submit']` on a union of handed forms is
+  `offsetAccess.nonOffsetAccessible` on `IComponent`: the first hop loses the container's class — the offset type of a
+  union of `FormShapeType`.
 - **Filters, functions and tags of a render of an unknown file** — an engine that registers a filter and renders a file
   no path names gives the filter to no template, so a template a known render renders without it reports the filter as
   certainly unknown; give it as possibly known by its name, as the variables are
