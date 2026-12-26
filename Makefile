@@ -33,6 +33,7 @@ PHPSTAN_CONFIG=tools/phpstan.neon
 PHPSTAN_BASELINE_CONFIG=tools/phpstan.baseline.neon
 endif
 # tools/tally/compare.php runs on the primary vendor only (make bench-compare), which a profile does not install.
+# tools/tally/native.php is left out: FFI's values have no types.
 PHPSTAN_PATHS=src tests tools/corpus tools/tally/tally.php tools/tally/accept.php $(if $(PROFILE),,tools/tally/compare.php) $(SMOKE_PATHS)
 
 ## Install
@@ -64,12 +65,12 @@ profile: ## Install a dependency profile into vendor-<name>: make profile PROFIL
 cs: ## Check PHP files coding style
 	mkdir -p var/tools/PHP_CodeSniffer
 	$(PHPCS_PREPARE)
-	$(PROFILE_ENV) $(PRE_PHP) "$(VENDOR_DIR)/bin/phpcs" src tests tools/corpus tools/tally/tally.php tools/tally/accept.php tools/tally/compare.php $(SMOKE_PATHS) --standard=$(PHPCS_CONFIG) --parallel=$(LOGICAL_CORES) $(ARGS)
+	$(PROFILE_ENV) $(PRE_PHP) "$(VENDOR_DIR)/bin/phpcs" src tests tools/corpus tools/tally/tally.php tools/tally/accept.php tools/tally/compare.php tools/tally/native.php $(SMOKE_PATHS) --standard=$(PHPCS_CONFIG) --parallel=$(LOGICAL_CORES) $(ARGS)
 
 csf: ## Fix PHP files coding style
 	mkdir -p var/tools/PHP_CodeSniffer
 	$(PHPCS_PREPARE)
-	$(PROFILE_ENV) $(PRE_PHP) "$(VENDOR_DIR)/bin/phpcbf" src tests tools/corpus tools/tally/tally.php tools/tally/accept.php tools/tally/compare.php $(SMOKE_PATHS) --standard=$(PHPCS_CONFIG) --parallel=$(LOGICAL_CORES) $(ARGS)
+	$(PROFILE_ENV) $(PRE_PHP) "$(VENDOR_DIR)/bin/phpcbf" src tests tools/corpus tools/tally/tally.php tools/tally/accept.php tools/tally/compare.php tools/tally/native.php $(SMOKE_PATHS) --standard=$(PHPCS_CONFIG) --parallel=$(LOGICAL_CORES) $(ARGS)
 
 lint: ## Check src parses on PHP 7.4, the oldest supported version (the Latte 3 adapter needs PHP 8): make lint LINT_PHP=php7.4
 	find src -name '*.php' -not -path 'src/Latte/Version/Latte3/*' -print0 | xargs -0 -n1 -P$(LOGICAL_CORES) $(LINT_PHP) -d display_errors=stderr -l > /dev/null
@@ -169,6 +170,9 @@ bench: ## Count the benchmarks' instructions with Tally on the primary vendor, P
 
 bench-compare: ## Compare two runs of make bench case by case: make bench-compare BASE=var/tally/before HEAD=var/tally/after [ARGS=--markdown]
 	$(PRE_PHP) tools/tally/compare.php $(ARGS) $(BASE) $(HEAD)
+
+bench-native: ## Compare checkouts or commits by the processor's own instruction counter, in seconds: make bench-native BASE=v1.x [HEAD=". <another>"] [ARGS="--filter=F1 --runs=2 --jobs=8"]
+	$(PRE_PHP) tools/tally/native.php $(ARGS) $(BASE) $(or $(HEAD),.)
 
 bench-accept: ## Write the counts of every case of a run into the benchmarks' expectations, from CI only: make bench-accept RESULTS=<downloaded artifact>
 	$(PRE_PHP) $(TALLY) accept --config=$(TALLY_ACCEPT_CONFIG) $(RESULTS)

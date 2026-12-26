@@ -75,6 +75,20 @@ make bench BENCH_OUT=var/tally/after               # on the change
 make bench-compare BASE=var/tally/before HEAD=var/tally/after
 ```
 
+To choose between changes while working, compare them natively, without Valgrind, in seconds instead of minutes:
+
+```
+make bench-native BASE=v1.x                         # the working tree against a commit
+make bench-native BASE=v1.x HEAD=". ../candidate"   # several checkouts against one
+make bench-native BASE=v1.x ARGS="--filter=F1 --runs=3 --jobs=8"
+```
+
+`tools/tally/native.php` runs each case in a process of its own and reads the processor's counter of the instructions
+the process itself executes (`perf_event_open`, so Linux with `kernel.perf_event_paranoid` at most 2, and PHP's FFI),
+keeping the fewest of the runs. A commit is checked out with a copy of this checkout's dependencies, so both sides run
+on one set. The counts hold under load and repeat to about 0.1 %; they are not Tally's (no cycles, and
+nothing of the processes a case forks), so an expectation never comes from them.
+
 `make bench` fails only when a case is slower than a committed expectation or is not measured; without expectations
 every case is new and passes. Run it at low load anyway: the counts do not care, but the suite takes every CPU. On a
 32-CPU machine with PHP 8.4 the suite takes about 8.5 minutes wall-clock, 37 CPU minutes; each case runs natively first
