@@ -1281,7 +1281,7 @@ final class ContainerModel
 		$method = $scope->getFunctionName();
 		$assigns = [];
 		foreach ($ownerNode->getMethods() as $registering) {
-			foreach ((new NodeFinder())->findInstanceOf($registering->stmts ?? [], Assign::class) as $assign) {
+			foreach ($this->nodesInMethodBody($registering, Assign::class) as $assign) {
 				$var = $assign->var;
 				if ($var instanceof ArrayDimFetch) {
 					$var = $var->var;
@@ -1862,14 +1862,14 @@ final class ContainerModel
 
 	private function returnsVariable(ClassMethod $method, string $name): bool
 	{
-		$stmts = $method->getStmts() ?? [];
-		$innerIds = ClosureScope::innerNodeIds($stmts);
-		foreach ((new NodeFinder())->findInstanceOf($stmts, Return_::class) as $return) {
-			if (
-				!isset($innerIds[spl_object_id($return)])
-				&& $return->expr instanceof Variable
-				&& $return->expr->name === $name
-			) {
+		$inner = null;
+		foreach ($this->nodesInMethodBody($method, Return_::class) as $return) {
+			if (!$return->expr instanceof Variable || $return->expr->name !== $name) {
+				continue;
+			}
+
+			$inner ??= ClosureScope::innerNodeIds($method->getStmts() ?? []);
+			if (!isset($inner[spl_object_id($return)])) {
 				return true;
 			}
 		}
