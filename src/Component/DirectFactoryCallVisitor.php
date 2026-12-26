@@ -32,6 +32,10 @@ final class DirectFactoryCallVisitor extends NodeVisitorAbstract
 
 	public function enterNode(Node $node): ?Node
 	{
+		if (!$node instanceof Expr) {
+			return null;
+		}
+
 		if ($node instanceof Assign && $node->var instanceof ArrayDimFetch) {
 			self::mark($node->expr, $node->var->var);
 
@@ -55,13 +59,14 @@ final class DirectFactoryCallVisitor extends NodeVisitorAbstract
 		if (
 			!($node instanceof MethodCall || $node instanceof NullsafeMethodCall || $node instanceof StaticCall)
 			|| !$node->name instanceof Identifier
-			|| $node->isPartialFunctionApplication()
 		) {
 			return null;
 		}
 
-		$value = self::VALUE_ARGUMENTS[strtolower($node->name->toString())] ?? null;
-		$arg = $value === null ? null : self::argument($node->getArgs(), $value[0], $value[1]);
+		$value = self::VALUE_ARGUMENTS[strtolower($node->name->name)] ?? null;
+		$arg = $value === null || $node->isPartialFunctionApplication()
+			? null
+			: self::argument($node->getArgs(), $value[0], $value[1]);
 		if ($arg === null) {
 			return null;
 		}
