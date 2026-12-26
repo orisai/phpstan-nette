@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\OutsideTemplateWriteIndex;
 use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\TemplatePropertyJudge;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\OrphanTemplates;
+use OriPhpstan\Nette\Support\ConfiguredCalls;
 use OriPhpstan\Nette\Support\StoringFileReader;
 use OriPhpstan\Trace\Support\FirstPartyFileReader;
 use OriPhpstan\Trace\Support\ForkedRunner;
@@ -81,6 +82,8 @@ final class PreAnalysisIndexBuilder
 
 	private ?OutsideTemplateWriteIndex $outsideWrites;
 
+	private ?ConfiguredCalls $configured;
+
 	/**
 	 * @param list<string> $paths
 	 * @param list<FirstPartyFileReader> $readers
@@ -101,9 +104,11 @@ final class PreAnalysisIndexBuilder
 		?SpawnedJob $job = null,
 		int $nonRenderingUnitsPerSpawnedWorker = self::NON_RENDERING_UNITS_PER_SPAWNED_WORKER,
 		int $walkedUnitsPerSpawnedWorker = self::WALKED_UNITS_PER_SPAWNED_WORKER,
-		?OutsideTemplateWriteIndex $outsideWrites = null
+		?OutsideTemplateWriteIndex $outsideWrites = null,
+		?ConfiguredCalls $configured = null
 	)
 	{
+		$this->configured = $configured;
 		$this->outsideWrites = $outsideWrites;
 		$this->templateProperties = $templateProperties;
 		$this->paths = $paths;
@@ -276,6 +281,11 @@ final class PreAnalysisIndexBuilder
 			if ($this->recordSource->cachedFactsFor($unit) === null) {
 				$pending[] = $unit;
 			}
+		}
+
+		if ($readerFiles === null && $pending !== [] && $this->configured !== null) {
+			// The walks ask for the names: read here, no worker parses the containers.
+			$this->configured->methodNames();
 		}
 
 		$kind = $readerFiles === null ? PreAnalysisFactsJob::WALK : PreAnalysisFactsJob::NON_RENDERING;

@@ -1,13 +1,10 @@
 # Requires shipmonk/dead-code-detector: include this file next to extension.neon so services the
 # analysed container constructs, calls in setup or passes to factories are not reported as dead.
 services:
-	-
-		class: OriPhpstan\Nette\Dic\DeadCode\ContainerUsageExtractor
-
 	orisai.nette.dic.deadCodeUsages:
 		class: OriPhpstan\Nette\Dic\DeadCode\DicUsageProvider
 		arguments:
-			questions: @orisai.trace.openQuestions
+			containers: @orisai.nette.dic.containerUsages
 		tags:
 			- shipmonk.deadCode.memberUsageProvider
 

@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Dic\Metadata;
 
 use FilesystemIterator;
-use OriPhpstan\Nette\Dic\DeadCode\ContainerUsageExtractor;
+use OriPhpstan\Nette\Dic\DeadCode\ContainerUsages;
 use OriPhpstan\Nette\Support\ConfiguredCalls;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -30,7 +30,7 @@ final class ConfiguredMethodNames implements ConfiguredCalls
 
 	private MultiContainerRegistry $registry;
 
-	private ContainerUsageExtractor $extractor;
+	private ContainerUsages $containers;
 
 	/** @var list<string> */
 	private array $paths;
@@ -44,13 +44,13 @@ final class ConfiguredMethodNames implements ConfiguredCalls
 	 */
 	public function __construct(
 		MultiContainerRegistry $registry,
-		ContainerUsageExtractor $extractor,
+		ContainerUsages $containers,
 		array $analysedPaths,
 		array $firstPartyPaths
 	)
 	{
 		$this->registry = $registry;
-		$this->extractor = $extractor;
+		$this->containers = $containers;
 		$this->paths = [...$analysedPaths, ...$firstPartyPaths];
 	}
 
@@ -84,7 +84,7 @@ final class ConfiguredMethodNames implements ConfiguredCalls
 		try {
 			$active = $this->registry->isActive();
 			foreach ($active ? $this->registry->getContainerFilePaths() : [] as $file) {
-				foreach ($this->extractor->extractFromFile($file) as $methods) {
+				foreach ($this->containers->of($file) as $methods) {
 					foreach ($methods as $method => $_) {
 						$names[strtolower($method)] = true;
 					}

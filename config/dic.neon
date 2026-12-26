@@ -89,12 +89,19 @@ services:
 		tags:
 			- phpstan.rules.rule
 
+	orisai.nette.dic.containerUsages:
+		class: OriPhpstan\Nette\Dic\DeadCode\ContainerUsages
+		arguments:
+			extractor: OriPhpstan\Nette\Dic\DeadCode\ContainerUsageExtractor()
+			questions: @orisai.trace.openQuestions
+		autowired: false
+
 	# The methods a DI configuration may call, for the outside adds.
 	orisai.nette.configuredCalls:
 		class: OriPhpstan\Nette\Dic\Metadata\ConfiguredMethodNames
 		arguments:
 			registry: @dicContainerRegistry
-			extractor: OriPhpstan\Nette\Dic\DeadCode\ContainerUsageExtractor()
+			containers: @orisai.nette.dic.containerUsages
 			analysedPaths: %paths%
 			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 		autowired: false
