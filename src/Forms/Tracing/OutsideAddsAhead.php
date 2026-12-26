@@ -2,29 +2,32 @@
 
 namespace OriPhpstan\Nette\Forms\Tracing;
 
+use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Support\AheadAnswers;
 
 final class OutsideAddsAhead implements AheadAnswers
 {
 
-	private bool $enabled;
+	private ?TracedFormShapes $shapes;
 
-	private TracedFormShapes $shapes;
-
-	public function __construct(bool $enabled, TracedFormShapes $shapes)
+	/**
+	 * @param FormShapes $shapes others than the traced ones have no questions
+	 */
+	public function __construct(bool $enabled, FormShapes $shapes)
 	{
-		$this->enabled = $enabled;
-		$this->shapes = $shapes;
+		$this->shapes = $enabled && $shapes instanceof TracedFormShapes ? $shapes : null;
 	}
 
 	public function questions(): array
 	{
-		return $this->enabled ? $this->shapes->outsideQuestions() : [];
+		return $this->shapes === null ? [] : $this->shapes->outsideQuestions();
 	}
 
 	public function settle(string $question): void
 	{
-		$this->shapes->settleOutside($question);
+		if ($this->shapes !== null) {
+			$this->shapes->settleOutside($question);
+		}
 	}
 
 }
