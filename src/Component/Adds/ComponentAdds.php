@@ -15,6 +15,7 @@ use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Component\Tree\ComponentRemovals;
 use OriPhpstan\Nette\Support\ComponentModelPackages;
+use OriPhpstan\Nette\Support\NamedMethods;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PackageType;
@@ -1054,10 +1055,8 @@ final class ComponentAdds implements ChildAdds
 
 		$native = $class->getNativeReflection();
 		$factories = [];
-		foreach ($native->getMethods() as $method) {
-			if (strncmp(strtolower($method->getName()), 'createcomponent', 15) === 0) {
-				$factories[] = $method->getName();
-			}
+		foreach (NamedMethods::startingWith($native, 'createComponent') as $method) {
+			$factories[] = $method->getName();
 		}
 
 		return [
@@ -4484,11 +4483,10 @@ final class ComponentAdds implements ChildAdds
 		}
 
 		$methods = [];
-		foreach ($native->getMethods() as $method) {
+		foreach (NamedMethods::declaredBy($native) as $method) {
 			$name = $method->getName();
 			if (
-				$method->getDeclaringClass()->getName() !== $native->getName()
-				|| $method->isStatic()
+				$method->isStatic()
 				|| $method->isPrivate()
 				|| !$parent->hasMethod($name)
 			) {

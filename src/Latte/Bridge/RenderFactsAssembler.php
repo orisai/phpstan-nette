@@ -1197,15 +1197,15 @@ final class RenderFactsAssembler
 				continue;
 			}
 
-			$file = $method->getFileName();
-			if ($file === false || !$this->isUnderAppRoot($file)) {
-				continue;
-			}
-
 			$name = $method->getName();
 			$view = self::dispatchSuffixOf($name, self::ACTION_METHOD_PREFIX)
 				?? self::dispatchSuffixOf($name, self::RENDER_METHOD_PREFIX);
 			if ($view === null) {
+				continue;
+			}
+
+			$file = $method->getFileName();
+			if ($file === false || !$this->isUnderAppRoot($file)) {
 				continue;
 			}
 
