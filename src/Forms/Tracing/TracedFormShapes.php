@@ -266,6 +266,21 @@ final class TracedFormShapes implements FormShapes
 		return $hooks;
 	}
 
+	/**
+	 * The hooks tracing a body on its own, which hands forms to a template only where it names one.
+	 *
+	 * @param ClassMethod|Function_ $body
+	 */
+	private function bodyHooks($body): FormsTraceHooks
+	{
+		$hooks = $this->hooks();
+		if (TemplateFormAccess::namesTemplate($body)) {
+			$hooks->keepHandedResults();
+		}
+
+		return $hooks;
+	}
+
 	public function shapeOf(string $ownerClass, string $path): ShapeAnswer
 	{
 		$ownerClass = $this->canonical($ownerClass);
@@ -595,7 +610,7 @@ final class TracedFormShapes implements FormShapes
 			$node->getStartFilePos(),
 			$node->getEndFilePos(),
 		);
-		$hooks = $this->hooks();
+		$hooks = $this->bodyHooks($node);
 		$composer = new Composer(
 			$this->reflectionProvider,
 			$this->summaries,
@@ -739,7 +754,7 @@ final class TracedFormShapes implements FormShapes
 
 		$this->bodiesTraced++;
 		$positions = new BodyPositions($file, $node->getStartFilePos(), 0, PHP_INT_MAX);
-		$hooks = $this->hooks();
+		$hooks = $this->bodyHooks($node);
 		$composer = new Composer(
 			$this->reflectionProvider,
 			$this->summaries,
@@ -781,7 +796,7 @@ final class TracedFormShapes implements FormShapes
 			$node->getStartFilePos(),
 			$node->getEndFilePos(),
 		);
-		$hooks = $this->hooks();
+		$hooks = $this->bodyHooks($node);
 		$composer = new Composer(
 			$this->reflectionProvider,
 			$this->summaries,
@@ -932,7 +947,7 @@ final class TracedFormShapes implements FormShapes
 			}
 		}
 
-		foreach (TemplateFormAccess::namesTemplate($node) ? HandedExpressions::in($node->stmts ?? []) : [] as $expr) {
+		foreach ($hooks->keepsHandedResults() ? HandedExpressions::in($node->stmts ?? []) : [] as $expr) {
 			$handed = [];
 			foreach ($this->handed($hooks, $positions, $expr) as $shape) {
 				$handed[] = $keep($shape);

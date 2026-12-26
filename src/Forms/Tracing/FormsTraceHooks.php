@@ -161,6 +161,8 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	/** @var array<string, array<string, class-string>> */
 	private array $tags = [];
 
+	private bool $keepsHandedResults = false;
+
 	private ?string $spent = null;
 
 	/** @var (callable(string): void)|null */
@@ -223,6 +225,19 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	public function isSpent(): bool
 	{
 		return $this->spent !== null;
+	}
+
+	/**
+	 * The results of the calls the traced body hands on stay in sight to its end.
+	 */
+	public function keepHandedResults(): void
+	{
+		$this->keepsHandedResults = true;
+	}
+
+	public function keepsHandedResults(): bool
+	{
+		return $this->keepsHandedResults;
 	}
 
 	public function keepProperty(string $name): void
@@ -452,7 +467,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
 	{
 		$state = $this->tree->leaf($stmt, $frame, $this->heldInProperties($stmt, $frame, $state));
-		if ($frame->getCaller() === null) {
+		if ($this->keepsHandedResults && $frame->getCaller() === null) {
 			$state = $this->handedResults($stmt, $frame, $state);
 		}
 
