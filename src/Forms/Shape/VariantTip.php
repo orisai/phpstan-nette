@@ -32,7 +32,7 @@ final class VariantTip
 
 		if ($lackers === []) {
 			return sprintf(
-				"%s %s it to %s on some paths only.",
+				'%s %s it to %s on some paths only.',
 				implode(', ', $holders),
 				count($holders) === 1 ? 'adds' : 'add',
 				$container === null ? 'the container' : $written,
@@ -40,7 +40,7 @@ final class VariantTip
 		}
 
 		return sprintf(
-			"The %s of %s has it, the %s of %s does not.",
+			'The %s of %s has it, the %s of %s does not.',
 			$written,
 			implode(', ', $holders),
 			$written,

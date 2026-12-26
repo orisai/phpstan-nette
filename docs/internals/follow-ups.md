@@ -173,6 +173,10 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   `$this->template->x = …` and the parameters of its `render()`; a write through a local (`$template->x`), by
   `getTemplate()` of another object or in a trait is silent — the writes of the render facts
   (`RenderContextFact::getWritesOf()`) know them, without a line.
+- **A checked component of the wrong kind** — `{ifset $form['box']}{input box}{/ifset}` of a container gets PHPStan's
+  finding on the compiled call, not `containerAsControl` — `MacroVerdict::of()` exempts a guarded reference.
+- **An `instanceof` around an `{include}` or a `{block}`** — it proves no control to the tags inside, as only `isset()`
+  is read as written — `Latte\Forms\ExistenceGuard::checkedBy()`.
 - **A component checked through a variable** — `{var $g = $control['grid']}{if $g instanceof Form}{form grid}` reports
   `{form grid}` — `FormOpeningCollector::isChecked()` looks up reads of the component, not variables holding it.
 - **A control the template adds, read by an offset** — `{do $form->addText('late')}{$form['late']}` reports `late`, and so

@@ -501,10 +501,6 @@ final class LatteFormsRule implements Rule
 		TagChecks $checks
 	): ?string
 	{
-		if ($outcome['partly'] === []) {
-			return null;
-		}
-
 		$check = self::checkOf($reference, $outcome);
 		$conditions = $checks->conditionsOf($reference);
 		$variants = [];

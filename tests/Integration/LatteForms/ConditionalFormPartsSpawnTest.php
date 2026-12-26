@@ -172,7 +172,11 @@ PHP;
 			}
 		}
 
-		$this->writeControl('Checked', "\$form->addText('other');\nif (\$this->on) {\n\$form->addText('first');\n}", $lines);
+		$this->writeControl(
+			'Checked',
+			"\$form->addText('other');\nif (\$this->on) {\n\$form->addText('first');\n}",
+			$lines,
+		);
 
 		$found = $this->certainties()['Checked.latte'];
 		foreach ($cases as $index => [$line]) {
@@ -343,7 +347,10 @@ PHP;
 		$runs = [
 			[$source, 2, true],
 			[strtr($source, ['if ($this->on) {' => 'if ($this->other) {']), 2, false],
-			[strtr($source, ['if ($this->on) {' => 'if ($this->other) {', '= $this->on;' => '= $this->other;']), 2, true],
+			[strtr(
+				$source,
+				['if ($this->on) {' => 'if ($this->other) {', '= $this->on;' => '= $this->other;'],
+			), 2, true],
 			[strtr($source, ['if ($this->on) {' => '{']), 0, false],
 			[$source, 2, true],
 		];
@@ -358,7 +365,11 @@ PHP;
 
 			self::assertCount($count, $tips, 'run ' . $index);
 			foreach ($tips as $tip) {
-				self::assertSame($told, strpos((string) $tip, 'The condition `$shown` around') !== false, "run $index: $tip");
+				self::assertSame(
+					$told,
+					strpos((string) $tip, 'The condition `$shown` around') !== false,
+					"run $index: $tip",
+				);
 			}
 		}
 	}

@@ -66,6 +66,15 @@ final class TagChecks
 	}
 
 	/**
+	 * @param list<FormTag> $collected
+	 * @param list<ControlReference> $references every reference of the template
+	 */
+	public static function of(array $collected, array $references): self
+	{
+		return new self($collected, $references);
+	}
+
+	/**
 	 * @return array<string, list<FormTag>> by template
 	 */
 	public static function collected(CollectedDataNode $node): array
@@ -78,15 +87,6 @@ final class TagChecks
 		}
 
 		return $collected;
-	}
-
-	/**
-	 * @param list<FormTag> $collected
-	 * @param list<ControlReference> $references every reference of the template
-	 */
-	public static function of(array $collected, array $references): self
-	{
-		return new self($collected, $references);
 	}
 
 	/**

@@ -32,6 +32,7 @@ use function ltrim;
  * exist where the tag stands, by the variable they are read from, and the terms of the conditions around it.
  *
  * @phpstan-type FormTag array{string, int, bool, string, list<array{string, list<string>}>, list<array{string, string}>}
+ *
  * @implements Collector<StaticCall, FormTag>
  */
 final class FormTagCheckCollector implements Collector

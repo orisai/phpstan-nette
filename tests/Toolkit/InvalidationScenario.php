@@ -28,14 +28,14 @@ final class InvalidationScenario
 
 	private const NOT_FILE_SPECIFIC = '(not file-specific)';
 
-	/** @var list<string> */
-	private array $explained = [];
-
 	/**
 	 * Far above a project's cold analysis, which Symfony's 60 s default would abort; still finite, so a hung child
 	 * fails.
 	 */
 	private const SPAWN_TIMEOUT_SECONDS = 900;
+
+	/** @var list<string> */
+	private array $explained = [];
 
 	/** @var callable(list<string>, string): string */
 	private $configFactory;

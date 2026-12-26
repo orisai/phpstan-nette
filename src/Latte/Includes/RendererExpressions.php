@@ -114,7 +114,11 @@ final class RendererExpressions
 		}
 
 		foreach ($written as $variable => $expression) {
-			$term = (string) preg_replace('~' . str_replace('$', '\$', $variable) . '\b~', str_replace('$', "\0", $expression), $term);
+			$term = (string) preg_replace(
+				'~' . str_replace('$', '\$', $variable) . '\b~',
+				str_replace('$', "\0", $expression),
+				$term,
+			);
 		}
 
 		return self::canonical(str_replace("\0", '$', $term));
@@ -227,10 +231,7 @@ final class RendererExpressions
 	 */
 	private static function isRead(Expr $expr): bool
 	{
-		while (
-			$expr instanceof PropertyFetch
-			|| $expr instanceof MethodCall
-		) {
+		while ($expr instanceof PropertyFetch || $expr instanceof MethodCall) {
 			$expr = $expr->var;
 		}
 

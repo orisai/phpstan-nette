@@ -526,7 +526,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`return new AppForm();`, a constructor adding nothing) is checked like any other; a control no resolved form is
   known to hold, where a form is open (a subclass elsewhere, an unread call, a computed name), a linked renderer
   resolves no form, or one form holds it while another lacks it, possibly
-  (`orisai.nette.component.possiblyNoSuchComponent`), and the three type checks proven on some of the forms only
+  (`orisai.nette.component.possiblyNoSuchComponent`), as is one the form's factory adds on some paths only, unless the
+  template checks the control itself (`{ifset $form['x']}`, `n:ifset`, `isset()`, `instanceof`) or a container every
+  form fills with it — the tip names the methods whose container has the child and tells a condition that reads the
+  same as the one around the add —, and the three type checks proven on some of the forms only
   possibly too (`possiblyContainerAsControl`, `possiblyControlAsContainer`, `possiblyLabellessControl`), the tip naming
   the forms it exists on, those it is missing on and the reasons each open form is open; a nested name is judged like
   PHPStan's nested offset on an array shape: inside a container only some paths attach as inside any other, and inside

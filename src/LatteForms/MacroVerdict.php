@@ -254,14 +254,13 @@ final class MacroVerdict
 	}
 
 	/**
-	 * What the walks of a name say on each form: where it is, where it provably is not, both where on some paths, and the forms open for it with
-	 * their reasons. Null where a walk has no answer at all, unless only the kind is asked ($kinds), when the forms
-	 * fitting the macro are given and every other one is of no known kind.
+	 * What the walks of a name say on each form: where it is, where it provably is not, both where it is on some paths,
+	 * and the forms open for it with their reasons.
 	 *
 	 * @param array<int, array{string, array{string, int|null, list<string>}}> $walks the renderer as tips name it and the walk of each form
 	 * @param list<string> $unresolved
 	 * @param list<int> $fitting
-	 * @return Evidence|null
+	 * @return Evidence|null null where a walk has no answer, unless only the kind is asked ($kinds)
 	 */
 	private static function evidence(array $walks, array $unresolved, array $fitting, bool $kinds = false): ?array
 	{

@@ -279,31 +279,73 @@ the pipeline reduces to `Helpers::formField(X)`:
   differently (a control and a container) has no knowable kind; an unresolved identity on any linked renderer makes the
   finding possible; a certain mismatch must be the same mismatch on every renderer (otherwise each kind found is its own
   possibly finding); a class recorded only as an interface, or as something that could still be a container, proves
-  nothing; guarded references are exempt.
+  nothing; a reference inside a check that may name it (below) is exempt.
 - Consequences: a form too open to prove absence still answers what its known components are (`$form->addText($dynamic)`
   never reports `{input nope}` but reports `{input someContainer}`), which is where most of the reach comes from; and
   presence is not part of it (a container attached on some paths is a container on every path having it).
 
-## Guarded references
+## A control held on some paths only
 
-A reference inside an existence check (`n:ifset="$form['x']"`, `{ifset $form['x']}`) is never reported: it is
-deliberate defensive markup.
+A form tag judges a name as the plain read does: a name every path adds is silent, a name some paths add is
+`possiblyNoSuchComponent`, a name no path adds `noSuchComponent`, and a form that is not traced stays not judged. The
+table of `ConditionalFormPartsSpawnTest` runs the same factories through every tag, a read in the template and a read
+in PHP and compares the certainty. A joined name (`{input box-first}`) is judged at each of its segments.
 
-- A guard covers a reference when its literal offset chain is a suffix of the reference's path (`{ifset $form['x']}`
-  covers `{input x}`; inside `{formContainer c}` a check on `$x['street']` covers `c-street`). A guard naming another
-  component covers nothing.
-- An expression that is no variable-with-offset (`{ifset $var}`, `n:ifset="$item->x"`) guards nothing.
-- A component check whose path cannot be read (`$form[$dyn]`, a compound condition) suppresses everything it encloses.
-- `n:ifset` marks the references of its own element both ways: Latte streams `n:name` and `n:ifset` in source order and
-  either may come first.
+### What proves the control
 
-- **A condition equal to the one a part was added under is no guard.** `{if $inlineEdit}` in a template of
-  ublaboo/datagrid repeats the condition of `createComponentFilter()`, evaluated when the form is created, while the
-  template's variable is read when the grid renders. Only three things prove a part: a check of the part, one evaluation
-  the part and the variable are both derived from with no write between, or a variable computed from the form. The
-  grid's features have none of them: `addInlineEdit()`, `setPagination()` and `setAutoSubmit()` are public and may run
-  between the two, in a handler, `onRender`, a subclass, a package or by a computed name, which no scan of the
-  analysed code excludes (`DatagridFilterFormSpawnTest`).
+A proof is an existence check of the control itself, or of a component under it, enclosing the tag. Two sources:
+
+- **The type of the variable in scope at the tag** (`FormTagCheckCollector` asks the compiled call's scope, so
+  `{ifset}`, `n:ifset`, `isset()`, `instanceof`, a checked `getComponent('x', false)`, `&&`, an early branch and the
+  `{else}` of a negation are PHPStan's own reading, the one a plain read gets).
+- **The enclosing checks as written** (`Latte\Forms\ExistenceProof`), for a tag whose scope the check does not reach:
+  a `{block}` or an included template inside `{ifset}` or `{if isset(…)}` is compiled to a method of its own.
+
+A check proves a control only where its expression denotes the same object:
+
+- `$form['x']`, and `$formContainer['x']` in a `{formContainer}`: the form and container open at the tag;
+- `$control['form']['x']`: the renderer's child the `{form form}` opened. Another component of the control proves
+  nothing, and neither does it for a form given by a value;
+- any other variable proves nothing, nor does `$form`, `$formContainer` or `$control` in a template that writes it.
+
+Weaker than a proof is a check that may name the component (`Latte\Forms\ExistenceGuard`): the literal offsets of any
+variable end the reference's path, or its path cannot be read (`$form[$dyn]`). It is deliberate defensive markup, so it
+hides a component no form holds and one of the wrong kind, never one held on some paths.
+
+**A condition equal to the one a part was added under proves nothing.** `{if $inlineEdit}` in a template of
+ublaboo/datagrid repeats the condition of `createComponentFilter()`, evaluated when the form is created, while the
+template's variable is read when the grid renders. The grid's `addInlineEdit()`, `setPagination()` and
+`setAutoSubmit()` are public and may run between the two, in a handler, `onRender`, a subclass, a package or by a
+computed name, which no scan of the analysed code excludes (`DatagridFilterFormSpawnTest`). One evaluation both the
+add and the variable derive from would prove it, but the form is created lazily, by a call of its own: proving that
+the call and the assignment share the value needs the order of the reads of the component, so no such proof is taken.
+
+### A check of a container
+
+A container checked for existence is one of the containers any path may put under the name, so its children are judged
+over those: a child all of them hold is silent, a child some hold is possible, a child none holds is certain where
+their contents are known. A branch join keeps the children of a container only one side has as they are there
+(`FormShape::joinBranch()`), so a container added together with its children proves them. A container added always and
+filled on some paths proves nothing of the filling.
+
+### The tip
+
+`Forms\Shape\ShapeOrigin` travels with a shape: the methods creating the container, and for each name held on some
+paths the methods adding it with the condition around the add. It is recorded in the trace as the calls alone
+(`ComponentAdds`); `Forms\Tracing\AddConditions` reads the conditions off the syntax when a shape is projected, for the
+names held on some paths only. It is no part of a shape's equality, and a stored one is versioned with the shapes.
+
+- `VariantTip` names the methods whose container has the child and those whose has not, or the method adding it to one
+  container on some paths.
+- `LatteForms\LookAlikeConditions` compares the terms around the tag with those around the add. A term is one operand of
+  `&&`, or of a negated `||`; an `{else}`, `{elseif}` and a statement after `if (…) { return …; }` have the negated
+  terms of what precedes them. An object checked by its class reads as the object. The template's terms are first
+  written as in the renderer (`RendererExpressions`): `$control` is `$this`, a variable the expression every assignment
+  of it has. Every term of the add must be among those around the tag.
+- The add's condition counts only where it reads no variable but `$this`: a local may be the value the template was
+  given, and "evaluated again" would be wrong. A loop, a `switch`, an operator or a closure around the add gives no
+  condition. A term on a variable the template writes is dropped.
+- The check the tip suggests is the expression the proof above takes, `n:ifset` on an element's `n:name`.
 
 ## The mutation surface
 

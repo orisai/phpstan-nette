@@ -1,0 +1,8 @@
+{form edit}
+	{input first}
+	{if $control->isAllowed()}{input first}{$form['first']->getName()}{/if}
+	{if $allowed}{label second /}{/if}
+	{ifset $form['box']}{input box-inner}{input $form['box']['inner']}{/ifset}
+	{ifset $form['first']}{input first}{/ifset}
+	{formContainer box}{input inner}{/formContainer}
+{/form}

@@ -340,6 +340,9 @@ installs component-model 3.2 with forms 3.3, so that row is untested. `CmGetComp
 
 ## A name held on some paths only, at the read
 
+A check of a container covers the children all containers of the name hold, and the tip names the methods adding the
+child: [A control held on some paths only](latte-forms.md#a-control-held-on-some-paths-only).
+
 A shape is the form's on every path, so a name held on some paths is `possiblyNoSuchComponent` where it is read
 (`FormShapeUnknownAccessRule`). The rule also asks the read's own code (`Forms\Rule\ReadPoint`,
 `InferenceReadPointRuleTest`): the statements that certainly ran before the read, in each enclosing statement list

@@ -536,6 +536,24 @@ literal name inside is reported as not checked (`formOpaque`). Name the form by 
 that file. Where the renderer assigns different forms on different paths, a control only some of them have may not
 exist; where the analysis does not know one of them, the `{form}` is `formOpaque`.
 
+A control the form's factory adds on some paths only (in an `if`, a loop, after an early return, in one of the
+returned forms) may not exist, in a tag as in `$form['first']`. Check the control itself:
+
+```latte
+{form edit}
+	{input first}                                      {* Form component 'first' may not exist. *}
+	{if $user->isAdmin()}{input first}{/if}            {* reported too, whatever the factory's condition is *}
+	{ifset $form['first']}{input first}{/ifset}
+	<input n:ifset="$form['first']" n:name="first">
+{/form}
+```
+
+`isset()`, `instanceof` and `$form->getComponent('first', false)` in an `{if}` or `n:if` do as well, as does
+`$control['edit']['first']` for the form `{form edit}` opened and `$formContainer['first']` in a `{formContainer}`. A condition repeating the
+factory's is evaluated again and may give another result; the tip says so where the two read the same. A check of a
+container covers the children every container of the name has: `{ifset $form['box']}{input box-street}{/ifset}` is fine
+where `street` is always added with `box`, and reported where `box` is added always and `street` in a condition.
+
 Where only some renderers have a form of the name, check it:
 
 ```latte
@@ -551,7 +569,7 @@ Where only some renderers have a form of the name, check it:
 | `{input}`, `{label}`, `n:name` naming a container | `orisai.nette.latteForms.containerAsControl` | also a component given as a value |
 | `{formContainer}` naming a control | `orisai.nette.latteForms.controlAsContainer` | |
 | `{label}` on a control rendering no label | `orisai.nette.latteForms.labellessControl` | |
-| A control no resolved form is known to hold (an open, unresolved or disagreeing form, or a subclass of a renderer overriding `offsetGet()`) | `orisai.nette.component.possiblyNoSuchComponent` | the tip names the forms and why each open form is open |
+| A control some forms hold, or a form holds on some paths, or no resolved form is known to hold (an open or unresolved form, or a subclass of a renderer overriding `offsetGet()`) | `orisai.nette.component.possiblyNoSuchComponent` | the tip names the forms, why each open form is open and the check to write |
 | Names not checked, as the form or the container around them is not known: a value whose type carries no form, no renderer known, no form open where the template or block is rendered | `orisai.nette.latteForms.formOpaque` | once per form, container or block; the tip says what is not known |
 | The three checks above proven on some forms only | `orisai.nette.latteForms.possiblyContainerAsControl`, `orisai.nette.latteForms.possiblyControlAsContainer`, `orisai.nette.latteForms.possiblyLabellessControl` | |
 

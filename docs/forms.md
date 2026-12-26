@@ -70,7 +70,7 @@ $values[$name];                    // mixed, also on an ArrayHash
 | What is reported | Identifier | Notes |
 |---|---|---|
 | Component that does not exist | `orisai.nette.component.noSuchComponent` | only on a fully known shape; where judged at the end of the run, the read is `IComponent` and PHPStan's error on the same line follows from this one |
-| Component that may not exist: open shape, added on some paths only, or a row read by a literal name of a replicator that does not create it | `orisai.nette.component.possiblyNoSuchComponent` | the tip says why; guarded by `isset()`, a checked `getComponent('x', false)`, an early return, `??`, a `try` catching `Nette\InvalidArgumentException` or a supertype; a condition repeating the add's is no guard |
+| Component that may not exist: open shape, added on some paths only, or a row read by a literal name of a replicator that does not create it | `orisai.nette.component.possiblyNoSuchComponent` | the tip says why; guarded by `isset()`, a checked `getComponent('x', false)`, an early return, `??`, a `try` catching `Nette\InvalidArgumentException` or a supertype; a condition repeating the add's is no guard; a check of a container covers the children every container of the name has |
 | Value of an unknown type | `orisai.nette.forms.partiallyUnknown` | the tip says why |
 | Path with an empty segment (`$form['a--b']`) | `orisai.nette.component.shapeInvalidComponentName` | Nette throws |
 | Invalid name (`addText('first-name')`) | `orisai.nette.forms.invalidComponentName` | Nette throws |

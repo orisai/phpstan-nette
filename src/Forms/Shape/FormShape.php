@@ -108,14 +108,14 @@ final class FormShape
 		$this->origin = $origin ?? new ShapeOrigin();
 	}
 
-	public function getOrigin(): ShapeOrigin
-	{
-		return $this->origin;
-	}
-
 	public static function empty(?string $className = null): self
 	{
 		return new self($className, [], [], [], new UnknownInfo(), [], [], [], [], []);
+	}
+
+	public function getOrigin(): ShapeOrigin
+	{
+		return $this->origin;
 	}
 
 	/**
