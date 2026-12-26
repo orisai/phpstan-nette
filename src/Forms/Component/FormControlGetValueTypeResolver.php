@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Component;
 
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Support\NativeRead;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
@@ -37,7 +38,7 @@ final class FormControlGetValueTypeResolver implements ExpressionTypeResolverExt
 
 	public function getType(Expr $expr, Scope $scope): ?Type
 	{
-		if (!$this->enabled || !$expr instanceof MethodCall) {
+		if (!$this->enabled || !$expr instanceof MethodCall || NativeRead::isAsked($scope)) {
 			return null;
 		}
 

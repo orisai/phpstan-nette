@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Forms\Component;
 
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Type\ControlClassValues;
+use OriPhpstan\Nette\Support\NativeRead;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
@@ -39,6 +40,7 @@ final class ControlClassValueTypeResolver implements ExpressionTypeResolverExten
 			|| $expr->name->toLowerString() !== 'getvalue'
 			|| $expr->isPartialFunctionApplication()
 			|| $expr->getArgs() !== []
+			|| NativeRead::isAsked($scope)
 			|| $scope->hasExpressionType($expr)->yes()
 		) {
 			return null;

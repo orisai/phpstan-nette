@@ -254,6 +254,15 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			return NativeRead::type($expr, $scope);
 		}
 
+		if (
+			$expr instanceof MethodCall
+			&& $expr->name instanceof Identifier
+			&& $expr->name->toString() === 'getValue'
+			&& NativeRead::isAsked($scope)
+		) {
+			return null;
+		}
+
 		if ($judged && $this->certainlyMissing($expr, $scope)) {
 			return new ErrorType();
 		}
