@@ -410,6 +410,12 @@ and 0.90 of them), so a loop body is visited no more often by the typer than by 
 value `mixed` instead, 32.72 B and 13.20 B, as the untyped template values cost the template's analysis more than the
 pass costs.
 
+What the typer keeps, and until when:
+
+- The places of a file's methods and functions (byte ranges, class, body range) are listed once per file content; a kept
+  body is found and its context hashed by them, so a file is parsed only for a body no store answers.
+- A description read back to a type depends on the string alone and is kept for the process.
+
 ## The forms trace
 
 The trace's answers are kept in the shape store, so a warm run, an ordinary cold run (result cache deleted, store
@@ -463,6 +469,13 @@ repeats per expression is kept per class and method of the current file:
 | `ContainerModel::ownerAndEnclosing()` keeps its answer per class and method of the current file | `ownerClassNode()`, `enclosingMethod()` calls | 1,346,181, 1,345,771 | 53,360, 52,950 |
 | `FormAccessExpressionTypeResolver` and `FormReadJudge` judge only `getComponent()` and `offsetGet()` among method calls | `certainlyMissing()`, `judge()` calls; `DependencyRecorder::capture()` | 223,534, 357,651; 2,216,094 | 16,625, 150,742; 2,009,185 |
 | `FormReadJudge` looks for an existence guard only on a receiver it has a shape for | `FormReadJudge::guarded()`, `ExistenceGuard::guarded()` calls | 14,025, 17,641 | 9,997, 13,613 |
+
+A resolver that asked `$scope->getType($expr)` and then declines by `null` makes PHPStan compute the type a second time:
+it returns the type it was given instead (`ComponentAccessTypeResolver`).
+
+`ReflectionClass::getMethods()` of PHPStan's adapters wraps every method, and `getFileName()` of an adapter normalises
+the path on each call. A caller wanting some methods selects them by name, declaring class or file before they are
+wrapped (`Component\Model\NamedMethods`, `NetteTracing\WrittenMethods`).
 
 Counts come from one process (a counter per call, the same in every run); times from the benchmark's own runner, 8
 processes, interleaved, three pairs per kind: the early exits save 1–9 % of user time in every first and cold pair
