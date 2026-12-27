@@ -9,6 +9,7 @@ use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Later\HandlingPresenter;
 use function dirname;
 use function ksort;
@@ -17,6 +18,8 @@ use function realpath;
 /** Handlers a presenter hands to grids leave certain what its actions assign and where they end. */
 final class LaterHandlersTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	public function testKeptHandlersLeaveThePresentersOwnPathsAsTheyAre(): void
 	{
