@@ -103,6 +103,10 @@ final class ComponentTreeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpTypeSubclassClosed/MAbstractFactoryRead.php:269:form' => 'Nette\\ComponentModel\\IComponent -> Nette\\Application\\UI\\Form,Nette\\ComponentModel\\IComponent happens',
 		// A join of a form and a container of a class the tree knows: the read is their common class.
 		'Unit/Forms/Component/Fixtures/DumpTypeSubclassClosed/MAbstractFactoryRead.php:320:form' => 'Nette\\ComponentModel\\Container -> Nette\\Application\\UI\\Form,Nette\\ComponentModel\\Container happens',
+		// A field only the form of one subclass of a closed project has: the Forms join types it, the tree knows it only as
+		// possibly there.
+		'Unit/Forms/Component/Fixtures/DumpTypeSubclassClosed/MBaseAdds.php:97:any-abstractForm-first' => 'TextInput ->  maybe',
+		'Unit/Forms/Component/Fixtures/DumpTypeSubclassOpen/MBaseAdds.php:97:any-abstractForm-first' => 'TextInput ->  maybe',
 		// Forms of a class and its subclass the factories of a closed project's subclasses return: the Forms join answers
 		// the common class, the tree each class.
 		'Unit/Forms/Component/Fixtures/RendererClosed/RendererClosedJoins.php:69:form' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form,~Unit\\Forms\\Component\\Fixtures\\RendererClosed\\RendererClosedOverridingForm happens',
