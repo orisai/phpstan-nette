@@ -158,7 +158,6 @@ services:
 			children: @orisai.nette.component.children
 			packageType: @orisai.trace.packageType
 			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
-			analysedPaths: @orisai.trace.projectPaths::firstParty()
 			projectRoot: %currentWorkingDirectory%
 			packages: @orisai.nette.componentModelPackages
 			testCode: @orisai.nette.component.testCode

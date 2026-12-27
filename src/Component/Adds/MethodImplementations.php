@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 use Composer\Autoload\ClassLoader;
 use FilesystemIterator;
 use OriPhpstan\Nette\Support\ComponentModelPackages;
+use OriPhpstan\Trace\VendorBoundary;
 use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -52,8 +53,7 @@ final class MethodImplementations
 
 	private ComponentModelPackages $packages;
 
-	/** @var list<string> */
-	private array $firstParty;
+	private VendorBoundary $boundary;
 
 	/** @var array<string, list<string>>|null */
 	private ?array $files = null;
@@ -64,13 +64,10 @@ final class MethodImplementations
 	/** @var list<string>|null */
 	private ?array $unrelated = null;
 
-	/**
-	 * @param list<string> $firstParty real paths
-	 */
-	public function __construct(ComponentModelPackages $packages, array $firstParty)
+	public function __construct(ComponentModelPackages $packages, VendorBoundary $boundary)
 	{
 		$this->packages = $packages;
-		$this->firstParty = $firstParty;
+		$this->boundary = $boundary;
 	}
 
 	/**
@@ -270,17 +267,8 @@ final class MethodImplementations
 	private function scanned(string $path): bool
 	{
 		$path = rtrim($path, '/\\');
-		foreach ($this->firstParty as $firstParty) {
-			if (
-				$path === $firstParty
-				|| strncmp(
-					$path,
-					$firstParty . DIRECTORY_SEPARATOR,
-					strlen($firstParty) + 1,
-				) === 0
-			) {
-				return false;
-			}
+		if ($this->boundary->isFirstParty($path)) {
+			return false;
 		}
 
 		if ($path === dirname(__DIR__, 2)) {

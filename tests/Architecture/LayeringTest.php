@@ -197,11 +197,13 @@ final class LayeringTest
 				Selector::inNamespace(self::TRACE . '\Support'),
 				Selector::inNamespace(self::TRACE . '\Facts'),
 				Selector::inNamespace(self::TRACE . '\Hierarchy'),
+				Selector::classname(self::TRACE . '\VendorBoundary'),
 			)
 			->because(
 				'forms build on components and are independent of Latte; the bridge builds on both, every store '
 					. 'shares the bookkeeping of the open questions, and the read point asks the general semantics of '
-					. 'variables of the tracing core\'s facts and the closed project\'s class hierarchy',
+					. 'variables of the tracing core\'s facts, the closed project\'s class hierarchy and the first-party'
+					. ' boundary',
 			);
 	}
 
@@ -294,10 +296,11 @@ final class LayeringTest
 				Selector::inNamespace(self::TRACE . '\Support'),
 				Selector::inNamespace(self::TRACE . '\Facts'),
 				Selector::inNamespace(self::TRACE . '\Hierarchy'),
+				Selector::classname(self::TRACE . '\VendorBoundary'),
 			)
 			->because(
 				'the attachment domain extends the tracing core; the rest of the component area reads its facts and answers'
-				. ' (the class hierarchy\'s among them)',
+				. ' (the class hierarchy\'s among them) and its first-party boundary',
 			);
 	}
 

@@ -128,7 +128,6 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 			),
 			'Component/Tree/HandlerSenders.php' => ['paths' => self::INPUT_ONLY],
 			'Component/Tree/OverriddenReads.php' => ['methods' => self::INPUT_ONLY],
-			'Forms/Component/AnalysedPaths.php' => ['memo' => self::INPUT_ONLY],
 			'Forms/Component/ComponentAccessTypeResolver.php' => ['resolving' => self::IN_PROGRESS],
 			'Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php' => ['declaredReturnTypeNames' => self::INPUT_ONLY],
 			'Forms/Component/ContainerModel.php' => array_fill_keys(

@@ -21,6 +21,7 @@ use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PackageType;
 use OriPhpstan\Trace\Support\TestCode;
+use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\ClassMethod;
@@ -65,7 +66,6 @@ use function ltrim;
 use function method_exists;
 use function pack;
 use function preg_match;
-use function realpath;
 use function rtrim;
 use function serialize;
 use function sha1;
@@ -140,11 +140,7 @@ final class ComponentAdds implements ChildAdds
 
 	private ReflectionProvider $reflectionProvider;
 
-	/** @var list<string> */
-	private array $paths = [];
-
-	/** @var list<string> */
-	private array $analysed = [];
+	private VendorBoundary $boundary;
 
 	private string $root;
 
@@ -265,7 +261,6 @@ final class ComponentAdds implements ChildAdds
 
 	/**
 	 * @param list<string> $firstPartyPaths
-	 * @param list<string> $analysedPaths
 	 */
 	public function __construct(
 		AddFacts $index,
@@ -273,7 +268,6 @@ final class ComponentAdds implements ChildAdds
 		ReflectionProvider $reflectionProvider,
 		PackageType $packageType,
 		array $firstPartyPaths,
-		array $analysedPaths,
 		string $projectRoot,
 		ComponentModelPackages $packages,
 		TestCode $testCode,
@@ -293,22 +287,9 @@ final class ComponentAdds implements ChildAdds
 		$this->source = $index;
 		$this->children = $children;
 		$this->reflectionProvider = $reflectionProvider;
-		foreach ($firstPartyPaths as $path) {
-			$real = realpath($path);
-			if ($real !== false) {
-				$this->paths[] = $real;
-			}
-		}
-
-		foreach ($analysedPaths as $path) {
-			$real = realpath($path);
-			if ($real !== false) {
-				$this->analysed[] = $real;
-			}
-		}
-
+		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
 		$this->root = rtrim($projectRoot, '/\\') . DIRECTORY_SEPARATOR;
-		$this->implementations = new MethodImplementations($packages, $this->paths);
+		$this->implementations = new MethodImplementations($packages, $this->boundary);
 		$this->statistics = new JudgementStatistics();
 	}
 
@@ -441,7 +422,7 @@ final class ComponentAdds implements ChildAdds
 		$constructor = $this->reflectionProvider->getClass($class)->getNativeReflection()->getConstructor();
 		$file = $constructor === null ? false : $constructor->getDeclaringClass()->getFileName();
 
-		return $file !== false && self::under($file, $this->analysed);
+		return $file !== false && $this->isFirstParty($file);
 	}
 
 	/**
@@ -5674,26 +5655,7 @@ final class ComponentAdds implements ChildAdds
 
 	public function isFirstParty(string $file): bool
 	{
-		return self::under($file, $this->paths);
-	}
-
-	/**
-	 * @param list<string> $paths
-	 */
-	private static function under(string $file, array $paths): bool
-	{
-		$real = realpath($file);
-		if ($real === false) {
-			return false;
-		}
-
-		foreach ($paths as $path) {
-			if ($real === $path || strncmp($real, $path . DIRECTORY_SEPARATOR, strlen($path) + 1) === 0) {
-				return true;
-			}
-		}
-
-		return false;
+		return $this->boundary->isFirstParty($file);
 	}
 
 }

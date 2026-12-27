@@ -5,8 +5,8 @@ namespace OriPhpstan\Nette\Forms\Rule;
 use Nette\Forms\Container as NetteContainer;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
-use OriPhpstan\Nette\Forms\Component\AnalysedPaths;
 use OriPhpstan\Nette\Forms\Graph\ContainerRegistrationDetector;
+use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Stmt\ClassMethod;
 use PHPStan\Analyser\Scope;
@@ -27,7 +27,7 @@ final class UnannotatedRegistrarRule implements Rule
 
 	private bool $enabled;
 
-	private AnalysedPaths $analysedPaths;
+	private VendorBoundary $boundary;
 
 	private ControlAnnotationValueTypeReader $reader;
 
@@ -45,7 +45,7 @@ final class UnannotatedRegistrarRule implements Rule
 	{
 		$guard->validate();
 		$this->enabled = $guard->isFormsEnabled() && $enabled;
-		$this->analysedPaths = new AnalysedPaths($analysedPaths);
+		$this->boundary = VendorBoundary::ofPaths($analysedPaths);
 		$this->reader = $reader;
 		$this->detector = new ContainerRegistrationDetector();
 	}
@@ -68,7 +68,7 @@ final class UnannotatedRegistrarRule implements Rule
 	 */
 	private function processNodeUntracked(ClassMethod $node, Scope $scope): array
 	{
-		if (!$this->enabled || !$this->analysedPaths->isAnalysed($scope->getFile())) {
+		if (!$this->enabled || !$this->boundary->isFirstParty($scope->getFile())) {
 			return [];
 		}
 

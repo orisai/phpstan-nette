@@ -5,13 +5,13 @@ namespace OriPhpstan\Nette\Latte\Bridge\Callers;
 use Closure as PhpClosure;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
 use OriPhpstan\Nette\Latte\Cache\LatteCodeVersion;
-use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Nette\Support\DeclaredNames;
 use OriPhpstan\Trace\Compose\Composer;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
+use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
@@ -64,7 +64,7 @@ final class ReceiverTypes
 
 	private ReflectionProvider $reflectionProvider;
 
-	private FirstPartyPaths $firstPartyPaths;
+	private VendorBoundary $boundary;
 
 	/** @var array<string, array<int, Entry>> */
 	private array $files = [];
@@ -94,8 +94,8 @@ final class ReceiverTypes
 		$this->fileHashes = $fileHashes;
 		$this->configSalt = $configSalt;
 		$this->questions = $questions;
-		$this->firstPartyPaths = new FirstPartyPaths($firstPartyPaths);
-		$this->typer = $typer->forBoundary(PhpClosure::fromCallable([$this->firstPartyPaths, 'contains']));
+		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
+		$this->typer = $typer->forBoundary(PhpClosure::fromCallable([$this->boundary, 'isFirstParty']));
 		$this->parser = $parser;
 		$this->cache = $cache;
 		$this->reflectionProvider = $reflectionProvider;
@@ -286,7 +286,7 @@ final class ReceiverTypes
 	{
 		foreach ([$class, ...$class->getParents(), ...array_values($class->getInterfaces())] as $declaring) {
 			$file = $declaring->getFileName();
-			if ($file !== null && $this->firstPartyPaths->contains($file)) {
+			if ($file !== null && $this->boundary->isFirstParty($file)) {
 				$readSet[] = $file;
 			}
 		}

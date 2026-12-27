@@ -3,15 +3,11 @@
 namespace OriPhpstan\Nette\Forms\Cache;
 
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
+use OriPhpstan\Nette\Support\PathsIdentity;
 use OriPhpstan\Trace\Support\SourceTreeDigest;
-use function array_unique;
-use function array_values;
 use function dirname;
 use function implode;
-use function realpath;
 use function sha1;
-use function sort;
-use const SORT_STRING;
 
 final class FormsCodeVersion
 {
@@ -60,16 +56,7 @@ final class FormsCodeVersion
 	 */
 	public static function pathsDigest(array $analysedPaths): string
 	{
-		$bases = [];
-		foreach ($analysedPaths as $path) {
-			$real = realpath($path);
-			$bases[] = $real === false ? $path : $real;
-		}
-
-		$bases = array_values(array_unique($bases));
-		sort($bases, SORT_STRING);
-
-		return sha1(implode("\0", $bases));
+		return sha1(implode("\0", PathsIdentity::of($analysedPaths)));
 	}
 
 	public static function filesDigest(): string

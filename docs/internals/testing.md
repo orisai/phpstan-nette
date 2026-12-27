@@ -412,11 +412,11 @@ in every profile with static analysis. They pin the directions of the [architect
 - `Dic` depends on no other feature and not on the core (but its support); `DicTracing` joins only `Dic` and
   `NetteTracing`.
 - `Forms` outside `Forms\Tracing` depends neither on `Latte`, `LatteForms`, `Dic` nor the core (but its support,
-  `Facts` and `Hierarchy`); `Component` is allowed. `Forms\Tracing` depends neither on Latte nor on the bridges, and
+  `Facts`, `Hierarchy` and `VendorBoundary`); `Component` is allowed. `Forms\Tracing` depends neither on Latte nor on the bridges, and
   the rest of `Forms` reads it only through `Forms\Shapes\FormShapes`.
 - `Component` depends on no other feature; of it only `Component\Tracing`, the attachment domain, extends the core and
-  `NetteTracing` (others: the core's support, `Facts` and `Hierarchy`). `Component\Tracing\Events` and
-  `Component\Adds` read the tree only through its answers (`Component\Tree\ComponentChildren`).
+  `NetteTracing` (others: the core's support, `Facts`, `Hierarchy` and `VendorBoundary`). `Component\Tracing\Events`
+  and `Component\Adds` read the tree only through its answers (`Component\Tree\ComponentChildren`).
 - `Forms` does not reach `Component\Tracing`, and plugs into component types only through their narrowing
   (`Component\Type`, `ChildExistence`, `ChildAdds`, `ClonedChildren`, `PendingJudgement`).
 - `Latte` depends neither on `Forms`, `LatteForms` nor `Dic`, and of `Component` only on `Component\Shape`; no `Latte`

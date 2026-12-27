@@ -898,11 +898,11 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
   through the service config and test containment by realpath directory boundary
   (`$f === $base || str_starts_with($f, $base . DIRECTORY_SEPARATOR)`).
 - **Project code is the declared `%paths%`.** "Is this project code?" reads `%paths%` (the core's
-  `orisai.trace.projectPaths`, `Tracing\ProjectPaths`; `AnalysedPaths`, salted into the shape store by
-  `FormsCodeVersion::pathsDigest()`), never the CLI-narrowed `%analysedPaths%`, because a run over one file must not
-  change what counts as project code, and the stores key on it. `excludePaths` stay inside it: a vendored library
-  excluded from the analysis is still first-party. `%analysedPaths%` answers only "what did this run see", e.g. whether
-  the narrowing store may prune a slice without an includer record. A test overrides the service's argument.
+  `orisai.trace.projectPaths`, `ProjectPaths`) through the core's `VendorBoundary`, never the CLI-narrowed
+  `%analysedPaths%`, because a run over one file must not change what counts as project code, and the stores key on it
+  (`FormsCodeVersion::pathsDigest()` in the shape store). `excludePaths` stay inside it: a vendored library excluded
+  from the analysis is still first-party. `%analysedPaths%` answers only "what did this run see", e.g. whether the
+  narrowing store may prune a slice without an includer record. A test overrides the service's argument.
 - **Structural reflection over configured class lists.** Where reflection can carry a decision, it does: the Latte
   bridge needs no base-control lineage option, because overridden `$template`/`createTemplate()`/`getTemplate()` types
   and the template factory default replace it, and a replicator's row class is read from the code stating it. A

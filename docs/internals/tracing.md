@@ -40,6 +40,8 @@ Following calls, stopping at interfaces and the open and closed project are prin
   line do not narrow it (a run over a few files must draw the line where a whole-project run does, and the stores key
   on it), and `excludePaths` stay inside it (a vendored library excluded from the analysis is first-party). A test whose
   analysed files are not its first-party code overrides the service (`Tests\…\Toolkit\FirstPartyPaths`).
+  Whether a file is inside is `VendorBoundary`'s answer in every area, no area compares paths itself
+  (`FirstPartyDefinitionTest`); a store keys on the paths by `Support\PathsIdentity`.
 - **Who includes the core's configuration.** PHPStan rejects a configuration file included twice
   (`DuplicateIncludedFilesException`), so no dependent includes the core's `extension.neon`: phpstan/extension-installer
   includes it (it is a `phpstan-extension`), an application without the installer adds it. This package's own installs

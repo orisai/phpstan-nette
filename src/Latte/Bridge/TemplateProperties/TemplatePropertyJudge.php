@@ -14,13 +14,13 @@ use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteCodeVersion;
-use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Nette\NetteTracing\Lifecycle;
 use OriPhpstan\Trace\Support\ForkedRunner;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\ProjectInstalledVersions;
 use OriPhpstan\Trace\Support\TestCode;
 use OriPhpstan\Trace\Support\TokenFactsStore;
+use OriPhpstan\Trace\VendorBoundary;
 use PHPStan\BetterReflection\Reflection\Adapter\ReflectionMethod;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
@@ -113,7 +113,7 @@ final class TemplatePropertyJudge
 
 	private OpenQuestions $questions;
 
-	private FirstPartyPaths $firstPartyPaths;
+	private VendorBoundary $boundary;
 
 	private TokenFactsStore $tokenFacts;
 
@@ -163,7 +163,7 @@ final class TemplatePropertyJudge
 		$this->reflectionProvider = $reflectionProvider;
 		$this->templateFactoryDefault = $templateFactoryDefault;
 		$this->questions = $questions;
-		$this->firstPartyPaths = new FirstPartyPaths($firstPartyPaths);
+		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
 		$this->tokenFacts = $tokenFacts;
 		$this->uses = $uses;
 		$this->testCode = $testCode;
@@ -791,7 +791,7 @@ final class TemplatePropertyJudge
 		$native = $presenter->getNativeReflection();
 		foreach (['formatTemplateClass', 'checkTemplateClass'] as $method) {
 			$file = $native->getMethod($method)->getFileName();
-			if ($file !== false && $this->firstPartyPaths->contains($file)) {
+			if ($file !== false && $this->boundary->isFirstParty($file)) {
 				return null;
 			}
 		}
@@ -802,7 +802,7 @@ final class TemplatePropertyJudge
 			if (
 				($name === '__construct' || strncmp($name, 'inject', 6) === 0)
 				&& $file !== false
-				&& $this->firstPartyPaths->contains($file)
+				&& $this->boundary->isFirstParty($file)
 				&& preg_match('~template|flashmessage~i', self::sourceOf($method)) === 1
 			) {
 				return null;
@@ -955,7 +955,7 @@ final class TemplatePropertyJudge
 		$reflection = $this->reflectionProvider->getClass($class);
 		foreach ([$reflection, ...$reflection->getParents()] as $member) {
 			$file = $member->getFileName();
-			if ($file !== null && $this->firstPartyPaths->contains($file)) {
+			if ($file !== null && $this->boundary->isFirstParty($file)) {
 				$lineage[] = $member->getName();
 			}
 		}
@@ -1509,7 +1509,7 @@ final class TemplatePropertyJudge
 			$reflection->isTrait()
 			|| $reflection->isAnonymous()
 			|| $reflection->getFileName() !== $file
-			|| !$this->firstPartyPaths->contains($file)
+			|| !$this->boundary->isFirstParty($file)
 		) {
 			return null;
 		}
@@ -2048,7 +2048,7 @@ final class TemplatePropertyJudge
 				$file = $member->getFileName();
 				if (
 					$file !== null
-					&& $this->firstPartyPaths->contains($file)
+					&& $this->boundary->isFirstParty($file)
 					&& $this->usesOf($file)->passesItself($member->getName())
 				) {
 					return true;

@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Latte\Includes;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
+use OriPhpstan\Trace\VendorBoundary;
 use function array_key_exists;
 use function array_keys;
 use function array_pop;
@@ -29,7 +30,7 @@ final class OrphanTemplates
 
 	private LatteUniverse $universe;
 
-	private FirstPartyPaths $firstPartyPaths;
+	private VendorBoundary $boundary;
 
 	private bool $enabled;
 
@@ -51,7 +52,7 @@ final class OrphanTemplates
 		$this->store = $store;
 		$this->index = $index;
 		$this->universe = $universe;
-		$this->firstPartyPaths = new FirstPartyPaths($firstPartyPaths);
+		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
 		$this->enabled = $enabled && $discoveryStoreEnabled;
 	}
 
@@ -117,7 +118,7 @@ final class OrphanTemplates
 	{
 		if (
 			!$this->enabled
-			|| !$this->firstPartyPaths->contains($this->universe->projectRoot() . '/' . $projectRelativePath)
+			|| !$this->boundary->isFirstParty($this->universe->projectRoot() . '/' . $projectRelativePath)
 		) {
 			return false;
 		}

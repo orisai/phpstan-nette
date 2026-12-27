@@ -5,8 +5,8 @@ namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 use LogicException;
 use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
 use OriPhpstan\Nette\Latte\Compile\DiscoveryClassName;
-use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Trace\Support\RuntimeClasses;
+use OriPhpstan\Trace\VendorBoundary;
 use PHPStan\DependencyInjection\Container;
 use function array_keys;
 use function array_merge;
@@ -32,14 +32,14 @@ final class DiscoveryRefResolver
 
 	private FileClassScanner $scanner;
 
-	private FirstPartyPaths $firstPartyPaths;
+	private VendorBoundary $boundary;
 
 	/**
 	 * @param list<string> $firstPartyPaths
 	 */
 	public function __construct(Container $container, DiscoveryStore $store, bool $enabled, array $firstPartyPaths)
 	{
-		$this->firstPartyPaths = new FirstPartyPaths($firstPartyPaths);
+		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
 		$this->container = $container;
 		$this->store = $store;
 		$this->enabled = $enabled;
@@ -80,7 +80,7 @@ final class DiscoveryRefResolver
 			}
 
 			foreach ($this->recordSource()->factsFor($className)->getReadSet() as $file) {
-				if (!$this->firstPartyPaths->contains($file)) {
+				if (!$this->boundary->isFirstParty($file)) {
 					continue;
 				}
 

@@ -2,7 +2,6 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge;
 
-use Closure;
 use Nette\Application\UI\Template as UiTemplate;
 use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 use Nette\Bridges\ApplicationLatte\Template as BridgeTemplate;
@@ -19,7 +18,6 @@ use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateRecognizer;
-use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\VendorBoundary;
@@ -186,12 +184,11 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 	{
 		$appRoot = realpath(__DIR__ . '/Fixtures/App');
 		self::assertNotFalse($appRoot);
-		$firstParty = new FirstPartyPaths([$appRoot]);
 
 		return new TemplateRecognizer(
 			self::createReflectionProvider(),
 			new MethodSummaries(self::getRichParser()),
-			new VendorBoundary(Closure::fromCallable([$firstParty, 'contains'])),
+			VendorBoundary::ofPaths([$appRoot]),
 			new CallResolver(),
 			null,
 		);

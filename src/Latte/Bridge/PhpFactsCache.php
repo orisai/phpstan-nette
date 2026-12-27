@@ -6,9 +6,9 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\TemplateDirectoryListing;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
-use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
 use OriPhpstan\Nette\Support\NamedPath;
+use OriPhpstan\Nette\Support\PathsIdentity;
 use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\FileRecords;
 use OriPhpstan\Trace\Support\OpenQuestions;
@@ -121,7 +121,7 @@ final class PhpFactsCache
 		$this->cache = $cache;
 		$this->templateFactoryDefault = $templateFactoryDefault;
 		$this->discoveryResolver = $discoveryResolver;
-		$this->firstPartyPaths = (new FirstPartyPaths($firstPartyPaths))->normalized();
+		$this->firstPartyPaths = PathsIdentity::of($firstPartyPaths);
 	}
 
 	/**

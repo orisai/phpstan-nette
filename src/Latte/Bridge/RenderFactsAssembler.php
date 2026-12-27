@@ -18,7 +18,6 @@ use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateParameters;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplatePathResolver;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateRecognizer;
-use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
 use OriPhpstan\Nette\Latte\Packages\Datagrid\DatagridBinding;
@@ -104,8 +103,6 @@ final class RenderFactsAssembler
 
 	private ReflectionProvider $reflectionProvider;
 
-	private FirstPartyPaths $firstPartyPaths;
-
 	private DiscoveryResolver $discoveryResolver;
 
 	private MethodSummaries $summaries;
@@ -155,9 +152,8 @@ final class RenderFactsAssembler
 
 		$this->reflectionProvider = $reflectionProvider;
 		$this->discoveryResolver = $discoveryResolver;
-		$this->firstPartyPaths = new FirstPartyPaths($firstPartyPaths);
 		$this->summaries = $summaries;
-		$this->boundary = new VendorBoundary(PhpClosure::fromCallable([$this->firstPartyPaths, 'contains']));
+		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
 		$this->calls = new CallResolver();
 		$this->recognizer = new TemplateRecognizer(
 			$reflectionProvider,
@@ -174,7 +170,7 @@ final class RenderFactsAssembler
 			$this->boundary,
 			$this->recognizer,
 			new NetteModel($earlyTerminatingMethodCalls),
-			$valueTyper->forBoundary(PhpClosure::fromCallable([$this->firstPartyPaths, 'contains'])),
+			$valueTyper->forBoundary(PhpClosure::fromCallable([$this->boundary, 'isFirstParty'])),
 			$this->locators,
 			$fileTypeMapper,
 			$eventHandlerSources,
@@ -1029,7 +1025,7 @@ final class RenderFactsAssembler
 	{
 		foreach (WrittenMethods::in(
 			$classReflection->getNativeReflection(),
-			[$this->firstPartyPaths, 'contains'],
+			[$this->boundary, 'isFirstParty'],
 		) as $method) {
 			if (TemplateParameters::takesTemplate($method)) {
 				return true;

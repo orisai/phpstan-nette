@@ -7,10 +7,10 @@ use Nette\Bridges\ApplicationLatte\Template;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
 use OriPhpstan\Nette\Latte\Includes\FactoryProvidedVars;
-use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\MethodCall;
@@ -59,7 +59,7 @@ final class TemplateUsageProvider implements MemberUsageProvider
 
 	private ReflectionProvider $reflectionProvider;
 
-	private FirstPartyPaths $firstPartyPaths;
+	private VendorBoundary $boundary;
 
 	/**
 	 * @param list<string> $firstPartyPaths
@@ -74,7 +74,7 @@ final class TemplateUsageProvider implements MemberUsageProvider
 		array $firstPartyPaths
 	)
 	{
-		$this->firstPartyPaths = new FirstPartyPaths($firstPartyPaths);
+		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
 		$this->guard = $guard;
 		$this->universe = $universe;
 		$this->edgeIndex = $edgeIndex;
@@ -125,7 +125,7 @@ final class TemplateUsageProvider implements MemberUsageProvider
 			$class = $this->reflectionProvider->getClass($className);
 			foreach ([$class, ...$class->getParents()] as $level) {
 				$file = $level->getFileName();
-				if ($file !== null && $this->firstPartyPaths->contains($file)) {
+				if ($file !== null && $this->boundary->isFirstParty($file)) {
 					$scope->trackFileDependency($file);
 				}
 			}

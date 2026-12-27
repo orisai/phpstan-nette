@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingVerdict;
 use OriPhpstan\Nette\Latte\Bridge\Qualification;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
+use OriPhpstan\Trace\VendorBoundary;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
@@ -70,7 +71,7 @@ final class TemplateTypeChecker
 
 	private LatteUniverse $universe;
 
-	private FirstPartyPaths $firstPartyPaths;
+	private VendorBoundary $boundary;
 
 	private bool $enabled;
 
@@ -111,7 +112,7 @@ final class TemplateTypeChecker
 		$this->store = $store;
 		$this->index = $index;
 		$this->universe = $universe;
-		$this->firstPartyPaths = new FirstPartyPaths($firstPartyPaths);
+		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
 		$this->enabled = $enabled;
 		$this->discoveryStoreEnabled = $discoveryStoreEnabled;
 		$this->templateTypeRequired = $templateTypeRequired;
@@ -539,7 +540,7 @@ final class TemplateTypeChecker
 
 	private function inAppScope(string $projectRelativePath): bool
 	{
-		return $this->firstPartyPaths->contains(
+		return $this->boundary->isFirstParty(
 			$this->universe->projectRoot() . '/' . $projectRelativePath,
 		);
 	}

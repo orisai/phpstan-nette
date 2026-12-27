@@ -968,7 +968,7 @@ excluded) only for `UnannotatedRegistrarRule`. `Graph\RegisteringMethodName` is 
 an unknown `add*` counts, since treating it as something else drops a component the reader can see.
 
 **The analysed-path line** is drawn from the config's declared `paths` with realpath containment
-(`Forms\Component\AnalysedPaths::isAnalysed()`), never from a `vendor/` spelling or PHPStan's CLI-narrowed file list,
+(the core's `VendorBoundary`), never from a `vendor/` spelling or PHPStan's CLI-narrowed file list,
 so a single-file or IDE run draws it where a whole-project run does.
 
 - **Inside the analysed paths** a container method registering exactly one component under a parameter without
@@ -1758,7 +1758,7 @@ Shapes persist under `%tmpDir%/form-shape-cache/`, content-validated rather than
   (`Component`, `Configuration`, `Forms`, `NetteTracing`, `Support`; every area Forms code can load, pinned by
   `CodeVersionSaltReachTest`, adding one costs one full invalidation) and the tracing core's sources, the declared
   `paths` (`FormsCodeVersion::pathsDigest()`: resolved, deduplicated, sorted; the
-  shapes derived under one `AnalysedPaths::isAnalysed()` answer persist under content-only keys, so a directory moving
+  shapes derived under one answer of `VendorBoundary` persist under content-only keys, so a directory moving
   in or out of `paths` over unchanged files would be served stale; a respelling of the same set keeps the store), and
   the installed phpstan/phpstan version (its serialized `Type` layout may change);
 - `-t` the first-party paths the trace counts and `earlyTerminatingMethodCalls` (`AnalysedPathsIdentityTest`); `-m`
