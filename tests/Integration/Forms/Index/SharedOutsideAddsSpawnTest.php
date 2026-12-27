@@ -22,7 +22,6 @@ use function count;
 use function dirname;
 use function end;
 use function explode;
-use function implode;
 use function is_array;
 use function ksort;
 use function max;
@@ -260,10 +259,12 @@ PHP;
 		}
 
 		self::assertGreaterThan(0, max(array_map('count', $reports)));
-		if ($files !== []) {
+		// Typed by the abstract base, the child may be of every subclass; typed by a subclass, of that one only.
+		$written = $files === [] ? [] : (isset($files['ListControl.php']) ? [1] : range(1, self::READERS));
+		foreach ($written as $i) {
 			self::assertStringContainsString(
-				'copied?: string, edited?: string, ',
-				implode("\n", $reports['first run, 1']),
+				'copied?: string, edited?: string',
+				self::typeAt($reports['first run, 1'], 'Reader' . $i . '.php:13'),
 			);
 		}
 

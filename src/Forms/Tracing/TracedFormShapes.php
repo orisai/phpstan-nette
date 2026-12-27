@@ -125,11 +125,14 @@ use const PHP_INT_MAX;
 /**
  * The form shapes traced per class, as the component tree is (TracedComponentChildren): the constructor and a read of
  * the path run on the forms domain, the form the path holds projected into a FormShape.
+ *
+ * @phpstan-type OutsideHolder array{string|null, FormShape|null, bool, list<string>, bool, FormShape|null}
+ * @phpstan-type OutsideAdds array{traced: bool, holders: list<OutsideHolder>, files: list<string>, recorded: array<string, string>}
  */
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 47;
+	private const FORMAT_VERSION = 48;
 
 	private const QUESTION = "forms\0";
 
@@ -171,7 +174,7 @@ final class TracedFormShapes implements FormShapes
 	/** @var array<string, array{non-empty-list<string>|null}> */
 	private array $factories = [];
 
-	/** @var array<string, array{traced: bool, holders: list<array{string|null, FormShape|null, bool, list<string>}>, files: list<string>, recorded: array<string, string>}> */
+	/** @var array<string, OutsideAdds> */
 	private array $outside = [];
 
 	private OpenQuestions $questions;
@@ -2647,6 +2650,10 @@ final class TracedFormShapes implements FormShapes
 		$seed = $built === null ? null : $this->trace($class, [$built]);
 
 		$hooks = $this->hooks();
+		if ($leaving) {
+			$hooks->getAdds()->standIn();
+		}
+
 		$composer = new Composer(
 			$this->reflectionProvider,
 			$this->summaries,
@@ -2777,9 +2784,18 @@ final class TracedFormShapes implements FormShapes
 			}
 
 			$open = $open || ($adds && $added['holders'] === []);
-			foreach ($added['holders'] as [$holderClass, $later, $escaped, $read]) {
-				if ($holderClass === null || !$this->isA($holderClass, $class->getName())) {
+			foreach ($added['holders'] as [$holderClass, $later, $escaped, $read, $extended, $standIn]) {
+				if ($holderClass === null) {
 					continue;
+				}
+
+				if (!$this->isA($holderClass, $class->getName())) {
+					if (!$extended || !$class->is($holderClass)) {
+						continue;
+					}
+
+					$escaped = $escaped && $standIn === null;
+					$later = $standIn ?? $later;
 				}
 
 				$open = $open || ($adds && $escaped);
@@ -2806,7 +2822,7 @@ final class TracedFormShapes implements FormShapes
 	 * method no trace runs.
 	 *
 	 * @param array<string, array{ClassReflection, ReflectionMethod, bool, bool}> $sites
-	 * @return array<string, array{traced: bool, holders: list<array{string|null, FormShape|null, bool, list<string>}>, files: list<string>, recorded: array<string, string>}|null>
+	 * @return array<string, OutsideAdds|null>
 	 */
 	private function outsideAddsOf(array $sites, ClassReflection $class, string $name): array
 	{
@@ -2834,7 +2850,7 @@ final class TracedFormShapes implements FormShapes
 	 * the same for every form asking.
 	 *
 	 * @param bool $built whether the method runs on the instance holding the component, built before it
-	 * @return array{traced: bool, holders: list<array{string|null, FormShape|null, bool, list<string>}>, files: list<string>, recorded: array<string, string>}|null
+	 * @return OutsideAdds|null
 	 *   null where another process traces it and $wait is false
 	 */
 	private function outsideAdds(
@@ -2893,11 +2909,11 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{traced: bool, holders: list<array{string|null, FormShape|null, bool, list<string>}>, files: list<string>, recorded: array<string, string>}|null
+	 * @return OutsideAdds|null
 	 */
 	private function keptOutsideAdds(string $key, string $storeKey): ?array
 	{
-		/** @var array{traced: bool, holders: list<array{string|null, FormShape|null, bool, list<string>}>, files: list<string>, recorded: array<string, string>}|null $kept */
+		/** @var array{traced: bool, holders: list<OutsideHolder>, files: list<string>, recorded: array<string, string>}|null $kept */
 		$kept = $this->cache->readValidated($storeKey);
 		if ($kept !== null) {
 			$this->outside[$key] = $kept;
@@ -2907,7 +2923,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{array{traced: bool, holders: list<array{string|null, FormShape|null, bool, list<string>}>, files: list<string>, recorded: array<string, string>}, bool}
+	 * @return array{OutsideAdds, bool}
 	 *   whether the value depends on the questions open here
 	 */
 	private function tracedOutsideAdds(ClassReflection $on, ReflectionMethod $method, string $name, bool $built): array
@@ -2926,7 +2942,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{list<array{string|null, FormShape|null, bool, list<string>}>|null, list<string>}
+	 * @return array{list<OutsideHolder>|null, list<string>}
 	 */
 	private function outsideHolders(ClassReflection $on, ReflectionMethod $method, string $name, bool $built): array
 	{
@@ -2949,23 +2965,32 @@ final class TracedFormShapes implements FormShapes
 				? $on->getName()
 				: (ValueId::isAllocation($parent) ? ValueId::allocatedClass($parent) : null);
 			$forms = [];
+			$standIns = [];
 			$escaped = false;
 			foreach ($held as $id => $_) {
-				if (ValueId::isAllocation($id) && $this->isA(ValueId::allocatedClass($id), Container::class)) {
+				if ($hooks->getAdds()->isStandIn($id)) {
+					$standIns[$id] = true;
+				} elseif (ValueId::isAllocation($id) && $this->isA(ValueId::allocatedClass($id), Container::class)) {
 					$forms[$id] = true;
 				} else {
 					$escaped = true;
 				}
 			}
 
+			$escaped = $escaped || $forms === [];
 			$later = $holderClass === null || $forms === []
 				? null
 				: $this->projection($hooks)->project($state, $forms, $on->getName());
+			$standIn = $holderClass === null || $standIns === []
+				? null
+				: $this->projection($hooks)->project($state, $standIns, $on->getName());
 			$holders[] = [
 				$holderClass,
 				$later === null ? null : TypeCanonicalizer::canonicalizeShape($later),
 				$escaped,
-				$later === null ? [] : $this->takeRowFiles(),
+				$later === null && $standIn === null ? [] : $this->takeRowFiles(),
+				$hooks->getAdds()->mayBeOfSubclass($parent),
+				$standIn === null ? null : TypeCanonicalizer::canonicalizeShape($standIn),
 			];
 		}
 

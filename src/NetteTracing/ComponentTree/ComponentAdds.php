@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\NetteTracing\ComponentTree;
 
 use OriPhpstan\Trace\Compose\Frame;
+use OriPhpstan\Trace\Compose\ValueId;
 use PhpParser\Node\Expr\CallLike;
 use function spl_object_id;
 
@@ -18,6 +19,11 @@ final class ComponentAdds
 	/** @var array<string, Frame> */
 	private array $creators = [];
 
+	/** @var array<string, true> */
+	private array $standIns = [];
+
+	private bool $standingIn = false;
+
 	public function add(string $container, string $name, Frame $frame, CallLike $call): void
 	{
 		$this->adds[$container][$name][$frame->activation() . "\0" . spl_object_id($call)] = [$frame, $call];
@@ -26,6 +32,34 @@ final class ComponentAdds
 	public function created(string $container, Frame $frame): void
 	{
 		$this->creators[$container] ??= $frame;
+	}
+
+	/** Has the lazy reads of a container no trace saw created hold a stand-in for what its subclass creates as well. */
+	public function standIn(): void
+	{
+		$this->standingIn = true;
+	}
+
+	/** Whether the object may be one of a subclass: neither the traced one nor one a trace saw created. */
+	public function standsInFor(string $container): bool
+	{
+		return $this->standingIn && $this->mayBeOfSubclass($container);
+	}
+
+	public function mayBeOfSubclass(string $container): bool
+	{
+		return ValueId::isAllocation($container) && !isset($this->creators[$container]);
+	}
+
+	public function stoodIn(string $container): void
+	{
+		$this->standIns[$container] = true;
+	}
+
+	/** Whether the container is a stand-in, which holds what the trace adds outside the factory alone. */
+	public function isStandIn(string $container): bool
+	{
+		return isset($this->standIns[$container]);
 	}
 
 	/**

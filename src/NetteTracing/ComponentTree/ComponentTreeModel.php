@@ -91,6 +91,7 @@ use PHPStan\Type\TypeCombinator;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
+use function array_diff_key;
 use function array_key_first;
 use function array_keys;
 use function array_map;
@@ -107,6 +108,7 @@ use function is_float;
 use function is_int;
 use function is_object;
 use function is_string;
+use function sha1;
 use function spl_object_id;
 use function strncmp;
 use function strtolower;
@@ -533,6 +535,19 @@ final class ComponentTreeModel
 							: $tree->withPresent($parent, $name, self::unknownChild($parent, $name)))
 						: $tree->withOpened($parent, ComponentTreeState::OVERRIDE);
 				}
+
+				$standIn = $read === ComponentTree::FACTORY && $tree->presence($parent, $name) !== Certainty::NEVER
+					? $this->standInFor($parent, $name, $class)
+					: null;
+				if ($standIn !== null) {
+					$ids = [$standIn => true];
+					$tree = $tree->withParent($standIn, ComponentTreeState::DECLARED);
+					$prior = array_diff_key($tree->held($parent, $name), self::unknownChild($parent, $name));
+					$tree = $absentOnSome
+						? $tree->withMaybePresent($parent, $name, $prior + $ids)
+						: $tree->withPresent($parent, $name, $prior + $ids);
+					$held += $prior + $ids;
+				}
 			} elseif ($read === ComponentTree::NO_FACTORY) {
 				$presence = $tree->presence($parent, $name);
 				$mayThrow = $mayThrow || $presence !== Certainty::NEVER;
@@ -813,6 +828,41 @@ final class ComponentTreeModel
 				['void', 'never'],
 				true,
 			));
+	}
+
+	/**
+	 * The stand-in for the container a subclass's own factory creates, null where none is asked for or the factory
+	 * declares no one container class.
+	 *
+	 * @param ReflectionClass<covariant object> $class
+	 */
+	private function standInFor(string $parent, string $name, ReflectionClass $class): ?string
+	{
+		$factory = ContainerLazyRead::factoryMethodFor($name);
+		if (
+			$this->adds === null
+			|| !$this->adds->standsInFor($parent)
+			|| $factory === null
+			|| !$this->reflectionProvider->hasClass($class->getName())
+		) {
+			return null;
+		}
+
+		$method = $this->reflectionProvider->getClass($class->getName())->getNativeMethod($factory);
+		$file = $method->getDeclaringClass()->getFileName();
+		if ($file !== null) {
+			$this->typedFiles[] = $file;
+		}
+
+		$declared = TypeCombinator::removeNull($method->getVariants()[0]->getReturnType())->getObjectClassReflections();
+		if (count($declared) !== 1 || !$declared[0]->is(IContainer::class)) {
+			return null;
+		}
+
+		$standIn = ValueId::allocation($declared[0]->getName(), $name . ' of ' . sha1($parent), 0);
+		$this->adds->stoodIn($standIn);
+
+		return $standIn;
 	}
 
 	/**

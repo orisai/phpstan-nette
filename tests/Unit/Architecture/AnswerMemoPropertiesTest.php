@@ -285,7 +285,10 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				'values' => 'collected data of the run, set on a copy for one judgement at the end of the run, no memo',
 			],
 			'LatteForms/TagChecks.php' => array_fill_keys(['tags', 'labels'], self::INPUT_ONLY),
-			'NetteTracing/ComponentTree/ComponentAdds.php' => array_fill_keys(['adds', 'creators'], self::PER_TRACE),
+			'NetteTracing/ComponentTree/ComponentAdds.php' => array_fill_keys(
+				['adds', 'creators', 'standIns'],
+				self::PER_TRACE,
+			),
 			'NetteTracing/ComponentTree/ComponentTreeModel.php' => array_fill_keys(
 				['itemWrites', 'definitions', 'stores', 'changed', 'typedFiles'],
 				self::PER_TRACE,

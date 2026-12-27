@@ -255,7 +255,8 @@ assertFormValues($form, 'Nette\Utils\ArrayHash{name: string}');
 - Items set outside the builder (`$this['form']['x']->setItems()` in an action) join the builder's; through a
   parameter, a loop over the rows of a replicator or another object they are not seen.
 - A default written outside the builder (`setDefaults($row)` in an action) is checked but does not widen the read type.
-- A field another class adds is always optional; an addition through a local copy, a getter, a helper, a closure or
+- A field another class adds is always optional, and through a component typed by its base class it is one of every
+  subclass the component may be of; an addition through a local copy, a getter, a helper, a closure or
   an unknown receiver opens the shape, and a nested container mutated from outside is not followed.
 - A hook is followed only as a method call on `$this`; `static::` and `parent::` calls open the shape.
 - A form read in another file keeps the builder's names, but a modifier argument held in a variable

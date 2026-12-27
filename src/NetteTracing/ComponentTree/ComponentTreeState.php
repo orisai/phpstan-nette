@@ -37,6 +37,8 @@ final class ComponentTreeState implements ComponentTreeHolder
 
 	public const UNREAD_CREATOR = 'the container is created by code the trace does not read';
 
+	public const DECLARED = 'the container is the one a subclass creates';
+
 	public const BUDGET = 'the trace spent its budget, so it did not read all code that may add a child';
 
 	/**

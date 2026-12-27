@@ -845,9 +845,17 @@ the access directly (`via`: the receiver of an `add*` call or the target of an o
 
 **One trace for every form.** What a mutating method adds to components of a name does not depend on the form asking:
 `TracedFormShapes::outsideAdds()` traces the method once and keeps, per component holding a child of that name, the
-holder's class and the form projected; each asking class takes the holders it matches. The value is an entry of the
+holder's class, the form projected, whether the child may be another object, the files read, whether the holder may be
+of a subclass and what the method adds to that subclass's form; each asking class takes the holders it matches. The value is an entry of the
 shape store with its own read files and recorded dependencies, which every reader replays.
 
+- **A holder that may be of a subclass.** An object the trace knows only by a declared class (`$this['list']` of a
+  factory declaring the abstract base) may be of any subclass, whose own factory builds another form. In these traces
+  the lazy read of its child holds, beside the form its own factory gives, a stand-in container of the class that
+  factory declares (`ComponentAdds::standIn()`, `ComponentTreeModel::standInFor()`), and an asking subclass takes the
+  stand-in: what the method adds, without the fields of the base's factory and without its removals, as for every
+  removal by other code. An object the trace saw created is of that very class and reaches no subclass. Where the
+  factory declares no one container class the shape opens. `MBaseAdds` pins the arms.
 - **Two strata.** The traced method may read the very form it adds to. Beneath the trace every form question is another
   one, without what methods add from outside (`WITHOUT_OUTSIDE` in its key): the form is open
   (`external_mutation_unmodelled`) wherever some site could add to it, and no method is traced for it. So the trace

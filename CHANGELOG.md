@@ -126,7 +126,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `#[Parameter]` and inject properties as written (an inject property and an inject method only where the containers
   inject them)
 - Forms: shape inference for every form and component wherever it is reachable (builders, `createComponent*()`,
-  handlers, helpers, subclasses and base-class hooks, fields other classes add, forms held in properties): typed
+  handlers, helpers, subclasses and base-class hooks, fields other classes add, also through a component declared by its
+  base class, forms held in properties): typed
   component access and paths, `getComponents()`/`getControls()`, values (`getValues()`, `$form->values`,
   `getUntrustedValues()`, `getValue()`), `onSuccess`/`onClick` parameters, validation narrowing (casting rules cast only
   in validated contexts, `Form::Enum`), validation scopes of submit buttons (per handler, after click handlers that end
