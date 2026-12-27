@@ -79,7 +79,7 @@ final class ComponentArgumentCollector implements Collector
 		}
 
 		$arguments = [];
-		foreach ($this->callees($node, $scope) as [$class, $callee, $parameters]) {
+		foreach (self::callees($node, $scope, $this->reflectionProvider) as [$class, $callee, $parameters]) {
 			foreach (array_values($node->getArgs()) as $position => $arg) {
 				if ($arg->unpack) {
 					break;
@@ -158,18 +158,24 @@ final class ComponentArgumentCollector implements Collector
 	}
 
 	/**
-	 * @return list<array{string|null, string, list<ParameterReflection>}>
+	 * @return list<array{string|null, string, list<ParameterReflection>, string|null}> the methods and functions a call
+	 *   runs: the declaring class, the name, both lowercase, the parameters and the file
 	 */
-	private function callees(CallLike $node, Scope $scope): array
+	public static function callees(CallLike $node, Scope $scope, ReflectionProvider $reflectionProvider): array
 	{
 		if ($node instanceof FuncCall) {
-			if (!$node->name instanceof Name || !$this->reflectionProvider->hasFunction($node->name, $scope)) {
+			if (!$node->name instanceof Name || !$reflectionProvider->hasFunction($node->name, $scope)) {
 				return [];
 			}
 
-			$function = $this->reflectionProvider->getFunction($node->name, $scope);
+			$function = $reflectionProvider->getFunction($node->name, $scope);
 
-			return [[null, strtolower($function->getName()), self::parameters($function)]];
+			return [[
+				null,
+				strtolower($function->getName()),
+				self::parameters($function),
+				$function->getFileName(),
+			]];
 		}
 
 		if ($node instanceof New_) {
@@ -198,11 +204,11 @@ final class ComponentArgumentCollector implements Collector
 
 		$callees = [];
 		foreach ($classes as $className) {
-			if (!$this->reflectionProvider->hasClass($className)) {
+			if (!$reflectionProvider->hasClass($className)) {
 				continue;
 			}
 
-			$class = $this->reflectionProvider->getClass($className);
+			$class = $reflectionProvider->getClass($className);
 			if (!$class->hasMethod($method)) {
 				continue;
 			}
@@ -212,6 +218,7 @@ final class ComponentArgumentCollector implements Collector
 				strtolower($reflection->getDeclaringClass()->getName()),
 				strtolower($reflection->getName()),
 				self::parameters($reflection),
+				$reflection->getDeclaringClass()->getFileName(),
 			];
 		}
 

@@ -296,6 +296,9 @@ final class ComponentAddExtractor
 	/** @var array<string, Receiver>|null */
 	private ?array $receivers = null;
 
+	/** @var array<string, array{string|null, string, list<list<string>>}>|null */
+	private ?array $given = null;
+
 	/** @var array<int, array{array<int, Expr>, AddContext}> the closures a callback of an array function is */
 	private array $callbacks = [];
 
@@ -369,6 +372,25 @@ final class ComponentAddExtractor
 			return $this->receivers ?? [];
 		} finally {
 			$this->receivers = null;
+		}
+	}
+
+	/**
+	 * What the arguments of the file's calls may be, the items of an array written there or held by a local included.
+	 *
+	 * @param array<Node> $ast
+	 * @return array<string, array{string|null, string, list<list<string>>}> by position (TypedAddSites::key()): the
+	 *   class and the member of their body and their origins
+	 */
+	public function givenArguments(array $ast): array
+	{
+		$this->given = [];
+		try {
+			$this->extract($ast);
+
+			return $this->given ?? [];
+		} finally {
+			$this->given = null;
 		}
 	}
 
@@ -690,6 +712,14 @@ final class ComponentAddExtractor
 			}
 		}
 
+		if ($this->given !== null && $node instanceof CallLike) {
+			foreach ($node->getRawArgs() as $arg) {
+				if ($arg instanceof Arg) {
+					$this->given($arg, $context);
+				}
+			}
+		}
+
 		if ($this->written !== null) {
 			$this->propertyWrite($node, $context, $this->written);
 		}
@@ -773,6 +803,32 @@ final class ComponentAddExtractor
 			self::parameterOf($variable->name, $context),
 			$this->elementParametersOf($variable->name, $context),
 		];
+	}
+
+	private function given(Arg $arg, AddContext $context): void
+	{
+		$origins = $this->argumentValueOrigins($arg, $context);
+		foreach ($arg->unpack ? [] : $this->contents($arg->value, $context, 0) as [$contained]) {
+			$origins = self::union($origins, $contained);
+		}
+
+		$key = TypedAddSites::key($arg->value);
+		assert($key !== null);
+		$this->given[$key] = [$context->getClass(), $context->getMember(), $origins];
+	}
+
+	/**
+	 * @return list<list<string>>
+	 */
+	private function argumentValueOrigins(Arg $arg, AddContext $context): array
+	{
+		if ($arg->unpack) {
+			return $this->unpackedOrigins($arg->value, $context);
+		}
+
+		return $arg->value instanceof Array_
+			? $this->itemOrigins($arg->value, $context)
+			: $this->origins($arg->value, $context, 0);
 	}
 
 	/**
@@ -1700,11 +1756,7 @@ final class ComponentAddExtractor
 				continue;
 			}
 
-			$origins = $arg->unpack
-				? $this->unpackedOrigins($arg->value, $context)
-				: ($arg->value instanceof Array_
-					? $this->itemOrigins($arg->value, $context)
-					: $this->origins($arg->value, $context, 0));
+			$origins = $this->argumentValueOrigins($arg, $context);
 			if ($origins === [['none']]) {
 				continue;
 			}

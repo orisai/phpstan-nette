@@ -29,14 +29,4 @@ class DeepHelper
 		}, $holders);
 	}
 
-	public function forward($holder): void
-	{
-		$this->dropForwarded($holder);
-	}
-
-	public function dropForwarded($holder): void
-	{
-		unset($holder['form']);
-	}
-
 }

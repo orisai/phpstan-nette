@@ -1628,7 +1628,9 @@ For the final-class proof, removals anywhere in the analysed files are judged fr
   - where nothing shows a component, an untyped parameter (also captured by value into a closure) is what analysed
     calls proven to give it a component give it: `ComponentArgumentCollector` keeps every argument typed as an
     `IComponent` by the resolved method (a supertype's method matches an override in the class holding the removal) and
-    position, and the tip names both sites. One hop only; a closure's own parameter is not followed. A parameter fed a
+    position, and the tip names both sites. One hop only: a parameter passed on to another untyped one may lose any
+    child of what it is given ([component.md](component.md#adds-follow-call-sites-into-an-untyped-parameter)); a
+    closure's own parameter is not followed. A parameter fed a
     component through a value of no component type (an untyped variable, `onSuccess[]`, reflection) is not seen and the
     finding may stay certain; the user types the parameter.
   - The names a removal spells are not compared, since names are a convention nothing enforces: `unset($h['other'])`

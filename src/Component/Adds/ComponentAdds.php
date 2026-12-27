@@ -45,6 +45,7 @@ use ReflectionType;
 use Throwable;
 use function array_diff_key;
 use function array_filter;
+use function array_intersect;
 use function array_key_exists;
 use function array_keys;
 use function array_merge;
@@ -91,8 +92,9 @@ use const PHP_VERSION_ID;
  * @phpstan-type Passed array{string, list<string>}
  * @phpstan-type Passes array{'=', string, array<int, array<string, Value|null>>}|array{'static', string}|array{'any'}
  * @phpstan-type Ref array{string, int, string, string, list<string>}
- * @phpstan-type FedParameter array{0: string, 1: int, 2: list<string>|null, 3?: true, 4?: true}
- * @phpstan-type Resolved array{bool, list<string>, list<string>, string|null, bool, list<array{string, Accepts}>|null, string|false|null, list<Ref>, Passes|null, bool, bool, 11?: true, 12?: true, 13?: list<string>, 14?: true, 15?: non-empty-list<FedParameter>}
+ * @phpstan-type FedParameter array{0: string, 1: int, 2: list<string>|null, 3?: true, 4?: true, 5?: bool}
+ * @phpstan-type PassedOn array{list<FedParameter>, list<array{string, Accepts}>|null, bool}
+ * @phpstan-type Resolved array{bool, list<string>, list<string>, string|null, bool, list<array{string, Accepts}>|null, string|false|null, list<Ref>, Passes|null, bool, bool, 11?: true, 12?: true, 13?: list<string>, 14?: true, 15?: non-empty-list<FedParameter>, 16?: PassedOn}
  * @phpstan-type PendingProfile array{Profile, bool, list<string>, array<string, MethodSummary>}
  * @phpstan-type SubclassProfile array{list<string>, list<string>, list<string>}
  * @phpstan-type FluentOverrides array{list<string>, list<string>}
@@ -253,6 +255,9 @@ final class ComponentAdds implements ChildAdds
 	/** @var array<string, list<FedParameter>> */
 	private array $feds = [];
 
+	/** @var array<string, array{list<FedParameter>, list<array{string, list<ParameterReflection>}>|null, bool}|null> */
+	private array $passedOn = [];
+
 	/** @var array<int, list<ComponentAdd>> the calls of methods and functions of each file no worker analysed */
 	private array $hands = [];
 
@@ -348,6 +353,7 @@ final class ComponentAdds implements ChildAdds
 		$adds->propertyCycles = 0;
 		$adds->propertyDepth = 0;
 		$adds->feds = [];
+		$adds->passedOn = [];
 		$adds->hands = [];
 
 		return $adds;
@@ -375,6 +381,10 @@ final class ComponentAdds implements ChildAdds
 			if ($add->getKind() === ComponentAdd::ADD) {
 				return $this->writesComponent($add)
 					&& ($this->mayBe($this->typeOf($add), $any) || $this->fedsOf($add) !== []);
+			}
+
+			if ($this->passedOn($add) !== null) {
+				return true;
 			}
 
 			$constructs = self::callsConstructor($add);
@@ -491,6 +501,16 @@ final class ComponentAdds implements ChildAdds
 				&& $add->getClass() !== null;
 
 			return $resolved;
+		}
+
+		$passedOn = $this->passedOn($add);
+		if ($passedOn !== null) {
+			$taking = $passedOn[1] === null ? null : [];
+			foreach ($passedOn[1] ?? [] as [$target, $parameters]) {
+				$taking[] = [$target, self::selected($this->parameterSummary($parameters, null, $profiles), $add)];
+			}
+
+			$resolved[16] = [$passedOn[0], $taking, $passedOn[2]];
 		}
 
 		try {
@@ -786,6 +806,7 @@ final class ComponentAdds implements ChildAdds
 
 		$value = [false, [], [], [], false];
 		$targets = [];
+		$passedOn = null;
 		foreach ($this->source->traitResolutionsOf($add->getFile(), self::factKey($add)) as $user) {
 			$value[0] = $value[0] || $user[0];
 			$value[1] = self::merged($value[1], $user[1]);
@@ -793,6 +814,14 @@ final class ComponentAdds implements ChildAdds
 			$value[3] = self::merged($value[3], $user[7]);
 			$value[4] = $value[4] || $user[9];
 			$targets = $targets === null || $user[5] === null ? null : self::merged($targets, $user[5]);
+			if (isset($user[16])) {
+				$passedOn ??= [[], [], false];
+				$passedOn[0] = self::merged($passedOn[0], $user[16][0]);
+				$passedOn[1] = $passedOn[1] === null || $user[16][1] === null
+					? null
+					: self::merged($passedOn[1], $user[16][1]);
+				$passedOn[2] = $passedOn[2] || $user[16][2];
+			}
 		}
 
 		$joined = $resolved;
@@ -802,6 +831,20 @@ final class ComponentAdds implements ChildAdds
 
 		if ($resolved[5] === null) {
 			$joined[5] = $targets;
+		}
+
+		$own = $resolved[16] ?? null;
+		if ($own !== null && $own[1] !== null) {
+			$passedOn = $passedOn === null ? $own : [
+				self::merged($own[0], $passedOn[0]),
+				$passedOn[1] === null ? null : self::merged($own[1], $passedOn[1]),
+				$own[2] || $passedOn[2],
+			];
+		}
+
+		unset($joined[16]);
+		if ($passedOn !== null) {
+			$joined[16] = $passedOn;
 		}
 
 		return $this->joined[$key] = $joined;
@@ -838,6 +881,7 @@ final class ComponentAdds implements ChildAdds
 			|| $resolved[9]
 			|| $resolved[7] !== []
 			|| isset($resolved[15])
+			|| isset($resolved[16])
 			|| ($add->getKind() === ComponentAdd::HAND && self::callsConstructor($add))
 		) {
 			return false;
@@ -1360,7 +1404,8 @@ final class ComponentAdds implements ChildAdds
 
 				$reason = $add->getKind() === ComponentAdd::ADD
 					? $this->addReason($index, $at, $add, $value, $class, $object, $name, $any)
-					: $this->handReason($index, $at, $add, $value, $object, $name, $any);
+					: ($this->handReason($index, $at, $add, $value, $object, $name, $any)
+						?? $this->passedOnReason($index, $at, $add, $object));
 				if ($reason === null) {
 					continue;
 				}
@@ -1487,7 +1532,8 @@ final class ComponentAdds implements ChildAdds
 				$class ??= $this->reflected($className);
 				$reason = $add->getKind() === ComponentAdd::ADD
 					? $this->addReason($index, $at, $add, $record[1], $class, $object, $name, $any)
-					: $this->handReason($index, $at, $add, $record[1], $object, $name, $any);
+					: ($this->handReason($index, $at, $add, $record[1], $object, $name, $any)
+						?? $this->passedOnReason($index, $at, $add, $object));
 			}
 
 			if ($reason === null) {
@@ -1527,7 +1573,8 @@ final class ComponentAdds implements ChildAdds
 
 			$reason = $add->getKind() === ComponentAdd::ADD
 				? $this->resolvedAddReason($index, $at, $add, $resolved, $className, $pending[0], $name)
-				: $this->resolvedHandReason($index, $at, $add, $resolved, $className, $pending[0], $pending[3], $name);
+				: ($this->resolvedHandReason($index, $at, $add, $resolved, $className, $pending[0], $pending[3], $name)
+					?? $this->resolvedPassedOnReason($index, $at, $add, $resolved, $className, $pending[0]));
 		} catch (NeedsReflection $e) {
 			return false;
 		}
@@ -1587,7 +1634,7 @@ final class ComponentAdds implements ChildAdds
 				}
 
 				foreach ($fileResolved as $at => $resolved) {
-					if (isset($resolved[15])) {
+					if (isset($resolved[15]) || isset($resolved[16])) {
 						$always[] = [$index, $at];
 
 						continue;
@@ -1794,6 +1841,56 @@ final class ComponentAdds implements ChildAdds
 			$given = isset($resolved[15]) ? $this->resolvedFedGiven($resolved[15], $className, $profile) : null;
 
 			return $given === null ? null : $reason . $given;
+		}
+
+		return null;
+	}
+
+	/**
+	 * passedOnReason() over what the workers resolved.
+	 *
+	 * @param Resolved $resolved
+	 * @param Profile $profile
+	 */
+	private function resolvedPassedOnReason(
+		int $index,
+		int $at,
+		ComponentAdd $add,
+		array $resolved,
+		string $className,
+		array $profile
+	): ?string
+	{
+		if (!isset($resolved[16])) {
+			return null;
+		}
+
+		[$feds, $targets, $constructed] = $resolved[16];
+		$collections = $this->passesCollectionsOnly(
+			$index,
+			$at,
+			$add,
+			fn (array $classes): bool => $this->resolvedTypedMayBe($classes, $className, $profile),
+		);
+		if ($collections === null) {
+			return null;
+		}
+
+		$given = $constructed && !$collections && $this->resolvedMayBe($resolved, $className, $profile)
+			? ''
+			: $this->resolvedFedGiven(self::fedCollections($feds, $collections), $className, $profile);
+		if ($given === null) {
+			return null;
+		}
+
+		if ($targets === null) {
+			throw new NeedsReflection();
+		}
+
+		foreach ($targets as [$target, $accepts]) {
+			if (!is_array($accepts) || ($accepts[0] && $this->acceptsClass($accepts[1], $className, $profile))) {
+				return $this->passesOn($add, $target) . $given;
+			}
 		}
 
 		return null;
@@ -2267,7 +2364,7 @@ final class ComponentAdds implements ChildAdds
 				$records[] = [$add, null];
 				if (
 					$data[0] === ComponentAdd::HAND
-					&& in_array($data[5][0] ?? '', ['method', 'static', 'func'], true)
+					&& in_array($data[5][0] ?? '', ['method', 'static', 'func', 'new'], true)
 				) {
 					$this->hands[$index][] = $add;
 				}
@@ -2524,7 +2621,7 @@ final class ComponentAdds implements ChildAdds
 
 		$given = $this->mayBe($this->valueOf($index, $at, $add, $value, $any), $object)
 			? ''
-			: $this->fedGiven($add, $object);
+			: $this->fedGiven($this->fedsOf($add), $object);
 		if ($given === null) {
 			return null;
 		}
@@ -2597,14 +2694,16 @@ final class ComponentAdds implements ChildAdds
 			!$constructs
 			&& ($this->callsOwnMethod($add) || (self::callsOnThis($add) && $this->callees($add) === []))
 		) {
-			unset($this->facts[$index][2][$at]);
+			if ($this->passedOn($add) === null) {
+				unset($this->facts[$index][2][$at]);
+			}
 
 			return null;
 		}
 
 		$given = $this->mayBe($this->valueOf($index, $at, $add, $value, $any), $object)
 			? ''
-			: $this->fedGiven($add, $object);
+			: $this->fedGiven($this->fedsOf($add), $object);
 		if ($given === null) {
 			return null;
 		}
@@ -2618,11 +2717,110 @@ final class ComponentAdds implements ChildAdds
 			}
 		}
 
-		if (!$open && !$constructs && $complete) {
+		if (!$open && !$constructs && $complete && $this->passedOn($add) === null) {
 			unset($this->facts[$index][2][$at]);
 		}
 
 		return null;
+	}
+
+	/**
+	 * The reason a call passing an untyped parameter on gives an object the parameter is given: what the code it is
+	 * passed on to does with it is not followed.
+	 */
+	private function passedOnReason(int $index, int $at, ComponentAdd $add, ObjectType $object): ?string
+	{
+		$passedOn = $this->passedOn($add);
+		if ($passedOn === null) {
+			return null;
+		}
+
+		[$feds, $targets, $constructed] = $passedOn;
+		$collections = $this->passesCollectionsOnly(
+			$index,
+			$at,
+			$add,
+			fn (array $classes): bool => $this->mayBeAny($classes, $object),
+		);
+		if ($collections === null) {
+			return null;
+		}
+
+		$given = $constructed && !$collections && $this->mayBe($this->typeOf($add), $object)
+			? ''
+			: $this->fedGiven(self::fedCollections($feds, $collections), $object);
+		if ($given === null) {
+			return null;
+		}
+
+		foreach ($targets ?? [] as [$target, $parameters]) {
+			if ($this->accepts($parameters, $add, $object)) {
+				return $this->passesOn($add, $target) . $given;
+			}
+		}
+
+		return null;
+	}
+
+	private function passesOn(ComponentAdd $add, string $target): string
+	{
+		return sprintf('%s passes it on to %s, which the analysis does not follow', $this->who($add), $target);
+	}
+
+	/**
+	 * Whether the types PHPStan gives the values a call passes on leave only collections. A value of a known class is
+	 * what the call gives a method (ComponentArgumentCollector); a constructor's facts read the call itself.
+	 *
+	 * @param callable(list<string>): bool $mayBe
+	 * @return bool|null null where they leave nothing
+	 */
+	private function passesCollectionsOnly(int $index, int $at, ComponentAdd $add, callable $mayBe): ?bool
+	{
+		$sites = $this->sitesAt($index, $at);
+		if ($sites === null || $sites === [] || ($add->getOrigins()[0][0] ?? '') === 'arr') {
+			return false;
+		}
+
+		$collections = null;
+		foreach ($sites as $site) {
+			$classes = null;
+			foreach ($site as $key) {
+				if ($key[0] === 'a') {
+					$classes = $this->source->typeAt($add->getFile(), substr($key, 1))[0] ?? null;
+				}
+			}
+
+			if (!is_array($classes)) {
+				return false;
+			}
+
+			if ($classes === []) {
+				$collections = true;
+			} elseif (self::callsConstructor($add) && $mayBe($classes)) {
+				return false;
+			}
+		}
+
+		return $collections;
+	}
+
+	/**
+	 * @param list<FedParameter> $feds
+	 * @return list<FedParameter>
+	 */
+	private static function fedCollections(array $feds, bool $collections): array
+	{
+		if (!$collections) {
+			return $feds;
+		}
+
+		$ofCollections = [];
+		foreach ($feds as $fed) {
+			$fed[5] = false;
+			$ofCollections[] = $fed;
+		}
+
+		return $ofCollections;
 	}
 
 	/**
@@ -2930,9 +3128,11 @@ final class ComponentAdds implements ChildAdds
 	 * writing an untyped property the origin reads (propertyParameters()).
 	 *
 	 * @param list<string> $origin
+	 * @param bool $passedOn whether the value is passed on (passedOn()): component evidence then proves nothing of it,
+	 *   and a constructor's parameter counts too
 	 * @return list<FedParameter>
 	 */
-	private function fedOf(array $origin, ComponentAdd $add): array
+	private function fedOf(array $origin, ComponentAdd $add, bool $passedOn = false): array
 	{
 		$levels = 0;
 		$at = 0;
@@ -2940,12 +3140,19 @@ final class ComponentAdds implements ChildAdds
 		while (true) {
 			$kind = $origin[$at] ?? '';
 			if (($kind === 'property' || $kind === 'prop') && $parameters === []) {
-				$receiver = $kind === 'property'
-					? ($add->getClass() === null ? null : new ObjectType($add->getClass()))
-					: $this->typeOfOrigin(array_slice($origin, $at + 2), $add->getClass(), 0);
-				$classes = $receiver === null ? [] : TypeCombinator::removeNull($receiver)->getObjectClassNames();
-				foreach ($classes === [] ? [] : $this->propertyParameters($classes, $origin[$at + 1]) as $written) {
-					$parameters[] = [$written[0], $written[1], $written[2], $levels];
+				try {
+					$receiver = $kind === 'property'
+						? ($add->getClass() === null ? null : new ObjectType($add->getClass()))
+						: $this->typeOfOrigin(array_slice($origin, $at + 2), $add->getClass(), 0);
+					$classes = $receiver === null ? [] : TypeCombinator::removeNull($receiver)->getObjectClassNames();
+					foreach ($classes === [] ? [] : $this->propertyParameters($classes, $origin[$at + 1]) as $written) {
+						$parameters[] = [$written[0], $written[1], $written[2], $levels];
+					}
+				} catch (NeedsEveryFile $e) {
+					// What the receiver is does not matter to the parameter it is read from.
+					if (!$passedOn) {
+						throw $e;
+					}
 				}
 			}
 
@@ -2966,9 +3173,11 @@ final class ComponentAdds implements ChildAdds
 		if (
 			($origin[$at] ?? '') === 'untyped'
 			&& isset($origin[$at + 3])
-			&& !$this->untypedEvidence($origin[$at + 1], $add)
+			&& ($passedOn || !$this->untypedEvidence($origin[$at + 1], $add))
 		) {
 			$parameters[] = [$add->getClass(), $origin[$at + 2], (int) $origin[$at + 3], $levels];
+		} elseif ($passedOn && ($origin[$at] ?? '') === 'param' && array_slice($origin, $at + 2) === ['unknown']) {
+			$parameters[] = [$add->getClass(), '__construct', (int) $origin[$at + 1], $levels];
 		}
 
 		$feds = [];
@@ -2991,6 +3200,10 @@ final class ComponentAdds implements ChildAdds
 				$fed[4] = true;
 			}
 
+			if ($passedOn) {
+				$fed[5] = true;
+			}
+
 			$feds[] = $fed;
 		}
 
@@ -2998,13 +3211,227 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	/**
-	 * What the calls give the untyped parameters a fact's value is (fedsOf()), judged by reflection.
+	 * The untyped parameters a call passes on, or what it reads from them, to first-party code taking them untyped or a
+	 * constructor's; a constructor passing its own to another one is followed (passedTo()).
 	 *
+	 * @return array{list<FedParameter>, list<array{string, list<ParameterReflection>}>|null, bool}|null the parameters,
+	 *   the code they are passed on to (null where it needs every file) and whether one is a constructor's, whose value
+	 *   its calls give (typeOf())
+	 */
+	private function passedOn(ComponentAdd $add): ?array
+	{
+		$key = $this->traitUser . "\2" . serialize($add->toArray());
+		if (array_key_exists($key, $this->passedOn)) {
+			return $this->passedOn[$key];
+		}
+
+		$this->passedOn[$key] = null;
+		$origins = [];
+		$constructed = false;
+		foreach ($add->getOrigins() as $origin) {
+			$ofConstructor = array_slice($origin, -3, 1) === ['param'];
+			$followed = $ofConstructor
+				&& self::callsConstructor($add)
+				&& $origin[0] !== 'arr'
+				&& $add->getPosition() !== ComponentAdd::HELD;
+			if (
+				!$followed
+				&& ($ofConstructor || array_intersect(['untyped', 'property', 'prop'], $origin) !== [])
+			) {
+				$origins[] = $origin;
+				$constructed = $constructed || $ofConstructor;
+			}
+		}
+
+		if ($origins === []) {
+			return null;
+		}
+
+		// Asked first: most calls take no untyped value, while the origins may read the writes of a property.
+		try {
+			$code = $this->passedOnTo($add);
+		} catch (NeedsEveryFile $e) {
+			$code = null;
+		}
+
+		if ($code === []) {
+			return null;
+		}
+
+		$feds = [];
+		foreach ($origins as $origin) {
+			foreach ($this->passedOnOf($origin, $add) as $fed) {
+				if (!in_array($fed, $feds, true)) {
+					$feds[] = $fed;
+				}
+			}
+		}
+
+		if ($feds === []) {
+			return null;
+		}
+
+		$targets = $code === null ? null : [];
+		foreach ($code ?? [] as [$target, $parameters, $method, $declaring]) {
+			if (!self::passesToItself($add, $feds, $method, $declaring)) {
+				$targets[] = [$target, $parameters];
+			}
+		}
+
+		return $this->passedOn[$key] = $targets === [] ? null : [$feds, $targets, $constructed];
+	}
+
+	/**
+	 * @param list<string> $origin
+	 * @return list<FedParameter>
+	 */
+	private function passedOnOf(array $origin, ComponentAdd $add): array
+	{
+		return $this->fedOf(($origin[0] ?? '') === 'arr' ? array_slice($origin, 1) : $origin, $add, true);
+	}
+
+	/**
+	 * The first-party code a call may pass an untyped value on to.
+	 *
+	 * @return list<array{string, list<ParameterReflection>, string, string|null}> the code, its parameters, its
+	 *   lowercase name and the class declaring it
+	 */
+	private function passedOnTo(ComponentAdd $add): array
+	{
+		$callee = $add->getCallee();
+		$kind = $callee[0] ?? '';
+		$method = $kind === 'method' ? $callee[1] : ($kind === 'static' ? $callee[2] : '__construct');
+		if ($kind === 'func') {
+			return $this->passedOnToFunction($add, $callee[1]);
+		}
+
+		if ($kind === 'method' && ($callee[2] ?? '') !== 'class') {
+			$receiver = $this->typeOfOrigin(array_slice($callee, 2), $add->getClass(), 0);
+			$classes = $receiver === null ? [] : $receiver->getObjectClassNames();
+		} else {
+			$class = $kind === 'new' || $kind === 'static' ? $this->className($callee[1], $add->getClass()) : null;
+			$classes = $class === null ? [] : [$class];
+		}
+
+		$targets = [];
+		foreach ($classes as $className) {
+			if (!$this->reflectionProvider->hasClass($className)) {
+				continue;
+			}
+
+			$class = $this->reflectionProvider->getClass($className);
+			if (!$class->hasNativeMethod($method)) {
+				continue;
+			}
+
+			$native = $class->getNativeReflection()->getMethod($method);
+			$file = $native->getFileName();
+			if ($file === false || !$this->isFirstParty($file)) {
+				continue;
+			}
+
+			$parameters = $class->getNativeMethod($method)->getVariants()[0]->getParameters();
+			$declaring = self::declarer($native);
+			if (
+				self::addsNothing($declaring)
+				|| (!self::callsConstructor($add) && !self::takesUntyped($parameters, $add))
+			) {
+				continue;
+			}
+
+			$targets[] = [
+				sprintf('%s::%s()', $declaring, $native->getName()),
+				$parameters,
+				strtolower($method),
+				$declaring,
+			];
+		}
+
+		return $targets;
+	}
+
+	/**
+	 * @return list<array{string, list<ParameterReflection>, string, null}> as passedOnTo()
+	 */
+	private function passedOnToFunction(ComponentAdd $add, string $name): array
+	{
+		foreach ([$name, substr($name, (int) strrpos('\\' . $name, '\\'))] as $candidate) {
+			$node = new Name($candidate);
+			if (!$this->reflectionProvider->hasFunction($node, null)) {
+				continue;
+			}
+
+			$function = $this->reflectionProvider->getFunction($node, null);
+			$file = $function->getFileName();
+			$parameters = $function->getVariants()[0]->getParameters();
+
+			return $file === null
+				|| !$this->isFirstParty($file)
+				|| !self::takesUntyped($parameters, $add)
+				? []
+				: [[$function->getName() . '()', $parameters, strtolower($function->getName()), null]];
+		}
+
+		return [];
+	}
+
+	/**
+	 * Whether a parameter that may take the handed value is untyped.
+	 *
+	 * @param list<ParameterReflection> $parameters
+	 */
+	private static function takesUntyped(array $parameters, ComponentAdd $add): bool
+	{
+		foreach ($parameters as $position => $parameter) {
+			if (
+				$parameter->getType() instanceof MixedType
+				&& !self::isData($parameter->getType())
+				&& (
+					$add->getPosition() === $position
+					|| $add->getPosition() === ComponentAdd::UNPACKED
+					|| $add->getPosition() === ComponentAdd::HELD
+					|| ($add->getPosition() > $position && $parameter->isVariadic())
+					|| ($add->getPosition() === ComponentAdd::NAMED && $add->getArgumentName() === $parameter->getName())
+				)
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Whether every parameter passed on is the one the call gives, itself: a recursion.
+	 *
+	 * @param list<FedParameter> $feds
+	 */
+	private static function passesToItself(ComponentAdd $add, array $feds, string $callee, ?string $declaring): bool
+	{
+		if (
+			($add->getOrigins()[0][0] ?? '') === 'arr'
+			|| strtolower((string) $add->getClass()) !== strtolower((string) $declaring)
+		) {
+			return false;
+		}
+
+		foreach ($feds as $fed) {
+			if (isset($fed[3]) || isset($fed[4]) || $fed[0] !== $callee || $fed[1] !== $add->getPosition()) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * What the calls give the untyped parameters a fact's value is (fedsOf(), passedOn()), judged by reflection.
+	 *
+	 * @param list<FedParameter> $feds
 	 * @return string|null the words naming the first call that may give an object of the class, null where none may
 	 */
-	private function fedGiven(ComponentAdd $add, ObjectType $object): ?string
+	private function fedGiven(array $feds, ObjectType $object): ?string
 	{
-		$feds = $this->fedsOf($add);
 		if ($feds === []) {
 			return null;
 		}
@@ -3039,7 +3466,7 @@ final class ComponentAdds implements ChildAdds
 					}
 
 					if (($hand->getOrigins()[0][0] ?? '') === 'arr') {
-						if (!isset($fed[3]) && !isset($fed[4])) {
+						if (!isset($fed[3]) && !isset($fed[4]) && !isset($fed[5])) {
 							continue;
 						}
 
@@ -3061,7 +3488,7 @@ final class ComponentAdds implements ChildAdds
 									[[$elements], []],
 									$object,
 								)))
-								|| (isset($fed[4]) && ComponentTypes::mayContainComponent(
+								|| ((isset($fed[4]) || isset($fed[5])) && ComponentTypes::mayContainComponent(
 									$item,
 									$this->reflectionProvider,
 								))
@@ -3080,18 +3507,28 @@ final class ComponentAdds implements ChildAdds
 
 					foreach ($types as $type) {
 						$part = TypeCombinator::intersect($type, $component);
-						if (!$part instanceof NeverType) {
+						if (!$part instanceof NeverType && ($fed[5] ?? true)) {
 							$given = isset($fed[4]) || isset($fed[3]) ? $component : $part;
 							if ($this->mayBe([[$given], []], $object)) {
 								return $this->given(false, $file);
 							}
 						}
 
-						if ((!isset($fed[3]) && !isset($fed[4])) || $type->isIterable()->no()) {
+						if (
+							(!isset($fed[3]) && !isset($fed[4]) && !isset($fed[5]))
+							|| $type->isIterable()->no()
+						) {
 							continue;
 						}
 
-						if (isset($fed[4]) && ComponentTypes::mayContainComponent($type, $this->reflectionProvider)) {
+						$elements = $type->getIterableValueType();
+						if (
+							(isset($fed[4]) && ComponentTypes::mayContainComponent($type, $this->reflectionProvider))
+							|| (isset($fed[5]) && ComponentTypes::mayContainComponent(
+								$elements,
+								$this->reflectionProvider,
+							))
+						) {
 							return $this->given(true, $file);
 						}
 
@@ -3186,6 +3623,11 @@ final class ComponentAdds implements ChildAdds
 
 		if ($fed[2] === []) {
 			return false;
+		}
+
+		if ($callee[0] === 'new') {
+			return $fed[0] === '__construct'
+				&& $this->declaredBy($this->className($callee[1], $hand->getClass()), '__construct', $fed[2]);
 		}
 
 		if ($callee[0] === 'static') {
@@ -3398,7 +3840,7 @@ final class ComponentAdds implements ChildAdds
 	{
 		if ($value === null) {
 			$value = $this->typeOf($add);
-			if ($this->mayBe($value, $any) || $this->fedsOf($add) !== []) {
+			if ($this->mayBe($value, $any) || $this->fedsOf($add) !== [] || $this->passedOn($add) !== null) {
 				$record = $this->facts[$index][2][$at] ?? null;
 				$resolved = is_array($record) ? $record[2] ?? null : null;
 				$this->facts[$index][2][$at] = $resolved === null ? [$add, $value] : [$add, $value, $resolved];
@@ -3870,6 +4312,27 @@ final class ComponentAdds implements ChildAdds
 		} catch (NeedsEveryFile $e) { // @codeCoverageIgnore untypedMayBeContainer() resolved the origins before
 			return []; // @codeCoverageIgnore untypedMayBeContainer() resolved the origins before
 		}
+	}
+
+	/**
+	 * The untyped parameters a value of these origins is, or is read from, where it is passed on, for the removals.
+	 *
+	 * @param list<list<string>> $origins
+	 * @return list<FedParameter>
+	 */
+	public function passedOnOfOrigins(?string $class, string $member, array $origins): array
+	{
+		$site = ComponentAdd::fromArray('', [ComponentAdd::HAND, $class, $member, $origins, [], [], 0, [], null, []]);
+		$feds = [];
+		foreach ($origins as $origin) {
+			foreach ($this->passedOnOf($origin, $site) as $fed) {
+				if (!in_array($fed, $feds, true)) {
+					$feds[] = $fed;
+				}
+			}
+		}
+
+		return $feds;
 	}
 
 	/**
@@ -5209,7 +5672,7 @@ final class ComponentAdds implements ChildAdds
 		return $closure ? 'a closure in ' . $where : $where;
 	}
 
-	private function isFirstParty(string $file): bool
+	public function isFirstParty(string $file): bool
 	{
 		return self::under($file, $this->paths);
 	}

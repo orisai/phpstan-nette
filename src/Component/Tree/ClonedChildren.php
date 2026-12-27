@@ -666,7 +666,9 @@ final class ClonedChildren
 							$at,
 							$variant[1],
 							$given === null ? $at : sprintf(
-								'%s (an untyped parameter given %s)',
+								$variant[0] === ComponentRemovals::PASSED_ON
+									? '%s (an untyped parameter given %s, passed on to code the analysis does not follow)'
+									: '%s (an untyped parameter given %s)',
 								$at,
 								$given,
 							),

@@ -909,23 +909,44 @@ fed through an untyped variable, a framework callback or reflection is not seen;
 - **Every consumer of the adds is judged at the end of the run** (component existence, `{control}`, the Latte forms,
   the forms instance reads), so a fed add reaches each; the form shapes open on the hand-over site as before. The clone
   proof reads the removals, not the adds.
-- **One hop**: an untyped parameter passed on to another untyped parameter is not followed and the finding stays
-  certain, until a real project shows the need. A constructor's untyped parameter is followed through `passedTo()`, a
-  constructor passing it on to another constructor included; in a library it may be any container, since any caller
-  may construct the class (`componentContext()`).
+- **A parameter that is passed on opens the component it is given.** Calls are followed one hop. Where the code an
+  untyped parameter is given to passes it on to another untyped parameter of first-party code, or to a constructor,
+  what happens there is not followed, so any child may be added to the component or removed from it: a read of a child
+  not known is possible ("`Helper::forward()` passes it on to `Helper::attach()`, which the analysis does not follow
+  (an untyped parameter given a component in `src/Caller.php`)"), and a removal of kind `PASSED_ON` makes a certain
+  clone finding possible (`ComponentAdds::passedOn()`, `ComponentRemovalCollector::passedOn()`).
+  - Only the classes the calls give the first parameter are open, and only once a call gives it a component or a
+    collection of them; component evidence in the body proves nothing here. The classes behind an element of a
+    component, or behind a call or a property read from the parameter (`$this->attach($parent->getParent())`), are not
+    known, so such a value opens every class.
+  - The value counts through an array written in the call or held by a local, a closure capturing it and a property a
+    setter writes.
+  - Not passed on: to a parameter with a declared type or an explicit `mixed` (the rules on
+    [untyped values](#untyped-values) judge it; a constructor's typed parameter does count, as only its calls say what
+    it takes), to PHP's functions, to the same parameter in a recursion, and a value a check gives a known class, which
+    the call then gives as any argument.
+  - A constructor passing its parameter on to another constructor is followed for the adds (`passedTo()`); in a library
+    it may be any container, since any caller may construct the class (`componentContext()`), so passing it on to a
+    method opens every class there. The removals follow no constructor.
+  - A child the tree holds stays existing: removals by other code count for the clone proof only
+    ([C5](principles.md#c5-a-removal-by-code-the-analysis-does-not-read-is-ignored-assumes)).
 
 Pins (the differential of following call sites, so a change to the rule shows which expectations move):
 
 - `ComponentAddsUntypedSpawnTest::testAnUntypedParameterIsWhatTheCallsGiveIt`, both tiers, without and with the call
   sites of `FedCaller.php`: a method `attach($parent)`, a function, a static method, an override (call on the base, add
   in the override), an interface (call on the interface), a setter of an untyped property and an element (a collection
-  given) move from certain to possibly, the tip naming `src/FedCaller.php`; an explicit `@param mixed`, no call site and
-  two hops stay certain.
+  given) move from certain to possibly, the tip naming `src/FedCaller.php`; an explicit `@param mixed` and no call site
+  stay certain.
+- `ComponentAddsUntypedSpawnTest::testAParameterPassedOnOpensTheComponentItIsGiven`, both tiers, one and more processes:
+  a presenter for each way of passing on, and for each that opens nothing.
+- `InferenceFormCloneRuleTest::testAParameterPassedOnMayRemoveFromWhatItIsGiven`: the clone is possible where the
+  forwarding helper is given its class, certain where it is given another class, or passes it on as data.
 - `FormInstanceExistenceSpawnTest::testAFormFilledThroughAnUntypedParameterOfAnotherClass`: a form a signal handler
   hands to `FedFiller::fill($form)` adding `fed` makes `$this['form']['fed']` possible and silences `{input fed}`;
   `unfed` stays certain.
 - `InferenceFormCloneRuleTest::testWhatARemovalReadsOfAnUntypedParameterCounts`: the clone of a final class stays
-  certain with the helper alone or a two-hop caller, and is possible with `GivesDeep` (a component, a list, a nested
+  certain with the helper alone, and is possible with `GivesDeep` (a component, a list, a nested
   list given), naming the copy's removal and counting the deeper level's and `array_map()`'s.
 - `ComponentAddsCallSiteInvalidationTest` (collected-data errors run and reused): a call added in another file makes the
   read possible re-analysing only that file, a second run re-analyses nothing, removing it makes the read certain again.

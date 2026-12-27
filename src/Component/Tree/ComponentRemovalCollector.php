@@ -13,7 +13,10 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
@@ -27,6 +30,7 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Collectors\Collector;
 use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
+use PHPStan\Reflection\ParameterReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\Generic\TemplateType;
 use PHPStan\Type\MixedType;
@@ -68,6 +72,9 @@ final class ComponentRemovalCollector implements Collector
 	/** @var array<string, array<string, Receiver>> by the file holding the code */
 	private array $receivers = [];
 
+	/** @var array<string, array<string, array{string|null, string, list<list<string>>}>> by the file holding the code */
+	private array $arguments = [];
+
 	private ?ComponentAdds $local = null;
 
 	private FileReplacement $replacement;
@@ -106,6 +113,8 @@ final class ComponentRemovalCollector implements Collector
 			&& !$node instanceof Unset_
 			&& !$node instanceof Array_
 			&& !$node instanceof Assign
+			&& !$node instanceof New_
+			&& !$node instanceof FuncCall
 		) {
 			return null;
 		}
@@ -114,7 +123,11 @@ final class ComponentRemovalCollector implements Collector
 			return null;
 		}
 
-		$removals = $this->removals($node, $scope);
+		$removals = $node instanceof New_ || $node instanceof FuncCall ? [] : $this->removals($node, $scope);
+		if ($node instanceof CallLike) {
+			$removals = [...$removals, ...$this->passedOn($node, $scope)];
+		}
+
 		if ($removals === []) {
 			return null;
 		}
@@ -203,6 +216,103 @@ final class ComponentRemovalCollector implements Collector
 			);
 
 		return $this->called($names, $receiver, $args, $line, $scope);
+	}
+
+	/**
+	 * The untyped parameters a call passes on to an untyped parameter of first-party code, whose removals the calls of
+	 * the first one do not show.
+	 *
+	 * @return list<Removal>
+	 */
+	private function passedOn(CallLike $call, Scope $scope): array
+	{
+		if ($call->isFirstClassCallable()) {
+			return [];
+		}
+
+		$removals = [];
+		foreach (array_values($call->getRawArgs()) as $position => $arg) {
+			if (!$arg instanceof Arg || !self::holdsUntyped($scope->getType($arg->value))) {
+				continue;
+			}
+
+			$local = $this->localFor($scope);
+			$feds = null;
+			foreach (ComponentArgumentCollector::callees($call, $scope, $this->reflectionProvider) as $callee) {
+				[$class, $name, $parameters, $file] = $callee;
+				if (
+					$file === null
+					|| !$local->isFirstParty($file)
+					|| !self::takesUntyped($parameters, $arg, $position)
+				) {
+					continue;
+				}
+
+				if ($feds === null) {
+					$argument = $this->argumentsOf($scope)[TypedAddSites::key($arg->value) ?? ''] ?? null;
+					$feds = $argument === null ? [] : $local->passedOnOfOrigins(...$argument);
+					$this->trackBodies($local, $scope);
+				}
+
+				$own = $scope->isInClass() ? strtolower($scope->getClassReflection()->getName()) : null;
+				foreach ($feds as $fed) {
+					$recursion = $own === $class
+						&& $fed[0] === $name
+						&& $fed[1] === $position
+						&& !isset($fed[3])
+						&& !isset($fed[4])
+						&& !$arg->value instanceof Array_;
+					if (!$recursion) {
+						$removals[] = [
+							ComponentRemovals::PASSED_ON,
+							$call->getStartLine(),
+							[],
+							null,
+							null,
+							$fed,
+							null,
+						];
+					}
+				}
+			}
+		}
+
+		return $removals;
+	}
+
+	/** Whether a value, or one an array of it holds, has no declared type. */
+	private static function holdsUntyped(Type $type): bool
+	{
+		for ($depth = 0; $depth < 3; $depth++) {
+			if ($type instanceof MixedType) {
+				return !ComponentAdds::isData($type);
+			}
+
+			if ($type->isIterable()->no()) {
+				return false;
+			}
+
+			$type = $type->getIterableValueType();
+		}
+
+		return false;
+	}
+
+	/**
+	 * @param list<ParameterReflection> $parameters
+	 */
+	private static function takesUntyped(array $parameters, Arg $arg, int $position): bool
+	{
+		foreach ($parameters as $at => $parameter) {
+			$takes = $arg->name !== null
+				? $arg->name->toString() === $parameter->getName()
+				: $at === $position || ($arg->unpack && $at > $position) || ($at < $position && $parameter->isVariadic());
+			if ($takes && $parameter->getType() instanceof MixedType && !ComponentAdds::isData($parameter->getType())) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -491,16 +601,37 @@ final class ComponentRemovalCollector implements Collector
 	private function receiversOf(Scope $scope): array
 	{
 		$this->localFor($scope);
-		$file = $scope->isInTrait() ? $scope->getTraitReflection()->getFileName() ?? '' : $scope->getFile();
-		if (!isset($this->receivers[$file])) {
-			try {
-				$this->receivers[$file] = (new ComponentAddExtractor())->receivers($this->parser->parseFile($file));
-			} catch (ParserErrorsException $e) { // @codeCoverageIgnore PHPStan parsed the analysed file before
-				$this->receivers[$file] = []; // @codeCoverageIgnore PHPStan parsed the analysed file before
-			}
-		}
+		$file = self::fileOf($scope);
 
-		return $this->receivers[$file];
+		return $this->receivers[$file] ??= (new ComponentAddExtractor())->receivers($this->parsed($file));
+	}
+
+	/**
+	 * @return array<string, array{string|null, string, list<list<string>>}>
+	 */
+	private function argumentsOf(Scope $scope): array
+	{
+		$this->localFor($scope);
+		$file = self::fileOf($scope);
+
+		return $this->arguments[$file] ??= (new ComponentAddExtractor())->givenArguments($this->parsed($file));
+	}
+
+	private static function fileOf(Scope $scope): string
+	{
+		return $scope->isInTrait() ? $scope->getTraitReflection()->getFileName() ?? '' : $scope->getFile();
+	}
+
+	/**
+	 * @return array<Node>
+	 */
+	private function parsed(string $file): array
+	{
+		try {
+			return $this->parser->parseFile($file);
+		} catch (ParserErrorsException $e) { // @codeCoverageIgnore PHPStan parsed the analysed file before
+			return []; // @codeCoverageIgnore PHPStan parsed the analysed file before
+		}
 	}
 
 	/**
@@ -511,6 +642,7 @@ final class ComponentRemovalCollector implements Collector
 		if ($this->analysed !== $scope->getFile()) {
 			$this->analysed = $scope->getFile();
 			$this->receivers = [];
+			$this->arguments = [];
 			$this->local = null;
 		}
 

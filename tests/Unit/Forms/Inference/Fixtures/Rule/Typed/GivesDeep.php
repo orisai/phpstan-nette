@@ -14,7 +14,6 @@ final class GivesDeep
 		$helper->dropCopy($holding);
 		$helper->dropDeep($nested);
 		$helper->dropMapped($holdings);
-		$helper->forward($holding);
 	}
 
 }

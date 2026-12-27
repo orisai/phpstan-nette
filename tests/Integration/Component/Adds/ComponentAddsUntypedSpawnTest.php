@@ -5,10 +5,15 @@ namespace Tests\OriPhpstan\Nette\Integration\Component\Adds;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use function array_values;
 use function dirname;
+use function implode;
+use function ksort;
+use function sort;
 use function sprintf;
 use function str_replace;
 use function strpos;
+use function strtolower;
 use const PHP_VERSION_ID;
 
 /**
@@ -482,7 +487,7 @@ PHP);
 
 	/**
 	 * An untyped parameter without component evidence is what the calls give it, one hop through methods, functions,
-	 * overrides, setters and collections; two hops are not followed.
+	 * overrides, setters and collections.
 	 */
 	public function testAnUntypedParameterIsWhatTheCallsGiveIt(): void
 	{
@@ -515,7 +520,6 @@ final class FedPresenter extends Nette\Application\UI\Presenter
 		$this['element']->getName();
 		$this['mixed']->getName();
 		$this['noCall']->getName();
-		$this['twoHops']->getName();
 	}
 
 }
@@ -559,16 +563,6 @@ final class FedHelper
 	public function attachNoCall($parent): void
 	{
 		$parent['noCall'] = $this->child;
-	}
-
-	public function forward($parent): void
-	{
-		$this->attachTwoHops($parent);
-	}
-
-	public function attachTwoHops($parent): void
-	{
-		$parent['twoHops'] = $this->child;
 	}
 
 }
@@ -676,7 +670,6 @@ final class FedCaller
 	{
 		$calls
 		\$holder->attach();
-		\$helper->forward(\$presenter);
 	}
 
 }
@@ -720,7 +713,6 @@ PHP;
 			$counted(14, 'element', 'FedHelper::attachEach()', 'a collection of components'),
 			$certain(15, 'mixed', 'Mixed'),
 			$certain(16, 'noCall', 'NoCall'),
-			$certain(17, 'twoHops', 'TwoHops'),
 		];
 		$uncalled = [
 			$certain(8, 'method', 'Method'),
@@ -732,13 +724,360 @@ PHP;
 			$certain(14, 'element', 'Element'),
 			$certain(15, 'mixed', 'Mixed'),
 			$certain(16, 'noCall', 'NoCall'),
-			$certain(17, 'twoHops', 'TwoHops'),
 		];
 		foreach ([[], [$this->project->path('src/FedPresenter.php')]] as $only) {
 			$this->project->write('src/FedCaller.php', $caller($calls));
 			self::assertSame($expected, $this->findings($only));
 			$this->project->write('src/FedCaller.php', $caller(''));
 			self::assertSame($uncalled, $this->findings($only));
+		}
+	}
+
+	/**
+	 * A component given to an untyped parameter that is passed on to another one may get any child, in both tiers; a
+	 * parameter that is not passed on, or only where its type is known, opens nothing.
+	 */
+	public function testAParameterPassedOnOpensTheComponentItIsGiven(): void
+	{
+		$this->project->writeCalls('src/calls.php', ['PassingCaller' => ['run']]);
+		$this->project->write('src/autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+require_once __DIR__ . '/functions.php';
+
+PHP);
+		$this->project->write('src/functions.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+function pass_on($parent): void
+{
+	pass_attach($parent);
+}
+
+function pass_attach($parent): void
+{
+	$parent['added'] = null;
+}
+
+PHP);
+		$this->project->write('src/PassingHelper.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class PassingHelper
+{
+
+	private Nette\Application\UI\Control $child;
+
+	private $kept;
+
+	public function attach($parent): void
+	{
+		$parent['added'] = $this->child;
+	}
+
+	public function attachEach($parents): void
+	{
+		foreach ($parents as $parent) {
+			$parent['added'] = $this->child;
+		}
+	}
+
+	public function byMethod($parent): void
+	{
+		$this->attach($parent);
+	}
+
+	public function byConstructor($parent): void
+	{
+		new PassingTyped($parent);
+	}
+
+	public function byArray($parent): void
+	{
+		$this->attachEach([$parent]);
+	}
+
+	public function byLocalArray($parent): void
+	{
+		$parents = [];
+		$parents[] = $parent;
+		$this->attachEach($parents);
+	}
+
+	public function byCollection($parents): void
+	{
+		if (is_array($parents)) {
+			$this->attachEach($parents);
+		}
+	}
+
+	public function byElement($parents): void
+	{
+		foreach ($parents as $parent) {
+			$this->attach($parent);
+		}
+	}
+
+	public function byEvidence($parent): ?Nette\Application\UI\Control
+	{
+		$this->attach($parent);
+
+		return $this->child;
+	}
+
+	public function keep($parent): void
+	{
+		$this->kept = $parent;
+	}
+
+	public function byProperty(): void
+	{
+		$this->attach($this->kept);
+	}
+
+	public function byParameterType(Nette\ComponentModel\IContainer $parent): void
+	{
+		$this->attach($parent);
+	}
+
+	public function byCheckedType($parent): void
+	{
+		if ($parent instanceof Nette\Application\UI\Presenter) {
+			$this->attach($parent);
+		}
+	}
+
+	public function byString($parent): void
+	{
+		if (is_string($parent)) {
+			$this->attach($parent);
+		}
+	}
+
+	public function byRecursion($parent): void
+	{
+		$this->byRecursion($parent);
+	}
+
+	public function toData($parent): void
+	{
+		$this->data($parent);
+		$this->text($parent);
+		var_dump($parent);
+	}
+
+	/**
+	 * @param mixed $data
+	 */
+	private function data($data): void
+	{
+	}
+
+	private function text(string $text): void
+	{
+	}
+
+}
+
+PHP);
+		$this->project->write('src/PassingTyped.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class PassingTyped
+{
+
+	public function __construct(Nette\ComponentModel\IContainer $parent)
+	{
+		$parent['added'] = new Nette\Application\UI\Control();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/PassingOuter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class PassingOuter
+{
+
+	public function __construct($parent)
+	{
+		new PassingInner($parent);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/PassingInner.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class PassingInner
+{
+
+	public function __construct($parent)
+	{
+		$this->attach($parent);
+	}
+
+	private function attach($parent): void
+	{
+		$parent['added'] = new Nette\Application\UI\Control();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/PassingTrait.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+trait PassingTrait
+{
+
+	public function byTrait($parent): void
+	{
+		$this->attachInTrait($parent);
+	}
+
+	private function attachInTrait($parent): void
+	{
+		$parent['added'] = new Nette\Application\UI\Control();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/PassingTraitUser.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class PassingTraitUser
+{
+
+	use PassingTrait;
+
+}
+
+PHP);
+		$given = 'an untyped parameter given a component in src/PassingCaller.php';
+		$collection = 'an untyped parameter given a collection of components in src/PassingCaller.php';
+		$helper = static fn (string $method, string $to, string $how): string => sprintf(
+			'PassingHelper::%s() passes it on to %s, which the analysis does not follow (%s)',
+			$method,
+			$to,
+			$how,
+		);
+		$attach = 'PassingHelper::attach()';
+		$attachEach = 'PassingHelper::attachEach()';
+		$cases = [
+			'Method' => ['$helper->byMethod($presenter);', $helper('byMethod', $attach, $given)],
+			'Function' => [
+				'pass_on($presenter);',
+				"pass_on() in src/functions.php passes it on to pass_attach(), which the analysis does not follow ($given)",
+			],
+			'Constructor' => [
+				'$helper->byConstructor($presenter);',
+				$helper('byConstructor', 'PassingTyped::__construct()', $given),
+			],
+			'Constructors' => [
+				'new PassingOuter($presenter);',
+				'PassingInner::__construct() passes it on to PassingInner::attach(), which the analysis does not follow',
+			],
+			'Array' => ['$helper->byArray($presenter);', $helper('byArray', $attachEach, $given)],
+			'LocalArray' => ['$helper->byLocalArray($presenter);', $helper('byLocalArray', $attachEach, $given)],
+			'Collection' => ['$helper->byCollection([$presenter]);', $helper('byCollection', $attachEach, $collection)],
+			'Element' => ['$helper->byElement([$presenter]);', $helper('byElement', $attach, $collection)],
+			'Evidence' => ['$helper->byEvidence($presenter);', $helper('byEvidence', $attach, $given)],
+			'Property' => ['$helper->keep($presenter); $helper->byProperty();', $helper('byProperty', $attach, $given)],
+			'Trait' => [
+				'(new PassingTraitUser())->byTrait($presenter);',
+				'PassingTrait::byTrait() passes it on to PassingTrait::attachInTrait(), which the analysis does not follow'
+					. " ($given)",
+			],
+			'OneHop' => ['$helper->attach($presenter);', null],
+			'ParameterType' => ['$helper->byParameterType($presenter);', null],
+			'CheckedType' => ['$helper->byCheckedType($presenter);', null, $helper('byCheckedType', $attach, $given)],
+			'String' => ['$helper->byString($presenter);', null, $helper('byString', $attach, $given)],
+			'Recursion' => ['$helper->byRecursion($presenter);', null],
+			'Data' => ['$helper->toData($presenter);', null],
+		];
+		$text = static fn (string $class, ?string $reason): string => $reason === null
+			? "$class.php:8 Component 'other' does not exist on $class. | No path holds it here, and $class declares no"
+				. ' createComponentOther().'
+			: "$class.php:8 Component 'other' may not exist on $class. | The container may hold children the analysis"
+				. " does not name: $reason. Check isset(\$container['other']) before reading it.";
+		$typed = [];
+		$syntactic = [];
+		$only = [];
+		$parameters = [];
+		$calls = '';
+		foreach ($cases as $case => $row) {
+			$class = $case . 'Presenter';
+			$this->project->write("src/$class.php", <<<PHP
+<?php declare(strict_types = 1);
+
+final class $class extends Nette\Application\UI\Presenter
+{
+
+	public function actionDefault(): void
+	{
+		\$this['other']->getName();
+	}
+
+}
+
+PHP);
+			$only[] = $this->project->path("src/$class.php");
+			$parameter = '$' . strtolower($case);
+			$parameters[] = "$class $parameter";
+			$calls .= "\t\t" . str_replace('$presenter', $parameter, $row[0]) . "\n";
+			$typed[$class] = $text($class, $row[1]);
+			// A file that is not analysed has no types: a check of the parameter does not show there.
+			$syntactic[$class] = $text($class, $row[2] ?? $row[1]);
+		}
+
+		$parameters = implode(', ', $parameters);
+		$this->project->write('src/PassingCaller.php', <<<PHP
+<?php declare(strict_types = 1);
+
+final class PassingCaller
+{
+
+	public function run(PassingHelper \$helper, $parameters): void
+	{
+$calls	}
+
+}
+
+PHP);
+
+		$processes = static fn (int $count): array => [
+			'parallel' => [
+				'jobSize' => 1,
+				'maximumNumberOfProcesses' => $count,
+				'minimumNumberOfJobsPerProcess' => 1,
+			],
+		];
+		$runs = [[$typed, [], $processes(1)], [$typed, [], $processes(3)], [$syntactic, $only, []]];
+		foreach ($runs as [$expected, $files, $parameters]) {
+			ksort($expected);
+			$findings = $this->findings($files, 'closed', $parameters);
+			sort($findings);
+			self::assertSame(array_values($expected), $findings);
+		}
+
+		// Any caller of a library may give a constructor's untyped parameter any container.
+		$constructed = 'PassingInner::__construct() passes it on to PassingInner::attach()';
+		foreach ($this->findings([], 'open') as $finding) {
+			self::assertStringContainsString($constructed, $finding);
+		}
+
+		$this->project->write('src/PassingCaller.php', '<?php declare(strict_types = 1);' . "\n");
+		foreach ($this->findings([]) as $finding) {
+			self::assertStringContainsString("Component 'other' does not exist on", $finding);
 		}
 	}
 
@@ -853,9 +1192,10 @@ PHP);
 	/**
 	 * @param list<string> $only
 	 * @param 'open'|'closed' $projectType
+	 * @param array<string, mixed> $parameters
 	 * @return list<string>
 	 */
-	private function findings(array $only, string $projectType = 'closed'): array
+	private function findings(array $only, string $projectType = 'closed', array $parameters = []): array
 	{
 		$result = $this->project->analyse(
 			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
@@ -865,7 +1205,7 @@ PHP);
 				],
 				'excludePaths' => [$this->project->path('src/autoload.php')],
 				'projectType' => $projectType,
-			],
+			] + $parameters,
 			['src'],
 			[],
 			$only,

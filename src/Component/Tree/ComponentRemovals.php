@@ -25,8 +25,8 @@ use function strtolower;
  * end of the run decides without reflection: a class's name, its lowercase ancestors and interfaces, whether final.
  *
  * @phpstan-type Described array{string, list<string>, int}
- * @phpstan-type Fed array{0: string, 1: int, 2: list<string>|null, 3?: true, 4?: true}
- * @phpstan-type Removal array{self::REMOVE|self::UNSET|self::DETACH|self::DYNAMIC, int, list<Described>|null, list<Described>|null, string|null, Fed|null, Fed|null}
+ * @phpstan-type Fed array{0: string, 1: int, 2: list<string>|null, 3?: true, 4?: true, 5?: bool}
+ * @phpstan-type Removal array{self::REMOVE|self::UNSET|self::DETACH|self::DYNAMIC|self::PASSED_ON, int, list<Described>|null, list<Described>|null, string|null, Fed|null, Fed|null}
  * @phpstan-type Argument array{0: string|null, 1: string, 2: int, 3: list<Described>|null, 4: int, 5?: bool, 6?: true}
  * @phpstan-import-type Profile from ClassProfiles
  */
@@ -54,6 +54,11 @@ final class ComponentRemovals
 	 * A method of the receiver by a name not known, or any of them on any object (a string naming one).
 	 */
 	public const DYNAMIC = 'dynamic';
+
+	/**
+	 * An untyped parameter passed on to another one, by which it may be any of them.
+	 */
+	public const PASSED_ON = 'passed on';
 
 	private const FINAL = 1;
 
@@ -210,7 +215,7 @@ final class ComponentRemovals
 	 * Whether a call's argument is what an untyped parameter waits for: a call of the method or function declaring it,
 	 * by the class the call resolves the method to, giving the component, its children or a collection's elements.
 	 *
-	 * @param array{0: string, 1: int, 2: list<string>|null, 3?: true, 4?: true} $fed
+	 * @param Fed $fed
 	 * @param Argument $argument
 	 */
 	public static function feeds(array $fed, array $argument): bool
@@ -224,6 +229,13 @@ final class ComponentRemovals
 
 		if (isset($fed[4])) {
 			return true;
+		}
+
+		if (isset($fed[5])) {
+			// A value passed on is the component or a collection of them; false leaves the collections.
+			return isset($fed[3])
+				? array_key_exists(5, $argument)
+				: ($argument[5] ?? null) !== false && ($fed[5] || isset($argument[5]));
 		}
 
 		return !isset($argument[6]) && isset($fed[3]) === array_key_exists(5, $argument);

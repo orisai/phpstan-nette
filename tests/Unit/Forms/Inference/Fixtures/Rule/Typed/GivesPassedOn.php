@@ -2,10 +2,10 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\Typed;
 
-final class GivesForwarded
+final class GivesPassedOn
 {
 
-	public function give(Holding $holding, DeepHelper $helper): void
+	public function give(Holding $holding, PassingHelper $helper): void
 	{
 		$helper->forward($holding);
 	}

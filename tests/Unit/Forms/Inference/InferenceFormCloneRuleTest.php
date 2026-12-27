@@ -476,13 +476,12 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 
 	/**
 	 * What a removal reads of an untyped parameter counts once a call gives the parameter a component or a collection
-	 * of them; two hops are not followed.
+	 * of them.
 	 */
 	public function testWhatARemovalReadsOfAnUntypedParameterCounts(): void
 	{
 		$certain = [self::certain(Holding::class), 10, self::constructed(Holding::class)];
 		$this->analyse([self::typed('Cloning'), self::typed('DeepHelper')], [$certain]);
-		$this->analyse([self::typed('Cloning'), self::typed('DeepHelper'), self::typed('GivesForwarded')], [$certain]);
 		$this->analyse([self::typed('Cloning'), self::typed('DeepHelper'), self::typed('GivesDeep')], [
 			[
 				self::possible(Holding::class),
@@ -495,6 +494,26 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 				),
 			],
 		]);
+	}
+
+	/**
+	 * A removal behind an untyped parameter that is passed on may be of the component the parameter is given.
+	 */
+	public function testAParameterPassedOnMayRemoveFromWhatItIsGiven(): void
+	{
+		$certain = [self::certain(Holding::class), 10, self::constructed(Holding::class)];
+		$possible = [
+			self::possible(Holding::class),
+			10,
+			self::removedAt(
+				'PassingHelper.php (an untyped parameter given a component in ' . self::fixture('GivesPassedOn.php')
+					. ', passed on to code the analysis does not follow)',
+			),
+		];
+		$this->analyse([self::typed('Cloning'), self::typed('PassingHelper')], [$certain]);
+		foreach (['GivesPassedOn' => $possible, 'GivesNotPassedOn' => $certain] as $gives => $expected) {
+			$this->analyse([self::typed('Cloning'), self::typed('PassingHelper'), self::typed($gives)], [$expected]);
+		}
 	}
 
 	/**
