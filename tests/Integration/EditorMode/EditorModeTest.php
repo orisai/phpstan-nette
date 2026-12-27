@@ -51,6 +51,12 @@ final class EditorModeTest extends LatteInvalidationMatrixCase
 		yield 'a template including a missing one' => ['editor.latte', ['part.latte' => 'absent.latte'], 'editor.latte'];
 		yield 'the path of the template' => ['EditorControl.php', ['editor.latte' => 'absent.latte'], 'EditorControl.php'];
 		yield 'the factory of a form' => ['EditorForms.php', ["'name'" => "'renamed'"], 'editor.latte'];
+		yield 'the action adding a field to a form of a component' => [
+			'EditorPresenter.php',
+			["'added'" => "'moved'"],
+			'EditorControl.php',
+		];
+
 		yield 'the class reading a form' => ['EditorReader.php', ["['name']" => "['unknown']"], 'EditorReader.php'];
 	}
 
@@ -210,9 +216,44 @@ final class EditorControl extends \Nette\Application\UI\Control
 		$this->template->render();
 	}
 
+	public function requireAdded(): void
+	{
+		$this['form']['added']->setRequired();
+	}
+
 	protected function createComponentForm(): \Nette\Application\UI\Form
 	{
 		return $this->forms->create();
+	}
+
+}
+
+PHP);
+		$scenario->write('EditorPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class EditorPresenter extends \Nette\Application\UI\Presenter
+{
+
+	private EditorForms $forms;
+
+	private EditorTitles $titles;
+
+	public function __construct(EditorForms $forms, EditorTitles $titles)
+	{
+		parent::__construct();
+		$this->forms = $forms;
+		$this->titles = $titles;
+	}
+
+	public function actionDefault(): void
+	{
+		$this['editor']['form']->addText('added', 'Added');
+	}
+
+	protected function createComponentEditor(): EditorControl
+	{
+		return new EditorControl($this->forms, $this->titles);
 	}
 
 }
