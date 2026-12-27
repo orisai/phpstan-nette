@@ -22,17 +22,18 @@ use function substr;
 final class DependencyRecorder
 {
 
-	/**
-	 * Prefix of a dependency key holding a contributor fingerprint (no file path contains a NUL byte); the ipKey follows.
-	 */
-	private const FINGERPRINT_PREFIX = "\0fingerprint\x1f";
+	/** What the key of every dependency but a file starts with: no path contains a NUL byte. */
+	private const NO_FILE = "\0";
 
-	private const ABSENT_CLASS_PREFIX = "\0absentClass\x1f";
+	/** Prefix of a dependency key holding a contributor fingerprint; the ipKey follows. */
+	private const FINGERPRINT_PREFIX = self::NO_FILE . "fingerprint\x1f";
+
+	private const ABSENT_CLASS_PREFIX = self::NO_FILE . "absentClass\x1f";
 
 	/**
 	 * Prefix of a dependency key holding a value a ResultCacheValueExtension answers; the extension class and the key follow.
 	 */
-	private const VALUE_PREFIX = "\0value\x1f";
+	private const VALUE_PREFIX = self::NO_FILE . "value\x1f";
 
 	/** @var list<array<string, string>> */
 	private array $frames = [];
@@ -163,6 +164,27 @@ final class DependencyRecorder
 		if ($hash !== null) {
 			$this->frames[$top][$file] = $hash;
 		}
+	}
+
+	/**
+	 * The files among the dependencies, and the dependencies on anything else.
+	 *
+	 * @param array<string, string> $dependencies
+	 * @return array{list<string>, array<string, string>}
+	 */
+	public static function split(array $dependencies): array
+	{
+		$files = [];
+		$others = [];
+		foreach ($dependencies as $key => $value) {
+			if (strncmp($key, self::NO_FILE, 1) === 0) {
+				$others[$key] = $value;
+			} else {
+				$files[] = $key;
+			}
+		}
+
+		return [$files, $others];
 	}
 
 	public static function absentClassDependencyKey(string $className): string

@@ -29,6 +29,8 @@ use function assert;
 use function basename;
 use function dirname;
 use function file_get_contents;
+use function in_array;
+use function serialize;
 use function strrpos;
 use function unserialize;
 
@@ -136,6 +138,44 @@ final class TraceBoundsTest extends PHPStanTestCase
 			self::assertContains('TracedVendorExport.php', $validation);
 			self::assertContains('TracedCsvExportControl.php', $validation);
 		}
+	}
+
+	/**
+	 * A peer completing a cycle stores the answer of a subclass with what every member of the cycle depends on.
+	 */
+	public function testTheJoinedAnswerDependsOnWhatAPeerStoredTheAnswerOfASubclassWith(): void
+	{
+		$shapes = $this->shapes();
+		$shapes->shapeOf(TracedCsvExportControl::class, 'export');
+		$absent = DependencyRecorder::absentClassDependencyKey('TracedMissing');
+		$own = [];
+		foreach (Finder::findFiles('*.ser')->from($this->store) as $file) {
+			$entry = unserialize(FileSystem::read((string) $file));
+			self::assertIsArray($entry);
+			self::assertArrayNotHasKey($absent, $entry['d']);
+			$entry['d'][$absent] = '';
+			FileSystem::write((string) $file, serialize($entry));
+			$own[] = basename((string) $file);
+		}
+
+		self::assertCount(1, $own);
+		self::assertNotNull($shapes->shapeOf(TracedExportControl::class, 'export')->getShape());
+
+		$joined = [];
+		foreach (Finder::findFiles('*.ser')->from($this->store) as $file) {
+			if (!in_array(basename((string) $file), $own, true)) {
+				$entry = unserialize(FileSystem::read((string) $file));
+				self::assertIsArray($entry);
+				self::assertIsArray($entry['d']);
+				self::assertInstanceOf(ShapeAnswer::class, $entry['v']);
+				self::assertArrayHasKey($absent, $entry['v']->getDependencies());
+				self::assertArrayHasKey($absent, $entry['d']);
+				$joined[] = array_map(static fn ($key): string => basename((string) $key), array_keys($entry['d']));
+			}
+		}
+
+		self::assertCount(1, $joined);
+		self::assertContains('TracedVendorExport.php', $joined[0]);
 	}
 
 	public function testOnlyAMethodWithABodyIsTracedForWhatItAdds(): void

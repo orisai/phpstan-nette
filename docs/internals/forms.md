@@ -1798,6 +1798,11 @@ whichever answer is taken. The records include:
 - for a form held in a property, the file of every method of the declaring class (which methods are builders and
   whether another body mutates the form are part of the answer); a trait-declared builder brings the trait's file.
 
+A dependency map holds files and, under keys starting with a null byte, everything else (a fingerprint, a missing class,
+a value). A stored answer may hold more of both than the process that computed it knows: a peer completing a cycle stores
+it with the dependencies of every member. Whoever builds on it takes the files as read files and replays the others
+(`DependencyRecorder::split()`); a key is never handed to the file system untold.
+
 Bump `TracedFormShapes::FORMAT_VERSION` with any change to the stored answer's layout.
 
 ## PHPStan's result cache

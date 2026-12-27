@@ -3763,17 +3763,12 @@ final class TracedFormShapes implements FormShapes
 			return $this->compute($subclass, $path);
 		}
 
-		$this->cache->recorder()->replay($answer->getDependencies());
+		// The answer's dependencies leave out the files outside the first-party paths, which only validate it, and what a
+		// peer completing a cycle stored the answer with since this process computed it.
+		[$files, $others] = DependencyRecorder::split(array_diff_key($validation, $answer->getDependencies()));
+		$this->cache->recorder()->replay($answer->getDependencies() + $others);
 
-		// The answer's dependencies leave out the files outside the first-party paths, which only validate it.
-		return [
-			$answer->getShape(),
-			[
-				...$answer->getReadFiles(),
-				...array_map('strval', array_keys(array_diff_key($validation, $answer->getDependencies()))),
-			],
-			[],
-		];
+		return [$answer->getShape(), [...$answer->getReadFiles(), ...$files], []];
 	}
 
 	/**
