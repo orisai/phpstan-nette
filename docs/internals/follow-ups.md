@@ -5,10 +5,6 @@ Maintainer documentation; the user guide is [../README.md](../README.md).
 Open work, by area: what, why, where to start. The tracing core's open work is in its own
 [follow-ups](https://github.com/orisai/phpstan-trace/blob/v1.x/docs/internals/follow-ups.md).
 
-## Needs a look
-
-- **A compiled template's filter call opens the outside adds on a consumer application** — `func_get_args()` unpacked in a callback, `setItems()` on the `IComponent` of a computed name and `renderPair()` on the form renderer open no tree there. What keeps seven reads of four final presenters and controls possible, and stands in the tip of the layout reads the renderer join keeps possible, is the compiled code of templates no renderer types (`extract($this->params)` leaves every variable `mixed`) handing a variable to a filter (`($this->filters->name)($value)`), an object the analysis cannot type and does not read. Whether a filter call may add a child (the filters are callables the Latte configuration registers) is a design question; start at the hands of `ComponentAdds` and the filter calls of the compiled templates.
-
 ## Closed project
 
 - **Tips of the forms and Latte findings** — the forms traces (N11, N15) and the Latte render facts keep their closed-project tips to themselves, so a certain forms or template finding resting on "no subclass overrides X" does not state it; also forms findings do not name the subclass (`Form component 'note' may not exist.` with "on some paths only") — `FormShape` gains a list of tips (`toArray()` and `FormShapeCache` format bumped, excluded from the shape's equality where answers are compared for convergence), `TracedFormShapes` sets it from `HierarchyOverrides::getTips()`, every derivation (`joinedWith()`, `restrictedTo()`, the projections, `withUnknownReason()`) unions or keeps it, `FormReadVerdict`/`ControlExistence` and the values rules append it; `LatteRenderFacts` and its store carry the render trace's tips, appended by `TemplateExistenceVerdict` and the variable rules. Each is a store format bump.
@@ -41,17 +37,11 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   (`ImageButton::loadHttpData()`); no read uses the tag (the button is omitted), but a subclass declaring its true
   read type is reported incompatible with `Button`'s, which has no bound — decide how the stub states an
   `ImageButton`'s own read type under it; start from the stub, `ReadTypeTag::incompatibility()`.
-- **What a built-in control accepts is no tag** — the kinds' accepted values live in `ControlAcceptedTypeResolver`,
-  so a subclass's own `@orisai-nette-form-write-type` is checked against no parent: one accepting less than
-  `TextInput` without a read type of its own is not reported. Stating the kinds as `write-type` tags in the stub needs
-  the bound question below settled first (a `TextInput` subclass accepting `int` only would be reported) — start from
-  `WriteTypeTag`, the stub.
-- **A bound under a parent write type without one is reported, which may be the wrong rule** — `WriteTypeTag`
-  rejects it because a further subclass could accept less than a caller holding the class writes. A control's value
-  type is in practice a parameter of the class: a `TextInput` holds `string` by default and a subclass makes it `int`,
-  which breaks substitutability in theory and is how such controls are used. A type parameter on the control class
-  for its value, read and written alike (a generic-like syntax), may state it better than a bound on each tag — start
-  from `WriteTypeTag`, `ReadTypeTag`, principles.md ("A bound lets a subclass specialise a type tag").
+- **A type parameter for a control's value** — a control's value type is in practice a parameter of its class: a
+  `TextInput` holds `string` by default and a subclass makes it `int`. A type parameter on the control class, read and
+  written alike (a generic-like syntax), may state it better than a bound on each tag, and could carry what a built-in
+  control accepts, which is no tag now (`ControlAcceptedTypeResolver`) — start from `WriteTypeTag`, `ReadTypeTag`,
+  principles.md ("A write type without a bound is specialised freely").
 - **Missing form values read in other methods** — a possibly missing field is judged (`FormValueReadRule`) only while the values keep their carrier type in the same function (the variable a `getValues()` call or a handler parameter was assigned to); passed to another method they take its parameter type and are not judged; an `ArrayHash` narrowed by `property_exists()` (an intersection) and nested container values of an array are not judged either — start from the core's per-field presence carried by a value (the core's follow-ups, "Composer"), then `FormValueReadRule`, `Component\ValuesOrigin`.
 - **Clone proofs the trace has no facts for** — a control's clone stays possible for: a callback other than the clone of the ancestor a forms container's attached handler receives (`$form->monitor(Presenter::class, function () { clone $this->getPresenter(); })`, a handler that is a method or first-class callable, a call before the clone in the handler; an ancestor through a longer chain needs the tree's children between it and the form); a guard on the attachment of a form the trace holds no object of (a parameter, `if ($form->getParent() === $this)`), of an ancestor (`lookup(X::class, false) === $c`), or a presence guard of a name on `$this` (open for what ran before the method); the life cycle (a signal handler of the form's own child, a presenter's `render*()` after `{control form}`); a clone inside another expression (`[clone $this]`, needs the core's order within a statement); a parameter or property the method holds no creation in (`function (Holding $c) { $c['form']; clone $c; }`) — start from `FormCloneRule`, `Component\Tree\ClonedChildren`, `AttachmentTraceHooks`; the core's two items are in its follow-ups, "Composer".
 - **The facts' side of a clone that always throws is not stated** — `Assumptions::withCall($clone, CallEffect::terminating(NotImplementedException::class))` where the forms rules read `flow()`, so `ReadPoint` still counts statements after such a clone (vacuous: they never run, and `ReadPoint` reads only `returnsIn()`'s stopping points); a clone of a property the path holds no creation in (a prototype assigned in the constructor, cloned in a factory the trace starts on its own) stays an open copy — start from `FormsTraceHooks::throwsAt()`, `Forms\Rule\ReadPoint`.
@@ -115,8 +105,8 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 - **Flow-sensitive add receivers** — `ComponentAddExtractor::computeVariableOrigins()` joins every write of a local, so
   an add through a rebound local reaches every object the local ever holds; the reads there stay an open "may not
-  exist" where the component may never exist; the core's reaching writes would make them precise, but
-  `Component\Adds` may not depend on the trace (layering) — `Component\Adds\ComponentAddExtractor`.
+  exist" where the component may never exist — read the core's reaching writes (`Facts\ReachingWrites`) in
+  `Component\Adds\ComponentAddExtractor`; `Component` may read the core's facts.
 - **Outside adds through method parameters by call index** — a parameter of a method or function counts for every class its type admits (only a constructor's is resolved through its calls); a constructor forwarding `$parent` of a method rather than its own opens every container; a project-wide call index would name the objects passed — `ComponentAdds::passedTo()`, `ComponentArgumentCollector`.
 - **Follow objects reaching unread code indirectly, what is left** — an object a first-party constructor or method stores in another object handed on (`(new Box($c))` given to a vendor call; the syntax reads only what the body writes into a local) and a local's contents written in another body (a closure, a callee given the array) are not followed; an element read of a local array and an iteration over one give no origin (`$list = [$this]; foreach ($list as $c) { $c->addComponent(…); $vendor->take($c); }` leaves the finding certain; `heldBy()` names the values, but read back they need the key they were written under, or 16 different values of a data array make every read of it unknown); the callbacks of the PHP functions comparing the values of several arrays (`array_udiff()`, `array_uintersect()`) are not read as calls; a by-reference write does not change a local the body also assigns (`$x = null; $vendor->fill($x); $x->addComponent(…)` keeps `null` as `$x`'s only origin, `setElsewhere()` counts only for an unassigned local) — counting every call a local is passed to would open every add on a local handed to a first-party method, so it needs an origin the judgement resolves by the callee's by-reference parameter (`ComponentAdds::mayTakeByReference()`) and its `@param-out` type, in the worker's resolution too — `ComponentAddExtractor::contents()`, `computeVariableOrigins()`.
 - **By instance, remaining precision** — a read through a local holding the child (`$grid = $this['grid']; $grid['x']`) is judged per class; a child whose object the trace does not know keeps the open answer for a nested path; a first-party interface's implementations are not enumerated (a child handed to one is open and the tip names no site); the tree's open reasons name no site; a handler the DI container registers is not followed (the instance it is handed is not typed); a method called only by dead methods still counts as called (names are per file, not per caller); an event fired with a component whose handlers only the container registers hands it to nothing; a partial run judges everything per class — `Component\Adds\Instances`, `CollectedAddFacts::instances()`.
@@ -202,9 +192,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   (`FormReadJudge::addedBefore()` reads `.php` files only), `TemplateAddCollector` in the judgement at the end.
 - **A name in a form one renderer lacks** — `{form edit}{input nmae}` where another renderer has no `edit` is possibly
   missing, though the `{form}` fails there first — the renderers of `MissingFormCollector` in `ReferenceJudge`.
-- **A link of a partial one renderer of which is unknown** — a finding of the known renderers keeps its certain
-  identifier beside `linkingClassOpaque`, while an unknown presenter makes it a possible one — a reading for an unknown
-  control in `Link\LinkReadings`, which counts it as `{plink}`'s unknown presenter is counted.
 - **`{cache}` at level 9 on Latte 3** — the runtime of the tag is read from an untyped provider, so its four calls are
   `method.nonObject` on `mixed` — an eliminator of the tag's shell, keeping the key's expression.
 - **Templates handed to ublaboo/datagrid, what is left** — a bound template's other variables are possibly undefined

@@ -131,7 +131,9 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   depend on it and is judged; a relative destination and a signal are `presenterOpaque`, also in a template no class
   renders (beside `orphanTemplate`). A template at the top of an include chain no renderer is known of is one more,
   unknown linking class, unless it is certainly an orphan: the link is judged for the known ones and reported as not
-  checked for it, the tip naming the template (`TemplateRenderers::rootsWithoutRenderer()`). A `{link}` of a template
+  checked for it, the tip naming the template (`TemplateRenderers::rootsWithoutRenderer()`). For a `{link}` the known
+  renderers' findings stay as they are, certain ones included, beside `linkingClassOpaque`; for a `{plink}` the unknown
+  presenter is a reading of its own, which makes them possible. A `{link}` of a template
   no class renders is `linkingClassOpaque`, except `{link this}`, which cannot be wrong.
 - `isLinkCurrent()` and `{ifCurrent}` are presenter links in Nette's `test` mode; the eliminator keeps the arguments
   of `{ifCurrent}` as those of `Helpers::uiIsLinkCurrent()`. Latte 2 wraps them in one array, Latte 3.0 passes them

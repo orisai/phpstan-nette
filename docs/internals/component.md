@@ -1415,6 +1415,8 @@ Of the existence judgement and the outside adds (those of attachment and the tre
   factory) is not seen; an object reaching unread code inside another object a constructor or a method stored it in,
   and a callee writing into a by-reference argument, are not followed; a path of more than one name the tree does not hold as an
   instance, and an anonymous class, keep the open answer.
+- A filter call of a compiled template (`($this->filters->name)($value)`) counts as unread code where the value handed
+  to it is untyped, so the read stays possible; whether the filter adds a child is not read.
 - The items of an array whose type names none (`function run(callable $callback, array $args) { $callback(...$args); }`)
   are unknown, which outside component context is data.
 - An element read of a local array and an iteration over one (`$list = [$a]; foreach ($list as $c) { … }`) give nothing
