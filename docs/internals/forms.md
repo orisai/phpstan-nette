@@ -1738,7 +1738,11 @@ the component tree's answers and the scope passes.
   an answer (the traces, a handler's seeds, a replicator's rows, `LatteForms\FormPairing`) is a
   `Tracing\Support\QuestionMemo`: a value computed with nothing cut beneath it and not provisional is kept for the
   process, any other only within its generation and where the questions it consulted are cut as they were, and taking
-  it asks those questions again so the asking frame records the cuts as a fresh computation would. Every empty-
+  it asks those questions again so the asking frame records the cuts as a fresh computation would. A scope pass is also
+  taken where exactly the same questions and guards are open and the same cycles known (`OpenQuestions::context()`): the
+  cuts recorded beneath a pass include those of a cycle entered inside it, which nothing cuts when the pass is asked
+  again, so matching the cuts alone walks a helper's body once for every read of the form it fills
+  (`RepeatedScopePassSpawnTest`). Every empty-
   initialised private array property of the forms, component-tree and Latte-bridge namespaces is listed in
   `AnswerMemoPropertiesTest` with why it is no memo or how it keeps these rules: a new one fails until its entry is written.
 - **The failure this prevents**: a missing `writeWiderThanRead` on a first run only. A template's `{form}` asked for the
