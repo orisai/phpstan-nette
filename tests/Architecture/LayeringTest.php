@@ -292,11 +292,12 @@ final class LayeringTest
 			->classes(Selector::inNamespace(self::TRACE), ...self::areas('NetteTracing'))
 			->excluding(
 				Selector::inNamespace(self::TRACE . '\Support'),
+				Selector::inNamespace(self::TRACE . '\Facts'),
 				Selector::inNamespace(self::TRACE . '\Hierarchy'),
 			)
 			->because(
-				'the attachment domain extends the tracing core; the rest of the component area reads its answers (the class'
-				. ' hierarchy\'s among them)',
+				'the attachment domain extends the tracing core; the rest of the component area reads its facts and answers'
+				. ' (the class hierarchy\'s among them)',
 			);
 	}
 

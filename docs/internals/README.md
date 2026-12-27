@@ -41,7 +41,7 @@ in [principles.md](principles.md#architecture).
 | `NetteTracing` | `Tracing`, `Component\Model`, `Component\Shape` | any other area (an `EventHandlerSource` is how another area adds handlers), the rest of `Component` |
 | `Support` | – | any area |
 | `Configuration` (base) | – | any area, `Support` included |
-| `Component` | `Configuration`, `Support`; `Component\Tracing` also `Tracing`, `NetteTracing` | `Forms`, `Latte`, `LatteForms`, `LatteComponent`, `Dic`; outside `Component\Tracing` the tracing; `Component\Tracing\Events` (the handlers other classes append) the rest of `Component\Tracing`; `Component\Adds` (the adds first-party code makes) `Component\Tracing` |
+| `Component` | `Configuration`, `Support`; `Component\Tracing` also `Tracing`, `NetteTracing` | `Forms`, `Latte`, `LatteForms`, `LatteComponent`, `Dic`; outside `Component\Tracing` the tracing but its support, facts and class hierarchy; `Component\Tracing\Events` (the handlers other classes append) the rest of `Component\Tracing`; `Component\Adds` (the adds first-party code makes) `Component\Tracing` |
 | `Dic` | `Configuration`, `Support` | `Component`, `Forms`, `Latte`, `LatteForms`, `LatteComponent`, the tracing |
 | `Forms` | `Component`, `Configuration`, `Support`; `Forms\Tracing` (the forms domain) also `Tracing`, `NetteTracing` | `Latte`, `LatteForms`, `LatteComponent`, `Dic`, `Component\Tracing`, `Component\Tree` (it plugs into component types through `Component\Type`); outside `Forms\Tracing` the tracing and `Forms\Tracing` itself (its answers are `Forms\Shapes`) |
 | `Latte` | `Tracing`, `NetteTracing`, `Component\Shape`, `Configuration`, `Support` | `Forms`, `LatteForms`, `LatteComponent`, `Dic`, the rest of `Component` |
