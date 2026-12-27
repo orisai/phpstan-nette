@@ -205,7 +205,6 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], dirname($appRoot)),
 			ScopeValueTypers::create(self::getContainer()),
-			null,
 			[],
 			[new LocatedMailerLocator()],
 		);

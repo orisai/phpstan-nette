@@ -2508,9 +2508,9 @@ reflection provider would leave the early load to the container loaders only.
   declare `LatteRenderFactsValueExtension` for the class, valued by `PhpRenderFacts::getCanonicalHash()`. The facts
   read ancestors' bodies, probed paths, listed directories and the live container, none of which the class's file
   reflects, so a body edit two classes up or a view template appearing re-analyses the class on the same run. The
-  `PhpFactsCache` envelope is validated by its read set, probes, live values and the class names the walk found missing
-  (`AbsentClassLog`, every `RenderFactsAssembler::hasClass()` answering no), so a paired template class created later
-  invalidates it. A class firing an event depends on the handlers other code appends (`NetteTracing\
+  `PhpFactsCache` envelope is validated by its read set, probes, live values, the symbols the read files name that do
+  not exist and every class the walk asked for and did not find (`TemplateRecognizer::hasClass()`), so a paired template
+  class created later invalidates it. A class firing an event depends on the handlers other code appends (`NetteTracing\
   EventHandlerValues`, recorded through `ValueDependencyLog`, [tracing.md](tracing.md)).
 
 ## Known limitations

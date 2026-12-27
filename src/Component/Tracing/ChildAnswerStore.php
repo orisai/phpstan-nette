@@ -6,17 +6,8 @@ use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
 use OriPhpstan\Nette\Component\Tree\ChildAnswer;
 use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
-use PhpParser\Node;
-use PhpParser\Node\Expr\ClassConstFetch;
-use PhpParser\Node\Expr\Instanceof_;
-use PhpParser\Node\Expr\New_;
-use PhpParser\Node\Expr\StaticCall;
-use PhpParser\Node\Expr\StaticPropertyFetch;
-use PhpParser\Node\Name;
-use PhpParser\NodeFinder;
 use PHPStan\Analyser\ValueDependencyCollector;
 use PHPStan\Cache\Cache;
-use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
 use function array_keys;
@@ -34,15 +25,13 @@ use function sort;
 final class ChildAnswerStore
 {
 
-	public const FORMAT_VERSION = 6;
+	public const FORMAT_VERSION = 7;
 
 	private const CACHE_KEY = 'orisai-nette-component-children-';
 
 	private Cache $cache;
 
 	private ReflectionProvider $reflectionProvider;
-
-	private Parser $parser;
 
 	private FileHashes $fileHashes;
 
@@ -55,13 +44,9 @@ final class ChildAnswerStore
 
 	private ?string $identity = null;
 
-	/** @var array<string, list<string>> */
-	private array $absentNamed = [];
-
 	public function __construct(
 		Cache $cache,
 		ReflectionProvider $reflectionProvider,
-		Parser $parser,
 		?FileHashes $fileHashes = null,
 		?PhpstanConfigSalt $configSalt = null,
 		?ValueDependencyCollector $values = null
@@ -70,7 +55,6 @@ final class ChildAnswerStore
 		$this->values = $values;
 		$this->cache = $cache;
 		$this->reflectionProvider = $reflectionProvider;
-		$this->parser = $parser;
 		$this->fileHashes = $fileHashes ?? new FileHashes();
 		$this->configSalt = $configSalt;
 	}
@@ -142,12 +126,6 @@ final class ChildAnswerStore
 			$values[] = [$extension, $valueKey, $value];
 		}
 
-		foreach ($answer->getReadFiles() as $file) {
-			foreach ($this->absentNamed($file) as $className) {
-				$absent[$className] = true;
-			}
-		}
-
 		$hashes = [];
 		$sortedFiles = array_keys($files);
 		sort($sortedFiles);
@@ -179,49 +157,6 @@ final class ChildAnswerStore
 		$valueExtension = $this->values === null ? null : $this->values->getExtension($extension);
 
 		return $this->currentValues[$id] = $valueExtension === null ? null : $valueExtension->getValue($key);
-	}
-
-	/**
-	 * @return list<string>
-	 */
-	private function absentNamed(string $file): array
-	{
-		if (isset($this->absentNamed[$file])) {
-			return $this->absentNamed[$file];
-		}
-
-		$absent = [];
-		$nodes = (new NodeFinder())->find(
-			$this->parser->parseFile($file),
-			static fn (Node $node): bool => $node instanceof New_
-				|| $node instanceof StaticCall
-				|| $node instanceof ClassConstFetch
-				|| $node instanceof StaticPropertyFetch
-				|| $node instanceof Instanceof_,
-		);
-		foreach ($nodes as $node) {
-			if (
-				!($node instanceof New_
-				|| $node instanceof StaticCall
-				|| $node instanceof ClassConstFetch
-				|| $node instanceof StaticPropertyFetch
-				|| $node instanceof Instanceof_)
-				|| !$node->class instanceof Name
-				|| $node->class->isSpecialClassName()
-			) {
-				continue;
-			}
-
-			$name = $node->class->toString();
-			if (!$this->reflectionProvider->hasClass($name)) {
-				$absent[$name] = true;
-			}
-		}
-
-		$names = array_keys($absent);
-		sort($names);
-
-		return $this->absentNamed[$file] = $names;
 	}
 
 	private function identity(): string

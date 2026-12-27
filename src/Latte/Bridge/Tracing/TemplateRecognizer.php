@@ -5,14 +5,16 @@ namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 use Latte\Runtime\FilterInfo;
 use Latte\Runtime\Template as LatteRuntimeTemplate;
 use Nette\Application\UI\Template as UiTemplate;
-use OriPhpstan\Nette\Latte\Bridge\AbsentClassLog;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Latte\Bridge\FilterClosureStub;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
+use OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog;
 use OriPhpstan\Nette\Support\NamedPath;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Summary\MethodSummaries;
+use OriPhpstan\Trace\Support\AbsentSymbols;
 use OriPhpstan\Trace\Support\FileReplacement;
+use OriPhpstan\Trace\Support\NamedSymbols;
 use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -76,7 +78,7 @@ final class TemplateRecognizer
 
 	private CallResolver $calls;
 
-	private ?AbsentClassLog $absentClassLog;
+	private ?ValueDependencyLog $valueDependencies;
 
 	/** @var array<string, array{type: Type, declaringClass: ClassReflection}|null> */
 	private array $propertySurfaces = [];
@@ -91,7 +93,7 @@ final class TemplateRecognizer
 		MethodSummaries $summaries,
 		VendorBoundary $boundary,
 		CallResolver $calls,
-		?AbsentClassLog $absentClassLog,
+		?ValueDependencyLog $valueDependencies,
 		?FileReplacement $replacement = null
 	)
 	{
@@ -100,11 +102,11 @@ final class TemplateRecognizer
 		$this->summaries = $summaries;
 		$this->boundary = $boundary;
 		$this->calls = $calls;
-		$this->absentClassLog = $absentClassLog;
+		$this->valueDependencies = $valueDependencies;
 	}
 
 	/**
-	 * Whether the class exists; an answer that it does not is logged, as the facts' envelope depends on it.
+	 * Whether the class exists; the facts depend on one that does not staying absent.
 	 */
 	public function hasClass(string $className): bool
 	{
@@ -112,8 +114,8 @@ final class TemplateRecognizer
 			return true;
 		}
 
-		if ($this->absentClassLog !== null) {
-			$this->absentClassLog->record($className);
+		if ($this->valueDependencies !== null) {
+			$this->valueDependencies->record([AbsentSymbols::dependencyOn(NamedSymbols::Class_ . ' ' . $className)]);
 		}
 
 		return false;

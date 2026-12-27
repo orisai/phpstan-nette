@@ -124,7 +124,7 @@ final class ComponentTreeParityTest extends BaseTestCase
 
 		$root = dirname(__DIR__, 3);
 		$files = [];
-		foreach (Finder::findFiles('*.php')->from($root)->exclude('Corpus') as $file) {
+		foreach (Finder::findFiles('*.php')->from($root)->exclude('Corpus', 'AbsentSymbols') as $file) {
 			$path = (string) $file;
 			if (
 				strpos($path, '/Tree/Parity/') === false

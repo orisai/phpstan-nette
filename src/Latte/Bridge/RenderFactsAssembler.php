@@ -134,7 +134,6 @@ final class RenderFactsAssembler
 		TemplateFactoryDefaultResolver $templateFactoryDefault,
 		DiscoveryResolver $discoveryResolver,
 		ScopeValueTyper $valueTyper,
-		?AbsentClassLog $absentClassLog = null,
 		array $earlyTerminatingMethodCalls = [],
 		array $templateLocators = [],
 		?FileTypeMapper $fileTypeMapper = null,
@@ -160,7 +159,7 @@ final class RenderFactsAssembler
 			$this->summaries,
 			$this->boundary,
 			$this->calls,
-			$absentClassLog,
+			$valueDependencies,
 			$this->replacement,
 		);
 		$this->tracer = new RenderContextTracer(

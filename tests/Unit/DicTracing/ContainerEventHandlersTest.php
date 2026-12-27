@@ -121,7 +121,6 @@ final class ContainerEventHandlersTest extends PHPStanTestCase
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], dirname($root)),
 			ScopeValueTypers::create(self::getContainer()),
-			null,
 			[],
 			[],
 			null,

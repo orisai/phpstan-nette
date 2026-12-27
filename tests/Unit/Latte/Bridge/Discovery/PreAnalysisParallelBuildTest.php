@@ -355,7 +355,7 @@ PHP);
 			// PHPStan is part of every key.
 			$stubs = 's:\d+:"[^"]*' . preg_quote(self::PHPSTAN_STUBS, '~') . '[^"]*";s:40:"[0-9a-f]{40}";';
 			$content = (string) preg_replace_callback(
-				'~a:\d+:\{((?:s:\d+:"[^"]*";s:40:"[0-9a-f]{40}";)+)\}~',
+				'~a:\d+:\{((?:s:\d+:"[^"]*";s:\d+:"[^"]*";)+)\}~',
 				static fn (array $m): string => '{' . preg_replace('~' . $stubs . '~', '', $m[1]) . '}',
 				$content,
 			);

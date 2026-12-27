@@ -459,6 +459,12 @@ parameters:
 		-
 			identifier: phpstanApi.method
 			path: ../src/Latte/Bridge/ValueDependencyLog.php
+		# A constant's value naming what does not exist is read as an unknown one.
+		-
+			identifier: catch.internalClass
+			paths:
+				- ../src/Latte/Bridge/Discovery/DiscoveryResolver.php
+				- ../src/NetteTracing/ComponentTree/ComponentTreeModel.php
 		# The forms shape store re-asks the class hierarchy values its answers rest on the same way.
 		-
 			identifier: phpstanApi.method

@@ -524,7 +524,6 @@ services:
 			templateFactoryDefault: @latteTemplateFactoryDefaultResolver
 			discoveryResolver: @latteDiscoveryResolver
 			valueTyper: @latteScopeValueTyper
-			absentClassLog: @latteAbsentClassLog
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 			templateLocators: tagged(orisai.nette.latte.templateLocator)
 			eventHandlerSources: tagged(orisai.nette.tracing.eventHandlerSource)
@@ -570,6 +569,8 @@ services:
 			bootstrapFilesLoader: @orisai.trace.bootstrapFilesLoader
 			questions: @orisai.trace.openQuestions
 			fileRecords: @orisai.trace.fileRecords
+			absentSymbols: @orisai.trace.absentSymbols
+			declarationReads: @orisai.trace.declarationReads
 		autowired: false
 
 	# The calls of each method name first-party code writes, read ahead per file and kept per content hash, joining a
@@ -618,11 +619,6 @@ services:
 		class: OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog
 		autowired: false
 
-	# The classes a render walk found absent, recorded into the envelope being computed.
-	latteAbsentClassLog:
-		class: OriPhpstan\Nette\Latte\Bridge\AbsentClassLog
-		autowired: false
-
 	# Read-set-validated persistence for render facts (LatteAnalysisCache 'phpfacts|' namespace) -
 	# repeated dumps and future SP2+ consumers share one extraction per class per content state.
 	lattePhpFactsCache:
@@ -634,8 +630,6 @@ services:
 			# The same boundary latteRenderFactsAssembler reads: it decides which classes qualify, so it is part
 			# of the envelope identity, not of any read-set file.
 			firstPartyPaths: @orisai.trace.projectPaths::configured()
-			reflectionProvider: @reflectionProvider
-			absentClassLog: @latteAbsentClassLog
 			templateLocators: tagged(orisai.nette.latte.templateLocator)
 			packageType: @orisai.trace.packageType
 			valueDependencies: @latteValueDependencyLog
@@ -643,6 +637,7 @@ services:
 			fileHashes: @orisai.trace.fileHashes
 			questions: @orisai.trace.openQuestions
 			fileRecords: @orisai.trace.fileRecords
+			absentSymbols: @orisai.trace.absentSymbols
 		autowired: false
 
 	# Per-run pure verdict component (see PairingJudge's own class doc); reflectionProvider is left

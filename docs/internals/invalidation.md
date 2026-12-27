@@ -63,11 +63,13 @@ workers inherit what the main process memoised and hide such a disagreement, so 
 the other side of such a comparison). Spawn tests record which files a warm run analysed (`AnalysedFileLog`,
 `AnalysisRun::getAnalysedFiles()`, the `reanalysed` step key of the invalidation matrices).
 
-A persisted answer is only as fresh as what it records. Besides the files it read, two kinds of input reflect in no
-file content and are recorded explicitly: a class an answer found **missing** (the Forms shape store keeps it as a
-dependency `DependencyRecorder::recordAbsentClass()` re-checks and hands PHPStan as `trackClassDependency()`, the
-`PhpFactsCache` envelope keeps the names `AbsentClassLog` collected from the render walk), and what an expression the
-scope types means in other files (`ExpressionDependencies`, [forms.md](forms.md)). Deleting `resultCache.php` alone
+A persisted answer is only as fresh as what it records, by the tracing core's rule on
+[what is outside the file](https://github.com/orisai/phpstan-trace/blob/v1.x/docs/internals/declaration-dependencies.md#what-is-outside-the-file),
+whose kinds a new store is checked against. Besides the files it read, two kinds of input reflect in no file content
+and are recorded explicitly: a class, function or constant a read file names that does **not exist** (the core's
+`AbsentSymbols`: a value dependency on PHPStan's own value of an absent symbol, which every store compares and hands to
+PHPStan as any other value), and what an expression the scope types means in other files (`ExpressionDependencies`,
+[forms.md](forms.md); the core's `DeclarationReads` for a scope pass). Deleting `resultCache.php` alone
 does not show a stale persisted answer, so an invalidation test states the settled error set and does not rely on
 cold == warm.
 
@@ -76,10 +78,10 @@ cold == warm.
 | Store | Key or envelope | Validated against |
 | --- | --- | --- |
 | `FormShapeCache` (`%tmpDir%/form-shape-cache`) | `FormsCodeVersion` (code, default container class, `paths`, PHPStan version), traced first-party paths, early terminating calls, body models, include resolvers, catalogs, the scope typer (its code, `PhpstanConfigSalt`) | recorded files and values per entry |
-| `PhpFactsCache`, `ScopeValueTyper` passes (`LatteAnalysisCache`) | `LatteCodeVersion`, format, `PhpstanConfigSalt` | recorded files (of a pass: by what they declare; of the facts: by their code where the facts name no line of them), values (`ValueDependencyLog`, `EventHandlerValues`) |
+| `PhpFactsCache`, `ScopeValueTyper` passes (`LatteAnalysisCache`) | `LatteCodeVersion`, format, `PhpstanConfigSalt` | recorded files (of a pass: by what they declare; of the facts: by their code where the facts name no line of them), values (`ValueDependencyLog`, `EventHandlerValues`), absent symbols |
 | Latte compile results (`LatteAnalysisCache`) | `LatteCodeVersion`, source, class, harvest and discovery salts, family | — |
 | Template facts, Latte-forms sites (`LatteAnalysisCache`) | `LatteCodeVersion` (and `LatteFormsCodeVersion`), source, family, harvested engine | — |
-| `ChildAnswerStore`, `ResolvedAppendStore` (PHPStan's cache) | format, `ComponentTracingCodeVersion`, `PhpstanConfigSalt` | file hashes, classes found absent |
+| `ChildAnswerStore`, `ResolvedAppendStore` (PHPStan's cache) | format, `ComponentTracingCodeVersion`, `PhpstanConfigSalt` | file hashes, absent symbols |
 | `ComponentAddIndex`, `TypedAddsCollector`, `EventAppendIndex` (PHPStan's cache) | format, `ComponentTracingCodeVersion`, PHP version and PHP's by-reference functions, body models | file content |
 | `CallInjectsIndex` (PHPStan's cache) | format, code of `Dic/Inject`, PHP version | file content |
 | `TokenFactsStore` (`%tmpDir%/orisai-trace/token-facts`, tracing core) | format, running PHP version, code of the core's `Support` | file content |
@@ -203,6 +205,7 @@ re-analysed files). Latte tests are in `tests/Integration/Latte/Invalidation/` u
 | form field from an external mutating class | php | – | `Forms/ExternalMutationInvalidationTest::testBodyEditInTheClassMutatingTheForm` | same |
 | presenter render/action method | php | `RendererEditInvalidationTest::testRenderMethodAddedItsTemplateCreatedRenamedAndTheMethodRemoved` | same | – |
 | renderer class hierarchy (parent swapped) | php | – | – | `RendererEditInvalidationTest::testPresenterParentSwappedAndBack`; `BodyLevelInvalidationTest::testBodyEditInAParentClass` (latte2) |
+| class, function, constant, parent, trait, template or layout named before it exists | both | `Tracing/AbsentSymbolsInvalidationTest` (`tests/Integration/Tracing/`), `AbsentClassInvalidationTest`; a presenter linked to: `Link/Invalidation/LinkInvalidationTest` | same | same |
 | `{link}`/`{control}` target | php | not covered: no finding checks a link or component name in templates (forms: the bridge's `unknownForm`, above) | | |
 | extension option (neon) | neon | – | – | `InvalidationControlsTest::testLatteParameterChangeReachesTheConsumer` (latte2), `Forms/InvalidationControlsTest::testFormsParameterChangeReachesTheConsumers`, `FirstPartyPathsInvalidationTest` (latte2, no cold run) |
 | DI container content | neon (DI) | `Dic/ContainerContentInvalidationTest::testServiceAddedToEveryContainer` | `::testSetupCallRemovedFromEveryContainer` | `::testParameterRetypedInEveryContainer`; profiles: `Dic/ProfileIdentityInvalidationTest` |

@@ -20,7 +20,9 @@ use OriPhpstan\Trace\Facts\ScopePass;
 use OriPhpstan\Trace\Facts\ScopeStage;
 use OriPhpstan\Trace\Facts\ScopeWalks;
 use OriPhpstan\Trace\Facts\VariableEffects;
+use OriPhpstan\Trace\Support\AbsentSymbols;
 use OriPhpstan\Trace\Support\BootstrapFilesLoader;
+use OriPhpstan\Trace\Support\DeclarationReads;
 use OriPhpstan\Trace\Support\FileRecords;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
@@ -56,6 +58,7 @@ use Throwable;
 use function array_fill_keys;
 use function array_key_exists;
 use function array_keys;
+use function array_unique;
 use function array_values;
 use function assert;
 use function count;
@@ -81,7 +84,7 @@ use const SORT_STRING;
 final class ScopeValueTyper implements ExpressionTypes
 {
 
-	private const FORMAT_VERSION = 12;
+	private const FORMAT_VERSION = 13;
 
 	private const NODE_PREFIX = 'scope-values|';
 
@@ -135,6 +138,10 @@ final class ScopeValueTyper implements ExpressionTypes
 
 	private ?Container $container;
 
+	private ?AbsentSymbols $absentSymbols;
+
+	private ?DeclarationReads $declarationReads;
+
 	/** @var list<HandedValues>|null */
 	private ?array $handed = null;
 
@@ -153,9 +160,13 @@ final class ScopeValueTyper implements ExpressionTypes
 		?LatteAnalysisCache $cache = null,
 		?BootstrapFilesLoader $bootstrapFilesLoader = null,
 		?OpenQuestions $questions = null,
-		?Container $container = null
+		?Container $container = null,
+		?AbsentSymbols $absentSymbols = null,
+		?DeclarationReads $declarationReads = null
 	)
 	{
+		$this->declarationReads = $declarationReads;
+		$this->absentSymbols = $absentSymbols;
 		$this->container = $container;
 		$this->questions = $questions ?? new OpenQuestions();
 		$this->fileRecords = $fileRecords;
@@ -833,13 +844,26 @@ final class ScopeValueTyper implements ExpressionTypes
 		}
 
 		$valueDependencies = $this->valueDependencyCollector->finishFile();
-		$this->restoreCollector($saved);
+		$this->restoreCollector(self::withDeclarationsOf($saved, $valueDependencies));
 
 		$dependencies = array_keys([$file => true] + array_fill_keys($dependencies, true));
 
 		$values = [];
 		foreach ($valueDependencies['values'] as $id => $value) {
 			$values[$id] = [$value[0], $value[1], $value[2]];
+		}
+
+		if ($this->declarationReads !== null) {
+			$dependencies = array_values(array_unique([
+				...$dependencies,
+				...$this->declarationReads->filesOf($dependencies),
+			]));
+		}
+
+		foreach ($this->absentSymbols === null ? [] : $this->absentSymbols->namedInDeclarationsOf(
+			$dependencies,
+		) as $absent) {
+			$values[ValueDependencyCollector::getId($absent[0], $absent[1])] ??= $absent;
 		}
 
 		ksort($values, SORT_STRING);
@@ -1038,6 +1062,31 @@ final class ScopeValueTyper implements ExpressionTypes
 
 			return $saved;
 		})->call($this->valueDependencyCollector);
+	}
+
+	/**
+	 * What the declarations the body made PHPStan resolve did not find: PHPStan resolves them once per process, so the
+	 * file analysed around the body is the only one it can record it with.
+	 *
+	 * @param array<string, mixed> $saved
+	 * @param array<string, mixed> $finished
+	 * @return array<string, mixed>
+	 */
+	private static function withDeclarationsOf(array $saved, array $finished): array
+	{
+		if ($saved['analysedFile'] === null) {
+			return $saved;
+		}
+
+		foreach ($finished['dependents'] as $file => ['declarations' => $ids]) {
+			foreach ($ids as $id) {
+				$saved['values'][$id] ??= $finished['values'][$id];
+				$saved['dependents'][$file]['analysis'] ??= [];
+				$saved['dependents'][$file]['declarations'][$id] = true;
+			}
+		}
+
+		return $saved;
 	}
 
 	/**

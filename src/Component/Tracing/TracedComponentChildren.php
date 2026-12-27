@@ -26,6 +26,7 @@ use OriPhpstan\Trace\Dispatch\DeclarationMemo;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Ir\CallSite;
 use OriPhpstan\Trace\Summary\MethodSummaries;
+use OriPhpstan\Trace\Support\AbsentSymbols;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node\Arg;
@@ -99,6 +100,8 @@ final class TracedComponentChildren implements ComponentChildren
 
 	private ?Finality $finality;
 
+	private ?AbsentSymbols $absentSymbols;
+
 	private SubclassUniverse $subclasses;
 
 	/**
@@ -112,9 +115,11 @@ final class TracedComponentChildren implements ComponentChildren
 		array $earlyTerminatingMethodCalls = [],
 		?ChildAnswerStore $store = null,
 		?OpenQuestions $questions = null,
-		?Finality $finality = null
+		?Finality $finality = null,
+		?AbsentSymbols $absentSymbols = null
 	)
 	{
+		$this->absentSymbols = $absentSymbols;
 		$this->finality = $finality;
 		$this->subclasses = new SubclassUniverse($finality, $summaries);
 		$this->questions = $questions ?? new OpenQuestions();
@@ -196,6 +201,10 @@ final class TracedComponentChildren implements ComponentChildren
 			$answer = $this->compute($ownerClass, $path, $files, $absent, $exact);
 		} finally {
 			[$settled] = $this->questions->leave();
+		}
+
+		if ($answer !== null && $this->absentSymbols !== null) {
+			$answer = $answer->withValueDependencies($this->absentSymbols->namedIn($answer->getReadFiles()));
 		}
 
 		$taint = $this->questions->lastTaint();

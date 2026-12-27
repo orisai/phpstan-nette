@@ -83,6 +83,8 @@ use PhpParser\Node\Stmt\Goto_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\Unset_;
 use PHPStan\Analyser\OutOfClassScope;
+use PHPStan\BetterReflection\NodeCompiler\Exception\UnableToCompileNode;
+use PHPStan\BetterReflection\Reflector\Exception\IdentifierNotFound;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\EnumCaseReflection;
 use PHPStan\Reflection\ReflectionProvider;
@@ -2734,10 +2736,15 @@ final class ComponentTreeModel
 						? $this->reflectionProvider->getClass($expr->class->toString())
 						: null)));
 		$native = $reflection === null ? null : $reflection->getNativeReflection();
+		if ($native === null || !$native->hasConstant($expr->name->toString())) {
+			return null;
+		}
 
-		return $native !== null && $native->hasConstant($expr->name->toString())
-			? $native->getConstant($expr->name->toString())
-			: null;
+		try {
+			return $native->getConstant($expr->name->toString());
+		} catch (IdentifierNotFound | UnableToCompileNode $e) {
+			return null; // The value names a class or a constant that does not exist.
+		}
 	}
 
 	/**

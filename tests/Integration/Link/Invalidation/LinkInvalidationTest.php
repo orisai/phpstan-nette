@@ -10,6 +10,7 @@ use function dirname;
 use function explode;
 use function preg_match;
 use function sprintf;
+use function str_replace;
 
 /**
  * A link in an unchanged file is judged again when its target's signature, the target's parent, the parameters the
@@ -89,6 +90,16 @@ final class LinkInvalidationTest extends BaseTestCase
 			self::assertSame([], self::findings($parent));
 
 			$scenario->write('Base.php', self::base('public function actionShow(int $id): void'));
+			self::assertSame([self::MISSING], self::findings($scenario->settle()));
+
+			$scenario->delete('Target.php');
+			$gone = $scenario->settle();
+			self::assertSame(
+				[str_replace('Moved\\', '', self::NOT_FOUND)],
+				self::findings($gone),
+				$gone->getErrorText(),
+			);
+			$scenario->write('Target.php', self::target(''));
 			self::assertSame([self::MISSING], self::findings($scenario->settle()));
 
 			$scenario->write('loader.php', self::loader('LinkApp\Moved\*Presenter'));

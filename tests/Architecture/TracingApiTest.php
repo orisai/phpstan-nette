@@ -65,13 +65,16 @@ use OriPhpstan\Trace\Summary\KeptItems;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\Summary\MethodSummary;
 use OriPhpstan\Trace\Summary\ScopeReach;
+use OriPhpstan\Trace\Support\AbsentSymbols;
 use OriPhpstan\Trace\Support\BootstrapFilesLoader;
+use OriPhpstan\Trace\Support\DeclarationReads;
 use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\FileRecords;
 use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\FirstPartyFileReader;
 use OriPhpstan\Trace\Support\ForkedRunner;
 use OriPhpstan\Trace\Support\InstalledPackages;
+use OriPhpstan\Trace\Support\NamedSymbols;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PackageType;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
@@ -154,13 +157,16 @@ final class TracingApiTest
 				Selector::classname(MethodSummaries::class),
 				Selector::classname(MethodSummary::class),
 				Selector::classname(ScopeReach::class),
+				Selector::classname(AbsentSymbols::class),
 				Selector::classname(BootstrapFilesLoader::class),
+				Selector::classname(DeclarationReads::class),
 				Selector::classname(FileHashes::class),
 				Selector::classname(FileRecords::class),
 				Selector::classname(FileReplacement::class),
 				Selector::classname(FirstPartyFileReader::class),
 				Selector::classname(ForkedRunner::class),
 				Selector::classname(InstalledPackages::class),
+				Selector::classname(NamedSymbols::class),
 				Selector::classname(OpenQuestions::class),
 				Selector::classname(PackageType::class),
 				Selector::classname(PhpstanConfigSalt::class),

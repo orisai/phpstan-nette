@@ -9,13 +9,15 @@ use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
 use OriPhpstan\Nette\Support\NamedPath;
 use OriPhpstan\Nette\Support\PathsIdentity;
+use OriPhpstan\Trace\Support\AbsentSymbols;
 use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\FileRecords;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PackageType;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
-use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
+use function array_merge;
+use function array_values;
 use function assert;
 use function count;
 use function get_class;
@@ -32,7 +34,7 @@ final class PhpFactsCache
 {
 
 	/** The version of the facts' shape and meaning: an envelope of any other version is stale. */
-	public const FORMAT_VERSION = 86;
+	public const FORMAT_VERSION = 87;
 
 	private const NAMESPACE_PREFIX = 'phpfacts|';
 
@@ -53,10 +55,6 @@ final class PhpFactsCache
 
 	/** @var list<string> */
 	private array $firstPartyPaths;
-
-	private ?ReflectionProvider $reflectionProvider;
-
-	private ?AbsentClassLog $absentClassLog;
 
 	/** @var list<string> */
 	private array $templateLocators;
@@ -81,6 +79,8 @@ final class PhpFactsCache
 
 	private ?FileRecords $fileRecords;
 
+	private ?AbsentSymbols $absentSymbols;
+
 	private OpenQuestions $questions;
 
 	/**
@@ -92,17 +92,17 @@ final class PhpFactsCache
 		TemplateFactoryDefaultResolver $templateFactoryDefault,
 		DiscoveryResolver $discoveryResolver,
 		array $firstPartyPaths,
-		?ReflectionProvider $reflectionProvider = null,
-		?AbsentClassLog $absentClassLog = null,
 		array $templateLocators = [],
 		?PackageType $packageType = null,
 		?ValueDependencyLog $valueDependencies = null,
 		?PhpstanConfigSalt $configSalt = null,
 		?FileHashes $fileHashes = null,
 		?OpenQuestions $questions = null,
-		?FileRecords $fileRecords = null
+		?FileRecords $fileRecords = null,
+		?AbsentSymbols $absentSymbols = null
 	)
 	{
+		$this->absentSymbols = $absentSymbols;
 		$this->fileRecords = $fileRecords;
 		$this->questions = $questions ?? new OpenQuestions();
 		$this->fileHashes = $fileHashes ?? new FileHashes();
@@ -116,8 +116,6 @@ final class PhpFactsCache
 
 		sort($locators, SORT_STRING);
 		$this->templateLocators = $locators;
-		$this->reflectionProvider = $reflectionProvider;
-		$this->absentClassLog = $absentClassLog;
 		$this->cache = $cache;
 		$this->templateFactoryDefault = $templateFactoryDefault;
 		$this->discoveryResolver = $discoveryResolver;
@@ -158,10 +156,6 @@ final class PhpFactsCache
 		}
 
 		$nodeId = self::NAMESPACE_PREFIX . $className;
-		if ($this->absentClassLog !== null) {
-			$this->absentClassLog->begin();
-		}
-
 		if ($this->valueDependencies !== null) {
 			$this->valueDependencies->begin();
 		}
@@ -172,7 +166,6 @@ final class PhpFactsCache
 			$facts = $compute();
 		} finally {
 			[$settled] = $this->questions->leave();
-			$absentClasses = $this->absentClassLog !== null ? $this->absentClassLog->end() : [];
 			$valueDependencies = $this->valueDependencies !== null ? $this->valueDependencies->end() : [];
 		}
 
@@ -196,6 +189,13 @@ final class PhpFactsCache
 		if ($facts->getReadSet() !== []) {
 			$discovery = $facts->getDiscovery();
 			$factsData = $facts->toArray();
+			if ($this->absentSymbols !== null) {
+				$valueDependencies = array_merge(
+					$valueDependencies,
+					array_values($this->absentSymbols->namedIn($facts->getReadSet())),
+				);
+			}
+
 			$this->cache->writeContentAddressed(self::ENVELOPE_HASH, $nodeId, [
 				'formatVersion' => self::FORMAT_VERSION,
 				'facts' => $factsData,
@@ -207,7 +207,6 @@ final class PhpFactsCache
 				'templateLocators' => $this->templateLocators,
 				'packageType' => $this->packageType,
 				'existenceSet' => $discovery === null ? [] : $discovery->getExistenceSet(),
-				'absentClasses' => $absentClasses,
 				'valueDependencies' => $valueDependencies,
 				'configSalt' => $this->configSalt === null ? null : $this->configSalt->get(),
 			]);
@@ -322,22 +321,6 @@ final class PhpFactsCache
 			&& !$this->valueDependencies->isCurrent($stored['valueDependencies'] ?? null)
 		) {
 			return false;
-		}
-
-		// A class the walk found absent may exist now.
-		$absentClasses = $stored['absentClasses'] ?? null;
-		if (!is_array($absentClasses)) {
-			return false;
-		}
-
-		foreach ($absentClasses as $absentClass) {
-			if (
-				!is_string($absentClass)
-				|| $this->reflectionProvider === null
-				|| $this->reflectionProvider->hasClass($absentClass)
-			) {
-				return false;
-			}
 		}
 
 		$records = $stored['readSetHashes'] ?? null;

@@ -7,9 +7,12 @@ use LogicException;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Component\Tracing\Events\ResolvedAppend;
 use OriPhpstan\Nette\Component\Tracing\Events\ResolvedAppendStore;
+use OriPhpstan\Trace\Support\AbsentSymbols;
+use OriPhpstan\Trace\Support\InstalledPackages;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use PHPStan\Cache\Cache;
 use PHPStan\Cache\MemoryCacheStorage;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Testing\PHPStanTestCase;
 use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
@@ -106,9 +109,40 @@ final class ResolvedAppendStoreTest extends PHPStanTestCase
 		self::assertCount(2, $resolutions);
 	}
 
-	private function store(Cache $cache): ResolvedAppendStore
+	public function testASymbolAReadFileNamesThatAppearedResolvesAgain(): void
 	{
-		return new ResolvedAppendStore($cache, self::createReflectionProvider());
+		FileSystem::write($this->file, '<?php new stdClass();');
+		$cache = new Cache(new MemoryCacheStorage());
+		$resolutions = new ArrayObject();
+		$resolve = function () use ($resolutions): ResolvedAppend {
+			$resolutions->append(true);
+
+			return new ResolvedAppend([], [], [], [$this->file], []);
+		};
+
+		$nothingExists = self::createStub(ReflectionProvider::class);
+		$this->store($cache, $nothingExists)->remember('key', $resolve);
+		$this->store($cache, $nothingExists)->remember('key', $resolve);
+		self::assertCount(1, $resolutions);
+
+		$this->store($cache)->remember('key', $resolve);
+		self::assertCount(2, $resolutions);
+		$this->store($cache)->remember('key', $resolve);
+		self::assertCount(2, $resolutions);
+	}
+
+	private function store(Cache $cache, ?ReflectionProvider $provider = null): ResolvedAppendStore
+	{
+		$provider ??= self::createReflectionProvider();
+
+		return new ResolvedAppendStore(
+			$cache,
+			$provider,
+			null,
+			null,
+			null,
+			new AbsentSymbols($provider, self::getParser(), new InstalledPackages()),
+		);
 	}
 
 }

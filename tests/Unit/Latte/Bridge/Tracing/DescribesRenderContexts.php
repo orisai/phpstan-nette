@@ -72,7 +72,6 @@ trait DescribesRenderContexts
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver(null, [], dirname($root)),
 			ScopeValueTypers::create(self::getContainer()),
-			null,
 			[],
 		);
 	}

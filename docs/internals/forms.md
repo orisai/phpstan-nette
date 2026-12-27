@@ -1778,11 +1778,11 @@ Every process prunes directories of other versions once; the processes of one ru
 process may never open the store in a run answered from the result cache, so pruning cannot be left to it.
 
 **An entry** (`FormShapeCache::rememberValidated()`, key `TracedFormShapes::FORMAT_VERSION` and the question) is valid
-while every file the trace and the value resolution read, first-party and vendor, has its recorded content, every class
-a read first-party file names in a `new`, a static call, a constant or property fetch or an `instanceof` that the
-reflection did not know is still absent, and each recorded contributor fingerprint is unchanged. Its value is the
+while every file the trace and the value resolution read, first-party and vendor, has its recorded content, every
+class, function or constant a read first-party file names that did not exist is still absent (the core's
+`AbsentSymbols`), and each recorded contributor fingerprint is unchanged. Its value is the
 answer's shape (`TypeCanonicalizer::canonicalizeShape()`, fresh and stored alike) with what a reader depends on (the
-first-party read files, what the value resolution recorded, the absent classes), replayed into the reader's frame
+first-party read files, what the value resolution recorded, the absent symbols), replayed into the reader's frame
 whichever answer is taken. The records include:
 
 - a class referenced via reflection while resolving a class scope-free (a factory's declared return, a typed

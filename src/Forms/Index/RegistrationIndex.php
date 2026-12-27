@@ -113,13 +113,13 @@ class RegistrationIndex implements FingerprintValidator
 	}
 
 	/**
-	 * The classes a file names where it uses one, from the facts of the file.
+	 * What the code of a file names (NamedSymbols), from the facts of the file.
 	 *
 	 * @return list<string>
 	 */
-	public function classesNamedIn(string $file): array
+	public function symbolsNamedIn(string $file): array
 	{
-		return $this->facts->classesNamedIn($file, $this->contentHash($file));
+		return $this->facts->symbolsNamedIn($file, $this->contentHash($file));
 	}
 
 	/**

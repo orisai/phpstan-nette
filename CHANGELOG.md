@@ -575,6 +575,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Internal
 
+- A class, function or constant that appears where analysed code, or a declaration it uses, named it gives the findings of a
+  first run; so does a constant whose value is read through another class
+- A constant or a property default naming a class that does not exist no longer ends the analysis
 - Latte: the kept types of a body stay valid when only a body or a comment changed in a file they depend on,
   the kept render facts of a class or script when only comments or blank lines changed in a file they do not name a line of
 - Every area asks the tracing core's `VendorBoundary` whether a file is first-party

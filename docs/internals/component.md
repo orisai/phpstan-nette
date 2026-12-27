@@ -206,9 +206,9 @@ asking class (a subclass's override wins), an overriding `createComponent()` fol
 ### Answers kept across runs
 
 `Component\Tracing\ChildAnswerStore` keeps one entry per class and path in PHPStan's cache directory: the answer, the
-content hash of every file the trace read (vendor included), and the classes the trace or a read first-party file names
-(`new`, a static call, a constant or property fetch, `instanceof`) that reflection did not know. An entry is valid
-while every hash matches and every such class is still absent; it is salted by its format version,
+content hash of every file the trace read (vendor included), the classes the trace did not find and the classes,
+functions and constants a read first-party file names that do not exist (the core's `AbsentSymbols`). An entry is valid
+while every hash matches and every such symbol is still absent; it is salted by its format version,
 `ComponentTracingCodeVersion` and the core's `PhpstanConfigSalt`.
 
 - An answer built on an inner answer (a child of a child whose object is unknown) depends on the inner one's files.

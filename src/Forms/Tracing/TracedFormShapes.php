@@ -52,6 +52,8 @@ use OriPhpstan\Trace\Dispatch\DeclarationMemo;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Ir\CallSite;
 use OriPhpstan\Trace\Summary\MethodSummaries;
+use OriPhpstan\Trace\Support\AbsentSymbols;
+use OriPhpstan\Trace\Support\InstalledPackages;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\QuestionMemo;
 use OriPhpstan\Trace\VendorBoundary;
@@ -216,8 +218,10 @@ final class TracedFormShapes implements FormShapes
 	/** @var array<string, list<string>> */
 	private array $cutOf = [];
 
-	/** @var array<string, list<string>> */
+	/** @var array<string, array<string, array{string, string, string}>> */
 	private array $absentNamed = [];
+
+	private AbsentSymbols $absentSymbols;
 
 	/** @var list<string> */
 	private array $rowFiles = [];
@@ -255,7 +259,8 @@ final class TracedFormShapes implements FormShapes
 		array $earlyTerminatingMethodCalls = [],
 		?ExpressionTypes $types = null,
 		?OpenQuestions $questions = null,
-		?Finality $finality = null
+		?Finality $finality = null,
+		?AbsentSymbols $absentSymbols = null
 	)
 	{
 		$this->finality = $finality;
@@ -271,6 +276,8 @@ final class TracedFormShapes implements FormShapes
 		$this->parser = $parser;
 		$this->senders = new EventSenders($reflectionProvider, $parser);
 		$this->index = $index;
+		$this->absentSymbols = $absentSymbols
+			?? new AbsentSymbols($reflectionProvider, $parser, new InstalledPackages());
 		$this->subclasses = $subclasses;
 		$this->calls = new CallResolver();
 		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
@@ -1972,8 +1979,11 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		foreach ($firstParty as $file) {
-			foreach ($this->absentNamed($file) as $className) {
-				$absent[] = $className;
+			foreach ($this->absentNamed($file) as [$extension, $key, $value]) {
+				$dependencies[DependencyRecorder::valueDependencyKey(
+					$extension,
+					$key,
+				)] = $value;
 			}
 		}
 
@@ -2005,10 +2015,10 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * A class a read file names in a `new`, a static call, a constant or property fetch or an `instanceof` and the
-	 * reflection does not know: the trace leaves such a value unknown, and the answer moves once the class exists.
+	 * The symbols a read file names that do not exist: the trace leaves such a value unknown, and the answer moves once
+	 * one does.
 	 *
-	 * @return list<string>
+	 * @return array<string, array{string, string, string}>
 	 */
 	private function absentNamed(string $file): array
 	{
@@ -2017,14 +2027,8 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$this->cache->recorder()->record($file);
-		$absent = [];
-		foreach ($this->index->classesNamedIn($file) as $name) {
-			if (!$this->reflectionProvider->hasClass($name)) {
-				$absent[] = $name;
-			}
-		}
 
-		return $this->absentNamed[$file] = $absent;
+		return $this->absentNamed[$file] = $this->absentSymbols->among($this->index->symbolsNamedIn($file));
 	}
 
 	/**

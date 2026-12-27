@@ -807,7 +807,6 @@ final class PhpFactsCacheTest extends BaseTestCase
 		yield 'facts not an array' => ['facts', 'facts'];
 		yield 'existence set not an array' => ['existenceSet', null];
 		yield 'probe without a path' => ['existenceSet', [['kind' => DiscoveryFact::PROBE_FILE, 'result' => true]]];
-		yield 'absent classes not an array' => ['absentClasses', null];
 		yield 'read set hashes not an array' => ['readSetHashes', null];
 	}
 
@@ -879,8 +878,6 @@ final class PhpFactsCacheTest extends BaseTestCase
 			new TemplateFactoryDefaultResolver($containerLoaderFile),
 			$discoveryResolver ?? new DiscoveryResolver(null, [], $this->workDir),
 			$firstPartyPaths,
-			null,
-			null,
 			[],
 			$projectType === null ? null : new PackageType($projectType),
 			null,

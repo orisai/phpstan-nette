@@ -47,13 +47,13 @@ services:
 			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 			store: OriPhpstan\Nette\Component\Tracing\ChildAnswerStore(
-				parser: @orisai.trace.sharedRichParser
 				fileHashes: @orisai.trace.fileHashes
 				configSalt: @orisai.trace.phpstanConfigSalt
 				values: @PHPStan\Analyser\ValueDependencyCollector
 			)
 			questions: @orisai.trace.openQuestions
 			finality: @orisai.trace.finality
+			absentSymbols: @orisai.trace.absentSymbols
 		autowired: false
 
 	# Handlers first-party code appends to an event of an object of another class, read ahead per file and kept per
@@ -85,6 +85,7 @@ services:
 				fileHashes: @orisai.trace.fileHashes
 				configSalt: @orisai.trace.phpstanConfigSalt
 				questions: @orisai.trace.openQuestions
+				absentSymbols: @orisai.trace.absentSymbols
 			)
 		tags:
 			- orisai.nette.tracing.eventHandlerSource

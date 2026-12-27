@@ -758,8 +758,9 @@ not ask the call index whether the appending method may run.
   appending class and origins): the classes, the tree answer's read files, and per class its name with its parents and
   interfaces in lower case; the firing class's supertypes the same way. An entry records the content hash of every file
   it was resolved from (the tree answer's read files, the files declaring each class it reflected with their ancestors,
-  traits and the classes they import PHPDoc types from) and the classes it found absent; it is valid while each file
-  has its hash and each absent class is absent. Its key's variable part is `ResolvedAppendStore::FORMAT_VERSION`, the
+  traits and the classes they import PHPDoc types from) and the symbols that
+  did not exist: the classes it looked up and what those files name; it is valid while each file has its hash and each
+  such symbol is absent. Its key's variable part is `ResolvedAppendStore::FORMAT_VERSION`, the
   code version of the areas the resolution can load (`ComponentTracingCodeVersion`) and the core's PHPStan configuration
   salt (`PhpstanConfigSalt`, installed packages included). A validation of unchanged facts hashes files once per run
   (`FileHashes`) and reflects and traces nothing; a changed file resolves again only the appends that read it

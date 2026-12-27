@@ -205,6 +205,26 @@ final class ChildAnswer
 	}
 
 	/**
+	 * @param array<array{string, string, string}> $dependencies the extension class and the key, each once, and the value
+	 */
+	public function withValueDependencies(array $dependencies): self
+	{
+		$known = [];
+		foreach ($this->valueDependencies as [$extension, $key]) {
+			$known[$extension . "\0" . $key] = true;
+		}
+
+		$answer = clone $this;
+		foreach ($dependencies as [$extension, $key]) {
+			if (!isset($known[$extension . "\0" . $key])) {
+				$answer->valueDependencies[] = [$extension, $key];
+			}
+		}
+
+		return $answer;
+	}
+
+	/**
 	 * The tips of the closed project's answers the traces behind the answer rest on.
 	 *
 	 * @return list<string>

@@ -100,7 +100,6 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 			) + ['scripts' => 'input-only: the construction scripts kept alive for the method summaries keyed by node identity'],
 			'Component/Tracing/ChildAnswerStore.php' => [
 				'currentValues' => 'the values of the run, as PHPStan reads them once per run (ValueDependencyLog\'s current)',
-				'absentNamed' => self::INPUT_ONLY,
 			],
 			'Component/Tracing/ConstructionObserver.php' => ['reached' => self::PER_TRACE],
 			'Component/Tracing/Events/CrossClassEventHandlers.php' => ['supertypes' => self::INPUT_ONLY],
@@ -169,7 +168,6 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				'rowFiles' => self::READ_LOG,
 				'bodies' => self::ANSWERS,
 			],
-			'Latte/Bridge/AbsentClassLog.php' => ['frames' => self::READ_LOG],
 			'Latte/Bridge/Callers/MethodCallIndex.php' => array_fill_keys(['files', 'values'], self::INPUT_ONLY),
 			'Latte/Bridge/Callers/PossibleCallers.php' => ['bodies' => self::INPUT_ONLY],
 			'Latte/Bridge/Callers/ReceiverTypes.php' => [

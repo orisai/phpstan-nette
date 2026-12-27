@@ -202,6 +202,11 @@ final class DependencyRecorder
 		$this->frames[$top][self::absentClassDependencyKey($className)] = '';
 	}
 
+	public static function valueDependencyKey(string $extension, string $key): string
+	{
+		return self::VALUE_PREFIX . $extension . "\x1f" . $key;
+	}
+
 	public function recordValue(string $extension, string $key): void
 	{
 		$top = array_key_last($this->frames);
@@ -209,7 +214,7 @@ final class DependencyRecorder
 			return;
 		}
 
-		$dependency = self::VALUE_PREFIX . $extension . "\x1f" . $key;
+		$dependency = self::valueDependencyKey($extension, $key);
 		$this->frames[$top][$dependency] = $this->currentValue($dependency) ?? '';
 	}
 

@@ -23,6 +23,8 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\NodeFinder;
+use PHPStan\BetterReflection\NodeCompiler\Exception\UnableToCompileNode;
+use PHPStan\BetterReflection\Reflector\Exception\IdentifierNotFound;
 use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Reflection\ClassReflection;
@@ -858,7 +860,12 @@ final class DiscoveryResolver
 				return $none;
 			}
 
-			$name = $property->getDefaultValue();
+			try {
+				$name = $property->getDefaultValue();
+			} catch (IdentifierNotFound | UnableToCompileNode $e) {
+				$name = false; // The default names a class or a constant that does not exist.
+			}
+
 			if ($name !== null && !is_string($name)) {
 				$opaques[] = [
 					'reason' => "name property $nameProperty on " . $entryClass->getName()

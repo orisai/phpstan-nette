@@ -68,7 +68,6 @@ final class RenderFactsSnapshotTest extends PHPStanTestCase
 			new TemplateFactoryDefaultResolver(null),
 			new DiscoveryResolver($loader, [], dirname($root)),
 			ScopeValueTypers::create(self::getContainer()),
-			null,
 			[],
 			[new LocatedMailerLocator()],
 		);
