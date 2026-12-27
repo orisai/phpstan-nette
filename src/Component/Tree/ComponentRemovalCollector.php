@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Tree;
 
+use OriPhpstan\Nette\Support\AiLog;
 use OriPhpstan\Nette\Component\Adds\ComponentAddExtractor;
 use OriPhpstan\Nette\Component\Adds\ComponentAdds;
 use OriPhpstan\Nette\Component\Adds\TypedAddSites;
@@ -106,6 +107,10 @@ final class ComponentRemovalCollector implements Collector
 	 */
 	public function processNode(Node $node, Scope $scope): ?array
 	{
+		if (AiLog::skips('adds')) {
+			return null;
+		}
+
 		if (
 			!$node instanceof MethodCall
 			&& !$node instanceof NullsafeMethodCall

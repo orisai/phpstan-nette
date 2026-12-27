@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Adds;
 
+use OriPhpstan\Nette\Support\AiLog;
 use Nette\Application\IPresenter;
 use Nette\Application\UI\Component as ApplicationComponent;
 use Nette\ComponentModel\Component as ModelComponent;
@@ -1246,6 +1247,10 @@ final class ComponentAdds implements ChildAdds
 		$shown = count($reasons) > self::MAX_REASONS
 			? [...array_slice($reasons, 0, self::MAX_REASONS), 'others']
 			: $reasons;
+
+		if (!$this->local) {
+			AiLog::log('adds', ['class' => $className, 'name' => $name, 'instance' => $instance, 'reasons' => $shown]);
+		}
 
 		return $this->answers[$key] = [$shown, sha1(serialize($shown))];
 	}

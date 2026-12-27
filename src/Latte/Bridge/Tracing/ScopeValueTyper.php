@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
+use OriPhpstan\Nette\Support\AiLog;
 use Closure as PhpClosure;
 use OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
@@ -442,7 +443,9 @@ final class ScopeValueTyper implements ExpressionTypes
 			}
 		}
 
-		$memoKey = $file . "\0" . $kind . "\0" . $topStart . "\0" . $scopeClass . "\0" . $usingClass;
+		// Beneath a question of forms the pass asks for none, so its types depend on no question open here.
+		$formless = AiLog::skips('pass') && AiLog::$inForms > 0;
+		$memoKey = $file . "\0" . $kind . "\0" . $topStart . "\0" . $scopeClass . "\0" . $usingClass . ($formless ? "\0formless" : '');
 		if (
 			array_key_exists($memoKey, $this->bodies)
 			&& $this->answersHere($this->bodies[$memoKey]['consulted'] ?? [])
@@ -488,6 +491,7 @@ final class ScopeValueTyper implements ExpressionTypes
 			$scopeClass,
 			$usingClass,
 			$bodyText,
+			$formless,
 		]));
 		$context = self::context($source, $places, $place);
 
@@ -516,7 +520,11 @@ final class ScopeValueTyper implements ExpressionTypes
 		$this->questions->enter("pass\0" . $memoKey, false);
 		$this->questions->computing('scope pass');
 		try {
+			AiLog::begin('pass');
+			AiLog::$inPass += $formless ? 1 : 0;
 			[$computed, $stage] = $this->compute($file, $ast, $classLike, $top, $usingClass, $topStart);
+			AiLog::$inPass -= $formless ? 1 : 0;
+			$passed = ['key' => $memoKey, 'length' => $place === null ? -1 : $place['end'] - $topStart] + AiLog::end();
 		} catch (Throwable $e) { // @codeCoverageIgnore only a configured bootstrap file failing throws here
 			$this->questions->leave(); // @codeCoverageIgnore only a configured bootstrap file failing throws here
 
@@ -526,6 +534,7 @@ final class ScopeValueTyper implements ExpressionTypes
 		[$settled, $consulted] = OutsideStratum::leave($this->questions);
 		$cut = $this->questions->lastCut();
 		$taint = $this->questions->lastTaint();
+		AiLog::log('pass', $passed + ['storable' => $this->questions->lastStorable(), 'cut' => $cut, 'taint' => $taint]);
 
 		if ($computed !== null && !$this->questions->lastStorable()) {
 			$this->contextual[$memoKey][] = [$generation, $consulted, $computed, $cut, $taint];

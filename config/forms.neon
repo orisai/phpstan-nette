@@ -674,3 +674,8 @@ services:
 		tags:
 			- orisai.trace.traceDomain
 		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Forms\Rule\PrototypeOutsideActionRule
+		tags:
+			- phpstan.rules.rule

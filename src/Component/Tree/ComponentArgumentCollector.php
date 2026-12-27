@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Tree;
 
+use OriPhpstan\Nette\Support\AiLog;
 use Nette\ComponentModel\IComponent;
 use OriPhpstan\Nette\Component\Adds\ComponentTypes;
 use OriPhpstan\Trace\Support\TestCode;
@@ -69,6 +70,10 @@ final class ComponentArgumentCollector implements Collector
 	 */
 	public function processNode(Node $node, Scope $scope): ?array
 	{
+		if (AiLog::skips('adds')) {
+			return null;
+		}
+
 		if (
 			!$this->enabled
 			|| $node->isFirstClassCallable()

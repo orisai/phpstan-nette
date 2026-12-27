@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Tracing\Events;
 
+use OriPhpstan\Nette\Support\AiLog;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\NetteTracing\AppendedHandlers;
 use OriPhpstan\Nette\NetteTracing\EventHandlerSource;
@@ -22,6 +23,7 @@ use function array_pop;
 use function array_slice;
 use function array_unique;
 use function array_values;
+use function count;
 use function in_array;
 use function serialize;
 use function sha1;
@@ -68,7 +70,7 @@ final class CrossClassEventHandlers implements EventHandlerSource
 		$handlers = [];
 		$files = [];
 		$complete = true;
-		foreach ($this->index->appendsOf($event) as $append) {
+		foreach (AiLog::skips('handlers') ? [] : $this->index->appendsOf($event) as $append) {
 			$resolved = $this->resolved($append);
 			if (!$resolved->mayBe($class->getName(), $this->supertypesOf($class->getName()))) {
 				continue;
@@ -88,13 +90,15 @@ final class CrossClassEventHandlers implements EventHandlerSource
 			}
 		}
 
+		AiLog::log('fire', ['class' => $class->getName(), 'event' => $event, 'handlers' => count($handlers), 'complete' => $complete]);
+
 		return new AppendedHandlers($handlers, $files, $complete);
 	}
 
 	public function handlersValue(string $className, string $event): string
 	{
 		$matched = [];
-		foreach ($this->index->appendsOf($event) as $append) {
+		foreach (AiLog::skips('handlers') ? [] : $this->index->appendsOf($event) as $append) {
 			if ($this->resolved($append)->mayBe($className, $this->supertypesOf($className))) {
 				$matched[] = [
 					$append->getFile(),

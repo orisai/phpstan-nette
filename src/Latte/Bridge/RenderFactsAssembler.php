@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge;
 
+use OriPhpstan\Nette\Support\AiLog;
 use Closure as PhpClosure;
 use Latte\Engine as LatteEngine;
 use Nette\Application\UI\Presenter as UiPresenter;
@@ -344,12 +345,14 @@ final class RenderFactsAssembler
 		sort($actionNames, SORT_STRING);
 
 		$discoveryResolver = $this->discoveryResolver;
+		AiLog::begin('render');
 		$renderContexts = $this->tracer->contextsFor(
 			$classReflection,
 			$actionNames,
 			static fn (string $path): string => $discoveryResolver->relativize($path),
 			$readSet,
 		);
+		AiLog::log('render', ['class' => $classReflection->getName(), 'presenter' => $presenter, 'actions' => count($actionNames), 'contexts' => count($renderContexts)] + AiLog::end());
 
 		$templateClass = $this->templateClasses->of($classReflection, $this->runBodies($classReflection));
 

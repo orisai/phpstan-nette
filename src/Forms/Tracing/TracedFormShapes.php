@@ -37,6 +37,7 @@ use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\NetteTracing\SubclassUniverse;
+use OriPhpstan\Nette\Support\AiLog;
 use OriPhpstan\Nette\Support\MagicProperties;
 use OriPhpstan\Nette\Support\OutsideStratum;
 use OriPhpstan\Nette\Support\QuestionCycles;
@@ -384,7 +385,10 @@ final class TracedFormShapes implements FormShapes
 		$questions = [];
 		foreach ($this->index->mutatedComponents() as $name) {
 			foreach ($this->index->componentMutationSites($name) as ['fact' => $fact]) {
-				if ($fact->getMutatedComponent() === $name) {
+				if (
+					$fact->getMutatedComponent() === $name
+					&& (!AiLog::skips('outside') || $fact->getOwnerScope() === RegistrationFact::OWNER_SELF)
+				) {
 					$questions[implode("\0", [
 						$fact->getMutatingClass(),
 						$fact->getMutatingMethod(),
@@ -574,6 +578,10 @@ final class TracedFormShapes implements FormShapes
 	 */
 	private function bodyAnswer(string $class, string $method): array
 	{
+		if (AiLog::$inPass > 0) {
+			return ['reads' => [], 'left' => [], 'shapes' => [], 'dependencies' => []];
+		}
+
 		$key = $this->stratified("\0local\0" . $class . "\0" . $method);
 
 		return $this->questions->settling(fn (): array => $this->bodyAnswerOnce($key, $class, $method));
@@ -613,8 +621,10 @@ final class TracedFormShapes implements FormShapes
 		$this->questions->enter(self::QUESTION . $key);
 		$validation = null;
 		try {
+			AiLog::$inForms++;
 			$body = $this->rememberedBody($key, $class, $method, $validation);
 		} finally {
+			AiLog::$inForms--;
 			$this->questions->leave();
 		}
 
@@ -1527,6 +1537,10 @@ final class TracedFormShapes implements FormShapes
 	 */
 	private function answer(string $key, callable $compute, ?string $joinedOver = null): ShapeAnswer
 	{
+		if (AiLog::$inPass > 0) {
+			return new ShapeAnswer(FormShape::empty(null)->withUnknownReason(UnknownReason::CYCLE), [], []);
+		}
+
 		$key = $this->stratified($key);
 
 		return $this->questions->settling(fn (): array => $this->answerOnce($key, $compute, $joinedOver));
@@ -1687,7 +1701,15 @@ final class TracedFormShapes implements FormShapes
 
 						$this->computed++;
 						$this->questions->computing('forms answer');
-						[$computed, $recorded] = $this->cache->recorder()->capture($compute);
+						AiLog::begin('answer');
+						AiLog::$inForms++;
+						try {
+							[$computed, $recorded] = $this->cache->recorder()->capture($compute);
+						} finally {
+							AiLog::$inForms--;
+						}
+
+						AiLog::log('answer', ['key' => $key] + AiLog::end());
 						[$answer, $validation] = $this->kept(
 							$computed[0],
 							$computed[1],
@@ -2722,6 +2744,17 @@ final class TracedFormShapes implements FormShapes
 			$mutating = $fact->getMutatingClass();
 			$methodName = $fact->getMutatingMethod();
 			$adds = isset($adding[$mutating . '::' . strtolower($methodName)]);
+			if (
+				AiLog::skips('outside')
+				&& (
+					!$this->reflectionProvider->hasClass($mutating)
+					|| $fact->getOwnerScope() !== RegistrationFact::OWNER_SELF
+					|| (!$class->is($mutating) && !$this->isA($mutating, $class->getName()))
+				)
+			) {
+				continue;
+			}
+
 			if (!$this->reflectionProvider->hasClass($mutating)) {
 				$open = $open || $adds;
 
@@ -2809,6 +2842,22 @@ final class TracedFormShapes implements FormShapes
 					$files = array_merge($files, $read);
 				}
 			}
+		}
+
+		if ($sites !== [] || $open) {
+			$log = [];
+			foreach ($sites as $methodKey => [$siteOn, $siteMethod, $siteAdds, $siteOutside]) {
+				$log[] = [$methodKey, $class->is($siteMethod->getDeclaringClass()->getName()), $siteAdds, $siteOutside];
+			}
+
+			AiLog::log('merge', [
+				'class' => $class->getName(),
+				'name' => $name,
+				'sites' => $log,
+				'open' => $open,
+				'direct' => $laters === null ? null : count(array_diff_key($laters->getSlots() + $laters->getContainers() + $laters->getReplicators() + $laters->getComponentTypes(), $shape->getSlots() + $shape->getContainers() + $shape->getReplicators() + $shape->getComponentTypes())),
+				'handed' => $handedLaters === null ? null : count(array_diff_key($handedLaters->getSlots() + $handedLaters->getContainers() + $handedLaters->getReplicators() + $handedLaters->getComponentTypes(), $shape->getSlots() + $shape->getContainers() + $shape->getReplicators() + $shape->getComponentTypes())),
+			]);
 		}
 
 		$shape = $laters === null ? $shape : $shape->withLaterAdds($laters);
@@ -2929,11 +2978,26 @@ final class TracedFormShapes implements FormShapes
 	private function tracedOutsideAdds(ClassReflection $on, ReflectionMethod $method, string $name, bool $built): array
 	{
 		$this->questions->computing('forms outside adds');
+		AiLog::begin('outside');
+		AiLog::$inForms++;
 		[[$holders, $files], $recorded] = $this->beneathOutside(
 			fn (): array => $this->cache->recorder()->capture(
 				fn (): array => $this->outsideHolders($on, $method, $name, $built),
 			),
 		);
+		AiLog::$inForms--;
+		$found = [];
+		foreach ($holders ?? [] as [$holderClass, $later, $escaped, , $extended, $standIn]) {
+			$found[] = [
+				$holderClass,
+				$later === null ? null : count($later->getSlots()) + count($later->getContainers()) + count($later->getReplicators()) + count($later->getComponentTypes()),
+				$escaped,
+				$standIn !== null,
+				$extended,
+			];
+		}
+
+		AiLog::log('outside', ['on' => $on->getName(), 'method' => $method->getName(), 'name' => $name, 'built' => $built, 'traced' => $holders !== null, 'holders' => $found] + AiLog::end());
 
 		return [
 			['traced' => $holders !== null, 'holders' => $holders ?? [], 'files' => $files, 'recorded' => $recorded],
@@ -3121,7 +3185,8 @@ final class TracedFormShapes implements FormShapes
 		[$shape, $read, $absent] = $own;
 		$file = $class->getFileName();
 		if (
-			$shape === null
+			AiLog::skips('subclasses')
+			|| $shape === null
 			|| $methods === []
 			|| $class->isFinalByKeyword()
 			|| $file === null
@@ -3787,8 +3852,8 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$this->recordSubclasses($class);
-		$subclasses = $this->subclasses->concreteSubclassesOf($class);
-		$closed = $this->subclasses->isClosedProject();
+		$subclasses = AiLog::skips('subclasses') ? [[], false] : $this->subclasses->concreteSubclassesOf($class);
+		$closed = !AiLog::skips('subclasses') && $this->subclasses->isClosedProject();
 		$joinsOnly = $closed && $subclasses !== null && ($subclasses[0] !== [] || $subclasses[1]);
 		[$own, $read, $absent] = $this->computeTraced($class, $segments, $files);
 		if ($own === null && !$closed && ($subclasses[0] ?? []) !== []) {
@@ -3869,7 +3934,7 @@ final class TracedFormShapes implements FormShapes
 	private function abstractHandler(ClassReflection $class, string $method, int $index, array $files): array
 	{
 		$file = $class->getFileName();
-		if ($file === null || !$this->boundary->isFirstParty($file) || !$this->subclasses->isClosedProject()) {
+		if ($file === null || !$this->boundary->isFirstParty($file) || AiLog::skips('subclasses') || !$this->subclasses->isClosedProject()) {
 			return [null, $files, []];
 		}
 
@@ -4033,7 +4098,7 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$states = $this->openedForUnfired($states, $unfired);
-		if ($events === []) {
+		if (AiLog::skips('fired') || $events === []) {
 			return $states;
 		}
 

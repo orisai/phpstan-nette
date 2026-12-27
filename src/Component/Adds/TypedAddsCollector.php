@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Adds;
 
+use OriPhpstan\Nette\Support\AiLog;
 use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
 use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
 use OriPhpstan\Trace\Support\FileHashes;
@@ -114,6 +115,21 @@ final class TypedAddsCollector implements Collector
 		$this->fileHashes = $fileHashes ?? new FileHashes();
 	}
 
+	private static function isOwn(ComponentAdd $add): bool
+	{
+		if ($add->getKind() !== ComponentAdd::ADD) {
+			return false;
+		}
+
+		foreach ($add->getOrigins() as $origin) {
+			if (ComponentAdd::root($origin) === 'this') {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	private function identity(): string
 	{
 		return $this->identity ??= self::FORMAT_VERSION . '|' . ComponentAddIndex::FORMAT_VERSION . '|'
@@ -157,6 +173,10 @@ final class TypedAddsCollector implements Collector
 		$called = [];
 		foreach ($adds as $at => $data) {
 			$add = ComponentAdd::fromArray($file, $data);
+			if (AiLog::skips('adds') && !self::isOwn($add)) {
+				continue;
+			}
+
 			$key = serialize($data);
 			if (!($this->verdicts[$key . isset($widening[$at])] ??= $local->mayGiveReason(
 				$add,
