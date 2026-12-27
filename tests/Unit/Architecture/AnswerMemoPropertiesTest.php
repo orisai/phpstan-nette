@@ -156,6 +156,8 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				'answers' => self::ANSWERS,
 				'factories' => self::INPUT_ONLY,
 				'outside' => 'what a method adds to components by name, kept only settled',
+				'storedCycles' => self::ANSWERS,
+				'storedValidations' => self::ANSWERS,
 				'withOutside' => self::ANSWERS,
 				'provisional' => self::ANSWERS,
 				'provisionalBodies' => self::ANSWERS,

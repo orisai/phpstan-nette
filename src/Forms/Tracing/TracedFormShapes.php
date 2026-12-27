@@ -39,6 +39,7 @@ use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\NetteTracing\SubclassUniverse;
 use OriPhpstan\Nette\Support\MagicProperties;
 use OriPhpstan\Nette\Support\OutsideStratum;
+use OriPhpstan\Nette\Support\QuestionCycles;
 use OriPhpstan\Trace\Compose\Composer;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
 use OriPhpstan\Trace\Compose\Flow;
@@ -178,6 +179,12 @@ final class TracedFormShapes implements FormShapes
 	private QuestionMemo $memo;
 
 	private QuestionMemo $memoWithoutOutside;
+
+	/** @var array<string, list<string>> question => the cycle its stored answer is one of */
+	private array $storedCycles = [];
+
+	/** @var array<string, array<string, string>> */
+	private array $storedValidations = [];
 
 	/** @var array<string, true> the values of the memo that asked for a form with its outside adds */
 	private array $withOutside = [];
@@ -578,7 +585,7 @@ final class TracedFormShapes implements FormShapes
 			return [['reads' => [], 'left' => [], 'shapes' => [], 'dependencies' => []], false];
 		}
 
-		if (isset($this->bodies[$key])) {
+		if (isset($this->bodies[$key]) && !$this->isBeneathCycle(self::QUESTION . $key)) {
 			$this->questions->reuse($this->cutOf[self::QUESTION . $key] ?? []);
 
 			return [$this->bodies[$key], false];
@@ -662,6 +669,7 @@ final class TracedFormShapes implements FormShapes
 
 				return [$value, null];
 			},
+			$this->usable(self::QUESTION . $key),
 		);
 
 		return $value;
@@ -1633,7 +1641,7 @@ final class TracedFormShapes implements FormShapes
 			return [new ShapeAnswer(FormShape::empty(null)->withUnknownReason(UnknownReason::CYCLE), [], []), false];
 		}
 
-		if (isset($this->answers[$key])) {
+		if (isset($this->answers[$key]) && !$this->isBeneathCycle(self::QUESTION . $key)) {
 			$this->questions->reuse($this->cutOf[self::QUESTION . $key] ?? []);
 
 			return [$this->answers[$key], false];
@@ -1688,6 +1696,7 @@ final class TracedFormShapes implements FormShapes
 
 						return [$answer, null];
 					},
+					$this->usable(self::QUESTION . $key),
 				);
 			} finally {
 				$this->questions->leave();
@@ -1777,6 +1786,60 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
+	 * Whether a stored answer may be given here: not beneath another question of its cycle, where it is cut.
+	 *
+	 * @return callable(list<string>, array<string, string>): bool the cycle and the validation stored with the answer
+	 */
+	private function usable(string $question): callable
+	{
+		return function (array $cycle, array $validation) use ($question): bool {
+			$this->storedCycles[$question] = $cycle;
+			if ($this->isBeneathCycle($question)) {
+				return false;
+			}
+
+			if ($cycle !== []) {
+				$this->storedValidations[$question] = $validation;
+				QuestionCycles::know($this->questions, $cycle);
+			}
+
+			return true;
+		};
+	}
+
+	/**
+	 * A member of a cycle being completed whose answer was read from the store.
+	 *
+	 * @return array{string, ShapeAnswer|array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>}, array<string, string>, string}|null
+	 */
+	private function storedMember(string $question): ?array
+	{
+		if (!isset($this->storedValidations[$question])) {
+			return null;
+		}
+
+		$key = substr($question, strlen(self::QUESTION));
+		if (isset($this->bodies[$key])) {
+			return [self::FORMAT_VERSION . $key, $this->bodies[$key], $this->storedValidations[$question], $key];
+		}
+
+		return isset($this->answers[$key])
+			? [self::FORMAT_VERSION . "\0" . $key, $this->answers[$key], $this->storedValidations[$question], $key]
+			: null;
+	}
+
+	private function isBeneathCycle(string $question): bool
+	{
+		foreach ($this->storedCycles[$question] ?? [] as $member) {
+			if ($member !== $question && $this->questions->isCut($member)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * What the question's answer was computed with cut, other than itself, for the frames reusing it: none for a member of
 	 * a completed cycle.
 	 *
@@ -1840,10 +1903,12 @@ final class TracedFormShapes implements FormShapes
 		$validation = [];
 		$dependencies = [];
 		foreach ($members as $member) {
-			if (!isset($this->cycleAnswers[$member])) {
+			$answer = $this->cycleAnswers[$member] ?? $this->storedMember($member);
+			if ($answer === null) {
 				return;
 			}
 
+			$this->cycleAnswers[$member] = $answer;
 			$value = $this->cycleAnswers[$member][1];
 			$validation += $this->cycleAnswers[$member][2];
 			$dependencies += $value instanceof ShapeAnswer ? $value->getDependencies() : $value['dependencies'];
@@ -1867,7 +1932,8 @@ final class TracedFormShapes implements FormShapes
 				$this->bodies[$key] = $value;
 			}
 
-			$this->cache->storeValidated($storeKey, $value, $validation);
+			$this->cache->storeValidated($storeKey, $value, $validation, $members);
+			$this->storedCycles[$member] = $members;
 			$this->completed[$member] = true;
 			unset($this->cutOf[$member]);
 		}

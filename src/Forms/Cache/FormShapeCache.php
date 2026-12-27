@@ -156,7 +156,7 @@ final class FormShapeCache
 		$key = sha1($fileContentHash . '|' . $nodeId);
 
 		if ($this->rememberCache->has($key)) {
-			/** @var array{v: mixed, d: array<string, string>} $cached */
+			/** @var array{v: mixed, d: array<string, string>, c?: list<string>} $cached */
 			$cached = $this->rememberCache->get($key);
 			$this->recorder->replay($cached['d']);
 
@@ -182,13 +182,14 @@ final class FormShapeCache
 	 * A value kept across runs and processes while every dependency it was computed from keeps its recorded state.
 	 *
 	 * @param callable(): array{0: mixed, 1: array<string, string>|null} $compute the value with its dependencies, or null dependencies for a value that may not be kept
+	 * @param (callable(list<string>, array<string, string>): bool)|null $usable whether a kept value may be given here, by the cycle and the dependencies stored with it
 	 * @return mixed
 	 */
-	public function rememberValidated(string $key, callable $compute)
+	public function rememberValidated(string $key, callable $compute, ?callable $usable = null)
 	{
 		$entryKey = sha1('validated|' . $key);
 		$entry = $this->readEntry($entryKey);
-		if ($entry !== null) {
+		if ($entry !== null && ($usable === null || $usable($entry['c'] ?? [], $entry['d']))) {
 			return $entry['v'];
 		}
 
@@ -205,10 +206,11 @@ final class FormShapeCache
 	 *
 	 * @param mixed $value
 	 * @param array<string, string> $dependencies
+	 * @param list<string> $cycle the questions of the cycle the value answers one of
 	 */
-	public function storeValidated(string $key, $value, array $dependencies): void
+	public function storeValidated(string $key, $value, array $dependencies, array $cycle = []): void
 	{
-		$this->writeEntry(sha1('validated|' . $key), $value, $dependencies);
+		$this->writeEntry(sha1('validated|' . $key), $value, $dependencies, $cycle);
 	}
 
 	/**
@@ -377,7 +379,7 @@ final class FormShapeCache
 	}
 
 	/**
-	 * @return array{v: mixed, d: array<string, string>}|null
+	 * @return array{v: mixed, d: array<string, string>, c?: list<string>}|null
 	 */
 	private function readEntry(string $key): ?array
 	{
@@ -396,7 +398,7 @@ final class FormShapeCache
 			return null;
 		}
 
-		/** @var array{v: mixed, d: array<string, string>} $entry */
+		/** @var array{v: mixed, d: array<string, string>, c?: list<string>} $entry */
 		if (!$this->recorder->stillValid($entry['d'])) {
 			return null;
 		}
@@ -407,11 +409,14 @@ final class FormShapeCache
 	/**
 	 * @param mixed $value
 	 * @param array<string, string> $dependencies
+	 * @param list<string> $cycle the questions of the cycle the value answers one of
 	 */
-	private function writeEntry(string $key, $value, array $dependencies): void
+	private function writeEntry(string $key, $value, array $dependencies, array $cycle = []): void
 	{
 		try {
-			$serialized = serialize(['v' => $value, 'd' => $dependencies]);
+			$serialized = serialize(
+				['v' => $value, 'd' => $dependencies] + ($cycle === [] ? [] : ['c' => $cycle]),
+			);
 		} catch (Throwable $e) {
 			return;
 		}

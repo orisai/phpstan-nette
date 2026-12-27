@@ -586,8 +586,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   templates needing them; an abstract form's answer joins the stored answers of its subclasses; the read-ahead parses a
   file once, in batches of files; the renderers of typed templates are read in workers; the forms of component
   factories are traced by the build's workers. Findings are the same, except
-  that a form whose items are read from the form itself has one type whichever process asks first and however it is
-  asked;
+  that a form whose items are read from the form itself has one type whichever process asks first, however it is asked
+  and whatever part of its answers is stored already;
   `AnalysisBench` counts 2–8 % fewer instructions, `FormShapeBench` 6–9 %, `RenderWalkBench` 10–62 %,
   `SharedStoreBench` 48 %
 - Benchmarks: `make bench-native` compares checkouts or commits in seconds by the processor's own instruction counter;

@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Support\HandedType;
 use OriPhpstan\Nette\Support\HandedUnion;
 use OriPhpstan\Nette\Support\HandedValues;
 use OriPhpstan\Nette\Support\OutsideStratum;
+use OriPhpstan\Nette\Support\QuestionCycles;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Facts\ScopePass;
@@ -540,6 +541,7 @@ final class ScopeValueTyper implements ExpressionTypes
 			return [$this->bodies[$memoKey] = ['start' => $topStart, 'types' => [], 'files' => [$file], 'values' => []], false];
 		}
 
+		$asked = array_keys(QuestionCycles::closed($this->questions, $consulted));
 		if ($this->cache !== null) {
 			$this->cache->writeContentAddressed($cacheKey, self::NODE_PREFIX . $file, [
 				'formatVersion' => self::FORMAT_VERSION,
@@ -547,11 +549,11 @@ final class ScopeValueTyper implements ExpressionTypes
 				'types' => $computed['types'],
 				'files' => $this->recordsOf($file, $computed['files']),
 				'values' => $computed['values'],
-				'consulted' => array_keys($consulted),
+				'consulted' => $asked,
 			]);
 		}
 
-		return [$this->bodies[$memoKey] = $computed + ['consulted' => array_keys($consulted)], false];
+		return [$this->bodies[$memoKey] = $computed + ['consulted' => $asked], false];
 	}
 
 	/**

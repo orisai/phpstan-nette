@@ -16,6 +16,7 @@ use function array_diff_key;
 use function array_intersect_key;
 use function array_key_exists;
 use function array_map;
+use function array_values;
 use function basename;
 use function count;
 use function dirname;
@@ -248,6 +249,11 @@ PHP;
 				$reports['first run, ' . $processes] = self::findings($dump);
 				$stores[$processes] = self::storedShapes($scenario->getTmpDir());
 				$reports['cold run, ' . $processes] = self::findings($scenario->cold()->getErrorText());
+				if ($processes === 1 && isset($files['ListControl.php'])) {
+					self::deleteEverySecondShape($scenario->getTmpDir());
+					$reports['cold run over a part of the store'] = self::findings($scenario->cold()->getErrorText());
+					$stores['part'] = self::storedShapes($scenario->getTmpDir());
+				}
 			} finally {
 				$scenario->cleanup();
 			}
@@ -274,7 +280,14 @@ PHP;
 		}
 
 		self::assertNotSame([], $stores[1]);
-		self::assertSame($stores[1], array_intersect_key($stores[3], $stores[1]));
+		foreach ($stores as $label => $stored) {
+			// Which answers are asked for depends on what is stored already, none of their values does.
+			self::assertSame(
+				array_intersect_key($stores[1], $stored),
+				array_intersect_key($stored, $stores[1]),
+				(string) $label,
+			);
+		}
 	}
 
 	/**
@@ -289,6 +302,21 @@ PHP;
 		}
 
 		self::fail('No finding at ' . $place);
+	}
+
+	private static function deleteEverySecondShape(string $tmpDir): void
+	{
+		$files = [];
+		foreach (Finder::findFiles('*.ser')->from($tmpDir . '/form-shape-cache') as $file) {
+			$files[basename((string) $file)] = (string) $file;
+		}
+
+		ksort($files);
+		foreach (array_values($files) as $i => $file) {
+			if ($i % 2 === 0) {
+				FileSystem::delete($file);
+			}
+		}
 	}
 
 	/**

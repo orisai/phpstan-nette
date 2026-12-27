@@ -861,6 +861,12 @@ shape store with its own read files and recorded dependencies, which every reade
 - A value a frame computed by asking for a form belongs to the stratum it asked in. Frames that are no form question
   (guards, memos, kept scope passes) hand the stratum to the frame around them (`Support\OutsideStratum::leave()`),
   so a value of one stratum is never read in the other.
+- **A stored answer of a cycle carries the cycle.** Its members are stored one by one, and one may be deleted or
+  invalid alone, so a process can find one stored and another missing. Beneath the missing one the stored answer is not
+  given (`TracedFormShapes::isBeneathCycle()`): a serial build cuts it there, and a value computed over the complete
+  one would differ from it. The question is asked again, which meets the cycle. Read elsewhere it makes the cycle known
+  (`Support\QuestionCycles::know()`). A kept scope pass names the cycles of the questions it asked
+  (`QuestionCycles::closed()`), as it is valid only where none of them is cut.
 - **Across processes** the first one asking claims the value (`FormShapeCache::claim()`, a lock per key) and its peers
   wait and read it; the methods no other process is tracing are traced first. The joined answer of an abstract class is
   claimed the same way. A process holding a claim waits only for a value of a higher rank (a joined answer for outside
