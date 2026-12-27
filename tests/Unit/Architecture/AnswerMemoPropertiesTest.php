@@ -118,9 +118,10 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 			),
 			'Component/Tree/ChildExistence.php' => ['profiles' => self::INPUT_ONLY],
 			'Component/Tree/ClonedChildren.php' => ['detaching' => self::INPUT_ONLY],
-			'Component/Tree/ComponentRemovalCollector.php' => [
-				'receivers' => 'parse facts of the files the analysed file runs, dropped with the next analysed file',
-			],
+			'Component/Tree/ComponentRemovalCollector.php' => array_fill_keys(
+				['receivers', 'arguments'],
+				'parse facts of the files the analysed file runs, dropped with the next analysed file',
+			),
 			'Component/Tree/ComponentReadTypeResolver.php' => array_fill_keys(
 				['resolving', 'fromMixed'],
 				'resolving: the asks in progress of a resolution, empty between asks; fromMixed: a mark of the PHPStan walk of one file',
