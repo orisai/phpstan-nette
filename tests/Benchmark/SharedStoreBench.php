@@ -52,7 +52,7 @@ final class SharedStoreBench
 		$this->ask = self::asking($projects);
 	}
 
-	#[Expected(instructions: '8.776B', cycles: '10.55B', memory: '79.42MiB')]
+	#[Expected(instructions: '7.631B', cycles: '9.108B', memory: '44.60MiB')]
 	public function benchOutsideAdds(): int
 	{
 		if ($this->ask === null) {

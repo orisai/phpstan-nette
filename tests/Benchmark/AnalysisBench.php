@@ -62,11 +62,11 @@ final class AnalysisBench
 	}
 
 	#[DataProvider('corpora')]
-	#[ExpectedFor(dataSet: 'L', instructions: '25.72B', cycles: '32.31B', memory: '145.8MiB')]
-	#[ExpectedFor(dataSet: 'LF', instructions: '11.49B', cycles: '14.08B', memory: '93.29MiB')]
-	#[ExpectedFor(dataSet: 'F1', instructions: '38.04B', cycles: '48.91B', memory: '193.6MiB')]
-	#[ExpectedFor(dataSet: 'F2', instructions: '27.41B', cycles: '34.97B', memory: '125.5MiB')]
-	#[ExpectedFor(dataSet: 'F2-forms-off', instructions: '21.85B', cycles: '27.38B', memory: '95.23MiB')]
+	#[ExpectedFor(dataSet: 'L', instructions: '25.75B', cycles: '32.37B', memory: '146.6MiB')]
+	#[ExpectedFor(dataSet: 'LF', instructions: '11.45B', cycles: '14.04B', memory: '93.28MiB')]
+	#[ExpectedFor(dataSet: 'F1', instructions: '37.70B', cycles: '48.47B', memory: '189.6MiB')]
+	#[ExpectedFor(dataSet: 'F2', instructions: '27.23B', cycles: '34.72B', memory: '123.1MiB')]
+	#[ExpectedFor(dataSet: 'F2-forms-off', instructions: '21.82B', cycles: '27.33B', memory: '96.34MiB')]
 	public function benchAnalyse(string $config): int
 	{
 		if ($this->analyse === null) {
