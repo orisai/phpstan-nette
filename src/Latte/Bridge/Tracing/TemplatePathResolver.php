@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use Nette\Utils\Strings;
+use OriPhpstan\Nette\Support\NamedPath;
 use OriPhpstan\Nette\Support\PassedArguments;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Dispatch\CallResolver;
@@ -44,7 +45,6 @@ use function lcfirst;
 use function preg_match;
 use function preg_replace;
 use function preg_split;
-use function realpath;
 use function spl_object_id;
 use function str_replace;
 use function strlen;
@@ -149,9 +149,7 @@ final class TemplatePathResolver
 		}
 
 		if (strpos($part, self::WILDCARD) === false) {
-			$real = realpath($part);
-
-			return ['kind' => self::LITERAL, 'path' => $real === false ? $part : $real];
+			return ['kind' => self::LITERAL, 'path' => NamedPath::real($part) ?? $part];
 		}
 
 		$slash = strrpos($part, '/');
@@ -160,10 +158,15 @@ final class TemplatePathResolver
 			return ['kind' => self::UNKNOWN, 'path' => ''];
 		}
 
-		$realDirectory = realpath($directory);
+		$realDirectory = NamedPath::real($directory);
 		$name = str_replace(self::WILDCARD, '*', substr($part, $slash + 1));
 		$name = (string) preg_replace('~\*+~', '*', $name);
-		if ($realDirectory === false || substr($name, -6) !== '.latte' || $name === '*.latte') {
+		if (
+			$realDirectory === null
+			|| !NamedPath::isPossible($name)
+			|| substr($name, -6) !== '.latte'
+			|| $name === '*.latte'
+		) {
 			return ['kind' => self::UNKNOWN, 'path' => ''];
 		}
 

@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Latte\Bridge\AbsentClassLog;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Latte\Bridge\FilterClosureStub;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
+use OriPhpstan\Nette\Support\NamedPath;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\Support\FileReplacement;
@@ -50,7 +51,6 @@ use function array_key_exists;
 use function count;
 use function in_array;
 use function ltrim;
-use function realpath;
 use function strpos;
 use function strtolower;
 use function substr;
@@ -739,10 +739,8 @@ final class TemplateRecognizer
 			return null;
 		}
 
-		$real = realpath($literal);
-
 		// A missing target is still a literal path, never an opaque argument.
-		return $real === false ? $literal : $real;
+		return NamedPath::real($literal) ?? $literal;
 	}
 
 	public function resolveLiteralStringPart(Expr $expr, string $file): ?string

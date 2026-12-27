@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Support\ContainerLoader;
+use OriPhpstan\Nette\Support\NamedPath;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Trace\Support\FileReplacement;
 use PhpParser\Node;
@@ -168,7 +169,7 @@ final class DiscoveryResolver
 		/** @var array<string, array{path: string, kind: DiscoveryFact::PROBE_*, result: bool|string}> $existence */
 		$existence = [];
 		$probeFile = static function (string $path) use (&$existence): bool {
-			$result = is_file($path);
+			$result = NamedPath::isFile($path);
 			$existence[$path . "\0" . DiscoveryFact::PROBE_FILE] = [
 				'path' => $path,
 				'kind' => DiscoveryFact::PROBE_FILE,
@@ -178,7 +179,7 @@ final class DiscoveryResolver
 			return $result;
 		};
 		$probeDir = static function (string $path) use (&$existence): bool {
-			$result = is_dir($path);
+			$result = NamedPath::isDirectory($path);
 			$existence[$path . "\0" . DiscoveryFact::PROBE_DIR] = [
 				'path' => $path,
 				'kind' => DiscoveryFact::PROBE_DIR,

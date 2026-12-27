@@ -1101,6 +1101,9 @@ publish through a derived store and become real incoming edges of the cross-file
 only — a `{renderer class, view, kind}` triple, no variable payload: what a renderer assigns is read off its render
 facts by the consumer.
 
+A path the analysed code writes may hold a null byte, on which PHP's file functions throw. It names no file: the file
+system is asked through `NamedPath`, a literal one is a missing template, a pattern holding one is not resolvable.
+
 ### Discovery formulas (`orisai.nette.latte.discovery.formulas`)
 
 A template path is a pure function of (class file, presenter/short class name or a resolved property default, view

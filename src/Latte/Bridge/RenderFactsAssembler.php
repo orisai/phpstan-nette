@@ -26,6 +26,7 @@ use OriPhpstan\Nette\Latte\Packages\Datagrid\DatagridModel;
 use OriPhpstan\Nette\NetteTracing\EventHandlerSource;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\NetteTracing\WrittenMethods;
+use OriPhpstan\Nette\Support\NamedPath;
 use OriPhpstan\Trace\Debug\DumpedTrace;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Hierarchy\Finality;
@@ -593,7 +594,7 @@ final class RenderFactsAssembler
 				? $target['view']
 				: '';
 			if ($target['kind'] === TemplatePathResolver::LITERAL) {
-				$exists = is_file($target['path']);
+				$exists = NamedPath::isFile($target['path']);
 				$probes[] = ['path' => $target['path'], 'kind' => DiscoveryFact::PROBE_FILE, 'result' => $exists];
 				if ($exists) {
 					$added[$view][] = new CandidatePath(
@@ -847,7 +848,7 @@ final class RenderFactsAssembler
 			}
 
 			foreach ($located['targets'] as $target) {
-				if ($target['kind'] !== TemplatePathResolver::LITERAL || is_file($target['path'])) {
+				if ($target['kind'] !== TemplatePathResolver::LITERAL || NamedPath::isFile($target['path'])) {
 					continue;
 				}
 
@@ -933,7 +934,7 @@ final class RenderFactsAssembler
 					continue;
 				}
 
-				$exists = is_file($path);
+				$exists = NamedPath::isFile($path);
 				$probes[] = ['path' => $path, 'kind' => DiscoveryFact::PROBE_FILE, 'result' => $exists];
 				$relative = $this->discoveryResolver->relativize($path);
 				if (!$exists) {

@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\TemplateDirectoryListing;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
+use OriPhpstan\Nette\Support\NamedPath;
 use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\FileRecords;
 use OriPhpstan\Trace\Support\OpenQuestions;
@@ -20,8 +21,6 @@ use function count;
 use function get_class;
 use function is_array;
 use function is_bool;
-use function is_dir;
-use function is_file;
 use function is_string;
 use function sort;
 use const SORT_STRING;
@@ -385,7 +384,7 @@ final class PhpFactsCache
 	private function probe(string $kind, string $path)
 	{
 		if ($kind === DiscoveryFact::PROBE_DIR) {
-			return is_dir($path);
+			return NamedPath::isDirectory($path);
 		}
 
 		if ($kind === DiscoveryFact::PROBE_CONTENT) {
@@ -393,7 +392,7 @@ final class PhpFactsCache
 		}
 
 		return $kind === DiscoveryFact::PROBE_FILE
-			? is_file($path)
+			? NamedPath::isFile($path)
 			: TemplateDirectoryListing::digest($path);
 	}
 
