@@ -796,8 +796,8 @@ not ask the call index whether the appending method may run.
   frame (`SignalWiring`), not with what the factory's run captured: the child's event fires in the child's trace. One a
   class appends to an `on<Event>` list of another object runs in the signal step, wherever it is appended; in the
   appending class's own trace it stays that callback arm.
-- A callable handed to unread code runs there once, as an arm the path may skip: an effect it makes after a later
-  statement of the caller is seen before that statement.
+- A callable handed to unread code runs there and at the end of the path, as an arm the path may skip: a statement
+  between the two does not see what it may have done to what the path made after the hand-over.
 - A template object passed as a `string` parameter is not taken as converted to a string there.
 - A response is run only through `sendResponse()`; one handed to the application another way, or whose `send()` is not
   read, opens the template it keeps.
