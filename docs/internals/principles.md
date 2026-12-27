@@ -826,11 +826,16 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
   An ancestor without the tag promises nothing a class tag states: a plain `BaseControl` reads `mixed`, a plain `Form`
   is no wizard.
 - **A bound lets a subclass specialise a type tag** (`@orisai-nette-form-read-type <type> of <bound>`, also on
-  `write-type`). Without one the read type is an output and the write type an input. With one a subclass's type and
-  its own bound lie within the bound, either way. A subclass narrowing the write type declares its own read type, as
-  what it is written reads back. A bound under a write type without one is incompatible: it would let a further
-  subclass accept less than a caller of the class writes. A type outside its own bound, a bound naming no type or an
-  unknown class, is malformed where written (`FormTypeTagRule`) and not in effect.
+  `write-type`). With one a subclass's type and its own bound lie within the bound, either way, and a subclass
+  narrowing the write type declares its own read type, as what it is written reads back. A read type without one is an
+  output: a subclass only narrows it. A type outside its own bound, a bound naming no type or an unknown class, is
+  malformed where written (`FormTypeTagRule`) and not in effect.
+- **A write type without a bound is specialised freely** (`WriteTypeTag::incompatibility()`): a subclass accepts any
+  type, narrower or another one, with or without a bound or a read type of its own. A control's value type is in
+  practice a parameter of its class (a `TextInput` made to hold `int`), so this departs from substitutability on
+  purpose. The tag directly above decides: a class declaring none hands down no bound it was itself held to. A value
+  contradicting the type in effect at the control's class is reported whatever the parents declare
+  (`orisai.nette.forms.writeType`).
 - **Every tag the library reads is a method or class tag, or is listed as none** (`EveryTagIsCheckedTest`), so a new
   tag states its compatibility.
 

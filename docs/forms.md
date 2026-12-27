@@ -151,19 +151,19 @@ method's return type is reported. Declare the tag on the overridden method, upst
 analysis knows by its name (`setRequired()`, `setNullable()`, a catalog's methods) is not judged so.
 
 A class tag (`read-type`, `write-type`, `choice`, `choice-open`, `replicator`, `wizard`) is inherited from the parent
-class and the interfaces; a subclass's own tag is in effect and must keep every caller of the parent right:
+class and the interfaces; a subclass's own tag is in effect and must fit the parent's:
 
 | Tag | A subclass's own tag |
 |---|---|
 | `read-type` | reads a type within the parent's, or within its bound |
-| `write-type` | accepts at least the parent's type, or a type within its bound; a narrower one needs a `read-type` of its own |
+| `write-type` | accepts any type where the parent's has no bound; else a type within the bound, a narrower one with a `read-type` of its own |
 | `choice` | keeps `single` or `multi`, takes keys within the parent's |
 | `choice-open` | reads free input within the parent's type, or within its bound |
 | `replicator` | keeps the factory argument, names the class or a subclass |
 | `wizard` | keeps the step prefix |
 
-A bound lets a subclass specialise the type: `TextInput` reads `string of mixed`, so a subclass may read any type.
-A subclass's own bound lies within its parent's.
+A bound lets a subclass specialise a read type: `TextInput` reads `string of mixed`, so a subclass may read any type. A
+bound of a write type limits what a subclass may accept. A subclass's own bound lies within its parent's.
 
 ```php
 /** @orisai-nette-form-read-type int */
