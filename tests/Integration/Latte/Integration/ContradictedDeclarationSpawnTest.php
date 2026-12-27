@@ -536,6 +536,30 @@ PHP);
 		);
 	}
 
+	public function testAListOfOtherItemsContradictsThoughBothMayBeEmpty(): void
+	{
+		$this->presenter('Home', <<<'PHP'
+	/** @var list<Dog> */
+	private $dogs = [];
+
+	public function renderDefault(): void
+	{
+		$this->template->animals = $this->dogs;
+	}
+PHP);
+		$this->project->write(
+			'src/templates/Home/default.latte',
+			"{varType list<Cat> \$animals}\n{foreach \$animals as \$animal}{\$animal->meow()}{/foreach}\n",
+		);
+
+		self::assertSame(
+			[
+				'templates/Home/default.latte:1 renderTypeMismatch Variable $animals (list<Cat>) does not accept list<Dog>. | It gets list<Dog> from `$this->template->animals = …` in HomePresenter::renderDefault() (src/HomePresenter.php).',
+			],
+			$this->analyse(),
+		);
+	}
+
 	public function testAnElementWrittenIntoAnArrayLeavesItsTypeOpen(): void
 	{
 		$this->presenter('Home', <<<'PHP'
