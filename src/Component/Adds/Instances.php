@@ -7,6 +7,7 @@ use function array_keys;
 use function count;
 use function explode;
 use function in_array;
+use function strlen;
 use function strncmp;
 use function strpos;
 use function strtolower;
@@ -194,7 +195,10 @@ final class Instances
 		$parts = explode(' ', $token);
 		switch ($parts[0]) {
 			case 'c':
-				return $parts[2] !== $prefix || !$this->related($parts[1], $rootAncestors);
+				// A longer path ending in this one is the child of a child, which may be an object of the root class.
+				return $parts[2] === $prefix
+					? !$this->related($parts[1], $rootAncestors)
+					: substr($parts[2], -strlen('-' . $prefix)) !== '-' . $prefix;
 			case 'f':
 				[$class, $factory] = explode('::', $parts[1], 2);
 				if ($factory === 'createcomponent' || $this->isCalled($class, $factory, true)) {

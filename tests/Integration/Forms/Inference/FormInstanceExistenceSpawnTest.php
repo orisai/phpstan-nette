@@ -214,6 +214,86 @@ PHP);
 		);
 	}
 
+	/** The class of a child of a child is not known to the judgement, so every class it may be of is possible. */
+	public function testAnAddToAChildReachesTheFormOfEachClassItMayBe(): void
+	{
+		$this->project->write('src/ListControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+abstract class ListControl extends Nette\Application\UI\Control
+{
+
+	abstract protected function createComponentRows(): Nette\Application\UI\Form;
+
+}
+
+PHP);
+		foreach (['First', 'Second', 'Third'] as $name) {
+			$code = <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class FirstControl extends ListControl
+{
+
+	public function render(): void
+	{
+		$this['rows']['either']->getName();
+		$this['rows']['removed']->getName();
+	}
+
+	protected function createComponentRows(): Nette\Application\UI\Form
+	{
+		$form = new Nette\Application\UI\Form();
+		$form->addText('removed');
+
+		return $form;
+	}
+
+}
+
+PHP;
+			$this->project->write(
+				'src/' . $name . 'Control.php',
+				str_replace('FirstControl', $name . 'Control', $code),
+			);
+		}
+
+		$this->project->write('src/ListPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ListPresenter extends Nette\Application\UI\Presenter
+{
+
+	public function actionDefault(): void
+	{
+		$this['list']['rows']->addText('either');
+		$this['list']['rows']->removeComponent($this['list']['rows']['removed']);
+	}
+
+	protected function createComponentList(): ListControl
+	{
+		return $this->isAjax() ? new FirstControl() : new SecondControl();
+	}
+
+}
+
+PHP);
+		$possible = " Form component 'either' may not exist. | Code outside the method building the form may add it:"
+			. ' ListPresenter::actionDefault() adds it. Check it with isset() or getComponent($name, false) first.';
+		self::assertSame(
+			[
+				'FirstControl.php:8' . $possible,
+				'SecondControl.php:8' . $possible,
+				'ThirdControl.php:8' . $possible,
+			],
+			array_values(array_filter(
+				$this->findings([]),
+				static fn (string $finding): bool => strpos($finding, "'either'") !== false
+					|| strpos($finding, "'removed'") !== false,
+			)),
+		);
+	}
+
 	/**
 	 * The helper's parameter is still the form the handler was registered on, so its read of a name the form lacks is
 	 * certain too.

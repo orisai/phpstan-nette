@@ -1000,8 +1000,9 @@ instance it acts on, not to every object of the class.
   class (any object of it), `c` a child of `$this` by its path, `f` an object a `createComponent<Name>()` factory creates
   (a closure in the factory capturing it included), `a` what the method's calls hand it at a position (a parameter of a
   method other than a constructor, tagged `#position` in the origin), anything else any object. A fact acts elsewhere
-  for the child at path P of an object of root class R where each of its origins is a child under another path or of a
-  class unrelated to R, an object another factory creates (a factory no first-party code calls directly, other than
+  for the child at path P of an object of root class R where each of its origins is a child under another path (one
+  ending in P is no other: `list-form` of a presenter may be `form` of R, whichever class its `list` is) or of a class
+  unrelated to R, an object another factory creates (a factory no first-party code calls directly, other than
   `createComponent()`), or a parameter every call of which hands such an object. The calls each fact hands
   (`Instances::handOf()`) give the `a` instances.
 - **A method nothing calls adds nothing** (`Instances::happens()`; what cannot be seen called may be dead, so it is
