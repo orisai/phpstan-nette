@@ -9,12 +9,14 @@ use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
 use OriPhpstan\Trace\Support\FileHashes;
+use OriPhpstan\Trace\Support\FileRecords;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PackageType;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
 use function assert;
+use function count;
 use function get_class;
 use function is_array;
 use function is_bool;
@@ -31,7 +33,7 @@ final class PhpFactsCache
 {
 
 	/** The version of the facts' shape and meaning: an envelope of any other version is stale. */
-	public const FORMAT_VERSION = 85;
+	public const FORMAT_VERSION = 86;
 
 	private const NAMESPACE_PREFIX = 'phpfacts|';
 
@@ -41,7 +43,7 @@ final class PhpFactsCache
 	 */
 	private const ENVELOPE_HASH = 'envelope';
 
-	/** The hash of a read-set file that could not be read, equal to no real hash: the entry stays stale. */
+	/** The record of a read-set file that could not be read, equal to no real one: the entry stays stale. */
 	private const UNREADABLE_SENTINEL = "\0unreadable";
 
 	private LatteAnalysisCache $cache;
@@ -78,6 +80,8 @@ final class PhpFactsCache
 
 	private FileHashes $fileHashes;
 
+	private ?FileRecords $fileRecords;
+
 	private OpenQuestions $questions;
 
 	/**
@@ -96,9 +100,11 @@ final class PhpFactsCache
 		?ValueDependencyLog $valueDependencies = null,
 		?PhpstanConfigSalt $configSalt = null,
 		?FileHashes $fileHashes = null,
-		?OpenQuestions $questions = null
+		?OpenQuestions $questions = null,
+		?FileRecords $fileRecords = null
 	)
 	{
+		$this->fileRecords = $fileRecords;
 		$this->questions = $questions ?? new OpenQuestions();
 		$this->fileHashes = $fileHashes ?? new FileHashes();
 		$this->valueDependencies = $valueDependencies;
@@ -190,10 +196,11 @@ final class PhpFactsCache
 		// An empty read set would validate a stored entry forever: such facts are computed every run.
 		if ($facts->getReadSet() !== []) {
 			$discovery = $facts->getDiscovery();
+			$factsData = $facts->toArray();
 			$this->cache->writeContentAddressed(self::ENVELOPE_HASH, $nodeId, [
 				'formatVersion' => self::FORMAT_VERSION,
-				'facts' => $facts->toArray(),
-				'readSetHashes' => $this->hashReadSet($facts->getReadSet()),
+				'facts' => $factsData,
+				'readSetHashes' => $this->recordsOf($facts->getReadSet(), new PositionedFiles($factsData)),
 				'factoryDefault' => $this->templateFactoryDefault->resolve(),
 				'mapping' => $this->discoveryResolver->resolveMapping(),
 				'formulas' => $this->discoveryResolver->getFormulas(),
@@ -334,13 +341,13 @@ final class PhpFactsCache
 			}
 		}
 
-		$readSetHashes = $stored['readSetHashes'] ?? null;
-		if (!is_array($readSetHashes)) {
+		$records = $stored['readSetHashes'] ?? null;
+		if (!is_array($records)) {
 			return false;
 		}
 
-		foreach ($readSetHashes as $file => $hash) {
-			if (!is_string($file) || !is_string($hash) || $this->fileHashes->of($file) !== $hash) {
+		foreach ($records as $file => $record) {
+			if (!is_string($file) || !$this->isRecordCurrent($file, $record)) {
 				return false;
 			}
 		}
@@ -391,18 +398,32 @@ final class PhpFactsCache
 	}
 
 	/**
+	 * @param mixed $record
+	 */
+	private function isRecordCurrent(string $file, $record): bool
+	{
+		return $this->fileRecords !== null
+			? $this->fileRecords->isCurrent($file, $record)
+			: $this->fileHashes->of($file) === $record;
+	}
+
+	/**
 	 * @param list<string> $readSet
 	 * @return array<string, string>
 	 */
-	private function hashReadSet(array $readSet): array
+	private function recordsOf(array $readSet, PositionedFiles $positioned): array
 	{
-		$hashes = [];
+		// Facts of one file cost less than a digest of its code.
+		$byContent = $this->fileRecords === null || count($readSet) === 1;
+		$records = [];
 		foreach ($readSet as $file) {
-			$hash = $this->fileHashes->of($file);
-			$hashes[$file] = $hash === '' ? self::UNREADABLE_SENTINEL : $hash;
+			$record = $byContent || $positioned->mayHold($file)
+				? $this->fileHashes->of($file)
+				: $this->fileRecords->ofCode($file);
+			$records[$file] = $record === '' ? self::UNREADABLE_SENTINEL : $record;
 		}
 
-		return $hashes;
+		return $records;
 	}
 
 }

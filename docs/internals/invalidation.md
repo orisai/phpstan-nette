@@ -76,7 +76,7 @@ cold == warm.
 | Store | Key or envelope | Validated against |
 | --- | --- | --- |
 | `FormShapeCache` (`%tmpDir%/form-shape-cache`) | `FormsCodeVersion` (code, default container class, `paths`, PHPStan version), traced first-party paths, early terminating calls, body models, include resolvers, catalogs, the scope typer (its code, `PhpstanConfigSalt`) | recorded files and values per entry |
-| `PhpFactsCache`, `ScopeValueTyper` passes (`LatteAnalysisCache`) | `LatteCodeVersion`, format, `PhpstanConfigSalt` | recorded files (of a pass: by what they declare), values (`ValueDependencyLog`, `EventHandlerValues`) |
+| `PhpFactsCache`, `ScopeValueTyper` passes (`LatteAnalysisCache`) | `LatteCodeVersion`, format, `PhpstanConfigSalt` | recorded files (of a pass: by what they declare; of the facts: by their code where the facts name no line of them), values (`ValueDependencyLog`, `EventHandlerValues`) |
 | Latte compile results (`LatteAnalysisCache`) | `LatteCodeVersion`, source, class, harvest and discovery salts, family | — |
 | Template facts, Latte-forms sites (`LatteAnalysisCache`) | `LatteCodeVersion` (and `LatteFormsCodeVersion`), source, family, harvested engine | — |
 | `ChildAnswerStore`, `ResolvedAppendStore` (PHPStan's cache) | format, `ComponentTracingCodeVersion`, `PhpstanConfigSalt` | file hashes, classes found absent |
@@ -89,6 +89,12 @@ cold == warm.
   declared through `DependencyTracker` (`ValueDependencyLog`, re-asked through `ValueDependencyCollector::getExtension()`).
   The files are compared by what they declare (the core's `Support\FileRecords`), the body's own by content: an edited
   body or comment of a class the pass only reflected keeps the pass. `ScopeTypedValueInvalidationTest`.
+- The render facts rest on the bodies of their read set, so a file of it is compared by its code
+  (`FileRecords::ofCode()`): a comment in a script many pages include, or in a base class, traces none of them again.
+  `PositionedFiles` tells the files this does not hold for, compared by content: one the facts name, every one where
+  the facts hold a line without its file (a mutation, an opaque discovery) or several creations, which are in the order of
+  their identities; and the one file of facts that read no other, which a digest would cost more than the facts. A new
+  line in the facts needs its file beside it. `SharedScriptInvalidationTest`.
 - `CodeVersionSaltReachTest` derives the areas each code-version salt (`LatteCodeVersion`, `FormsCodeVersion`,
   `LatteFormsCodeVersion`) can reach from the class references in `src/` and fails on one the salt leaves out; a new
   `*CodeVersion` class joins it. A collaborator the DI configuration hands in is reached by no class reference: its

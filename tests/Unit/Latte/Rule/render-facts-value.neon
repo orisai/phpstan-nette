@@ -22,6 +22,7 @@ services:
 			fileRecords: OriPhpstan\Trace\Support\FileRecords(
 				OriPhpstan\Trace\Support\FileHashes(),
 				OriPhpstan\Trace\Support\InstalledPackages(),
+				@currentPhpVersionPhpParser,
 				false
 			)
 		autowired: false

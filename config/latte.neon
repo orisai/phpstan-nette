@@ -642,6 +642,7 @@ services:
 			configSalt: @orisai.trace.phpstanConfigSalt
 			fileHashes: @orisai.trace.fileHashes
 			questions: @orisai.trace.openQuestions
+			fileRecords: @orisai.trace.fileRecords
 		autowired: false
 
 	# Per-run pure verdict component (see PairingJudge's own class doc); reflectionProvider is left

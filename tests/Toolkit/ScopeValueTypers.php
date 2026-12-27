@@ -12,6 +12,7 @@ use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\FileRecords;
 use OriPhpstan\Trace\Support\InstalledPackages;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
+use PhpParser\Parser as PhpParser;
 use PHPStan\Analyser\NodeScopeResolver;
 use PHPStan\Analyser\ScopeFactory;
 use PHPStan\Analyser\ValueDependencyCollector;
@@ -38,6 +39,8 @@ final class ScopeValueTypers
 	{
 		$parser ??= $container->getService('currentPhpVersionRichParser');
 		assert($parser instanceof Parser);
+		$phpParser = $container->getService('currentPhpVersionPhpParser');
+		assert($phpParser instanceof PhpParser);
 		$collector = $container->getByType(ValueDependencyCollector::class);
 
 		$reflectionProvider = $container->getByType(ReflectionProvider::class);
@@ -56,7 +59,7 @@ final class ScopeValueTypers
 			$container->getByType(TypeStringResolver::class),
 			new PhpstanConfigSalt($container),
 			new ValueDependencyLog($collector),
-			new FileRecords(new FileHashes(), new InstalledPackages(), false),
+			new FileRecords(new FileHashes(), new InstalledPackages(), $phpParser, false),
 			$cache,
 		);
 	}

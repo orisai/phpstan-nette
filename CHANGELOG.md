@@ -573,7 +573,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Internal
 
-- Latte: the kept types of a body stay valid when only a body or a comment changed in a file they depend on
+- Latte: the kept types of a body stay valid when only a body or a comment changed in a file they depend on,
+  the kept render facts of a class or script when only comments or blank lines changed in a file they do not name a line of
 - Performance: work repeated per expression, statement or method is done once and only where it can matter: the places of
   a file's bodies, the variables a body writes, the properties a statement reads, the calls of a file, the bodies
   appending event handlers and the template surface of a class are read once; methods are selected by name, declaring
