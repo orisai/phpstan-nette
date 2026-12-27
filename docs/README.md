@@ -102,6 +102,18 @@ parameters:
 The bridges between templates, forms and components run as soon as Latte is enabled. Optionally turn on
 [call-site narrowing](latte.md#call-site-narrowing). Then run `vendor/bin/phpstan analyse`.
 
+### Check your `@var` tags
+
+Turn on PHPStan's check of `@var` tags, unless phpstan/phpstan-strict-rules is installed, which sets it:
+
+```neon
+parameters:
+	reportWrongPhpDocTypeInVarTag: true
+```
+
+Without it, a wrong `@var` above a component, the value of a control, the values of a form handler or a parameter of the
+container is not reported.
+
 ## Configuration
 
 The options live under `orisai.nette`, those of the tracing core under `orisai.trace`. Defaults are shown below.

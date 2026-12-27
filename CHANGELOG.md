@@ -375,7 +375,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   name (`$c[$name]`, `getComponent($name)`) is the component model's `IComponent` (`IComponent|null` without
   `$throw`), on forms too, and a form value read by a computed name is `mixed` — shapes are treated as closed, and a
   computed name may read a component another package added; PHPStan gets the
-  classes as the type of the read, whose native type stays the declared one
+  classes, the value of a control and the form and values of a handler as the type of the read, whose native type stays
+  the declared one
 - Latte: a `createComponent<Name>()` factory runs where the presenter or control reads the component (`$this['grid']`,
   `getComponent()`), once per path, and in the signal step, so the template variables and filters it sets are defined
   on the paths reading the component before the render

@@ -492,10 +492,12 @@ expression. `PassedReadHandler` is therefore an `ExprHandler` of its own delegat
   PHPStan computes the copy of a call with its return type extensions, on the scope of native types: the one of
   `getComponent()` (`ComponentModelAccessDynamicReturnTypeExtension`) declines there, as its receiver may be natively
   `IComponent|null`, which has no `createComponent()`.
-  The native types the other resolvers decline (a variable, `isset()`, `??`, a value) are answered the same by the last
-  resolver, `DeclinedNativeTypeResolver`.
+  The resolvers of a control's value, of a handler's parameters, of `$button->getForm()` and of the container's
+  `$parameters` decline a native type; what is declined (also a variable, `isset()`, `??`) is answered the same by the
+  last resolver, `DeclinedNativeTypeResolver`. A form a body creates and its values keep their traced native type
+  ([follow-ups](follow-ups.md#components)).
 - **Needs.** The interface telling the types apart, or PHPStan remembering a decline per type.
-- **Cost.** PHPStan's level 2 check of `@var` against the native type no longer sees the traced class: a wrong tag is
+- **Cost.** PHPStan's level 2 check of `@var` against the native type no longer sees the traced type: a wrong tag is
   reported by `reportWrongPhpDocTypeInVarTag` only.
 - **Gone when.** PHPStan asks these extensions for the PHPDoc type alone.
 
