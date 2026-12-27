@@ -156,7 +156,7 @@ class and the interfaces; a subclass's own tag is in effect and must fit the par
 | Tag | A subclass's own tag |
 |---|---|
 | `read-type` | reads a type within the parent's, or within its bound |
-| `write-type` | accepts any type where the parent's has no bound; else a type within the bound, a narrower one with a `read-type` of its own |
+| `write-type` | accepts any type where the parent's has no bound; else a type within the bound, a narrower one with a `read-type` of its own; the nearest bound above holds, also below a class declaring none |
 | `choice` | keeps `single` or `multi`, takes keys within the parent's |
 | `choice-open` | reads free input within the parent's type, or within its bound |
 | `replicator` | keeps the factory argument, names the class or a subclass |
@@ -164,6 +164,26 @@ class and the interfaces; a subclass's own tag is in effect and must fit the par
 
 A bound lets a subclass specialise a read type: `TextInput` reads `string of mixed`, so a subclass may read any type. A
 bound of a write type limits what a subclass may accept. A subclass's own bound lies within its parent's.
+
+```php
+/** @orisai-nette-form-write-type string of int|string */
+class CodeInput extends BaseControl
+{
+}
+
+/**
+ * @orisai-nette-form-read-type int
+ * @orisai-nette-form-write-type int
+ */
+class NumberInput extends CodeInput // right: int lies within int|string
+{
+}
+
+/** @orisai-nette-form-write-type float */
+final class PriceInput extends NumberInput // reported: outside the bound of CodeInput
+{
+}
+```
 
 ```php
 /** @orisai-nette-form-read-type int */

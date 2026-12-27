@@ -51,6 +51,58 @@ final class InheritedTags
 		return ResolvedTag::ofClass($class, self::declaredOnClass($tag, $class), array_values($inherited));
 	}
 
+	/**
+	 * The bounds declared above the nearest declarations of a class tag that have none or are not valid.
+	 *
+	 * @return list<TagDeclaration>
+	 */
+	public static function boundsAbove(BoundedClassTag $tag, ResolvedTag $resolved): array
+	{
+		$nearest = [];
+		foreach ($resolved->getInherited() as $declaration) {
+			$nearest[$declaration->getClass()->getName()] = true;
+		}
+
+		$bounds = [];
+		foreach ($resolved->getInherited() as $declaration) {
+			foreach (self::boundsAboveDeclaration($tag, $declaration) as $bound) {
+				$class = $bound->getClass()->getName();
+				if (!isset($nearest[$class])) {
+					$bounds[$class] = $bound;
+				}
+			}
+		}
+
+		return array_values($bounds);
+	}
+
+	/**
+	 * @return list<TagDeclaration>
+	 */
+	private static function boundsAboveDeclaration(BoundedClassTag $tag, TagDeclaration $declaration): array
+	{
+		if (self::hasBound($tag, $declaration)) {
+			return [];
+		}
+
+		$bounds = [];
+		foreach (self::inheritedByClass($tag, $declaration->getClass(), null) as $above) {
+			$found = self::hasBound($tag, $above) ? [$above] : self::boundsAboveDeclaration($tag, $above);
+			foreach ($found as $bound) {
+				$bounds[] = $bound;
+			}
+		}
+
+		return $bounds;
+	}
+
+	private static function hasBound(BoundedClassTag $tag, TagDeclaration $declaration): bool
+	{
+		$value = $declaration->getValue();
+
+		return $value !== null && $tag->hasBound($value);
+	}
+
 	private static function declaredOnClass(ClassTag $tag, ClassReflection $class): ?TagDeclaration
 	{
 		$phpDoc = $class->getResolvedPhpDoc();

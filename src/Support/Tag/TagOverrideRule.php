@@ -225,7 +225,6 @@ final class TagOverrideRule implements MultipleNodeTypesRule
 		}
 
 		$errors = [];
-		$on = $resolved->getMethod() === null ? 'on' : 'of';
 		foreach ($valid as $overridden) {
 			$reason = $tag instanceof ClassTag
 				? $tag->incompatibility($ownValue, self::value($overridden), $resolved->getClass())
@@ -234,24 +233,47 @@ final class TagOverrideRule implements MultipleNodeTypesRule
 				continue;
 			}
 
-			$errors[] = RuleErrorBuilder::message(sprintf(
-				'%s %s %s %s is incompatible with %s %s %s %s: %s.',
-				$tag->getName(),
-				$ownValue->describe(),
-				$on,
-				$own->describe(),
-				$tag->getName(),
-				self::value($overridden)->describe(),
-				$on,
-				$overridden->describe(),
-				$reason,
-			))
-				->identifier($tag->getIdentifierPrefix() . '.incompatibleTagOverride')
-				->tip(self::partsTip($tag, $resolved->getMethod() === null))
-				->build();
+			$errors[] = self::incompatible($tag, $own, $overridden, $reason);
+		}
+
+		if (!$tag instanceof BoundedClassTag) {
+			return $errors;
+		}
+
+		foreach (InheritedTags::boundsAbove($tag, $resolved) as $bounding) {
+			$reason = $tag->outsideBound($ownValue, self::value($bounding));
+			if ($reason !== null) {
+				$errors[] = self::incompatible($tag, $own, $bounding, $reason);
+			}
 		}
 
 		return $errors;
+	}
+
+	private static function incompatible(
+		Tag $tag,
+		TagDeclaration $own,
+		TagDeclaration $overridden,
+		string $reason
+	): IdentifierRuleError
+	{
+		$on = $own->getMethod() === null ? 'on' : 'of';
+
+		return RuleErrorBuilder::message(sprintf(
+			'%s %s %s %s is incompatible with %s %s %s %s: %s.',
+			$tag->getName(),
+			self::value($own)->describe(),
+			$on,
+			$own->describe(),
+			$tag->getName(),
+			self::value($overridden)->describe(),
+			$on,
+			$overridden->describe(),
+			$reason,
+		))
+			->identifier($tag->getIdentifierPrefix() . '.incompatibleTagOverride')
+			->tip(self::partsTip($tag, $own->getMethod() === null))
+			->build();
 	}
 
 	/**

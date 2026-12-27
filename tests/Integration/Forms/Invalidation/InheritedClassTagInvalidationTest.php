@@ -15,6 +15,10 @@ final class InheritedClassTagInvalidationTest extends FormsInvalidationMatrixCas
 		. ' @orisai-nette-form-read-type int from TagBase and @orisai-nette-form-read-type string from TagReads; declare'
 		. ' one compatible with both.';
 
+	private const Outside = 'TagWritesFloat.php:7 :: orisai.nette.forms.incompatibleTagOverride ::'
+		. ' @orisai-nette-form-write-type float on TagWritesFloat is incompatible with @orisai-nette-form-write-type'
+		. ' string of int|string on TagWrites: it accepts float, outside the bound int|string.';
+
 	public function testAClassTagOfAnAncestorInAnotherFile(): void
 	{
 		$this->assertScenario(
@@ -38,6 +42,29 @@ final class InheritedClassTagInvalidationTest extends FormsInvalidationMatrixCas
 				],
 			],
 			null,
+			[$this->valuesDump(19, 'name: int', 'TagConsumer.php')],
+		);
+	}
+
+	public function testTheBoundOfAWriteTypeTwoClassesUpEdited(): void
+	{
+		$write = static fn (string $class, string $parent, string $type): callable => static fn (
+			InvalidationScenario $scenario
+		) => $scenario->write($class . '.php', self::writes($class, $parent, $type));
+		$this->assertScenario(
+			'write-type-bound',
+			[
+				[
+					'mutate' => $write('TagWrites', '\Nette\Forms\Controls\BaseControl', 'string of int|string'),
+					'expect' => [self::Outside, $this->valuesDump(19, 'name: int', 'TagConsumer.php')],
+					'reanalysed' => ['TagWrites.php', 'TagWritesFloat.php', 'TagWritesInt.php'],
+				],
+			],
+			static function (InvalidationScenario $scenario) use ($write): void {
+				$write('TagWrites', '\Nette\Forms\Controls\BaseControl', 'string of float|int|string')($scenario);
+				$write('TagWritesInt', 'TagWrites', 'int')($scenario);
+				$write('TagWritesFloat', 'TagWritesInt', 'float')($scenario);
+			},
 			[$this->valuesDump(19, 'name: int', 'TagConsumer.php')],
 		);
 	}
@@ -80,6 +107,23 @@ final class TagConsumer extends \Nette\Application\UI\Control
 }
 
 PHP);
+	}
+
+	private static function writes(string $class, string $parent, string $type): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+/**
+ * @orisai-nette-form-read-type mixed
+ * @orisai-nette-form-write-type {$type}
+ */
+class {$class} extends {$parent}
+{
+
+}
+
+PHP;
 	}
 
 	private static function interface(string $type): string

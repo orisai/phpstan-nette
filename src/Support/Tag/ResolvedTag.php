@@ -58,14 +58,6 @@ final class ResolvedTag
 	}
 
 	/**
-	 * @return MethodReflection|null null for a class tag
-	 */
-	public function getMethod(): ?MethodReflection
-	{
-		return $this->method;
-	}
-
-	/**
 	 * @return string `Class::method()` or `Class`
 	 */
 	public function describe(): string

@@ -833,9 +833,27 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
 - **A write type without a bound is specialised freely** (`WriteTypeTag::incompatibility()`): a subclass accepts any
   type, narrower or another one, with or without a bound or a read type of its own. A control's value type is in
   practice a parameter of its class (a `TextInput` made to hold `int`), so this departs from substitutability on
-  purpose. The tag directly above decides: a class declaring none hands down no bound it was itself held to. A value
-  contradicting the type in effect at the control's class is reported whatever the parents declare
+  purpose. A value contradicting the type in effect at the control's class is reported whatever the parents declare
   (`orisai.nette.forms.writeType`).
+- **The bound of a write type holds for every class below it** (`BoundedClassTag`, `InheritedTags::boundsAbove()`), as
+  a template's does for every argument further down: a type declared without a bound, or not valid, leaves the bound
+  above it in force, one of the class's own stands for it, itself within it, and the bounds of several ancestors hold
+  together. The bound of a read type needs no such walk, as each class without one is a limit within it.
+- **What PHPStan does with a class template**, which the type tags are measured against (`<type> of <bound>` is
+  `@template T of <bound> = <type>`, a type alone `@extends Parent<type>`):
+
+  | Case | PHPStan |
+  |---|---|
+  | `@template U of <same or narrower>`, `@extends Parent<U>` | allowed, `U`'s bound holds from there on |
+  | `U` of a wider, another or no bound; `@extends Parent<outside>` | "is not subtype of template type T" |
+  | `@extends Parent<X>`, then another argument below | "class is not generic": `X` stays; a signature varies by the method rules only |
+  | no `@extends` | the default, else the bound ("does not specify its types"); not generic below |
+  | a method type without a template | a parameter may widen, a return narrow |
+  | covariant, contravariant template | the same bound checks; only what is assignable to it differs |
+  | several interfaces | each bound is checked; signatures that disagree are reported at the class implementing them |
+
+  The tags depart from it in two places: a type alone is specialised freely below (a write type), and a class without
+  the tag passes on the bound it inherits.
 - **Every tag the library reads is a method or class tag, or is listed as none** (`EveryTagIsCheckedTest`), so a new
   tag states its compatibility.
 
