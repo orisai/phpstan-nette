@@ -1830,8 +1830,10 @@ final class TracedFormShapes implements FormShapes
 
 	private function isBeneathCycle(string $question): bool
 	{
-		foreach ($this->storedCycles[$question] ?? [] as $member) {
-			if ($member !== $question && $this->questions->isCut($member)) {
+		// Of a cycle known here ask() has told: it cuts the question beneath every member.
+		$unknown = array_diff($this->storedCycles[$question] ?? [], $this->questions->cycleMembers($question));
+		foreach ($unknown as $member) {
+			if ($this->questions->isCut($member)) {
 				return true;
 			}
 		}
