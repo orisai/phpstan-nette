@@ -24,9 +24,7 @@ final class RepeatedScopePassSpawnTest extends BaseTestCase
 
 	public function testMoreReadsInAHelperTakeNoMorePasses(): void
 	{
-		$code = FileSystem::read(
-			dirname(__DIR__, 4) . '/tests/Unit/Forms/Component/Fixtures/DumpType/' . self::FIXTURE,
-		);
+		$code = FileSystem::read(__DIR__ . '/Fixtures/' . self::FIXTURE);
 		$more = str_replace(self::READ, str_repeat(self::READ, 6), $code, $replaced);
 		self::assertSame(1, $replaced);
 
@@ -55,6 +53,7 @@ final class RepeatedScopePassSpawnTest extends BaseTestCase
 			$scenario->cleanup();
 		}
 
+		self::assertStringContainsString('Dumped type: Nette\Forms\Controls\TextInput', $text);
 		$counted = preg_match('~' . ComputationCountRule::PREFIX . '\|scope pass\|(\d+)~', $text, $match) === 1;
 		self::assertTrue($counted, $text);
 
