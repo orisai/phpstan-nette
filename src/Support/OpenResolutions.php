@@ -14,29 +14,35 @@ use function count;
 final class OpenResolutions
 {
 
-	/** @var array<string, int> how many times each place is being resolved */
+	/** @var list<callable(): string> the places being resolved, the innermost last */
 	private array $resolving = [];
 
 	/** @var list<array<string, true>> */
 	private array $asked = [];
 
-	/** Notes that the pass open here asks for the type at the place. */
-	public function ask(string $place): void
+	/**
+	 * Notes that the pass open here asks for the type at the place.
+	 *
+	 * @param callable(): string $place
+	 */
+	public function ask(callable $place): void
 	{
-		$this->take([$place => true]);
-	}
-
-	public function enter(string $place): void
-	{
-		$this->resolving[$place] = ($this->resolving[$place] ?? 0) + 1;
-	}
-
-	public function leave(string $place): void
-	{
-		$this->resolving[$place]--;
-		if ($this->resolving[$place] === 0) {
-			unset($this->resolving[$place]);
+		if ($this->asked !== []) {
+			$this->take([$place() => true]);
 		}
+	}
+
+	/**
+	 * @param callable(): string $place
+	 */
+	public function enter(callable $place): void
+	{
+		$this->resolving[] = $place;
+	}
+
+	public function leave(): void
+	{
+		array_pop($this->resolving);
 	}
 
 	/**
@@ -80,7 +86,12 @@ final class OpenResolutions
 	 */
 	public function among(array $places): array
 	{
-		return array_keys(array_intersect_key($places, $this->resolving));
+		$resolving = [];
+		foreach ($places === [] ? [] : $this->resolving as $place) {
+			$resolving[$place()] = true;
+		}
+
+		return array_keys(array_intersect_key($places, $resolving));
 	}
 
 }

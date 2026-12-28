@@ -414,9 +414,11 @@ bookkeeping `OpenQuestions` (forms answers, local bodies, component-tree answers
 - **Questions of a cycle are unknown to each other.** Two questions asking each other are each computed with the other
   cut, whichever is asked first; what was computed before the cycle was known is provisional and asked again; no
   fixpoint.
-- **A scope pass is valid where the questions it consulted are cut as they were**: one that consulted no cut question
-  is stored with the questions it consulted and used only where none of them is cut; one that consulted a cut question
-  is kept within one generation of the open questions and never stored.
+- **A scope pass is valid where the questions it consulted are cut as they were** and the same ones of the expressions it
+  asked type extensions for are being resolved around it: one that consulted no cut question, with none of them
+  resolved around it, is stored with the questions it consulted and used only where none of those is cut; any other is
+  kept within one generation of the open questions and never stored
+  ([forms.md](forms.md#no-answer-depends-on-which-ran-first)).
 - **The answers of a cycle are stored together**: an answer cut only by itself is stored as any other; the members of a
   cycle are stored once every member has an answer computed with the others cut, each entry valid while the files of
   every member are. A warm or cold run with the store kept computes none of them again.

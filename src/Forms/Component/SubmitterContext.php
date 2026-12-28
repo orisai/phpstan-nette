@@ -60,18 +60,18 @@ final class SubmitterContext
 			return $shape;
 		}
 
-		$this->model->getResolutions()->ask(self::class);
+		$this->model->getResolutions()->ask(static fn (): string => self::class);
 		if (self::$resolving) {
 			return self::select($shape, []);
 		}
 
 		self::$resolving = true;
-		$this->model->getResolutions()->enter(self::class);
+		$this->model->getResolutions()->enter(static fn (): string => self::class);
 		try {
 			return self::select($shape, $this->reach($shape, $submitters, $at, $scope));
 		} finally {
 			self::$resolving = false;
-			$this->model->getResolutions()->leave(self::class);
+			$this->model->getResolutions()->leave();
 		}
 	}
 
@@ -104,13 +104,13 @@ final class SubmitterContext
 			return [];
 		}
 
-		$this->model->getResolutions()->ask(self::class);
+		$this->model->getResolutions()->ask(static fn (): string => self::class);
 		if (self::$resolving) {
 			return [];
 		}
 
 		self::$resolving = true;
-		$this->model->getResolutions()->enter(self::class);
+		$this->model->getResolutions()->enter(static fn (): string => self::class);
 		try {
 			$reaching = [];
 			foreach ($this->reach($shape, $submitters, $at, $scope) as $key => $value) {
@@ -122,7 +122,7 @@ final class SubmitterContext
 			return $reaching;
 		} finally {
 			self::$resolving = false;
-			$this->model->getResolutions()->leave(self::class);
+			$this->model->getResolutions()->leave();
 		}
 	}
 

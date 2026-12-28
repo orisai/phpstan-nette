@@ -28,20 +28,20 @@ final class ResolvingExpressions
 
 	public function has(Expr $expr, Scope $scope, string $as = ''): bool
 	{
-		$this->resolutions->ask($this->place($expr, $scope, $as));
+		$this->resolutions->ask(fn (): string => $this->place($expr, $scope, $as));
 
 		return isset($this->open[self::key($expr, $scope, $as)]);
 	}
 
 	public function add(Expr $expr, Scope $scope, string $as = ''): void
 	{
-		$this->resolutions->enter($this->place($expr, $scope, $as));
+		$this->resolutions->enter(fn (): string => $this->place($expr, $scope, $as));
 		$this->open[self::key($expr, $scope, $as)] = true;
 	}
 
 	public function remove(Expr $expr, Scope $scope, string $as = ''): void
 	{
-		$this->resolutions->leave($this->place($expr, $scope, $as));
+		$this->resolutions->leave();
 		unset($this->open[self::key($expr, $scope, $as)]);
 	}
 

@@ -11,12 +11,12 @@ final class OpenResolutionsTest extends BaseTestCase
 	public function testAPassAsksForWhatThePassesBeneathItAskFor(): void
 	{
 		$resolutions = new OpenResolutions();
-		$resolutions->ask('no pass open');
+		$resolutions->ask(static fn (): string => 'no pass open');
 		$inner = [];
 		[, $asked] = $resolutions->during(static function () use ($resolutions, &$inner): int {
-			$resolutions->ask('a');
+			$resolutions->ask(static fn (): string => 'a');
 			[$count, $inner] = $resolutions->during(static function () use ($resolutions): int {
-				$resolutions->ask('b');
+				$resolutions->ask(static fn (): string => 'b');
 
 				return 1;
 			});
@@ -35,13 +35,14 @@ final class OpenResolutionsTest extends BaseTestCase
 		$places = ['a' => true, 'b' => true];
 		self::assertSame([], $resolutions->among($places));
 
-		$resolutions->enter('a');
-		$resolutions->enter('a');
-		$resolutions->enter('other');
+		$resolutions->enter(static fn (): string => 'a');
+		$resolutions->enter(static fn (): string => 'other');
+		$resolutions->enter(static fn (): string => 'a');
 		self::assertSame(['a'], $resolutions->among($places));
-		$resolutions->leave('a');
+		$resolutions->leave();
 		self::assertSame(['a'], $resolutions->among($places));
-		$resolutions->leave('a');
+		$resolutions->leave();
+		$resolutions->leave();
 		self::assertSame([], $resolutions->among($places));
 	}
 
