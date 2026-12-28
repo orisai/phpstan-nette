@@ -100,6 +100,9 @@ final class ControlAnnotationValueTypeReader
 	/** @var array<string, array<string, string>> */
 	private array $hierarchyFiles = [];
 
+	/** @var list<array{string, ReplicatorMeta}>|null */
+	private ?array $catalogReplicators = null;
+
 	/** @var array<string, array{ResolvedTag, list<ClassReflection>}> */
 	private array $resolved = [];
 
@@ -763,18 +766,33 @@ final class ControlAnnotationValueTypeReader
 			}
 		}
 
-		foreach ($this->catalogDocComments(FormReplicatorCatalog::class) as $doc) {
-			$meta = $this->replicatorMetaFromDoc($doc, null);
-			if ($meta === null || $meta->getContainerClass() === null) {
-				continue;
-			}
-
-			if ((new ObjectType($meta->getContainerClass()))->isSuperTypeOf($controlType)->yes()) {
+		foreach ($this->catalogReplicators() as [$containerClass, $meta]) {
+			if ((new ObjectType($containerClass))->isSuperTypeOf($controlType)->yes()) {
 				return $meta;
 			}
 		}
 
 		return null;
+	}
+
+	/**
+	 * @return list<array{string, ReplicatorMeta}> each with its container class
+	 */
+	private function catalogReplicators(): array
+	{
+		$this->catalogsOf(FormReplicatorCatalog::class); // a dependency of every reader
+		if ($this->catalogReplicators === null) {
+			$this->catalogReplicators = [];
+			foreach ($this->catalogDocComments(FormReplicatorCatalog::class) as $doc) {
+				$meta = $this->replicatorMetaFromDoc($doc, null);
+				$containerClass = $meta === null ? null : $meta->getContainerClass();
+				if ($meta !== null && $containerClass !== null) {
+					$this->catalogReplicators[] = [$containerClass, $meta];
+				}
+			}
+		}
+
+		return $this->catalogReplicators;
 	}
 
 	private function replicatorMetaFromDoc(?string $docComment, ?string $ownerClass): ?ReplicatorMeta

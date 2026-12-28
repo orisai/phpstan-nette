@@ -2,11 +2,15 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms;
 
+use Nette\Forms\Container;
+use OriPhpstan\Nette\Forms\Catalog\ReplicatorMeta;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Testing\PHPStanTestCase;
+use PHPStan\Type\ObjectType;
 use PHPStan\Type\VerbosityLevel;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Catalog\ColorCatalog;
+use Tests\OriPhpstan\Nette\Toolkit\RecordingDependencyTracker;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function dirname;
 
@@ -48,6 +52,26 @@ final class CatalogsExtensionTest extends PHPStanTestCase
 		$type = $this->reader([ColorCatalog::class])->readTypeForAddMethod('addText');
 		self::assertNotNull($type);
 		self::assertSame('string', $type->describe(VerbosityLevel::precise()));
+	}
+
+	public function testACatalogReadOnceIsADependencyOfEveryReader(): void
+	{
+		$reader = self::getContainer()->getByType(ControlAnnotationValueTypeReader::class);
+		$type = new ObjectType(Container::class);
+		$first = new RecordingDependencyTracker();
+		$second = new RecordingDependencyTracker();
+
+		$reader->trackDependencies(
+			$first,
+			static fn (): ?ReplicatorMeta => $reader->replicatorMetaForContainerType($type),
+		);
+		$reader->trackDependencies(
+			$second,
+			static fn (): ?ReplicatorMeta => $reader->replicatorMetaForContainerType($type),
+		);
+
+		self::assertNotSame([], $first->values);
+		self::assertSame($first->values, $second->values);
 	}
 
 }
