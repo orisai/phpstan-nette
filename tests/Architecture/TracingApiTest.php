@@ -89,6 +89,8 @@ use OriPhpstan\Trace\Support\SpawnedRunner;
 use OriPhpstan\Trace\Support\StoreDirectory;
 use OriPhpstan\Trace\Support\TestCode;
 use OriPhpstan\Trace\Support\TokenFactsStore;
+use OriPhpstan\Trace\Support\WrittenTag;
+use OriPhpstan\Trace\Support\WrittenTags;
 use OriPhpstan\Trace\VendorBoundary;
 use PHPat\Selector\Selector;
 use PHPat\Test\Builder\Rule;
@@ -181,6 +183,8 @@ final class TracingApiTest
 				Selector::classname(StoreDirectory::class),
 				Selector::classname(TestCode::class),
 				Selector::classname(TokenFactsStore::class),
+				Selector::classname(WrittenTag::class),
+				Selector::classname(WrittenTags::class),
 				Selector::classname(VendorBoundary::class),
 				Selector::classname(Assumptions::class),
 				Selector::classname(Call::class),

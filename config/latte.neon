@@ -409,6 +409,15 @@ services:
 		autowired: false
 
 	-
+		class: OriPhpstan\Nette\Latte\Rule\LatteTagChecks
+		arguments:
+			enabled: @orisai.nette.configuration::get(latte.enabled)
+			renders: @latteGenericRenders
+		tags:
+			- orisai.nette.tagChecks
+		autowired: false
+
+	-
 		class: OriPhpstan\Nette\Latte\Rule\GenericRenderAnnotationRule
 		arguments:
 			renders: @latteGenericRenders

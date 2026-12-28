@@ -13,6 +13,7 @@ use PhpParser\Node\Identifier;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassMethodNode;
+use PHPStan\Reflection\MethodReflection;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
@@ -68,11 +69,6 @@ final class GenericRenderAnnotationRule implements Rule
 			$label .= ' (inherited from ' . $inheritedFrom->describe() . ')';
 		}
 
-		$parameters = [];
-		foreach ($reflection->getVariants()[0]->getParameters() as $parameter) {
-			$parameters[$parameter->getName()] = $parameter->getType();
-		}
-
 		$promoted = [];
 		foreach ($method->params as $param) {
 			if ($param->var instanceof Variable && $param->flags !== 0) {
@@ -82,43 +78,23 @@ final class GenericRenderAnnotationRule implements Rule
 
 		$errors = [];
 		foreach ($tags as $name) {
-			$message = null;
+			$message = self::signatureViolation($name, $reflection, $label);
 			$tip = null;
-			if ($name === null) {
-				$message = sprintf('%s of %s names no parameter.', GenericRenders::TAG, $label);
-			} elseif (!isset($parameters[$name])) {
+			if (
+				$message === null
+				&& $name !== null
+				&& $method->stmts !== null
+				&& !self::rendersOrPasses($method->stmts, $name)
+			) {
 				$message = sprintf(
-					'%s of %s names $%s, which it does not declare.',
+					'%s of %s names $%s, which it neither renders nor passes on.',
 					GenericRenders::TAG,
 					$label,
 					$name,
 				);
-			} else {
-				$type = TypeCombinator::removeNull($parameters[$name]);
-				if (
-					$type->getObjectClassNames() === []
-					|| !(new ObjectType(UiTemplate::class))->isSuperTypeOf(
-						$type,
-					)->yes()
-				) {
-					$message = sprintf(
-						'%s of %s names $%s of type %s, which is not a Latte template.',
-						GenericRenders::TAG,
-						$label,
-						$name,
-						$parameters[$name]->describe(VerbosityLevel::typeOnly()),
-					);
-				} elseif ($method->stmts !== null && !self::rendersOrPasses($method->stmts, $name)) {
-					$message = sprintf(
-						'%s of %s names $%s, which it neither renders nor passes on.',
-						GenericRenders::TAG,
-						$label,
-						$name,
-					);
-					$tip = in_array($name, $promoted, true)
-						? 'A promoted parameter is kept in a property: the methods rendering it receive no template from their callers.'
-						: null;
-				}
+				$tip = in_array($name, $promoted, true)
+					? 'A promoted parameter is kept in a property: the methods rendering it receive no template from their callers.'
+					: null;
 			}
 
 			if ($message === null) {
@@ -132,6 +108,40 @@ final class GenericRenderAnnotationRule implements Rule
 		}
 
 		return $errors;
+	}
+
+	/**
+	 * Why a tag naming the parameter does not fit the declaration of the method.
+	 *
+	 * @param string|null $name null for a tag naming none
+	 */
+	public static function signatureViolation(?string $name, MethodReflection $method, string $label): ?string
+	{
+		if ($name === null) {
+			return sprintf('%s of %s names no parameter.', GenericRenders::TAG, $label);
+		}
+
+		foreach ($method->getVariants()[0]->getParameters() as $parameter) {
+			if ($parameter->getName() !== $name) {
+				continue;
+			}
+
+			$type = TypeCombinator::removeNull($parameter->getType());
+
+			return $type->getObjectClassNames() !== [] && (new ObjectType(UiTemplate::class))->isSuperTypeOf(
+				$type,
+			)->yes()
+				? null
+				: sprintf(
+					'%s of %s names $%s of type %s, which is not a Latte template.',
+					GenericRenders::TAG,
+					$label,
+					$name,
+					$parameter->getType()->describe(VerbosityLevel::typeOnly()),
+				);
+		}
+
+		return sprintf('%s of %s names $%s, which it does not declare.', GenericRenders::TAG, $label, $name);
 	}
 
 	/**

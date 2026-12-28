@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Forms\Catalog\Stub;
 
 use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
 use OriPhpstan\Nette\Support\Tag\MethodTag;
+use OriPhpstan\Nette\Support\Tag\TagOperands;
 use OriPhpstan\Nette\Support\Tag\TagPart;
 use OriPhpstan\Nette\Support\Tag\TagValue;
 use OriPhpstan\Nette\Support\Tag\TextValue;
@@ -11,7 +12,6 @@ use PHPStan\Reflection\MethodReflection;
 use PHPStan\Type\ObjectType;
 use function assert;
 use function explode;
-use function preg_match;
 
 /**
  * `@orisai-nette-form-replicator <factory argument position> [class]` on a method: it registers a replicator; an
@@ -19,6 +19,10 @@ use function preg_match;
  */
 final class ReplicatorTag implements MethodTag
 {
+
+	public const Name = '@orisai-nette-form-replicator';
+
+	public const Operands = '/^(\d+)(?:\s+([\\\\\w]+))?(?:\s|$)/';
 
 	private ControlAnnotationValueTypeReader $reader;
 
@@ -29,7 +33,7 @@ final class ReplicatorTag implements MethodTag
 
 	public function getName(): string
 	{
-		return '@orisai-nette-form-replicator';
+		return self::Name;
 	}
 
 	public function getIdentifierPrefix(): string
@@ -47,7 +51,7 @@ final class ReplicatorTag implements MethodTag
 
 	public function isWrittenIn(string $docComment): bool
 	{
-		return preg_match('/@orisai-nette-form-replicator\b/', $docComment) === 1;
+		return TagOperands::first(self::Name, $docComment) !== null;
 	}
 
 	public function valueOf(string $docComment, MethodReflection $writtenOn): ?TagValue

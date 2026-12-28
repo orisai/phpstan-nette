@@ -3,13 +3,13 @@
 namespace OriPhpstan\Nette\Forms\Catalog\Stub;
 
 use OriPhpstan\Nette\Support\Tag\MethodTag;
+use OriPhpstan\Nette\Support\Tag\TagOperands;
 use OriPhpstan\Nette\Support\Tag\TagPart;
 use OriPhpstan\Nette\Support\Tag\TagValue;
 use OriPhpstan\Nette\Support\Tag\TextValue;
 use PHPStan\Reflection\MethodReflection;
 use function assert;
 use function in_array;
-use function preg_match;
 
 /**
  * `@orisai-nette-form-modifier nullable|required`: what the method leaves the control's read type; an override may
@@ -18,7 +18,7 @@ use function preg_match;
 final class ModifierTag implements MethodTag
 {
 
-	private const Pattern = '/@orisai-nette-form-modifier\s+(\S+)/';
+	public const Name = '@orisai-nette-form-modifier';
 
 	private ControlAnnotationValueTypeReader $reader;
 
@@ -29,7 +29,7 @@ final class ModifierTag implements MethodTag
 
 	public function getName(): string
 	{
-		return '@orisai-nette-form-modifier';
+		return self::Name;
 	}
 
 	public function getIdentifierPrefix(): string
@@ -44,18 +44,25 @@ final class ModifierTag implements MethodTag
 
 	public function isWrittenIn(string $docComment): bool
 	{
-		return preg_match('/@orisai-nette-form-modifier\b/', $docComment) === 1;
+		return TagOperands::first(self::Name, $docComment) !== null;
 	}
 
 	public function valueOf(string $docComment, MethodReflection $writtenOn): ?TagValue
 	{
-		if (preg_match(self::Pattern, $docComment, $m) !== 1) {
-			return null;
-		}
+		$effect = self::effectOf($docComment);
 
+		return $effect === null ? null : new TextValue($effect);
+	}
+
+	/**
+	 * @return string|null null where the tag names none
+	 */
+	public static function effectOf(string $docComment): ?string
+	{
+		$effect = TagOperands::firstWord(self::Name, $docComment);
 		$effects = [ControlAnnotationValueTypeReader::MODIFIER_NULLABLE, ControlAnnotationValueTypeReader::MODIFIER_REQUIRED];
 
-		return in_array($m[1], $effects, true) ? new TextValue($m[1]) : null;
+		return in_array($effect, $effects, true) ? $effect : null;
 	}
 
 	public function incompatibility(TagValue $override, TagValue $overridden): ?string

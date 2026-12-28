@@ -73,11 +73,6 @@ final class InferenceFormAddsRuleTest extends InferenceRuleTest
 						. 'is not declared on one.',
 					79,
 				],
-				[
-					'@orisai-nette-form-adds is only valid on a method declared on a Nette\Forms\Container subclass, '
-						. 'and this is not a method of one.',
-					88,
-				],
 			],
 		);
 	}

@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Support\Tag;
 
 use OriPhpstan\Nette\Support\Tag\ClassTags;
 use OriPhpstan\Nette\Support\Tag\MethodTags;
+use OriPhpstan\Nette\Support\Tag\TagChecks;
 use PHPStan\Testing\PHPStanTestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -72,6 +73,21 @@ final class EveryTagIsCheckedTest extends PHPStanTestCase
 		foreach ($checked as $name) {
 			self::assertArrayNotHasKey($name, self::NOT_CHECKED_TAGS);
 		}
+	}
+
+	public function testEveryTagReadInSourcesHasAPlaceItIsCheckedIn(): void
+	{
+		$placed = ['@orisai-nette-form'];
+		foreach (self::getContainer()->getServicesByTag('orisai.nette.tagChecks') as $area) {
+			assert($area instanceof TagChecks);
+			foreach ($area->getPlaces() as $place) {
+				$placed[] = $place->getTag();
+			}
+		}
+
+		sort($placed);
+
+		self::assertSame(self::tagsReadInSources(), $placed);
 	}
 
 	/**

@@ -34,6 +34,29 @@ services:
 		tags:
 			- phpstan.rules.rule
 
+	# Every tag is checked where it is written (docs/internals/principles.md#method-and-class-tags).
+	orisai.nette.tagCheck:
+		class: OriPhpstan\Nette\Support\Tag\TagCheck
+		arguments:
+			areas: tagged(orisai.nette.tagChecks)
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Support\Tag\TagCheckRule
+		arguments:
+			check: @orisai.nette.tagCheck
+		tags:
+			- phpstan.rules.rule
+
+	-
+		class: OriPhpstan\Nette\Support\Tag\StubTagCheckRule
+		arguments:
+			check: @orisai.nette.tagCheck
+			files: @orisai.nette.tagFiles
+			checksShipped: false
+		tags:
+			- phpstan.rules.rule
+
 	-
 		class: OriPhpstan\Nette\NetteTracing\Model\NetteBodyModels
 		tags:

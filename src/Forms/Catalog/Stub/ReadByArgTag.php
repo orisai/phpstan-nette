@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Catalog\Stub;
 
 use OriPhpstan\Nette\Support\Tag\MethodTag;
+use OriPhpstan\Nette\Support\Tag\TagOperands;
 use OriPhpstan\Nette\Support\Tag\TagPart;
 use OriPhpstan\Nette\Support\Tag\TagValue;
 use PHPStan\Reflection\MethodReflection;
@@ -11,7 +12,6 @@ use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
 use function array_keys;
 use function assert;
-use function preg_match;
 
 /**
  * `@orisai-nette-form-read-by-arg <literal>=<type>; *=<type>`: the read type the method leaves by its argument; an
@@ -19,6 +19,8 @@ use function preg_match;
  */
 final class ReadByArgTag implements MethodTag
 {
+
+	public const Name = '@orisai-nette-form-read-by-arg';
 
 	private const Default = '*';
 
@@ -31,7 +33,7 @@ final class ReadByArgTag implements MethodTag
 
 	public function getName(): string
 	{
-		return '@orisai-nette-form-read-by-arg';
+		return self::Name;
 	}
 
 	public function getIdentifierPrefix(): string
@@ -49,16 +51,12 @@ final class ReadByArgTag implements MethodTag
 
 	public function isWrittenIn(string $docComment): bool
 	{
-		return preg_match('/@orisai-nette-form-read-by-arg\b/', $docComment) === 1;
+		return TagOperands::first(self::Name, $docComment) !== null;
 	}
 
 	public function valueOf(string $docComment, MethodReflection $writtenOn): ?TagValue
 	{
-		if (preg_match(ControlAnnotationValueTypeReader::READ_BY_ARG_TAG, $docComment, $m) !== 1) {
-			return null;
-		}
-
-		$types = $this->reader->readByArgTypes($m[1]);
+		$types = $this->reader->readByArgTypes((string) TagOperands::first(self::Name, $docComment));
 
 		return $types === [] ? null : new ReadByArgValue($types);
 	}

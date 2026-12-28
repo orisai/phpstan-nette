@@ -1,0 +1,7 @@
+parameters:
+	projectType: closed
+	paths:
+		- Fixtures/Rule/TagCheckClosed
+
+includes:
+	- phpstan-test.neon

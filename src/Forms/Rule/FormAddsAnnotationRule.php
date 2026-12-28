@@ -71,15 +71,7 @@ final class FormAddsAnnotationRule implements Rule
 		}
 
 		if (!$node instanceof ClassMethod || $classReflection === null) {
-			return [
-				RuleErrorBuilder::message(
-					ControlAnnotationValueTypeReader::ADDS_TAG_NAME . ' is only valid on a method declared on a '
-						. 'Nette\Forms\Container subclass, and this is not a method of one.',
-				)
-					->identifier('orisai.nette.forms.outsideContainer')
-					->line($node->getStartLine())
-					->build(),
-			];
+			return []; // reported by TagCheckRule
 		}
 
 		$methodName = $node->name->toString();

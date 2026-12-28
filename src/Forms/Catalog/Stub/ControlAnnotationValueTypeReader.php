@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
 use OriPhpstan\Nette\Forms\Catalog\BuiltInModifiers;
 use OriPhpstan\Nette\Forms\Catalog\ChoiceModel;
 use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
+use OriPhpstan\Nette\Forms\Catalog\ControlAcceptedTypeResolver;
 use OriPhpstan\Nette\Forms\Catalog\FormAddsSpec;
 use OriPhpstan\Nette\Forms\Catalog\FormAddsViolation;
 use OriPhpstan\Nette\Forms\Catalog\ReplicatorMeta;
@@ -18,6 +19,7 @@ use OriPhpstan\Nette\Support\Tag\InheritedTags;
 use OriPhpstan\Nette\Support\Tag\MethodTag;
 use OriPhpstan\Nette\Support\Tag\ResolvedTag;
 use OriPhpstan\Nette\Support\Tag\TagFiles;
+use OriPhpstan\Nette\Support\Tag\TagOperands;
 use OriPhpstan\Nette\Support\Tag\TagValue;
 use OriPhpstan\Nette\Support\Tag\TextValue;
 use PHPStan\Analyser\DependencyTracker;
@@ -41,7 +43,6 @@ use function preg_match;
 use function preg_match_all;
 use function preg_quote;
 use function preg_replace;
-use function rtrim;
 use function sprintf;
 use function strpos;
 use function strtolower;
@@ -62,25 +63,14 @@ final class ControlAnnotationValueTypeReader
 	 */
 	private const TYPE_TAG_OPERANDS = '[^\S\n]+(?!\*/)(\S+)(?:[^\S\n]+(of)(?![\w-])(?:[^\S\n]+(?!\*/)(\S+))?)?';
 
-	/** The start of a docblock line, before a tag opening it. */
-	private const LINE_START = '~^[^\S\n]*(?:/\*\*+|\*)?[^\S\n]*';
-
-	private const TYPE_TAGS = [
-		ReadTypeTag::Name,
-		WriteTypeTag::Name,
-		ChoiceTag::Name,
-		ChoiceOpenTag::Name,
-	];
-
-	private const WRITE_SPEC_TAG = '/@orisai-nette-form-write-spec\s+(\S+)/';
-
-	public const READ_BY_ARG_TAG = '/@orisai-nette-form-read-by-arg\s+(.+)/';
-
 	private const READ_BY_ARG_DEFAULT = '*';
 
-	private const RULE_CAST_TAG = '/@orisai-nette-form-rule-cast\s+(\S+)\s+(\S+)\s+(\S+)/';
-
-	private const REPLICATOR_TAG = '/@orisai-nette-form-replicator\s+(\d+)(?:[^\S\n]+([\\\\\w]+))?/';
+	private const BuiltInCatalogs = [
+		FormValueTypeCatalog::class,
+		FormReplicatorCatalog::class,
+		FormModifierCatalog::class,
+		FormRuleTypeCatalog::class,
+	];
 
 	public const ADDS_TAG_NAME = '@orisai-nette-form-adds';
 
@@ -256,15 +246,15 @@ final class ControlAnnotationValueTypeReader
 	public function ruleCastType(string $ruleIdentifier): ?RuleCastType
 	{
 		foreach ($this->catalogDocComments(FormRuleTypeCatalog::class) as $doc) {
-			if (preg_match(self::RULE_CAST_TAG, $doc, $m) !== 1) {
+			$operands = (string) TagOperands::first(FormTagViolations::RuleCast, $doc);
+			if (preg_match('/^(\S+)\s+(\S+)\s+(\S+)/', $operands, $m) !== 1 || $m[1] !== $ruleIdentifier) {
 				continue;
 			}
 
-			if ($m[1] !== $ruleIdentifier) {
-				continue;
+			$type = $this->typeOrNull($m[2]);
+			if ($type !== null && $this->isWriteSpec($m[3])) {
+				return new RuleCastType($type, $m[3]);
 			}
-
-			return new RuleCastType($this->typeStringResolver->resolve($m[2]), $m[3]);
 		}
 
 		return null;
@@ -279,7 +269,7 @@ final class ControlAnnotationValueTypeReader
 	{
 		$raw = $this->matchTag($this->catalogDocComment($methodName));
 
-		return $raw !== null ? $this->typeStringResolver->resolve($raw) : null;
+		return $raw !== null ? $this->typeOrNull($raw) : null;
 	}
 
 	/**
@@ -288,7 +278,17 @@ final class ControlAnnotationValueTypeReader
 	 */
 	public function writeSpecForAddMethod(string $methodName): ?string
 	{
-		return $this->matchTagBy($this->catalogDocComment($methodName), self::WRITE_SPEC_TAG);
+		$spec = TagOperands::firstWord(FormTagViolations::WriteSpec, $this->catalogDocComment($methodName));
+
+		return $this->isWriteSpec($spec) ? $spec : null;
+	}
+
+	private function isWriteSpec(string $spec): bool
+	{
+		$colon = strpos($spec, ':');
+
+		return ControlAcceptedTypeResolver::isSpec($spec)
+			&& ($colon === false || $this->typeOrNull(substr($spec, $colon + 1)) !== null);
 	}
 
 	/**
@@ -439,7 +439,7 @@ final class ControlAnnotationValueTypeReader
 	private function parseTypeTag(string $tagName, string $docComment): ?array
 	{
 		if (preg_match('~' . preg_quote($tagName, '~') . self::TYPE_TAG_OPERANDS . '~', $docComment, $m) !== 1) {
-			return self::countOf($tagName, $docComment) === 0
+			return TagOperands::first($tagName, $docComment) === null
 				? null
 				: [
 					'value' => null,
@@ -447,7 +447,7 @@ final class ControlAnnotationValueTypeReader
 				];
 		}
 
-		$type = $this->resolveOrNull($m[1]);
+		$type = $this->typeOrNull($m[1]);
 		if ($type === null) {
 			return [
 				'value' => null,
@@ -472,7 +472,7 @@ final class ControlAnnotationValueTypeReader
 			];
 		}
 
-		$bound = $this->resolveOrNull($m[3]);
+		$bound = $this->typeOrNull($m[3]);
 		if ($bound === null) {
 			return [
 				'value' => null,
@@ -532,7 +532,7 @@ final class ControlAnnotationValueTypeReader
 	 */
 	public function choiceViolation(string $docComment, string $origin): ?string
 	{
-		if (self::countOf(ChoiceTag::Name, $docComment) === 0) {
+		if (TagOperands::first(ChoiceTag::Name, $docComment) === null) {
 			return null;
 		}
 
@@ -549,37 +549,11 @@ final class ControlAnnotationValueTypeReader
 	 */
 	private function choiceKeysViolation(string $keys): ?string
 	{
-		$type = $this->resolveOrNull($keys);
+		$type = $this->typeOrNull($keys);
 
 		return $type === null
 			? 'Malformed %s: ' . $keys . ' is no type; the grammar is ' . ChoiceTag::Name . ' single|multi <keyType>.'
 			: $this->unknownClassViolation('key type', $type);
-	}
-
-	/**
-	 * How many lines of a docblock each type or choice tag opens.
-	 *
-	 * @return array<string, int> only the tags written
-	 */
-	public function typeTagCounts(string $docComment): array
-	{
-		$counts = [];
-		foreach (self::TYPE_TAGS as $tag) {
-			$count = self::countOf($tag, $docComment);
-			if ($count > 0) {
-				$counts[$tag] = $count;
-			}
-		}
-
-		return $counts;
-	}
-
-	private static function countOf(string $tagName, string $docComment): int
-	{
-		return (int) preg_match_all(
-			self::LINE_START . preg_quote($tagName, '~') . '(?![\w-])~m',
-			$docComment,
-		);
 	}
 
 	/**
@@ -600,10 +574,10 @@ final class ControlAnnotationValueTypeReader
 			: null;
 	}
 
-	/** Whether the methods of the class describe `add*` methods. */
+	/** Whether the class is a catalog, the library's or a configured one. */
 	public function isCatalog(ClassReflection $class): bool
 	{
-		foreach ([FormValueTypeCatalog::class, ...$this->catalogs] as $catalog) {
+		foreach ([...self::BuiltInCatalogs, ...$this->catalogs] as $catalog) {
 			if (strtolower(ltrim($catalog, '\\')) === strtolower($class->getName())) {
 				return true;
 			}
@@ -612,7 +586,35 @@ final class ControlAnnotationValueTypeReader
 		return false;
 	}
 
-	private function resolveOrNull(string $type): ?Type
+	/** Whether the class is a catalog the project configures. */
+	public function isConfiguredCatalog(ClassReflection $class): bool
+	{
+		return $this->isCatalog($class) && !in_array($class->getName(), self::BuiltInCatalogs, true);
+	}
+
+	/** Whether the methods of the class are read as a catalog's, which it is or which extends it. */
+	public function isReadInCatalog(ClassReflection $class): bool
+	{
+		if ($this->isCatalog($class)) {
+			return true;
+		}
+
+		foreach ($this->catalogs as $catalog) {
+			if (
+				$this->reflectionProvider->hasClass($catalog)
+				&& $this->reflectionProvider->getClass($catalog)->is($class->getName())
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * @return Type|null null for what does not parse
+	 */
+	public function typeOrNull(string $type): ?Type
 	{
 		try {
 			return $this->typeStringResolver->resolve($type);
@@ -777,7 +779,8 @@ final class ControlAnnotationValueTypeReader
 
 	private function replicatorMetaFromDoc(?string $docComment, ?string $ownerClass): ?ReplicatorMeta
 	{
-		if ($docComment === null || preg_match(self::REPLICATOR_TAG, $docComment, $m) !== 1) {
+		$operands = (string) TagOperands::first(ReplicatorTag::Name, $docComment);
+		if (preg_match(ReplicatorTag::Operands, $operands, $m) !== 1) {
 			return null;
 		}
 
@@ -895,8 +898,6 @@ final class ControlAnnotationValueTypeReader
 	 */
 	public function readByArgTypes(string $raw): array
 	{
-		$raw = rtrim(preg_replace('~\*/\s*$~', '', $raw) ?? $raw);
-
 		$types = [];
 		foreach (explode(';', $raw) as $entry) {
 			$pair = explode('=', $entry, 2);
@@ -904,10 +905,10 @@ final class ControlAnnotationValueTypeReader
 				continue;
 			}
 
-			$key = trim($pair[0]);
-			$literal = $key === self::READ_BY_ARG_DEFAULT ? $key : $this->matchKeyLiteral($key);
-			if ($literal !== null && !isset($types[$literal])) {
-				$types[$literal] = $this->typeStringResolver->resolve(trim($pair[1]));
+			$literal = $this->literalOfKey(trim($pair[0]));
+			$type = $this->typeOrNull(trim($pair[1]));
+			if ($literal !== null && $type !== null && !isset($types[$literal])) {
+				$types[$literal] = $type;
 			}
 		}
 
@@ -916,9 +917,9 @@ final class ControlAnnotationValueTypeReader
 
 	private function readByArgTag(string $controlClass, string $methodName): ?string
 	{
-		$native = $this->matchTagBy(
+		$native = TagOperands::first(
+			ReadByArgTag::Name,
 			$this->catalogMethodDocComment(FormModifierCatalog::class, $methodName),
-			self::READ_BY_ARG_TAG,
 		);
 		if ($native !== null) {
 			return $native;
@@ -935,10 +936,15 @@ final class ControlAnnotationValueTypeReader
 
 		$effective = $this->resolve(new ReadByArgTag($this), $class->getNativeMethod($methodName))->getEffective();
 
-		return $effective === null ? null : $this->matchTagBy($effective->getDocComment(), self::READ_BY_ARG_TAG);
+		return $effective === null ? null : TagOperands::first(ReadByArgTag::Name, $effective->getDocComment());
 	}
 
-	private function matchKeyLiteral(string $key): ?string
+	/**
+	 * The argument a key of an `@orisai-nette-form-read-by-arg` tag names: itself, or the value of the class constant.
+	 *
+	 * @return string|null null where it names no string constant of an existing class
+	 */
+	public function literalOfKey(string $key): ?string
 	{
 		$pos = strpos($key, '::');
 		if ($pos === false) {

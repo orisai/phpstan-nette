@@ -453,6 +453,7 @@ Open at the call:
 | Variable assigned in PHP on some paths only, by a dynamic name, or a factory variable that may be unset | `variable.undefined` ("might not be defined") | names a path lacking it; discovery |
 | Variable a caller of a generic render does not assign | `orisai.nette.latte.callerUndefinedVariable`, `orisai.nette.latte.callerPossiblyUndefinedVariable` | at the call; [generic renders](#generic-renders) |
 | Malformed `@orisai-nette-latte-generic-render` | `orisai.nette.latte.genericRender` | |
+| `@orisai-nette-latte-generic-render` on what is no method | `orisai.nette.latte.misplacedTag` | |
 | A generic-render tag of an override dropping a parameter the overridden method renders | `orisai.nette.latte.incompatibleTagOverride` | |
 | Typed template property not assigned on any / on some render paths (PHP) | `orisai.nette.latte.templatePropertyUninitialized`, `orisai.nette.latte.templatePropertyPossiblyUninitialized` | `checkUninitializedProperties`; discovery |
 | Typed template property rejecting a factory variable before nette/application 3.2.7 (PHP) | `orisai.nette.latte.templatePropertyFactoryTypeError` | |

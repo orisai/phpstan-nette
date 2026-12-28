@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Catalog\Stub;
 
 use OriPhpstan\Nette\Support\Tag\ClassTag;
+use OriPhpstan\Nette\Support\Tag\TagOperands;
 use OriPhpstan\Nette\Support\Tag\TagPart;
 use OriPhpstan\Nette\Support\Tag\TagValue;
 use OriPhpstan\Nette\Support\Tag\TextValue;
@@ -17,13 +18,13 @@ use function preg_match;
 final class WizardTag implements ClassTag
 {
 
-	public const Pattern = '/@orisai-nette-form-wizard(?:[^\S\n]+(\w+))?/';
+	public const Name = '@orisai-nette-form-wizard';
 
 	public const DefaultStepPrefix = 'createStep';
 
 	public function getName(): string
 	{
-		return '@orisai-nette-form-wizard';
+		return self::Name;
 	}
 
 	public function getIdentifierPrefix(): string
@@ -38,14 +39,19 @@ final class WizardTag implements ClassTag
 
 	public function isWrittenIn(string $docComment): bool
 	{
-		return preg_match('/@orisai-nette-form-wizard\b/', $docComment) === 1;
+		return TagOperands::first(self::Name, $docComment) !== null;
 	}
 
 	public function valueOf(string $docComment, ClassReflection $writtenOn): TagValue
 	{
-		preg_match(self::Pattern, $docComment, $m);
+		return new TextValue(self::stepPrefix($docComment));
+	}
 
-		return new TextValue($m[1] ?? self::DefaultStepPrefix);
+	public static function stepPrefix(string $docComment): string
+	{
+		return preg_match('/^\w+/', (string) TagOperands::first(self::Name, $docComment), $m) === 1
+			? $m[0]
+			: self::DefaultStepPrefix;
 	}
 
 	public function incompatibility(TagValue $override, TagValue $overridden, ClassReflection $subclass): ?string

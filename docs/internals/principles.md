@@ -852,12 +852,22 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
   The tags depart from it on purpose in two places. A class without the tag passes on the type and the bound it
   inherits, so a plain base class between two controls changes nothing. A bound under a fixed write type is refused,
   where PHPStan accepts a new template over a fixed parameter, although a caller holding the parent then breaks it.
-- **A type or choice tag is reported where nothing reads it** (`FormTypeTagPlaceRule`): on a class that is no control,
-  a trait, a member or a function (`misplacedTag`), and written twice in a docblock (`duplicateTag`); only a tag opening
-  a docblock line counts, a mention in a sentence does not. An interface may carry it for the controls implementing it,
-  a method of a configured catalog a read type.
-- **Every tag the library reads is a method or class tag, or is listed as none** (`EveryTagIsCheckedTest`), so a new
-  tag states its compatibility.
+- **Every tag is checked where it is written** (`Support\Tag\TagCheck`). Each area lists its tags with the declarations
+  they are read on (`TagChecks::getPlaces()`) and says why one is not read on a class or a method and what is wrong
+  with it. `TagCheckRule` reports an unknown name (`orisai.nette.unknownTag`), a tag nothing reads (`misplacedTag`),
+  one written twice (`duplicateTag`) and one that does not parse (`malformed`), which is not in effect either. What an
+  area's own rule reports of analysed code (`FormAddsAnnotationRule`, `FormTypeTagRule`, `GenericRenderAnnotationRule`)
+  is not repeated.
+- **A tag opens a docblock line** (the core's `Support\WrittenTags`, `TagOperands`); a mention in a sentence is neither
+  read nor checked.
+- **An interface may carry any tag of a class or method** for what implements it, a catalog only the tags read by name.
+  A trait's method is judged in each class using it; a class inherits no class tag from a trait.
+- **A stub file is checked at the end of the run** (`StubTagCheckRule`), as PHPStan runs no rule on one, for the classes
+  that exist. The library's own are checked by its tests only: checking them reflects every control they name.
+- **A wizard without a first step is reported where nothing can add one**: a final class, in a closed project one
+  nothing extends.
+- **Every tag the library reads is a method or class tag, or is listed as none, and has a place**
+  (`EveryTagIsCheckedTest`), so a new tag states its compatibility and where it is read.
 
 ## Soundness
 

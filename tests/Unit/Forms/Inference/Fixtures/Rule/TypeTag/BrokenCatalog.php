@@ -6,7 +6,7 @@ interface BrokenCatalog
 {
 
 	/** @orisai-nette-form-read-type array<int */
-	public function addNoType(): void;
+	public function addButton(): void;
 
 	/** @orisai-nette-form-write-type int */
 	public function addWritten(): void;

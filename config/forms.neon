@@ -333,13 +333,15 @@ services:
 		autowired: false
 
 	-
-		class: OriPhpstan\Nette\Forms\Rule\FormTypeTagPlaceRule
+		class: OriPhpstan\Nette\Forms\Rule\FormTagChecks
 		arguments:
 			guard: @orisai.nette.configurationGuard
 			enabled: @orisai.nette.configuration::get(forms.enabled)
 			reader: @formControlValueTypeReader
+			finality: @orisai.trace.finality
 		tags:
-			- phpstan.rules.rule
+			- orisai.nette.tagChecks
+		autowired: false
 
 	-
 		class: OriPhpstan\Nette\Forms\Rule\FormTypeTagRule

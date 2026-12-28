@@ -1,0 +1,13 @@
+includes:
+	- phpstan-test.neon
+
+parameters:
+	fileExtensions:
+		- php
+		- latte
+	orisai:
+		nette:
+			latte:
+				enabled: true
+	stubFiles:
+		- Fixtures/Rule/StubTagCheck/broken.stub

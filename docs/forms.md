@@ -96,19 +96,21 @@ $values[$name];                    // mixed, also on an ArrayHash
 | A tag of an override or a subclass incompatible with the tag of what it overrides or extends | `orisai.nette.forms.incompatibleTagOverride` | a caller holding the parent relies on the parent's tag |
 | An override or a subclass without the tag inheriting tags that disagree | `orisai.nette.forms.conflictingInheritedTags` | declare one compatible with each |
 | `@orisai-nette-form-read-type` of a choice control that differs from what its choice tags read | `orisai.nette.forms.choiceTypeContradiction` | declare the keys in `@orisai-nette-form-choice` |
-| `@orisai-nette-form-adds` or `choice` that does not parse; a read, write, `choice-open` or key type, or a bound (`of`), that is missing, does not parse or names an unknown class; a type outside its bound | `orisai.nette.forms.malformed` | |
-| `read-type`, `write-type`, `choice` or `choice-open` where nothing reads it: on a class that is no control, a trait, a member or a function, `choice-open` without a `choice` | `orisai.nette.forms.misplacedTag` | write it on the control class or an interface it implements |
-| One of these tags twice in one docblock | `orisai.nette.forms.duplicateTag` | only the first is in effect |
-| `@orisai-nette-form-adds` naming no parameter / a parameter twice | `orisai.nette.forms.unknownParameter`, `orisai.nette.forms.duplicateParameter` | |
-| `@orisai-nette-form-adds` class that does not exist / is no component | `orisai.nette.forms.unknownControlClass`, `orisai.nette.forms.invalidControlClass` | write it fully qualified |
-| `@orisai-nette-form-adds` without a class and a usable return type / contradicting it | `orisai.nette.forms.missingControlClass`, `orisai.nette.forms.returnTypeContradiction` | |
+| A tag that does not parse; a key of `read-by-arg` that is no string constant or stands twice; an unknown class in a type; a read, write, `choice-open` or key type, or a bound (`of`), that is missing, does not parse or names an unknown class; a type outside its bound | `orisai.nette.forms.malformed` | |
+| A tag where nothing reads it: on a class that is no control or container, a trait, a property, a function, a statement; `choice-open` without a `choice`, `wizard` without a first step | `orisai.nette.forms.misplacedTag` | write it where the [table](#annotations) says |
+| A tag twice in one docblock but `adds` | `orisai.nette.forms.duplicateTag` | only the first is in effect |
+| A tag of an unknown name (`@orisai-nette-form-modifer`) | `orisai.nette.unknownTag` | reported in every file |
+| `@orisai-nette-form-adds` naming no parameter / a parameter twice, `replicator` an argument the method lacks | `orisai.nette.forms.unknownParameter`, `orisai.nette.forms.duplicateParameter` | |
+| `@orisai-nette-form-adds` class that does not exist / is no component, `replicator` class that does not / is no `Nette\Forms\Container` | `orisai.nette.forms.unknownControlClass`, `orisai.nette.forms.invalidControlClass` | write it fully qualified |
+| `@orisai-nette-form-adds` or `replicator` without a class and a usable return type / `adds` contradicting it | `orisai.nette.forms.missingControlClass`, `orisai.nette.forms.returnTypeContradiction` | |
 | Debugging output | `orisai.nette.forms.componentShapeDump`, `orisai.nette.forms.componentShapeAssert`, `orisai.nette.forms.formValuesDump`, `orisai.nette.forms.formValuesAssert` | [debugging](#debugging) |
 
 ## Annotations
 
 Where code alone is not enough, add an `@orisai-nette-form-*` tag to your control, container or helper; for a class you
 do not own, to a [stub](https://phpstan.org/user-guide/stub-files) of it or a [catalog](#catalogs). Class names in tags
-are fully qualified (`use` statements do not apply).
+are fully qualified (`use` statements do not apply). A tag opens a line of the docblock; within a sentence it is a
+mention. Every tag is checked where it is written, in a stub file too.
 
 | Tag | On | Means |
 |---|---|---|

@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Support\Tag;
 
 use OriPhpstan\Nette\Support\DeclaredNames;
+use PhpParser\Node;
 use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
@@ -10,7 +11,9 @@ use PHPStan\PhpDoc\StubFilesProvider;
 use PHPStan\Reflection\ClassReflection;
 use function array_key_exists;
 use function array_values;
+use function dirname;
 use function file_get_contents;
+use function realpath;
 use function strpos;
 use function strtolower;
 
@@ -32,6 +35,9 @@ final class TagFiles
 
 	/** @var array<string, string|null> by file, its text only when it spells a tag at all */
 	private array $texts = [];
+
+	/** @var list<string>|null the stub files that spell a tag */
+	private ?array $taggedStubFiles = null;
 
 	/** @var array<string, array<string, string>>|null by lowercased class and method name */
 	private ?array $stubDocComments = null;
@@ -82,6 +88,42 @@ final class TagFiles
 		return $this->stubDocComments()[strtolower($class->getName())][strtolower($method)] ?? null;
 	}
 
+	/**
+	 * The stub files that spell a tag, parsed.
+	 *
+	 * @param bool $withShipped whether those of the library are among them
+	 * @return array<string, array<Node>> by file
+	 */
+	public function getTaggedStubs(bool $withShipped): array
+	{
+		$shipped = dirname(__DIR__, 3) . '/stubs/';
+		$stubs = [];
+		foreach ($this->taggedStubFiles() as $file) {
+			if ($withShipped || strpos((string) realpath($file), $shipped) !== 0) {
+				$stubs[$file] = $this->stubParser->parseFile($file);
+			}
+		}
+
+		return $stubs;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function taggedStubFiles(): array
+	{
+		if ($this->taggedStubFiles === null) {
+			$this->taggedStubFiles = [];
+			foreach ($this->stubFilesProvider->getStubFiles() as $file) {
+				if (strpos((string) file_get_contents($file), self::Prefix) !== false) {
+					$this->taggedStubFiles[] = $file;
+				}
+			}
+		}
+
+		return $this->taggedStubFiles;
+	}
+
 	private function spells(string $file, string $needle): bool
 	{
 		if (!array_key_exists($file, $this->texts)) {
@@ -121,12 +163,8 @@ final class TagFiles
 
 		$docComments = [];
 		$finder = new NodeFinder();
-		foreach ($this->stubFilesProvider->getStubFiles() as $file) {
-			if (strpos((string) file_get_contents($file), self::Prefix) === false) {
-				continue;
-			}
-
-			foreach ($finder->findInstanceOf($this->stubParser->parseFile($file), ClassLike::class) as $classLike) {
+		foreach ($this->getTaggedStubs(true) as $nodes) {
+			foreach ($finder->findInstanceOf($nodes, ClassLike::class) as $classLike) {
 				$className = DeclaredNames::ofClass($classLike);
 				if ($className === null) {
 					continue; // @codeCoverageIgnore only an anonymous class has no name, and a stub declares none

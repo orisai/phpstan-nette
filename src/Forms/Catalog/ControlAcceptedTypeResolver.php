@@ -34,6 +34,8 @@ final class ControlAcceptedTypeResolver
 
 	private const CHOICE_KINDS = ['choice', 'multichoice', self::UNCHECKED_CHOICE, self::UNCHECKED_MULTICHOICE];
 
+	private const OTHER_KINDS = ['text', 'integer', 'float', 'checkbox', 'hidden', 'upload', 'datetime', 'color'];
+
 	private bool $scalarChoice;
 
 	private ?TypeStringResolver $typeStringResolver;
@@ -51,6 +53,19 @@ final class ControlAcceptedTypeResolver
 	public static function scalarChoice(ReflectionProvider $reflectionProvider): bool
 	{
 		return $reflectionProvider->getClass(BaseControl::class)->hasNativeMethod('setFixedValue');
+	}
+
+	/**
+	 * Whether the spec is a built-in kind, or `type`, `choice` or `multichoice` with a write type after a colon.
+	 */
+	public static function isSpec(string $spec): bool
+	{
+		$kind = self::kind($spec);
+		$isChoice = in_array($kind, self::CHOICE_KINDS, true);
+
+		return $kind === $spec
+			? $isChoice || in_array($kind, self::OTHER_KINDS, true)
+			: $isChoice || $kind === 'type';
 	}
 
 	public function isNoOp(string $spec): bool

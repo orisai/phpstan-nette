@@ -3,11 +3,11 @@
 namespace OriPhpstan\Nette\Forms\Catalog\Stub;
 
 use OriPhpstan\Nette\Support\Tag\ClassTag;
+use OriPhpstan\Nette\Support\Tag\TagOperands;
 use OriPhpstan\Nette\Support\Tag\TagPart;
 use OriPhpstan\Nette\Support\Tag\TagValue;
 use OriPhpstan\Nette\Support\Tag\TextValue;
 use PHPStan\Reflection\ClassReflection;
-use function preg_match;
 
 /**
  * The replicator tag of a container class, its rows of the class named or the one writing it; a subclass keeps the
@@ -25,7 +25,7 @@ final class ClassReplicatorTag implements ClassTag
 
 	public function getName(): string
 	{
-		return '@orisai-nette-form-replicator';
+		return ReplicatorTag::Name;
 	}
 
 	public function getIdentifierPrefix(): string
@@ -43,7 +43,7 @@ final class ClassReplicatorTag implements ClassTag
 
 	public function isWrittenIn(string $docComment): bool
 	{
-		return preg_match('/@orisai-nette-form-replicator\b/', $docComment) === 1;
+		return TagOperands::first(ReplicatorTag::Name, $docComment) !== null;
 	}
 
 	public function valueOf(string $docComment, ClassReflection $writtenOn): ?TagValue
