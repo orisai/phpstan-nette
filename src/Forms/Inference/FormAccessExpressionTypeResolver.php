@@ -27,6 +27,8 @@ use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
 use OriPhpstan\Nette\Support\NativeRead;
+use OriPhpstan\Nette\Support\OpenResolutions;
+use OriPhpstan\Nette\Support\ResolvingExpressions;
 use PhpParser\Node;
 use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr;
@@ -67,11 +69,16 @@ use function count;
 use function in_array;
 use function is_string;
 use function ltrim;
-use function spl_object_id;
 use function strtolower;
 
 final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverExtension
 {
+
+	private const NARROWED = 'narrowed';
+
+	private const JUDGED = 'judged';
+
+	private const JUDGED_LOOKUP = 'judged lookup';
 
 	private ConfigurationGuard $guard;
 
@@ -81,8 +88,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 	private Parser $parser;
 
-	/** @var array<string, true> */
-	private array $resolving = [];
+	private ResolvingExpressions $resolving;
 
 	private SubmitterContext $submitters;
 
@@ -121,9 +127,11 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		VisibleAdds $visible,
 		FormReadJudge $judge,
 		ReflectionProvider $reflectionProvider,
-		BodyReads $reads
+		BodyReads $reads,
+		OpenResolutions $resolutions
 	)
 	{
+		$this->resolving = new ResolvingExpressions(self::class, $resolutions);
 		$this->reads = $reads;
 		$this->judge = $judge;
 		$this->reflectionProvider = $reflectionProvider;
@@ -295,14 +303,13 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 				true,
 			)
 		) {
-			$key = 'narrowed|' . $scope->getFile() . '|' . spl_object_id($expr);
-			if (isset($this->resolving[$key])) {
+			if ($this->resolving->has($expr, $scope, self::NARROWED)) {
 				return null;
 			}
 
 			$type = $this->cache->trackDependencies($scope, fn (): ?Type => $this->methodCallType($expr, $scope));
 
-			return $type === null ? null : $this->narrowed($expr, $type, $scope, $key);
+			return $type === null ? null : $this->narrowed($expr, $type, $scope);
 		}
 
 		if (
@@ -325,12 +332,12 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 	 */
 	private function certainlyMissing(Expr $expr, Scope $scope, bool $lookup = false): bool
 	{
-		$key = 'judged|' . ($lookup ? 'lookup|' : '') . $scope->getFile() . '|' . spl_object_id($expr);
-		if (isset($this->resolving[$key])) {
+		$judged = $lookup ? self::JUDGED_LOOKUP : self::JUDGED;
+		if ($this->resolving->has($expr, $scope, $judged)) {
 			return false;
 		}
 
-		$this->resolving[$key] = true;
+		$this->resolving->add($expr, $scope, $judged);
 		try {
 			return $this->cache->trackDependencies(
 				$scope,
@@ -340,7 +347,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 					|| (!$lookup && $expr instanceof ArrayDimFetch && $this->judge->judgeCheckedHop($expr, $scope)),
 			);
 		} finally {
-			unset($this->resolving[$key]);
+			$this->resolving->remove($expr, $scope, $judged);
 		}
 	}
 
@@ -348,17 +355,17 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 	 * Intersects the answer with the type a condition specified for the expression, which PHPStan asks only after the
 	 * extension.
 	 */
-	private function narrowed(Expr $expr, Type $type, Scope $scope, string $key): Type
+	private function narrowed(Expr $expr, Type $type, Scope $scope): Type
 	{
 		if (!$scope->hasExpressionType($expr)->yes()) {
 			return $type;
 		}
 
-		$this->resolving[$key] = true;
+		$this->resolving->add($expr, $scope, self::NARROWED);
 		try {
 			$narrowed = TypeCombinator::intersect($type, $scope->getType($expr));
 		} finally {
-			unset($this->resolving[$key]);
+			$this->resolving->remove($expr, $scope, self::NARROWED);
 		}
 
 		return $narrowed instanceof NeverType ? $type : $narrowed;
@@ -485,12 +492,11 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			return null;
 		}
 
-		$guardKey = $scope->getFile() . '|' . spl_object_id($expr);
-		if (isset($this->resolving[$guardKey])) {
+		if ($this->resolving->has($expr, $scope)) {
 			return null;
 		}
 
-		$this->resolving[$guardKey] = true;
+		$this->resolving->add($expr, $scope);
 		try {
 			$this->guard->validate();
 			$answer = $this->cache->trackDependencies($scope, $traced);
@@ -525,7 +531,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 				? null
 				: new FormReplicatorType($className, (string) $rows->getClassName(), $rows, $shape, true);
 		} finally {
-			unset($this->resolving[$guardKey]);
+			$this->resolving->remove($expr, $scope);
 		}
 	}
 
@@ -571,23 +577,23 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 	 */
 	private function offsetType(ArrayDimFetch $expr, Scope $scope): ?Type
 	{
-		if ($expr->dim === null) {
+		$dim = $expr->dim;
+		if ($dim === null) {
 			return null;
 		}
 
-		$guardKey = $scope->getFile() . '|' . spl_object_id($expr);
-		if (isset($this->resolving[$guardKey])) {
+		if ($this->resolving->has($expr, $scope)) {
 			return null;
 		}
 
-		$this->resolving[$guardKey] = true;
+		$this->resolving->add($expr, $scope);
 		try {
 			$baseType = $this->receiverType($expr->var, $scope);
 			if ($baseType instanceof FormReplicatorType) {
-				return $baseType->getOffsetValueType($scope->getType($expr->dim));
+				return $baseType->getOffsetValueType($scope->getType($dim));
 			}
 
-			$strings = ComponentPath::offsetNames($scope->getType($expr->dim));
+			$strings = ComponentPath::offsetNames($scope->getType($dim));
 			if (!$baseType instanceof FormShapeType) {
 				return count($strings) === 1
 					&& $baseType->getObjectClassNames() !== []
@@ -634,7 +640,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 			return TypeCombinator::union(...$types);
 		} finally {
-			unset($this->resolving[$guardKey]);
+			$this->resolving->remove($expr, $scope);
 		}
 	}
 
@@ -668,12 +674,11 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			return null;
 		}
 
-		$guardKey = $scope->getFile() . '|' . spl_object_id($expr);
-		if (isset($this->resolving[$guardKey])) {
+		if ($this->resolving->has($expr, $scope)) {
 			return null;
 		}
 
-		$this->resolving[$guardKey] = true;
+		$this->resolving->add($expr, $scope);
 		try {
 			$receiver = $this->receiverType($expr->var, $scope);
 			if (!$receiver instanceof FormControlType) {
@@ -682,7 +687,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 			return $receiver->getFormGetValueType();
 		} finally {
-			unset($this->resolving[$guardKey]);
+			$this->resolving->remove($expr, $scope);
 		}
 	}
 
@@ -696,12 +701,11 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			return null;
 		}
 
-		$guardKey = $scope->getFile() . '|' . spl_object_id($expr);
-		if (isset($this->resolving[$guardKey])) {
+		if ($this->resolving->has($expr, $scope)) {
 			return null;
 		}
 
-		$this->resolving[$guardKey] = true;
+		$this->resolving->add($expr, $scope);
 		try {
 			$hasArg = count($args) === 1 && !$scope->getType($args[0]->value)->isNull()->yes();
 			$argType = $hasArg ? $scope->getType($args[0]->value) : null;
@@ -744,7 +748,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 			return FormValuesProjector::projectObject($shape, ArrayHash::class, $filled);
 		} finally {
-			unset($this->resolving[$guardKey]);
+			$this->resolving->remove($expr, $scope);
 		}
 	}
 
@@ -779,12 +783,11 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 	 */
 	private function valuesPropertyType(PropertyFetch $expr, Scope $scope): ?Type
 	{
-		$guardKey = $scope->getFile() . '|' . spl_object_id($expr);
-		if (isset($this->resolving[$guardKey])) {
+		if ($this->resolving->has($expr, $scope)) {
 			return null;
 		}
 
-		$this->resolving[$guardKey] = true;
+		$this->resolving->add($expr, $scope);
 		try {
 			if (!(new ObjectType(NetteContainer::class))->isSuperTypeOf($scope->getType($expr->var))->yes()) {
 				return null;
@@ -792,7 +795,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 			return $scope->getType(new MethodCall($expr->var, new Identifier('getValues'), [], $expr->getAttributes()));
 		} finally {
-			unset($this->resolving[$guardKey]);
+			$this->resolving->remove($expr, $scope);
 		}
 	}
 

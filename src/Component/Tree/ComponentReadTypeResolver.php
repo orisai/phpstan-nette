@@ -11,6 +11,8 @@ use OriPhpstan\Nette\Component\Type\DynamicChildRead;
 use OriPhpstan\Nette\Component\Type\ReadNarrowing;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Support\NativeRead;
+use OriPhpstan\Nette\Support\OpenResolutions;
+use OriPhpstan\Nette\Support\ResolvingExpressions;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\MethodCall;
@@ -28,7 +30,6 @@ use function array_unshift;
 use function count;
 use function implode;
 use function is_string;
-use function spl_object_id;
 use function strtolower;
 
 /**
@@ -52,8 +53,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 
 	private ?HandlerSenders $senders;
 
-	/** @var array<string, true> */
-	private array $resolving = [];
+	private ResolvingExpressions $resolving;
 
 	/** @var array<string, true> */
 	private array $fromMixed = [];
@@ -66,9 +66,11 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		bool $enabled,
 		ComponentChildren $children,
 		array $narrowings,
+		OpenResolutions $resolutions,
 		?HandlerSenders $senders = null
 	)
 	{
+		$this->resolving = new ResolvingExpressions(self::class, $resolutions);
 		$this->senders = $senders;
 		$this->guard = $guard;
 		$this->enabled = $enabled;
@@ -92,17 +94,16 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 			return NativeRead::type($expr, $scope);
 		}
 
-		$key = $scope->getFile() . '|' . spl_object_id($expr);
-		if (isset($this->resolving[$key])) {
+		if ($this->resolving->has($expr, $scope)) {
 			return null;
 		}
 
 		$this->guard->validate();
-		$this->resolving[$key] = true;
+		$this->resolving->add($expr, $scope);
 		try {
 			return $this->resolve($expr, $read[0], $read[1], $scope);
 		} finally {
-			unset($this->resolving[$key]);
+			$this->resolving->remove($expr, $scope);
 		}
 	}
 

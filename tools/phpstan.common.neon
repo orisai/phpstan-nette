@@ -44,6 +44,7 @@ parameters:
 			- ../tests/Unit/Latte/Bridge/Fixtures
 			- ../tests/Unit/Latte/Bridge/Discovery/Fixtures
 			- ../tests/Unit/Latte/Bridge/Pairing/Fixtures
+			- ../tests/Unit/Latte/Bridge/Tracing/Fixtures/ResolvedAround
 			- ../tests/Unit/Latte/Customs/Fixtures
 			- ../tests/Unit/Link/Fixtures
 			- ../tests/Unit/LatteLink/Fixtures

@@ -98,6 +98,7 @@ services:
 			visible: @orisai.nette.forms.visibleAdds
 			judge: @orisai.nette.forms.readJudge
 			reads: @orisai.nette.forms.bodyReads
+			resolutions: @orisai.nette.openResolutions
 		tags:
 			- phpstan.broker.expressionTypeResolverExtension
 
@@ -403,6 +404,7 @@ services:
 			enabled: @orisai.nette.configuration::get(forms.enabled)
 			cache: @formShapeCache
 			shapes: @orisai.nette.forms.tracedShapes
+			resolutions: @orisai.nette.openResolutions
 		tags:
 			- phpstan.broker.expressionTypeResolverExtension
 
@@ -421,6 +423,7 @@ services:
 			catalogReader: @formControlValueTypeReader
 			shapes: @orisai.nette.forms.tracedShapes
 			questions: @orisai.trace.openQuestions
+			resolutions: @orisai.nette.openResolutions
 
 	componentModelAccessExtension:
 		class: OriPhpstan\Nette\Forms\Component\ComponentModelAccessDynamicReturnTypeExtension
@@ -501,6 +504,7 @@ services:
 			guard: @orisai.nette.configurationGuard
 			enabled: @orisai.nette.configuration::get(forms.enabled)
 			model: @containerModel
+			resolutions: @orisai.nette.openResolutions
 		tags:
 			- phpstan.broker.expressionTypeResolverExtension
 

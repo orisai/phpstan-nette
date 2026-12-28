@@ -54,7 +54,7 @@ table below and in the test.
 | `Component/Tracing/AttachmentTraceHooks::listening` ×3, `detachOf`, `value` | detaching call, the expressions standing for its detach | trace | b: `$detaches` holds the call and the expressions |
 | `Component/Tracing/AttachmentTraceHooks::ended` ×3 | assignment target | one call (`$delivered`) | c |
 | `Component/Tracing/StatementMentions::assignment`, `isConditional` | assignment | trace | b: summaries |
-| `Component/Tree/ComponentReadTypeResolver::getType`, `LatteComponent/RendererReadTypeResolver::getType`, `LatteForms/FormMacroTypeResolver::offsetType`, `Forms/Component/ComponentAccessTypeResolver::getTypeUntracked`, `Forms/Component/FormControlGetValueTypeResolver::getTypeUntracked`, `Forms/Inference/FormAccessExpressionTypeResolver::*` ×7 | expression | one call (a guard set and unset in `finally`) | c |
+| `Support/ResolvingExpressions::key`, `LatteComponent/RendererReadTypeResolver::getType`, `LatteForms/FormMacroTypeResolver::offsetType` | expression | one call (a guard set and unset in `finally`) | c |
 | `Component/Tree/HandlerSenders::compute` ×2 | expression | one call | c |
 | `Dic/DeadCode/ContainerUsageVisitor::enterNode`, `recordGhostInitializer` | closure | one traversal | b: the statements traversed |
 | `Forms/Component/ContainerModel::returnsVariable`; `Forms/Graph/ContainerRegistrationDetector::branchInnerNodeIds`, `registrations` ×2; `Forms/Graph/PropertyFormAccess::onlyReadsProperty` ×4; `Forms/Index/RegistrationRecognizer::eventReceiverRoot` | nodes | one call | c |

@@ -148,18 +148,15 @@ final class ObjectIdentityTest extends BaseTestCase
 				'assignment' => 'b',
 				'isConditional' => 'b',
 			],
-			'Component/Tree/ComponentReadTypeResolver.php' => ['getType' => 'c'],
 			'Component/Tree/HandlerSenders.php' => ['compute' => 'cc'],
 			'Dic/DeadCode/ContainerUsageVisitor.php' => [
 				'enterNode' => 'b',
 				'recordGhostInitializer' => 'b',
 			],
-			'Forms/Component/ComponentAccessTypeResolver.php' => ['getTypeUntracked' => 'c'],
 			'Forms/Component/ContainerModel.php' => [
 				'nodesInMethodBody' => 'a',
 				'returnsVariable' => 'c',
 			],
-			'Forms/Component/FormControlGetValueTypeResolver.php' => ['getTypeUntracked' => 'c'],
 			'Forms/Graph/ContainerRegistrationDetector.php' => [
 				'branchInnerNodeIds' => 'c',
 				'registrations' => 'cc',
@@ -174,15 +171,6 @@ final class ObjectIdentityTest extends BaseTestCase
 				'enclosingEventName' => 'b',
 				'enclosingEventRegistration' => 'b',
 				'isInRuleCallback' => 'b',
-			],
-			'Forms/Inference/FormAccessExpressionTypeResolver.php' => [
-				'answered' => 'c',
-				'certainlyMissing' => 'c',
-				'getValueType' => 'c',
-				'getValuesType' => 'c',
-				'heldType' => 'c',
-				'offsetType' => 'c',
-				'valuesPropertyType' => 'c',
 			],
 			'Forms/Rule/Effects/Selection.php' => [
 				'changes' => 'c',
@@ -262,6 +250,7 @@ final class ObjectIdentityTest extends BaseTestCase
 			],
 			'NetteTracing/ComponentTree/ComponentTreeTraceHooks.php' => ['construction' => 'b'],
 			'NetteTracing/SignalWiring.php' => ['of' => 'cc'],
+			'Support/ResolvingExpressions.php' => ['key' => 'c'],
 		];
 	}
 

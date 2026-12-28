@@ -4,13 +4,14 @@ namespace OriPhpstan\Nette\Forms\Component;
 
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Support\NativeRead;
+use OriPhpstan\Nette\Support\OpenResolutions;
+use OriPhpstan\Nette\Support\ResolvingExpressions;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
 use PHPStan\Type\ExpressionTypeResolverExtension;
 use PHPStan\Type\Type;
-use function spl_object_id;
 
 /**
  * `$form['field']->getValue()`, typed as the matching member of `$form->getValues()`.
@@ -25,11 +26,16 @@ final class FormControlGetValueTypeResolver implements ExpressionTypeResolverExt
 
 	private ContainerModel $model;
 
-	/** @var array<string, true> */
-	private array $resolving = [];
+	private ResolvingExpressions $resolving;
 
-	public function __construct(ConfigurationGuard $guard, bool $enabled, ContainerModel $model)
+	public function __construct(
+		ConfigurationGuard $guard,
+		bool $enabled,
+		ContainerModel $model,
+		OpenResolutions $resolutions
+	)
 	{
+		$this->resolving = new ResolvingExpressions(self::class, $resolutions);
 		// Validated on first use: PHPStan builds extensions before the reflection provider knows the analysed paths.
 		$this->guard = $guard;
 		$this->enabled = $enabled;
@@ -60,16 +66,15 @@ final class FormControlGetValueTypeResolver implements ExpressionTypeResolverExt
 
 		$this->guard->validate();
 
-		$guardKey = $scope->getFile() . '|' . spl_object_id($expr);
-		if (isset($this->resolving[$guardKey])) {
+		if ($this->resolving->has($expr, $scope)) {
 			return null;
 		}
 
-		$this->resolving[$guardKey] = true;
+		$this->resolving->add($expr, $scope);
 		try {
 			return $this->model->resolveControlValueType($expr->var, $scope);
 		} finally {
-			unset($this->resolving[$guardKey]);
+			$this->resolving->remove($expr, $scope);
 		}
 	}
 

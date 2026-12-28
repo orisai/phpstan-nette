@@ -30,6 +30,7 @@ use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
 use OriPhpstan\Nette\Forms\Type\ReplicatorObjectType;
 use OriPhpstan\Nette\Support\DeclaredNames;
+use OriPhpstan\Nette\Support\OpenResolutions;
 use OriPhpstan\Nette\Support\OutsideStratum;
 use OriPhpstan\Nette\Support\PassedArguments;
 use OriPhpstan\Trace\Support\OpenQuestions;
@@ -120,15 +121,19 @@ final class ContainerModel
 
 	private Subtypes $containers;
 
+	private OpenResolutions $resolutions;
+
 	public function __construct(
 		Parser $parser,
 		FormShapeCache $cache,
 		ControlAnnotationValueTypeReader $catalogReader,
 		FormShapes $shapes,
 		OpenQuestions $questions,
-		ReflectionProvider $reflectionProvider
+		ReflectionProvider $reflectionProvider,
+		OpenResolutions $resolutions
 	)
 	{
+		$this->resolutions = $resolutions;
 		$this->containers = new Subtypes(NetteContainer::class);
 		$this->passedArguments = new PassedArguments($reflectionProvider);
 		$this->shapes = $shapes;
@@ -136,6 +141,11 @@ final class ContainerModel
 		$this->parser = $parser;
 		$this->cache = $cache;
 		$this->catalogReader = $catalogReader;
+	}
+
+	public function getResolutions(): OpenResolutions
+	{
+		return $this->resolutions;
 	}
 
 	/**

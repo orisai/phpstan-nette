@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Support\DeclaredNames;
 use OriPhpstan\Nette\Support\HandedType;
 use OriPhpstan\Nette\Support\HandedUnion;
 use OriPhpstan\Nette\Support\HandedValues;
+use OriPhpstan\Nette\Support\OpenResolutions;
 use OriPhpstan\Nette\Support\OutsideStratum;
 use OriPhpstan\Nette\Support\QuestionCycles;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
@@ -122,13 +123,15 @@ final class ScopeValueTyper implements ExpressionTypes
 	/** @var array<string, array{start: int, types: array<string, string>, files: list<string>, values: list<array{string, string, string}>, consulted?: list<string>}> */
 	private array $bodies = [];
 
-	/** @var array<string, array<string, array{int, array<string, bool>, array{start: int, types: array<string, string>, files: list<string>, values: list<array{string, string, string}>}, list<string>, list<string>}>> by what is open where it was computed (OpenQuestions::context()) */
+	/** @var array<string, array<int, array{generation: int, within: string, consulted: array<string, bool>, variant: array{start: int, types: array<string, string>, files: list<string>, values: list<array{string, string, string}>}, cut: list<string>, taint: list<string>, asked: array<string, true>, resolving: list<string>}>> */
 	private array $contextual = [];
 
 	/** @var array<string, list<array{kind: string, class: string|null, trait: bool, start: int, end: int, body: array{int, int}|null}>> */
 	private array $places = [];
 
 	private OpenQuestions $questions;
+
+	private OpenResolutions $resolutions;
 
 	/** @var array<string, Type|null> the types the spelled descriptions read back as */
 	private array $readBack = [];
@@ -162,9 +165,11 @@ final class ScopeValueTyper implements ExpressionTypes
 		?OpenQuestions $questions = null,
 		?Container $container = null,
 		?AbsentSymbols $absentSymbols = null,
-		?DeclarationReads $declarationReads = null
+		?DeclarationReads $declarationReads = null,
+		?OpenResolutions $resolutions = null
 	)
 	{
+		$this->resolutions = $resolutions ?? new OpenResolutions();
 		$this->declarationReads = $declarationReads;
 		$this->absentSymbols = $absentSymbols;
 		$this->container = $container;
@@ -466,34 +471,9 @@ final class ScopeValueTyper implements ExpressionTypes
 		}
 
 		$within = $this->questions->context();
-		[$generation, $consulted, $variant, $cut, $taint] = $this->contextual[$memoKey][$within] ?? [null, [], null, [], []];
-		if ($generation === $this->questions->generation()) {
-			foreach (array_keys($consulted) as $question) {
-				$this->questions->ask($question);
-			}
-
-			$this->questions->reuse($cut);
-			$this->questions->taint($taint);
-
-			return [$variant, false];
-		}
-
-		foreach ($this->contextual[$memoKey] ?? [] as [$generation, $consulted, $variant, $cut, $taint]) {
-			if (
-				$generation === $this->questions->generation()
-				&& $this->questions->valid($taint)
-				&& $this->matchesHere($consulted + array_fill_keys($cut, true))
-			) {
-				foreach (array_keys($consulted + array_fill_keys($cut, true)) as $question) {
-					$this->questions->ask($question);
-				}
-
-				if ($taint !== []) {
-					$this->questions->taint($taint);
-				}
-
-				return [$variant, false];
-			}
+		$taken = $this->takeKept($memoKey, $within);
+		if ($taken !== null) {
+			return [$taken, false];
 		}
 
 		$source = file_get_contents($file);
@@ -540,7 +520,9 @@ final class ScopeValueTyper implements ExpressionTypes
 		$this->questions->enter("pass\0" . $memoKey, false);
 		$this->questions->computing('scope pass');
 		try {
-			[$computed, $stage] = $this->compute($file, $ast, $classLike, $top, $usingClass, $topStart);
+			[[$computed, $stage], $asked] = $this->resolutions->during(
+				fn (): array => $this->compute($file, $ast, $classLike, $top, $usingClass, $topStart),
+			);
 		} catch (Throwable $e) { // @codeCoverageIgnore only a configured bootstrap file failing throws here
 			$this->questions->leave(); // @codeCoverageIgnore only a configured bootstrap file failing throws here
 
@@ -551,8 +533,18 @@ final class ScopeValueTyper implements ExpressionTypes
 		$cut = $this->questions->lastCut();
 		$taint = $this->questions->lastTaint();
 
-		if ($computed !== null && !$this->questions->lastStorable()) {
-			$this->contextual[$memoKey][$within] = [$generation, $consulted, $computed, $cut, $taint];
+		$resolving = $this->resolutions->among($asked);
+		if ($computed !== null && ($resolving !== [] || !$this->questions->lastStorable())) {
+			$this->contextual[$memoKey][] = [
+				'generation' => $generation,
+				'within' => $within,
+				'consulted' => $consulted,
+				'variant' => $computed,
+				'cut' => $cut,
+				'taint' => $taint,
+				'asked' => $asked,
+				'resolving' => $resolving,
+			];
 
 			return [$computed, !$settled];
 		}
@@ -565,7 +557,7 @@ final class ScopeValueTyper implements ExpressionTypes
 			return [$this->bodies[$memoKey] = ['start' => $topStart, 'types' => [], 'files' => [$file], 'values' => []], false];
 		}
 
-		$asked = array_keys(QuestionCycles::closed($this->questions, $consulted));
+		$closed = array_keys(QuestionCycles::closed($this->questions, $consulted));
 		if ($this->cache !== null) {
 			$this->cache->writeContentAddressed($cacheKey, self::NODE_PREFIX . $file, [
 				'formatVersion' => self::FORMAT_VERSION,
@@ -573,11 +565,53 @@ final class ScopeValueTyper implements ExpressionTypes
 				'types' => $computed['types'],
 				'files' => $this->recordsOf($file, $computed['files']),
 				'values' => $computed['values'],
-				'consulted' => $asked,
+				'consulted' => $closed,
 			]);
 		}
 
-		return [$this->bodies[$memoKey] = $computed + ['consulted' => $asked], false];
+		return [$this->bodies[$memoKey] = $computed + ['consulted' => $closed], false];
+	}
+
+	/**
+	 * A kept pass that is the one walked here: the places it asked for are being resolved as they were, and either
+	 * what decides the cuts is the same or the questions it consulted are cut as they were.
+	 *
+	 * @return array{start: int, types: array<string, string>, files: list<string>, values: list<array{string, string, string}>}|null
+	 */
+	private function takeKept(string $memoKey, string $within): ?array
+	{
+		$generation = $this->questions->generation();
+		foreach ($this->contextual[$memoKey] ?? [] as $index => $kept) {
+			if ($kept['generation'] !== $generation) {
+				unset($this->contextual[$memoKey][$index]);
+
+				continue;
+			}
+
+			if ($this->resolutions->among($kept['asked']) !== $kept['resolving']) {
+				continue;
+			}
+
+			$consulted = $kept['consulted'];
+			if ($kept['within'] !== $within) {
+				$consulted += array_fill_keys($kept['cut'], true);
+				if (!$this->questions->valid($kept['taint']) || !$this->matchesHere($consulted)) {
+					continue;
+				}
+			}
+
+			foreach (array_keys($consulted) as $question) {
+				$this->questions->ask($question);
+			}
+
+			$this->questions->reuse($kept['cut']);
+			$this->questions->taint($kept['taint']);
+			$this->resolutions->take($kept['asked']);
+
+			return $kept['variant'];
+		}
+
+		return null;
 	}
 
 	/**

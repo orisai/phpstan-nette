@@ -1746,6 +1746,12 @@ the component tree's answers and the scope passes.
   (`RepeatedScopePassSpawnTest`, which also holds the types the same in either order of two forms and by workers). Every
   empty-initialised private array property of the forms, component-tree and Latte-bridge namespaces is listed in
   `AnswerMemoPropertiesTest` with why it is no memo or how it keeps these rules: a new one fails until its entry is written.
+- **Resolutions.** A type extension asked for the expression it is resolving leaves it to PHPStan, so what a scope pass
+  types depends on which of the expressions it asks for are being resolved around it, not on its questions alone. The
+  extensions a pass can re-enter keep what they resolve in `Support\ResolvingExpressions`; `Support\OpenResolutions`
+  notes what each pass asked for, the passes beneath it included. A kept pass is taken only where the same ones of them
+  are being resolved, and one walked with any of them resolved around it is not stored
+  (`ScopeValueTyperResolvedAroundTest`).
 - **The failure this prevents**: a missing `writeWiderThanRead` on a first run only. A template's `{form}` asked for the
   form first, the form's trace typed the `onSuccess` closure by a scope pass whose `$form->getValues()` asked for the
   same form again, and the cut's empty answer was kept for the process; a cold run read the pass from its store and

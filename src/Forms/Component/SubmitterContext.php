@@ -60,15 +60,18 @@ final class SubmitterContext
 			return $shape;
 		}
 
+		$this->model->getResolutions()->ask(self::class);
 		if (self::$resolving) {
 			return self::select($shape, []);
 		}
 
 		self::$resolving = true;
+		$this->model->getResolutions()->enter(self::class);
 		try {
 			return self::select($shape, $this->reach($shape, $submitters, $at, $scope));
 		} finally {
 			self::$resolving = false;
+			$this->model->getResolutions()->leave(self::class);
 		}
 	}
 
@@ -97,11 +100,17 @@ final class SubmitterContext
 	public function reachingAt(FormShape $shape, Expr $at, Scope $scope): array
 	{
 		$submitters = self::submitters($shape);
-		if ($submitters === [] || self::$resolving) {
+		if ($submitters === []) {
+			return [];
+		}
+
+		$this->model->getResolutions()->ask(self::class);
+		if (self::$resolving) {
 			return [];
 		}
 
 		self::$resolving = true;
+		$this->model->getResolutions()->enter(self::class);
 		try {
 			$reaching = [];
 			foreach ($this->reach($shape, $submitters, $at, $scope) as $key => $value) {
@@ -113,6 +122,7 @@ final class SubmitterContext
 			return $reaching;
 		} finally {
 			self::$resolving = false;
+			$this->model->getResolutions()->leave(self::class);
 		}
 	}
 

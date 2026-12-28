@@ -5,12 +5,14 @@ namespace Tests\OriPhpstan\Nette\Toolkit;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
 use OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
+use OriPhpstan\Nette\Support\OpenResolutions;
 use OriPhpstan\Trace\Facts\ScopeFeed;
 use OriPhpstan\Trace\Facts\ScopePass;
 use OriPhpstan\Trace\Facts\ScopeWalks;
 use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\FileRecords;
 use OriPhpstan\Trace\Support\InstalledPackages;
+use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
 use PhpParser\Parser as PhpParser;
 use PHPStan\Analyser\NodeScopeResolver;
@@ -34,7 +36,9 @@ final class ScopeValueTypers
 	public static function create(
 		Container $container,
 		?LatteAnalysisCache $cache = null,
-		?Parser $parser = null
+		?Parser $parser = null,
+		?OpenQuestions $questions = null,
+		?OpenResolutions $resolutions = null
 	): ScopeValueTyper
 	{
 		$parser ??= $container->getService('currentPhpVersionRichParser');
@@ -61,6 +65,12 @@ final class ScopeValueTypers
 			new ValueDependencyLog($collector),
 			new FileRecords(new FileHashes(), new InstalledPackages(), $phpParser, false),
 			$cache,
+			null,
+			$questions,
+			null,
+			null,
+			null,
+			$resolutions,
 		);
 	}
 

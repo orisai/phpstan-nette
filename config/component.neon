@@ -220,6 +220,7 @@ services:
 			enabled: @orisai.nette.configuration::get(component.enabled)
 			children: @orisai.nette.component.children
 			narrowings: tagged(orisai.nette.component.typeNarrowing)
+			resolutions: @orisai.nette.openResolutions
 			senders: OriPhpstan\Nette\Component\Tree\HandlerSenders(
 				parser: @orisai.trace.sharedRichParser
 				children: @orisai.nette.component.children

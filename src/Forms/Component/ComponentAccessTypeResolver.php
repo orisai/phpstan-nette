@@ -10,6 +10,8 @@ use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Support\NativeRead;
+use OriPhpstan\Nette\Support\OpenResolutions;
+use OriPhpstan\Nette\Support\ResolvingExpressions;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -21,7 +23,6 @@ use PHPStan\Type\ExpressionTypeResolverExtension;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use function count;
-use function spl_object_id;
 
 final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtension
 {
@@ -34,11 +35,17 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 
 	private FormShapes $shapes;
 
-	/** @var array<string, true> */
-	private array $resolving = [];
+	private ResolvingExpressions $resolving;
 
-	public function __construct(ConfigurationGuard $guard, bool $enabled, FormShapeCache $cache, FormShapes $shapes)
+	public function __construct(
+		ConfigurationGuard $guard,
+		bool $enabled,
+		FormShapeCache $cache,
+		FormShapes $shapes,
+		OpenResolutions $resolutions
+	)
 	{
+		$this->resolving = new ResolvingExpressions(self::class, $resolutions);
 		// Validated on first use: PHPStan builds type extensions before the reflection provider knows the analysed paths.
 		$this->guard = $guard;
 		$this->enabled = $enabled;
@@ -73,8 +80,7 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 			return null;
 		}
 
-		$guardKey = $scope->getFile() . '|' . spl_object_id($expr);
-		if (isset($this->resolving[$guardKey])) {
+		if ($this->resolving->has($expr, $scope)) {
 			return null;
 		}
 
@@ -85,7 +91,7 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 			return null;
 		}
 
-		$this->resolving[$guardKey] = true;
+		$this->resolving->add($expr, $scope);
 		try {
 			// Overrides only the bare IComponent phpstan-nette and the stub answer: a DynamicMethodReturnTypeExtension would be
 			// unioned with phpstan-nette's answer instead.
@@ -127,7 +133,7 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 
 			return $ownChild === null ? $would : new ObjectType($ownChild);
 		} finally {
-			unset($this->resolving[$guardKey]);
+			$this->resolving->remove($expr, $scope);
 		}
 	}
 

@@ -557,6 +557,11 @@ services:
 			files: @orisai.nette.tagFiles
 		autowired: false
 
+	# What type extensions are resolving, which a scope pass kept for its context must not depend on.
+	orisai.nette.openResolutions:
+		class: OriPhpstan\Nette\Support\OpenResolutions
+		autowired: false
+
 	# Template values typed by a per-body PHPStan scope pass, kept per body under the configuration's salt
 	# (docs/internals/latte.md#template-variables-assigned-in-php).
 	latteScopeValueTyper:
@@ -571,6 +576,7 @@ services:
 			fileRecords: @orisai.trace.fileRecords
 			absentSymbols: @orisai.trace.absentSymbols
 			declarationReads: @orisai.trace.declarationReads
+			resolutions: @orisai.nette.openResolutions
 		autowired: false
 
 	# The calls of each method name first-party code writes, read ahead per file and kept per content hash, joining a

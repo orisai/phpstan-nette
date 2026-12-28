@@ -122,18 +122,16 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				'parse facts of the files the analysed file runs, dropped with the next analysed file',
 			),
 			'Component/Tree/ComponentReadTypeResolver.php' => array_fill_keys(
-				['resolving', 'fromMixed'],
-				'resolving: the asks in progress of a resolution, empty between asks; fromMixed: a mark of the PHPStan walk of one file',
+				['fromMixed'],
+				'a mark of the PHPStan walk of one file',
 			),
 			'Component/Tree/HandlerSenders.php' => ['paths' => self::INPUT_ONLY],
 			'Component/Tree/OverriddenReads.php' => ['methods' => self::INPUT_ONLY],
-			'Forms/Component/ComponentAccessTypeResolver.php' => ['resolving' => self::IN_PROGRESS],
 			'Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php' => ['declaredReturnTypeNames' => self::INPUT_ONLY],
 			'Forms/Component/ContainerModel.php' => array_fill_keys(
 				['fileClassesCache', 'methodBodyNodeCache', 'ownerAndEnclosingCache'],
 				'parse caches of the current file (fileClassesCache, methodBodyNodeCache, ownerAndEnclosingCache)',
 			),
-			'Forms/Component/FormControlGetValueTypeResolver.php' => ['resolving' => self::IN_PROGRESS],
 			'Forms/Component/Subtypes.php' => array_fill_keys(['supertypes', 'known'], self::INPUT_ONLY),
 			'Forms/Tracing/AddConditions.php' => ['read' => self::PER_TRACE],
 			'Forms/Tracing/BodyPositions.php' => array_fill_keys(
@@ -241,7 +239,8 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 			),
 			'Latte/Bridge/Tracing/ScopeValueTyper.php' => array_fill_keys(
 				['bodies', 'contextual', 'places', 'readBack', 'parsed'],
-				'scope passes kept by the open questions\' rules (consulted questions, cuts, taint, context); the places of the bodies'
+				'scope passes kept by the open questions\' rules (consulted questions, cuts, taint, context) and by what is'
+					. ' resolved around them; the places of the bodies'
 					. ' of a file and a type string read back are input-only',
 			),
 			'Latte/Bridge/Tracing/TemplateEffects.php' => array_fill_keys(

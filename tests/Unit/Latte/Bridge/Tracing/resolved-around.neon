@@ -1,0 +1,21 @@
+includes:
+	- ../../../../../tests/extension.neon
+
+parameters:
+	customRulesetUsed: true
+	bootstrapFiles:
+		- ../../../../../tests/autoload.php
+	fileExtensions: [php, latte]
+	orisai:
+		nette:
+			latte:
+				enabled: true
+
+services:
+	answeredCallResolver:
+		class: Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Tracing\AnsweredCallResolver
+		arguments:
+			resolutions: @orisai.nette.openResolutions
+			questions: @orisai.trace.openQuestions
+		tags:
+			- phpstan.broker.expressionTypeResolverExtension
