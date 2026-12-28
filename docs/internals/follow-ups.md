@@ -312,6 +312,17 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Performance
 
+- **A body that fills a form and reads it back is walked twice** — the scope pass typing it asks for the form at the
+  read, and the form's trace asks for the types of the values the same body writes: the pass runs once inside itself, up
+  to that read left to PHPStan. The outer pass has typed what stands before the read, but giving those types to the
+  inner one makes them depend on which question ran first where one of them depends on the form. It pays only where a
+  body's types can be told to depend on no question — start at `ScopeValueTyper::compute()` (`$collected`) and
+  `OpenQuestions::lastConditions()`.
+- **The memos do not know what is being resolved around them** — a `QuestionMemo` value resting on a scope pass walked
+  with an expression resolved around it is kept as any other, only the pass itself is not
+  ([forms.md](forms.md#no-answer-depends-on-which-ran-first), "Resolutions"); no wrong type is known — make what a pass
+  asked for (`OpenResolutions`) one of the conditions of the core's `QuestionConditions`, and measure how many answers
+  of a first run are then computed again.
 - **Record the forked build's value dependencies exactly per lookup** — the forked pre-analysis build primes whole indexes. Where to start: `RegistrationIndex` priming, the realpath-normalised stub paths of `ResolvedAppendStore`.
 - **Per-process memo of traced bodies** — at most about 2 % of a first run; the design and what the core must offer are in [performance.md](performance.md#reuse-of-traced-bodies).
 - **A merged owner walk** — at most 1.1 % of a first run ([performance.md](performance.md#reuse-of-traced-bodies)).
