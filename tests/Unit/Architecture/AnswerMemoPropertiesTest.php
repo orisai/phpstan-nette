@@ -241,7 +241,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 			),
 			'Latte/Bridge/Tracing/ScopeValueTyper.php' => array_fill_keys(
 				['bodies', 'contextual', 'places', 'readBack', 'parsed'],
-				'scope passes kept by the open questions\' rules (consulted questions, cuts, taint); the places of the bodies'
+				'scope passes kept by the open questions\' rules (consulted questions, cuts, taint, context); the places of the bodies'
 					. ' of a file and a type string read back are input-only',
 			),
 			'Latte/Bridge/Tracing/TemplateEffects.php' => array_fill_keys(

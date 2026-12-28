@@ -122,7 +122,7 @@ final class ScopeValueTyper implements ExpressionTypes
 	/** @var array<string, array{start: int, types: array<string, string>, files: list<string>, values: list<array{string, string, string}>, consulted?: list<string>}> */
 	private array $bodies = [];
 
-	/** @var array<string, list<array{int, array<string, bool>, array{start: int, types: array<string, string>, files: list<string>, values: list<array{string, string, string}>}, list<string>, list<string>}>> */
+	/** @var array<string, array<string, array{int, array<string, bool>, array{start: int, types: array<string, string>, files: list<string>, values: list<array{string, string, string}>}, list<string>, list<string>}>> by what is open where it was computed (OpenQuestions::context()) */
 	private array $contextual = [];
 
 	/** @var array<string, list<array{kind: string, class: string|null, trait: bool, start: int, end: int, body: array{int, int}|null}>> */
@@ -465,6 +465,19 @@ final class ScopeValueTyper implements ExpressionTypes
 			return [$this->bodies[$memoKey], false];
 		}
 
+		$within = $this->questions->context();
+		[$generation, $consulted, $variant, $cut, $taint] = $this->contextual[$memoKey][$within] ?? [null, [], null, [], []];
+		if ($generation === $this->questions->generation()) {
+			foreach (array_keys($consulted) as $question) {
+				$this->questions->ask($question);
+			}
+
+			$this->questions->reuse($cut);
+			$this->questions->taint($taint);
+
+			return [$variant, false];
+		}
+
 		foreach ($this->contextual[$memoKey] ?? [] as [$generation, $consulted, $variant, $cut, $taint]) {
 			if (
 				$generation === $this->questions->generation()
@@ -539,7 +552,7 @@ final class ScopeValueTyper implements ExpressionTypes
 		$taint = $this->questions->lastTaint();
 
 		if ($computed !== null && !$this->questions->lastStorable()) {
-			$this->contextual[$memoKey][] = [$generation, $consulted, $computed, $cut, $taint];
+			$this->contextual[$memoKey][$within] = [$generation, $consulted, $computed, $cut, $taint];
 
 			return [$computed, !$settled];
 		}
