@@ -8,9 +8,9 @@ use OriPhpstan\Nette\Forms\Rule\FormTypeTagPlaceRule;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Rules\Rule;
 use ReflectionClass;
-use Tests\OriPhpstan\Nette\Doubles\Forms\Catalog\BrokenCatalog;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Catalog\ColorCatalog;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\TypeTag\BrokenCatalog;
 use function array_map;
 use function assert;
 
