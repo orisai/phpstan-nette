@@ -74,12 +74,31 @@ final class InferenceFormTypeTagRuleTest extends InferenceRuleTest
 			. ' declares ' . $declared . ', but its choice tags read ' . $read . '.';
 	}
 
+	private static function malformed(string $tag, string $class, string $reason): string
+	{
+		return 'Malformed @orisai-nette-form-' . $tag . ' on ' . self::Namespace . $class . ': ' . $reason
+			. '; the grammar is @orisai-nette-form-' . $tag . ($tag === 'choice' ? ' single|multi <keyType>.' : ' <type> [of <bound>].');
+	}
+
 	public function testAMalformedBoundIsReportedWhereWritten(): void
 	{
 		$this->analyse(
 			array_map(
 				static fn (string $name): string => __DIR__ . '/Fixtures/Rule/TypeTag/' . $name . '.php',
-				['BoundMissing', 'BoundMissingInline', 'BoundUnknown', 'OutsideBound', 'WriteOutsideBound', 'NoType', 'Bounded'],
+				[
+					'BoundMissing',
+					'BoundMissingInline',
+					'BoundUnknown',
+					'OutsideBound',
+					'WriteOutsideBound',
+					'NoType',
+					'Bounded',
+					'TypeMissing',
+					'TypeUnknown',
+					'ChoiceArityMissing',
+					'ChoiceNoType',
+					'ChoiceUnknown',
+				],
 			),
 			[
 				['Malformed @orisai-nette-form-read-type on ' . self::Namespace . 'BoundMissingInline: ' . self::NoBound, 6],
@@ -104,6 +123,20 @@ final class InferenceFormTypeTagRuleTest extends InferenceRuleTest
 						. ' its own bound int.',
 					9,
 				],
+				[self::malformed('choice', 'ChoiceArityMissing', 'it names no arity with a key type'), 8],
+				[self::malformed('choice', 'ChoiceNoType', 'array<int is no type'), 8],
+				[
+					'The key type of @orisai-nette-form-choice on ' . self::Namespace . 'ChoiceUnknown names class App\Nope,'
+						. ' which does not exist; write it as a fully qualified name.',
+					8,
+				],
+				[
+					'The type of @orisai-nette-form-read-type on ' . self::Namespace . 'TypeUnknown names class App\Nope,'
+						. ' which does not exist; write it as a fully qualified name.',
+					8,
+				],
+				[self::malformed('read-type', 'TypeMissing', 'it names no type'), 9],
+				[self::malformed('write-type', 'TypeMissing', 'it names no type'), 9],
 			],
 		);
 	}

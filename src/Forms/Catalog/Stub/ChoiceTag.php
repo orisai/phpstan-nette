@@ -19,6 +19,8 @@ use function preg_match;
 final class ChoiceTag implements ClassTag
 {
 
+	public const Name = '@orisai-nette-form-choice';
+
 	public const Pattern = '/@orisai-nette-form-choice[^\S\n]+(single|multi)[^\S\n]+(\S+)/';
 
 	private ControlAnnotationValueTypeReader $reader;
@@ -30,7 +32,7 @@ final class ChoiceTag implements ClassTag
 
 	public function getName(): string
 	{
-		return '@orisai-nette-form-choice';
+		return self::Name;
 	}
 
 	public function getIdentifierPrefix(): string
@@ -53,7 +55,9 @@ final class ChoiceTag implements ClassTag
 
 	public function valueOf(string $docComment, ClassReflection $writtenOn): ?TagValue
 	{
-		return preg_match(self::Pattern, $docComment, $m) === 1 ? new TextValue($m[1] . ' ' . $m[2]) : null;
+		$choice = $this->reader->choiceOf($docComment);
+
+		return $choice === null ? null : new TextValue($choice[0] . ' ' . $choice[1]);
 	}
 
 	public function incompatibility(TagValue $override, TagValue $overridden, ClassReflection $subclass): ?string

@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Catalog\Stub;
 
-use OriPhpstan\Nette\Support\Tag\BoundedClassTag;
+use OriPhpstan\Nette\Support\Tag\ClassTag;
 use OriPhpstan\Nette\Support\Tag\TagPart;
 use OriPhpstan\Nette\Support\Tag\TagValue;
 use PHPStan\Reflection\ClassReflection;
@@ -12,9 +12,9 @@ use function preg_match;
 
 /**
  * The write-type tag of a control class, a type and an optional bound: the value `setValue()` accepts; a subclass
- * accepts any type, or one within the nearest bound above it, narrower only with a read type of its own.
+ * accepts the type or more, or one within the bound where one is declared, narrower only with a read type of its own.
  */
-final class WriteTypeTag implements BoundedClassTag
+final class WriteTypeTag implements ClassTag
 {
 
 	public const Name = '@orisai-nette-form-write-type';
@@ -54,41 +54,23 @@ final class WriteTypeTag implements BoundedClassTag
 	public function incompatibility(TagValue $override, TagValue $overridden, ClassReflection $subclass): ?string
 	{
 		assert($override instanceof TypeTagValue && $overridden instanceof TypeTagValue);
-		if ($overridden->getBound() === null) {
-			return null;
-		}
-
-		$outside = $this->outsideBound($override, $overridden);
-		if ($outside !== null) {
-			return $outside;
-		}
-
+		$bound = $overridden->getBound();
+		$type = $override->getType();
 		$parentType = $overridden->getType();
-		if (
-			!$override->getType()->isSuperTypeOf($parentType)->yes()
-			&& !$this->reader->declaresOwnReadType($subclass)
-		) {
-			return 'it accepts less than ' . $parentType->describe(VerbosityLevel::precise())
-				. ', so it must declare a ' . ReadTypeTag::Name . ' of its own';
+		$ownBound = $override->getBound();
+		if ($bound === null) {
+			$written = $parentType->describe(VerbosityLevel::precise());
+			if (!$type->isSuperTypeOf($parentType)->yes()) {
+				return 'it accepts ' . $type->describe(VerbosityLevel::precise())
+					. ', where a caller holding the class writes ' . $written;
+			}
+
+			return $ownBound === null
+				? null
+				: 'its bound ' . $ownBound->describe(VerbosityLevel::precise())
+					. ' would let a subclass accept less than ' . $written . ', what a caller holding the class writes';
 		}
 
-		return null;
-	}
-
-	public function hasBound(TagValue $value): bool
-	{
-		assert($value instanceof TypeTagValue);
-
-		return $value->getBound() !== null;
-	}
-
-	public function outsideBound(TagValue $value, TagValue $bounding): ?string
-	{
-		assert($value instanceof TypeTagValue && $bounding instanceof TypeTagValue);
-		$bound = $bounding->getBound();
-		assert($bound !== null);
-		$type = $value->getType();
-		$ownBound = $value->getBound();
 		if (!$bound->isSuperTypeOf($type)->yes()) {
 			return 'it accepts ' . $type->describe(VerbosityLevel::precise()) . ', outside the bound '
 				. $bound->describe(VerbosityLevel::precise());
@@ -97,6 +79,11 @@ final class WriteTypeTag implements BoundedClassTag
 		if ($ownBound !== null && !$bound->isSuperTypeOf($ownBound)->yes()) {
 			return 'its bound ' . $ownBound->describe(VerbosityLevel::precise()) . ' lies outside the bound '
 				. $bound->describe(VerbosityLevel::precise());
+		}
+
+		if (!$type->isSuperTypeOf($parentType)->yes() && !$this->reader->declaresOwnReadType($subclass)) {
+			return 'it accepts less than ' . $parentType->describe(VerbosityLevel::precise())
+				. ', so it must declare a ' . ReadTypeTag::Name . ' of its own';
 		}
 
 		return null;

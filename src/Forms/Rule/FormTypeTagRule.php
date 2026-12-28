@@ -18,8 +18,8 @@ use function sprintf;
 use function strpos;
 
 /**
- * Reports a type tag of a class the reader refuses where written (a bound missing, naming an unknown class, or not
- * containing the type) and a read type its choice tags contradict.
+ * Reports a type or choice tag of a class the reader refuses where written (a type missing or unknown, a bound not
+ * containing it) and a read type its choice tags contradict.
  *
  * @implements Rule<InClassNode>
  */
@@ -60,12 +60,14 @@ final class FormTypeTagRule implements Rule
 		}
 
 		$errors = [];
+		$text = $docComment->getText();
+		$class = $node->getClassReflection()->getName();
+		$violations = [$this->reader->choiceViolation($text, $class)];
 		foreach ([ReadTypeTag::Name, WriteTypeTag::Name, ChoiceOpenTag::Name] as $tagName) {
-			$violation = $this->reader->typeTagViolation(
-				$tagName,
-				$docComment->getText(),
-				$node->getClassReflection()->getName(),
-			);
+			$violations[] = $this->reader->typeTagViolation($tagName, $text, $class);
+		}
+
+		foreach ($violations as $violation) {
 			if ($violation !== null) {
 				$errors[] = RuleErrorBuilder::message($violation)
 					->identifier('orisai.nette.forms.malformed')

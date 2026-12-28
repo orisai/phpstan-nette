@@ -245,8 +245,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   of the package is prefixed `orisai-nette-`, like its configuration keys; a method tag is inherited by an override, a
   class tag by a subclass from its parent class and interfaces, and an own tag incompatible with an inherited one is
   reported (`orisai.nette.forms.incompatibleTagOverride`); a read type with a bound
-  (`@orisai-nette-form-read-type int of mixed`) lets a subclass specialise it, a write type is specialised freely or
-  within its bound, which holds for every class below
+  (`@orisai-nette-form-read-type int of mixed`) lets a subclass specialise it, read and write types without
+  one are fixed for every class below; a type or choice tag where nothing reads it, or written twice, is reported
+  (`orisai.nette.forms.misplacedTag`, `orisai.nette.forms.duplicateTag`)
 - Forms: debugging functions `dumpComponent()`, `assertComponent()`, `dumpFormValues()`, `assertFormValues()`
 - Components: debugging function `dumpComponentAdds()`, every reason what may add a child to an object of a container class
 - Tracing: the tracing core is the package orisai/phpstan-trace (`OriPhpstan\Trace\`), which this one requires; without

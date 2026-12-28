@@ -3,9 +3,9 @@
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\ClassTag;
 
 /**
- * @orisai-nette-form-write-type array<int
+ * @orisai-nette-form-write-type int
  */
-class WritesMalformed extends WritesWithin
+class WritesIntBelowNumbers extends WritesNumbersOverInt
 {
 
 }

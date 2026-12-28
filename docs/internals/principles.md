@@ -827,18 +827,15 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
   is no wizard.
 - **A bound lets a subclass specialise a type tag** (`@orisai-nette-form-read-type <type> of <bound>`, also on
   `write-type`). With one a subclass's type and its own bound lie within the bound, either way, and a subclass
-  narrowing the write type declares its own read type, as what it is written reads back. A read type without one is an
-  output: a subclass only narrows it. A type outside its own bound, a bound naming no type or an unknown class, is
-  malformed where written (`FormTypeTagRule`) and not in effect.
-- **A write type without a bound is specialised freely** (`WriteTypeTag::incompatibility()`): a subclass accepts any
-  type, narrower or another one, with or without a bound or a read type of its own. A control's value type is in
-  practice a parameter of its class (a `TextInput` made to hold `int`), so this departs from substitutability on
-  purpose. A value contradicting the type in effect at the control's class is reported whatever the parents declare
-  (`orisai.nette.forms.writeType`).
-- **The bound of a write type holds for every class below it** (`BoundedClassTag`, `InheritedTags::boundsAbove()`), as
-  a template's does for every argument further down: a type declared without a bound, or not valid, leaves the bound
-  above it in force, one of the class's own stands for it, itself within it, and the bounds of several ancestors hold
-  together. The bound of a read type needs no such walk, as each class without one is a limit within it.
+  narrowing the write type declares its own read type, as what it is written reads back. A type outside its own bound,
+  a type or a bound missing, not parsing or naming an unknown class is malformed where written (`FormTypeTagRule`) and not in effect.
+- **A type without a bound is fixed for every class below** (`ReadTypeTag`, `WriteTypeTag`), as an argument a class
+  gives its parent's template is: a subclass may only read less or accept more, and what it then declares holds below
+  it. A class meant to be specialised says so with a bound, `of mixed` for any type. A bound under a fixed write type
+  is refused too: it would let a class further down accept less. The nearest declaration
+  decides: a wider type below a fixed one may leave the bound above both. A built-in control declares no write type, so a
+  `TextInput` may be made to hold `int`. A value contradicting the type in effect at the control's class is reported
+  whatever the parents declare (`orisai.nette.forms.writeType`).
 - **What PHPStan does with a class template**, which the type tags are measured against (`<type> of <bound>` is
   `@template T of <bound> = <type>`, a type alone `@extends Parent<type>`):
 
@@ -852,8 +849,13 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
   | covariant, contravariant template | the same bound checks; only what is assignable to it differs |
   | several interfaces | each bound is checked; signatures that disagree are reported at the class implementing them |
 
-  The tags depart from it in two places: a type alone is specialised freely below (a write type), and a class without
-  the tag passes on the bound it inherits.
+  The tags depart from it on purpose in two places. A class without the tag passes on the type and the bound it
+  inherits, so a plain base class between two controls changes nothing. A bound under a fixed write type is refused,
+  where PHPStan accepts a new template over a fixed parameter, although a caller holding the parent then breaks it.
+- **A type or choice tag is reported where nothing reads it** (`FormTypeTagPlaceRule`): on a class that is no control,
+  a trait, a member or a function (`misplacedTag`), and written twice in a docblock (`duplicateTag`); only a tag opening
+  a docblock line counts, a mention in a sentence does not. An interface may carry it for the controls implementing it,
+  a method of a configured catalog a read type.
 - **Every tag the library reads is a method or class tag, or is listed as none** (`EveryTagIsCheckedTest`), so a new
   tag states its compatibility.
 

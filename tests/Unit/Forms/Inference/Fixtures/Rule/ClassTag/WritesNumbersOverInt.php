@@ -3,10 +3,9 @@
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\ClassTag;
 
 /**
- * @orisai-nette-form-read-type int
- * @orisai-nette-form-write-type int of int
+ * @orisai-nette-form-write-type float|int
  */
-class WritesIntOfInt extends WritesWithin
+class WritesNumbersOverInt extends WritesIntWithOwnRead
 {
 
 }

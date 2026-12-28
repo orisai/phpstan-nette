@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Catalog\Stub;
 
 use Nette\ComponentModel\IComponent;
+use Nette\Forms\Control;
 use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
 use OriPhpstan\Nette\Forms\Catalog\BuiltInModifiers;
 use OriPhpstan\Nette\Forms\Catalog\ChoiceModel;
@@ -59,7 +60,17 @@ final class ControlAnnotationValueTypeReader
 	/**
 	 * A type tag's operands: the type, then `of` with the bound a subclass may specialise the type within.
 	 */
-	private const TYPE_TAG_OPERANDS = '[^\S\n]+(\S+)(?:[^\S\n]+(of)(?![\w-])(?:[^\S\n]+(?!\*/)(\S+))?)?';
+	private const TYPE_TAG_OPERANDS = '[^\S\n]+(?!\*/)(\S+)(?:[^\S\n]+(of)(?![\w-])(?:[^\S\n]+(?!\*/)(\S+))?)?';
+
+	/** The start of a docblock line, before a tag opening it. */
+	private const LINE_START = '~^[^\S\n]*(?:/\*\*+|\*)?[^\S\n]*';
+
+	private const TYPE_TAGS = [
+		ReadTypeTag::Name,
+		WriteTypeTag::Name,
+		ChoiceTag::Name,
+		ChoiceOpenTag::Name,
+	];
 
 	private const WRITE_SPEC_TAG = '/@orisai-nette-form-write-spec\s+(\S+)/';
 
@@ -428,7 +439,12 @@ final class ControlAnnotationValueTypeReader
 	private function parseTypeTag(string $tagName, string $docComment): ?array
 	{
 		if (preg_match('~' . preg_quote($tagName, '~') . self::TYPE_TAG_OPERANDS . '~', $docComment, $m) !== 1) {
-			return null;
+			return self::countOf($tagName, $docComment) === 0
+				? null
+				: [
+					'value' => null,
+					'violation' => 'Malformed %s: it names no type; the grammar is ' . $tagName . ' <type> [of <bound>].',
+				];
 		}
 
 		$type = $this->resolveOrNull($m[1]);
@@ -438,6 +454,11 @@ final class ControlAnnotationValueTypeReader
 				'violation' => 'Malformed %s: ' . $m[1] . ' is no type; the grammar is ' . $tagName
 					. ' <type> [of <bound>].',
 			];
+		}
+
+		$unknown = $this->unknownClassViolation('type', $type);
+		if ($unknown !== null) {
+			return ['value' => null, 'violation' => $unknown];
 		}
 
 		if (($m[2] ?? '') === '') {
@@ -460,14 +481,9 @@ final class ControlAnnotationValueTypeReader
 			];
 		}
 
-		foreach ($bound->getReferencedClasses() as $class) {
-			if (!$this->reflectionProvider->hasClass($class)) {
-				return [
-					'value' => null,
-					'violation' => 'The bound of %s names class ' . $class
-						. ', which does not exist; write it as a fully qualified name.',
-				];
-			}
+		$unknown = $this->unknownClassViolation('bound', $bound);
+		if ($unknown !== null) {
+			return ['value' => null, 'violation' => $unknown];
 		}
 
 		if (!$bound->isSuperTypeOf($type)->yes()) {
@@ -479,6 +495,121 @@ final class ControlAnnotationValueTypeReader
 		}
 
 		return ['value' => new TypeTagValue($m[1], $type, $bound), 'violation' => null];
+	}
+
+	/**
+	 * @return string|null a format with the tag and its class
+	 */
+	private function unknownClassViolation(string $part, Type $type): ?string
+	{
+		foreach ($type->getReferencedClasses() as $class) {
+			if (!$this->reflectionProvider->hasClass($class)) {
+				return 'The ' . $part . ' of %s names class ' . $class
+					. ', which does not exist; write it as a fully qualified name.';
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * The arity and the key type of a choice tag written in a docblock.
+	 *
+	 * @return array{string, string}|null null where the tag is not written or not valid
+	 */
+	public function choiceOf(string $docComment): ?array
+	{
+		return preg_match(ChoiceTag::Pattern, $docComment, $m) === 1 && $this->choiceKeysViolation($m[2]) === null
+			? [$m[1], $m[2]]
+			: null;
+	}
+
+	/**
+	 * Why the choice tag written in a docblock is not valid.
+	 *
+	 * @param string $origin the class writing it
+	 * @return string|null null where it is valid or not written
+	 */
+	public function choiceViolation(string $docComment, string $origin): ?string
+	{
+		if (self::countOf(ChoiceTag::Name, $docComment) === 0) {
+			return null;
+		}
+
+		$violation = preg_match(ChoiceTag::Pattern, $docComment, $m) === 1
+			? $this->choiceKeysViolation($m[2])
+			: 'Malformed %s: it names no arity with a key type; the grammar is ' . ChoiceTag::Name
+				. ' single|multi <keyType>.';
+
+		return $violation === null ? null : sprintf($violation, ChoiceTag::Name . ' on ' . $origin);
+	}
+
+	/**
+	 * @return string|null a format with the tag and its class
+	 */
+	private function choiceKeysViolation(string $keys): ?string
+	{
+		$type = $this->resolveOrNull($keys);
+
+		return $type === null
+			? 'Malformed %s: ' . $keys . ' is no type; the grammar is ' . ChoiceTag::Name . ' single|multi <keyType>.'
+			: $this->unknownClassViolation('key type', $type);
+	}
+
+	/**
+	 * How many lines of a docblock each type or choice tag opens.
+	 *
+	 * @return array<string, int> only the tags written
+	 */
+	public function typeTagCounts(string $docComment): array
+	{
+		$counts = [];
+		foreach (self::TYPE_TAGS as $tag) {
+			$count = self::countOf($tag, $docComment);
+			if ($count > 0) {
+				$counts[$tag] = $count;
+			}
+		}
+
+		return $counts;
+	}
+
+	private static function countOf(string $tagName, string $docComment): int
+	{
+		return (int) preg_match_all(
+			self::LINE_START . preg_quote($tagName, '~') . '(?![\w-])~m',
+			$docComment,
+		);
+	}
+
+	/**
+	 * Why a type or choice tag written on a class is read nowhere.
+	 */
+	public function typeTagMisplacement(string $tagName, ClassReflection $class): ?string
+	{
+		if ($class->isInterface()) {
+			return null;
+		}
+
+		if (!$class->is(Control::class)) {
+			return $class->getDisplayName() . ' is no ' . Control::class;
+		}
+
+		return $tagName === ChoiceOpenTag::Name && $this->choiceModelForClass($class->getName()) === null
+			? $class->getDisplayName() . ' has no valid ' . ChoiceTag::Name . ', own or inherited'
+			: null;
+	}
+
+	/** Whether the methods of the class describe `add*` methods. */
+	public function isCatalog(ClassReflection $class): bool
+	{
+		foreach ([FormValueTypeCatalog::class, ...$this->catalogs] as $catalog) {
+			if (strtolower(ltrim($catalog, '\\')) === strtolower($class->getName())) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private function resolveOrNull(string $type): ?Type

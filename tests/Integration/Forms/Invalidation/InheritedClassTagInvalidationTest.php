@@ -57,13 +57,16 @@ final class InheritedClassTagInvalidationTest extends FormsInvalidationMatrixCas
 				[
 					'mutate' => $write('TagWrites', '\Nette\Forms\Controls\BaseControl', 'string of int|string'),
 					'expect' => [self::Outside, $this->valuesDump(19, 'name: int', 'TagConsumer.php')],
-					'reanalysed' => ['TagWrites.php', 'TagWritesFloat.php', 'TagWritesInt.php'],
+					'reanalysed' => ['TagUntagged.php', 'TagWrites.php', 'TagWritesFloat.php'],
 				],
 			],
 			static function (InvalidationScenario $scenario) use ($write): void {
 				$write('TagWrites', '\Nette\Forms\Controls\BaseControl', 'string of float|int|string')($scenario);
-				$write('TagWritesInt', 'TagWrites', 'int')($scenario);
-				$write('TagWritesFloat', 'TagWritesInt', 'float')($scenario);
+				$scenario->write(
+					'TagUntagged.php',
+					"<?php declare(strict_types = 1);\n\nclass TagUntagged extends TagWrites\n{\n\n}\n",
+				);
+				$write('TagWritesFloat', 'TagUntagged', 'float')($scenario);
 			},
 			[$this->valuesDump(19, 'name: int', 'TagConsumer.php')],
 		);

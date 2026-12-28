@@ -3,9 +3,9 @@
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\ClassTag;
 
 /**
- * @orisai-nette-form-write-type string
+ * @orisai-nette-form-write-type float
  */
-class WritesStringOverIntBound extends WritesIntOfInt
+class WritesFloatBelowUntagged extends WritesUntagged
 {
 
 }

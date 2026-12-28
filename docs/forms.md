@@ -96,7 +96,9 @@ $values[$name];                    // mixed, also on an ArrayHash
 | A tag of an override or a subclass incompatible with the tag of what it overrides or extends | `orisai.nette.forms.incompatibleTagOverride` | a caller holding the parent relies on the parent's tag |
 | An override or a subclass without the tag inheriting tags that disagree | `orisai.nette.forms.conflictingInheritedTags` | declare one compatible with each |
 | `@orisai-nette-form-read-type` of a choice control that differs from what its choice tags read | `orisai.nette.forms.choiceTypeContradiction` | declare the keys in `@orisai-nette-form-choice` |
-| `@orisai-nette-form-adds` that does not parse, a bound (`of`) of a read, write or `choice-open` type that is missing, names an unknown class or does not contain the type | `orisai.nette.forms.malformed` | |
+| `@orisai-nette-form-adds` or `choice` that does not parse; a read, write, `choice-open` or key type, or a bound (`of`), that is missing, does not parse or names an unknown class; a type outside its bound | `orisai.nette.forms.malformed` | |
+| `read-type`, `write-type`, `choice` or `choice-open` where nothing reads it: on a class that is no control, a trait, a member or a function, `choice-open` without a `choice` | `orisai.nette.forms.misplacedTag` | write it on the control class or an interface it implements |
+| One of these tags twice in one docblock | `orisai.nette.forms.duplicateTag` | only the first is in effect |
 | `@orisai-nette-form-adds` naming no parameter / a parameter twice | `orisai.nette.forms.unknownParameter`, `orisai.nette.forms.duplicateParameter` | |
 | `@orisai-nette-form-adds` class that does not exist / is no component | `orisai.nette.forms.unknownControlClass`, `orisai.nette.forms.invalidControlClass` | write it fully qualified |
 | `@orisai-nette-form-adds` without a class and a usable return type / contradicting it | `orisai.nette.forms.missingControlClass`, `orisai.nette.forms.returnTypeContradiction` | |
@@ -156,18 +158,22 @@ class and the interfaces; a subclass's own tag is in effect and must fit the par
 | Tag | A subclass's own tag |
 |---|---|
 | `read-type` | reads a type within the parent's, or within its bound |
-| `write-type` | accepts any type where the parent's has no bound; else a type within the bound, a narrower one with a `read-type` of its own; the nearest bound above holds, also below a class declaring none |
+| `write-type` | accepts the parent's type or more, or a type within its bound, a narrower one with a `read-type` of its own |
 | `choice` | keeps `single` or `multi`, takes keys within the parent's |
 | `choice-open` | reads free input within the parent's type, or within its bound |
 | `replicator` | keeps the factory argument, names the class or a subclass |
 | `wizard` | keeps the step prefix |
 
-A bound lets a subclass specialise a read type: `TextInput` reads `string of mixed`, so a subclass may read any type. A
-bound of a write type limits what a subclass may accept. A subclass's own bound lies within its parent's.
+A type alone is fixed for every subclass, which may only read less or accept more. `of <bound>` lets a subclass choose
+another type within the bound; write `of mixed` on a control meant to hold anything. A subclass's own bound lies within
+its parent's, and a class without the tag hands on its parent's type and bound.
 
 ```php
-/** @orisai-nette-form-write-type string of int|string */
-class CodeInput extends BaseControl
+/**
+ * @orisai-nette-form-read-type string of mixed
+ * @orisai-nette-form-write-type string of mixed
+ */
+class ValueInput extends BaseControl // made to be specialised
 {
 }
 
@@ -175,15 +181,17 @@ class CodeInput extends BaseControl
  * @orisai-nette-form-read-type int
  * @orisai-nette-form-write-type int
  */
-class NumberInput extends CodeInput // right: int lies within int|string
+class NumberInput extends ValueInput // right, and fixed from here on
 {
 }
 
 /** @orisai-nette-form-write-type float */
-final class PriceInput extends NumberInput // reported: outside the bound of CodeInput
+final class PriceInput extends NumberInput // reported: a caller holding NumberInput writes int
 {
 }
 ```
+
+`TextInput` reads `string of mixed` and declares no write type, so a subclass may hold any type:
 
 ```php
 /** @orisai-nette-form-read-type int */
