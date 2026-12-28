@@ -27,6 +27,7 @@ use OriPhpstan\Trace\Support\DeclarationReads;
 use OriPhpstan\Trace\Support\FileRecords;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
+use OriPhpstan\Trace\Support\QuestionConditions;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Stmt;
@@ -123,7 +124,7 @@ final class ScopeValueTyper implements ExpressionTypes
 	/** @var array<string, array{start: int, types: array<string, string>, files: list<string>, values: list<array{string, string, string}>, consulted?: list<string>}> */
 	private array $bodies = [];
 
-	/** @var array<string, array<int, array{generation: int, within: string, consulted: array<string, bool>, variant: array{start: int, types: array<string, string>, files: list<string>, values: list<array{string, string, string}>}, cut: list<string>, taint: list<string>, asked: array<string, true>, resolving: list<string>}>> */
+	/** @var array<string, list<array{conditions: QuestionConditions, consulted: array<string, bool>, variant: array{start: int, types: array<string, string>, files: list<string>, values: list<array{string, string, string}>}, cut: list<string>, taint: list<string>, asked: array<string, true>, resolving: list<string>}>> */
 	private array $contextual = [];
 
 	/** @var array<string, list<array{kind: string, class: string|null, trait: bool, start: int, end: int, body: array{int, int}|null}>> */
@@ -470,8 +471,7 @@ final class ScopeValueTyper implements ExpressionTypes
 			return [$this->bodies[$memoKey], false];
 		}
 
-		$within = $this->questions->context();
-		$taken = $this->takeKept($memoKey, $within);
+		$taken = $this->takeKept($memoKey);
 		if ($taken !== null) {
 			return [$taken, false];
 		}
@@ -516,7 +516,6 @@ final class ScopeValueTyper implements ExpressionTypes
 
 		$ast ??= $this->parser->parseFile($file);
 		[$classLike, $top] = $place === null ? [null, null] : self::nodesAt($ast, $topStart);
-		$generation = $this->questions->generation();
 		$this->questions->enter("pass\0" . $memoKey, false);
 		$this->questions->computing('scope pass');
 		try {
@@ -532,19 +531,21 @@ final class ScopeValueTyper implements ExpressionTypes
 		[$settled, $consulted] = OutsideStratum::leave($this->questions);
 		$cut = $this->questions->lastCut();
 		$taint = $this->questions->lastTaint();
+		$conditions = $this->questions->lastConditions();
 
 		$resolving = $this->resolutions->among($asked);
 		if ($computed !== null && ($resolving !== [] || !$this->questions->lastStorable())) {
-			$this->contextual[$memoKey][] = [
-				'generation' => $generation,
-				'within' => $within,
-				'consulted' => $consulted,
-				'variant' => $computed,
-				'cut' => $cut,
-				'taint' => $taint,
-				'asked' => $asked,
-				'resolving' => $resolving,
-			];
+			if ($conditions !== null) {
+				$this->contextual[$memoKey][] = [
+					'conditions' => $conditions,
+					'consulted' => $consulted,
+					'variant' => $computed,
+					'cut' => $cut,
+					'taint' => $taint,
+					'asked' => $asked,
+					'resolving' => $resolving,
+				];
+			}
 
 			return [$computed, !$settled];
 		}
@@ -573,34 +574,23 @@ final class ScopeValueTyper implements ExpressionTypes
 	}
 
 	/**
-	 * A kept pass that is the one walked here: the places it asked for are being resolved as they were, and either
-	 * what decides the cuts is the same or the questions it consulted are cut as they were.
+	 * A kept pass that is the one walked here: what decided its cuts is the same, and the places it asked for are being
+	 * resolved as they were.
 	 *
 	 * @return array{start: int, types: array<string, string>, files: list<string>, values: list<array{string, string, string}>}|null
 	 */
-	private function takeKept(string $memoKey, string $within): ?array
+	private function takeKept(string $memoKey): ?array
 	{
-		$generation = $this->questions->generation();
-		foreach ($this->contextual[$memoKey] ?? [] as $index => $kept) {
-			if ($kept['generation'] !== $generation) {
-				unset($this->contextual[$memoKey][$index]);
-
+		foreach ($this->contextual[$memoKey] ?? [] as $kept) {
+			if (
+				!$this->questions->holds($kept['conditions'])
+				|| $this->resolutions->among($kept['asked']) !== $kept['resolving']
+			) {
 				continue;
 			}
 
-			if ($this->resolutions->among($kept['asked']) !== $kept['resolving']) {
-				continue;
-			}
-
-			$consulted = $kept['consulted'];
-			if ($kept['within'] !== $within) {
-				$consulted += array_fill_keys($kept['cut'], true);
-				if (!$this->questions->valid($kept['taint']) || !$this->matchesHere($consulted)) {
-					continue;
-				}
-			}
-
-			foreach (array_keys($consulted) as $question) {
+			$this->questions->assume($kept['conditions']);
+			foreach ($kept['consulted'] as $question => $_) {
 				$this->questions->ask($question);
 			}
 
@@ -621,27 +611,16 @@ final class ScopeValueTyper implements ExpressionTypes
 	 */
 	private function answersHere(array $consulted): bool
 	{
+		$uncut = [];
 		foreach ($consulted as $key) {
-			if (!is_string($key) || $this->questions->isCut($key)) {
+			if (!is_string($key)) {
 				return false;
 			}
+
+			$uncut[$key] = false;
 		}
 
-		return true;
-	}
-
-	/**
-	 * @param array<string, bool> $consulted
-	 */
-	private function matchesHere(array $consulted): bool
-	{
-		foreach ($consulted as $key => $cut) {
-			if ($this->questions->isCut($key) !== $cut) {
-				return false;
-			}
-		}
-
-		return true;
+		return $this->questions->areCutAs($uncut);
 	}
 
 	/**

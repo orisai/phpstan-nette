@@ -1737,12 +1737,12 @@ the component tree's answers and the scope passes.
 - **Memos.** A reader keeps no answer of its own (`ContainerModel`). Every other in-process memo of a value derived from
   an answer (the traces, a handler's seeds, a replicator's rows, `LatteForms\FormPairing`) is a
   `Tracing\Support\QuestionMemo`: a value computed with nothing cut beneath it and not provisional is kept for the
-  process, any other only within its generation and where the questions it consulted are cut as they were, and taking
-  it asks those questions again so the asking frame records the cuts as a fresh computation would. A scope pass is also
-  taken where exactly the same questions and guards are open and the same cycles known (`OpenQuestions::context()`,
-  [why it is the pass walking it there gives](https://github.com/orisai/phpstan-trace/blob/v1.x/docs/internals/tracing.md)):
-  the cuts recorded beneath a pass include those of a cycle entered inside it, which nothing cuts when the pass is asked
-  again, so matching the cuts alone walks a helper's body once for every read of the form it fills
+  process, any other for wherever the questions and guards it read, those of the values beneath it included, are cut as
+  they were and form the same cycles (`OpenQuestions::lastConditions()`,
+  [why it is the value computed there](https://github.com/orisai/phpstan-trace/blob/v1.x/docs/internals/tracing.md)),
+  and taking it asks the questions again so the asking frame records the cuts as a fresh computation would. A scope pass
+  is taken by the same rule: comparing everything open around it instead walks a body once more for every question
+  opened on the way to it, and comparing only the cuts recorded beneath it once for every read of the form a helper fills
   (`RepeatedScopePassSpawnTest`, which also holds the types the same in either order of two forms and by workers). Every
   empty-initialised private array property of the forms, component-tree and Latte-bridge namespaces is listed in
   `AnswerMemoPropertiesTest` with why it is no memo or how it keeps these rules: a new one fails until its entry is written.
