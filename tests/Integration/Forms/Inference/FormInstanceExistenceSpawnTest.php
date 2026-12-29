@@ -591,7 +591,8 @@ PHP);
 				'excludePaths' => [$this->project->path('src/autoload.php')],
 				'projectType' => 'closed',
 				'orisai' => [
-					'nette' => ($latte ? ['latte' => $latteParameters] : [])
+					'nette' => ['component' => ['scopes' => ['traceOutside' => true]]]
+						+ ($latte ? ['latte' => $latteParameters] : [])
 						+ ($loader === null ? [] : ['dic' => ['containerLoader' => $loader]]),
 				],
 			],

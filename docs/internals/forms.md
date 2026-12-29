@@ -829,6 +829,14 @@ the access directly (`via`: the receiver of an `add*` call or the target of an o
 - **Which sites belong.** The owning class is the one the fact names (`$this['x']`) or the class the factory of the
   component it hops through declares (`$this['ctrl']['x']`); it belongs when it matches the queried class up or down
   the hierarchy, as the bridge's mutation gate does.
+- **A scope is closed to them** (`TracedFormShapes::isClosedTo()`, [component.md](component.md)): of a form of a scope only
+  the sites of the class, its parent classes and its subclasses belong. What other code may do is what the lines of
+  `parent` and `anyone` say (code of a subclass is read, whatever a `subclass` line allows it), applied by `DeclaredOutside` to the shape with the sites: an `add` naming a component is a possible child of
+  that class, any other `add` opens the shape (`allowed_outside`, which no add of the project settles), `remove` makes
+  what is there possible, `change` joins each control with one of its class of unknown state (a value or a filter given
+  from outside widens nothing, as for every write). A tag says the same in an open
+  and a closed project. The forms of a class that is no scope (generic) are of whoever holds them, so every site
+  belongs. `component.scopes.traceOutside` lets every site belong and leaves the tags out.
 - **Traced on the builder's instance**, so classes, modifiers and conditional adds read as in a builder.
 - **Always maybe-present.** Nothing proves the mutating code runs for every instance (another creator adds nothing, a
   signal fires on some requests), so every name a site adds joins an empty branch, never proven absent.

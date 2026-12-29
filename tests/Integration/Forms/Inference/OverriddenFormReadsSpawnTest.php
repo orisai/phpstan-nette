@@ -305,6 +305,7 @@ PHP);
 				'projectType' => 'open',
 				'bootstrapFiles' => [dirname(__DIR__, 4) . '/tests/autoload.php'],
 				'scanDirectories' => ['src'],
+				'orisai' => ['nette' => ['component' => ['scopes' => ['traceOutside' => true]]]],
 			],
 			['src'],
 		);

@@ -750,6 +750,7 @@ PHP);
 				'excludePaths' => [$this->project->path('src/autoload.php')],
 				'orisai' => [
 					'nette' => [
+						'component' => ['scopes' => ['traceOutside' => true]],
 						'latte' => [
 							'enabled' => true,
 							'discovery' => [

@@ -9,6 +9,8 @@ use Nette\Forms\Container;
 use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Form;
 use Nette\SmartObject;
+use OriPhpstan\Nette\Component\Access\ComponentScopes;
+use OriPhpstan\Nette\Component\Access\Positions;
 use OriPhpstan\Nette\Component\Model\EventSenders;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
@@ -134,7 +136,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 48;
+	private const FORMAT_VERSION = 49;
 
 	private const QUESTION = "forms\0";
 
@@ -243,7 +245,14 @@ final class TracedFormShapes implements FormShapes
 
 	private ?Finality $finality;
 
+	private ComponentScopes $scopes;
+
+	private bool $tracesOutside;
+
+	private ?DeclaredOutside $declared = null;
+
 	/**
+	 * @param bool $tracesOutside whether what code outside a scope does to its forms is traced too
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
 	 */
@@ -260,9 +269,13 @@ final class TracedFormShapes implements FormShapes
 		?ExpressionTypes $types = null,
 		?OpenQuestions $questions = null,
 		?Finality $finality = null,
-		?AbsentSymbols $absentSymbols = null
+		?AbsentSymbols $absentSymbols = null,
+		?ComponentScopes $scopes = null,
+		bool $tracesOutside = false
 	)
 	{
+		$this->scopes = $scopes ?? new ComponentScopes();
+		$this->tracesOutside = $tracesOutside;
 		$this->finality = $finality;
 		$this->types = $types;
 		$this->questions = $questions ?? new OpenQuestions();
@@ -408,7 +421,7 @@ final class TracedFormShapes implements FormShapes
 		$questions = [];
 		foreach ($this->index->mutatedComponents() as $name) {
 			foreach ($this->index->componentMutationSites($name) as ['fact' => $fact]) {
-				if ($fact->getMutatedComponent() === $name) {
+				if ($fact->getMutatedComponent() === $name && $this->isAskedAhead($fact)) {
 					$questions[implode("\0", [
 						$fact->getMutatingClass(),
 						$fact->getMutatingMethod(),
@@ -420,6 +433,54 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		return array_keys($questions);
+	}
+
+	/**
+	 * Whether a form certainly asks for the site: one of the class making it, one a scope does not close to it. What a
+	 * form of an unknown owner asks for is computed when it asks.
+	 */
+	private function isAskedAhead(RegistrationFact $fact): bool
+	{
+		if ($this->tracesOutside || $fact->getOwnerScope() === RegistrationFact::OWNER_SELF) {
+			return true;
+		}
+
+		if (!$this->reflectionProvider->hasClass($fact->getMutatingClass())) {
+			return false;
+		}
+
+		$mutating = $this->reflectionProvider->getClass($fact->getMutatingClass());
+		$owner = $this->ownerOf($fact, $mutating);
+
+		return $owner !== null && !$this->isClosedTo($this->reflectionProvider->getClass($owner), $mutating);
+	}
+
+	/**
+	 * Whether the forms of the class do not depend on what code of the other class does: the scope tags of the class
+	 * say it.
+	 */
+	private function isClosedTo(ClassReflection $class, ?ClassReflection $actor): bool
+	{
+		return !$this->tracesOutside && $this->scopes->isScope($class) && !Positions::isInside($actor, $class);
+	}
+
+	/**
+	 * @param list<string> $path of the form in the component of the class
+	 */
+	private function withDeclaredOutside(ClassReflection $class, array $path, FormShape $shape): FormShape
+	{
+		if ($this->tracesOutside || !$this->scopes->isScope($class)) {
+			return $shape;
+		}
+
+		$this->declared ??= new DeclaredOutside(
+			$this->reflectionProvider,
+			$this->scopes,
+			$this->catalog,
+			$this->values(),
+		);
+
+		return $this->declared->applied($class, $path, $shape);
 	}
 
 	/** Computes and stores what the method of outsideQuestions() adds. */
@@ -2739,19 +2800,25 @@ final class TracedFormShapes implements FormShapes
 
 		foreach ($this->index->componentMutationSites($name) as $entry) {
 			$fact = $entry['fact'];
-			$files[] = $entry['file'];
 			$mutating = $fact->getMutatingClass();
+			$actor = $this->reflectionProvider->hasClass($mutating)
+				? $this->reflectionProvider->getClass($mutating)
+				: null;
+			if ($this->isClosedTo($class, $actor)) {
+				continue;
+			}
+
+			$files[] = $entry['file'];
 			$methodName = $fact->getMutatingMethod();
 			$adds = isset($adding[$mutating . '::' . strtolower($methodName)]);
-			if (!$this->reflectionProvider->hasClass($mutating)) {
+			if ($actor === null) {
 				$open = $open || $adds;
 
 				continue;
 			}
 
-			$mutatingClass = $this->reflectionProvider->getClass($mutating);
-			$on = $class->is($mutatingClass->getName()) ? $class : $mutatingClass;
-			$owner = $this->ownerOf($fact, $mutatingClass);
+			$on = $class->is($actor->getName()) ? $class : $actor;
+			$owner = $this->ownerOf($fact, $actor);
 			if ($owner !== null && !$this->isA($owner, $class->getName()) && !$class->is($owner)) {
 				continue;
 			}
@@ -2786,7 +2853,7 @@ final class TracedFormShapes implements FormShapes
 				? $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED)
 				: $shape;
 
-			return [$shape, $files];
+			return [$this->withDeclaredOutside($class, [$name], $shape), $files];
 		}
 
 		foreach ($this->outsideAddsOf($sites, $class, $name) as $methodKey => $added) {
@@ -2835,7 +2902,9 @@ final class TracedFormShapes implements FormShapes
 		$shape = $laters === null ? $shape : $shape->withLaterAdds($laters);
 		$shape = $handedLaters === null ? $shape : $shape->withLaterAdds($handedLaters, true);
 
-		return [$open ? $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED) : $shape, $files];
+		$shape = $open ? $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED) : $shape;
+
+		return [$this->withDeclaredOutside($class, [$name], $shape), $files];
 	}
 
 	/**
@@ -3282,6 +3351,7 @@ final class TracedFormShapes implements FormShapes
 
 		$shape = $this->projection($hooks)->project($state, $forms, $class->getName());
 		$read = array_merge($read, $this->takeRowFiles());
+		$shape = $segments === [] ? $this->withDeclaredOutside($class, [], $shape) : $shape;
 		$holding = count($segments) === 1
 			? $class
 			: ($parentClass === Multiplier::class ? $this->reflectionProvider->getClass(Multiplier::class) : null);

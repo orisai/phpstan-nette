@@ -878,7 +878,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 			$scopes,
 			$walk,
 			new AccessJudge($scopes),
-			new AccessWording([__DIR__]),
+			new AccessWording([__DIR__], true),
 			self::createReflectionProvider(),
 		);
 	}

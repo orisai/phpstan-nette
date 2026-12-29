@@ -16,13 +16,19 @@ final class AccessWording
 
 	public const PREFIX = 'orisai.nette.component.';
 
+	public const SETTING = ' Until then the analysis does not know what is done here, unless'
+		. ' orisai.nette.component.scopes.traceOutside is on, which makes it slower.';
+
 	private VendorBoundary $boundary;
+
+	private bool $tracesOutside;
 
 	/**
 	 * @param list<string> $firstPartyPaths
 	 */
-	public function __construct(array $firstPartyPaths)
+	public function __construct(array $firstPartyPaths, bool $tracesOutside)
 	{
+		$this->tracesOutside = $tracesOutside;
 		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
 	}
 
@@ -36,9 +42,11 @@ final class AccessWording
 		$tag = ScopeTag::Name . ' ' . $actor . ' ' . $action . ($known === [] ? '' : ' ' . implode('-', $known));
 		$file = $class->getFileName();
 
-		return $file !== null && $this->boundary->isFirstParty($file)
+		$tip = $file !== null && $this->boundary->isFirstParty($file)
 			? sprintf('Add a method to %s, or allow it there by %s.', $class->getDisplayName(), $tag)
 			: sprintf('Allow it by %s on %s in a PHPStan stub file.', $tag, $class->getDisplayName());
+
+		return $this->tracesOutside ? $tip : $tip . self::SETTING;
 	}
 
 	/**

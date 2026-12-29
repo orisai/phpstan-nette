@@ -667,6 +667,8 @@ services:
 			questions: @orisai.trace.openQuestions
 			finality: @orisai.trace.finality
 			absentSymbols: @orisai.trace.absentSymbols
+			scopes: @orisai.nette.component.scopes
+			tracesOutside: @orisai.nette.configuration::get(component.scopes.traceOutside)
 		autowired: false
 
 	# The concrete scanned subclasses of a class (the core's class hierarchy index), which a traced form joins.

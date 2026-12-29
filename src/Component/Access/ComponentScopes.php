@@ -6,7 +6,6 @@ use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Support\Tag\TagOperands;
 use PHPStan\Analyser\NameScope;
 use PHPStan\Reflection\ClassReflection;
-use function array_values;
 use function in_array;
 use function strncmp;
 
@@ -112,24 +111,30 @@ final class ComponentScopes
 			return $this->lines[$name];
 		}
 
-		$lines = [];
-		$parent = $class->getParentClass();
-		foreach (
-			[$class, ...($parent === null ? [] : [$parent]), ...array_values(
-				$class->getImmediateInterfaces(),
-			)] as $declaring
-		) {
-			$declared = $declaring === $class
-				? ScopeTag::linesOf(self::docCommentOf($class), self::namesOf($class))
-				: $this->linesOf($declaring);
-			foreach ($declared as $line) {
-				if (!in_array($line, $lines, true)) {
-					$lines[] = $line;
-				}
+		$lines = ScopeTag::linesOf(self::docCommentOf($class), self::namesOf($class));
+		foreach ($this->inheritedLinesOf($class) as $line) {
+			if (!in_array($line, $lines, true)) {
+				$lines[] = $line;
 			}
 		}
 
 		return $this->lines[$name] = $lines;
+	}
+
+	/**
+	 * The lines of the parent classes and the interfaces of the class.
+	 *
+	 * @return list<ScopeLine>
+	 */
+	public function inheritedLinesOf(ClassReflection $class): array
+	{
+		$parent = $class->getParentClass();
+		$lines = $parent === null ? [] : $this->linesOf($parent);
+		foreach ($class->getImmediateInterfaces() as $interface) {
+			$lines = [...$lines, ...$this->linesOf($interface)];
+		}
+
+		return $lines;
 	}
 
 	private function isGiven(ClassReflection $class): bool

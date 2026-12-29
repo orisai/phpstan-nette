@@ -7,6 +7,7 @@ use Nette\Application\UI\Presenter;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use function PHPStan\dumpType;
 
+/** @orisai-nette-component-generic */
 final class MExternalMutationUnreadableOpensControl extends Control
 {
 

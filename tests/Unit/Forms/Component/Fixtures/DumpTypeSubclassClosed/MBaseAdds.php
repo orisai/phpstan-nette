@@ -7,6 +7,7 @@ use Nette\Application\UI\Form;
 use Nette\Application\UI\Presenter;
 use function PHPStan\dumpType;
 
+/** @orisai-nette-component-generic */
 abstract class MBaseAddsControl extends Control
 {
 
@@ -22,6 +23,7 @@ abstract class MBaseAddsControl extends Control
 
 }
 
+/** @orisai-nette-component-generic */
 final class MBaseAddsFirst extends MBaseAddsControl
 {
 
@@ -41,6 +43,7 @@ final class MBaseAddsFirst extends MBaseAddsControl
 
 }
 
+/** @orisai-nette-component-generic */
 final class MBaseAddsSecond extends MBaseAddsControl
 {
 
@@ -115,6 +118,7 @@ final class MBaseAddsPresenter extends Presenter
 
 }
 
+/** @orisai-nette-component-generic */
 class MBaseAddsConcrete extends Control
 {
 
@@ -128,6 +132,7 @@ class MBaseAddsConcrete extends Control
 
 }
 
+/** @orisai-nette-component-generic */
 final class MBaseAddsConcreteSubclass extends MBaseAddsConcrete
 {
 

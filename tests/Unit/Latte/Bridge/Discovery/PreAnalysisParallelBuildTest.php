@@ -138,6 +138,7 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 			FileSystem::write($app . '/app/HostPresenter.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
+/** @orisai-nette-component-generic */
 abstract class ListControl extends Nette\Application\UI\Control
 {
 

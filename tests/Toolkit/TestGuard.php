@@ -125,7 +125,7 @@ final class TestGuard
 				'reportUnannotatedRegistrars' => true,
 				'catalogs' => [],
 			],
-			'component' => ['enabled' => true, 'adds' => ['fromTests' => null]],
+			'component' => ['enabled' => true, 'adds' => ['fromTests' => null], 'scopes' => ['traceOutside' => false]],
 			'latte' => [
 				'enabled' => true,
 				'narrowing' => ['enabled' => false, 'storePath' => 'phpstan-latte-store'],

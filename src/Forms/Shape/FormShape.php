@@ -291,6 +291,56 @@ final class FormShape
 		return $copy;
 	}
 
+	/**
+	 * @param array<int|string, ComponentSlot> $slots
+	 * @param array<int|string, FormShape> $containers
+	 * @param array<int|string, ReplicatorShape> $replicators
+	 */
+	public function withComponents(array $slots, array $containers, array $replicators): self
+	{
+		$copy = $this->withSlotsAndContainers($slots, $containers);
+		$copy->replicators = $replicators;
+
+		return $copy;
+	}
+
+	public function withRenderer(?Type $renderer): self
+	{
+		$copy = clone $this;
+		$copy->renderer = $renderer;
+
+		return $copy;
+	}
+
+	/**
+	 * @param list<int|string> $names of components the shape holds
+	 */
+	public function withPossiblyMissing(array $names): self
+	{
+		$copy = clone $this;
+		foreach ($names as $name) {
+			if (isset($copy->slots[$name])) {
+				$copy->slots[$name] = $copy->slots[$name]->withPresence(
+					Certainty::join($copy->slots[$name]->getPresence(), Certainty::MAYBE),
+				);
+			}
+
+			if (isset($copy->containers[$name])) {
+				$copy->containerPresence[$name] = Certainty::MAYBE;
+			}
+
+			if (isset($copy->replicators[$name])) {
+				$copy->replicatorPresence[$name] = Certainty::MAYBE;
+			}
+
+			if (isset($copy->componentTypes[$name])) {
+				$copy->componentTypePresence[$name] = Certainty::MAYBE;
+			}
+		}
+
+		return $copy;
+	}
+
 	public function withContainer(string $name, self $container): self
 	{
 		$containers = $this->containers;
@@ -533,13 +583,13 @@ final class FormShape
 	}
 
 	/**
-	 * Whether every container of the form is open for nothing but names the trace read the adds of: other reasons
-	 * mean code the trace did not read was handed the form or one of its containers, and may set a renderer.
+	 * Whether every container of the form is open for nothing but names an add the trace read or a scope tag may give,
+	 * so that no code the trace did not read may set a renderer.
 	 */
 	private function rendererFollowed(): bool
 	{
 		foreach ([...$this->unknown->getReasons(), ...$this->unknown->getNameReasons()] as $reason) {
-			if ($reason !== UnknownReason::DYNAMIC_NAME) {
+			if ($reason !== UnknownReason::DYNAMIC_NAME && $reason !== UnknownReason::ALLOWED_OUTSIDE) {
 				return false;
 			}
 		}

@@ -160,6 +160,12 @@ final class TemplateReadNarrowingSpawnTest extends BaseTestCase
 		}
 
 		$extension['includes'] = $includes;
+		// The component area asks the bridge whom a template acts for.
+		$bridge = Neon::decode(FileSystem::read($root . '/config/latteComponent.neon'));
+		foreach (['latteComponentRenderers', 'latteComponentActors'] as $service) {
+			$extension['services'][$service] = $bridge['services'][$service];
+		}
+
 		$project->write('extension-without-bridge.neon', Neon::encode($extension, true));
 
 		return $project->path('extension-without-bridge.neon');

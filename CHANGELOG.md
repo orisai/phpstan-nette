@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `outsideWrite`, `outsideRead`, `outsideHandle`, `possiblyOutsideAction`, `outsideActionOpaque`), and so is a subclass removing or changing what its
   parent class defines, or replacing it by a component lacking a part, of another class or giving other values
   (`subclassRemove`, `subclassChange`); a class allows it by
-  `@orisai-nette-component-scope`, `@orisai-nette-component-generic` marks a class meant to be filled from outside
+  `@orisai-nette-component-scope`, `@orisai-nette-component-generic` marks a class meant to be filled from outside;
+  a form is what its component and these tags make of it, `component.scopes.traceOutside` reads the outside code too
 - Latte: a declaration that does not accept the value the variable gets (`{varType}`, `{parameters}`, a typed `{default}`,
   a property of a `{templateType}` class or of the control's own template class) is reported, against assignments,
   `add()`, `setParameters()` and render parameters as `orisai.nette.latte.renderTypeMismatch` or

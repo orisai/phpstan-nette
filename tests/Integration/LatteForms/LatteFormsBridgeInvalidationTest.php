@@ -324,6 +324,7 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 				$tmpDir,
 				[
 					'orisai.nette.latte.discovery.storePath' => $paths[0] . '/discovery',
+					'orisai.nette.component.scopes.traceOutside' => true,
 				],
 			)->getConfigPath(),
 		);

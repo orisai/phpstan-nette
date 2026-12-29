@@ -406,6 +406,7 @@ PHP;
 				[
 					'projectType' => $projectType,
 					'orisai.trace.testPaths!' => [],
+					'orisai.nette.component.scopes.traceOutside' => true,
 					'parallel.jobSize' => 1,
 					'parallel.maximumNumberOfProcesses' => $processes,
 					'parallel.minimumNumberOfJobsPerProcess' => 1,

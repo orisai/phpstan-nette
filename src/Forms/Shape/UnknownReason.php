@@ -38,6 +38,11 @@ final class UnknownReason
 	public const EXTERNAL_MUTATION_UNMODELLED = 'external_mutation_unmodelled';
 
 	/**
+	 * A scope tag of the component holding the form allows code outside it to add components of any name.
+	 */
+	public const ALLOWED_OUTSIDE = 'allowed_outside';
+
+	/**
 	 * A name reason: a handler was registered on a local form by a method that is no createComponent<Name>() factory
 	 * returning it, and the form leaves the method, so what is added to it afterwards is not read.
 	 */

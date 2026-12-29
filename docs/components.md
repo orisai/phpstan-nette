@@ -179,6 +179,27 @@ class DataGrid
 }
 ```
 
+### What the analysis assumes
+
+A form is what the code of its component makes of it, its parent classes and subclasses included, and what the `scope`
+tags of the component say its `parent` and `anyone` may do to it. The outside code itself is reported, not read. For a
+reader inside the component:
+
+| Action allowed | The form |
+|---|---|
+| `add` with the path of the component to add | may hold it, of the class the tag names |
+| `add` without a path or with the path of a form or container | may hold any other name in it |
+| `remove` | may miss what it holds there |
+| `change` | has fields of any state there: disabled or not, of any type their class gives |
+| `write`, `read`, `handle` | is not affected |
+
+So allow as little as you need: `parent add form-note TextInput` keeps the rest of the form known, `parent any` makes
+every field uncertain.
+
+With many findings to go through, for example after installing the package, `component.scopes.traceOutside: true` reads
+the outside code too, whatever the tags say. Findings are still reported and the analysis is slower. Turn it off once the
+outside code is gone or allowed.
+
 A tag that has no effect is reported at the class:
 
 | Problem | Identifier |
@@ -186,13 +207,14 @@ A tag that has no effect is reported at the class:
 | Not on a class or interface of a component, or on a component that holds no other | `orisai.nette.component.misplacedTag` |
 | Not written as above, a name written twice, a class without `add` | `orisai.nette.component.invalidTag` |
 | An unknown class, or one that is no component | `orisai.nette.component.invalidTagClass` |
-| A line another line allows already, `scope` beside `generic` | `orisai.nette.component.redundantTag` |
+| A line another line or an inherited one allows already, `scope` beside `generic` | `orisai.nette.component.redundantTag` |
 | A path the class has no component at, or one leading into another scope | `orisai.nette.component.unknownTagPath` |
 
 ### What is not reported
 
 - A component a method receives as a parameter, in that method. The call handing it over is judged where the analysis
   sees it.
+- `setRenderer()` on the form of another component, which `getRenderer()` in that component does not know of either.
 - A component from a collection, a reference or a `static` variable that is known only as a class of Nette.
 - `OrderForm` handed over as a `Form`, where only `Form` is known.
 - A subclass overriding a method the parent class's `createComponentForm()` calls, instead of the factory itself.

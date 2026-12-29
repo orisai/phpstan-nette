@@ -205,6 +205,8 @@ parameters:
 				enabled: true
 				adds:
 					fromTests: null
+				scopes:
+					traceOutside: false
 ```
 
 - `forms.enabled` – form shapes, their typing and every Forms rule (the stub adding `@orisai-nette-form-read-type` to
@@ -216,6 +218,9 @@ parameters:
   the [component rules](components.md)
 - `component.adds.fromTests` – whether what test code adds to a component counts; `null` counts it in a library and
   not in a project, `true`/`false` decides. A test modelling regular usage is treated like a probe
+- `component.scopes.traceOutside` – whether what code outside a component does to its forms is read too, beside being
+  reported. It slows the analysis: turn it on while you
+  [work through the findings](components.md#what-the-analysis-assumes)
 
 ### Link options
 

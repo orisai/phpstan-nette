@@ -28,7 +28,7 @@ without Xdebug and PCOV, which Tally strips.
 | `FormShapeBench::benchShapes@cold`, `@warm` | the scope analysis of the Forms `DumpType` corpus with every `dumpType()` argument resolved, without rules and collectors: the shapes Forms infers, with an empty shape store and with the store the same pass wrote |
 | `AnalysisBench::benchAnalyse@L`, `@F1`, `@F2`, `@LF` | a whole in-process analysis of a corpus as `phpstan analyse --debug` runs it, with the configs in `tools/tally/analysis` (`L`: Latte `App` + `Fleet`, `F1` and `F2`: the two halves of Forms `DumpType`, `LF`: `LatteForms`): the pre-analysis hooks (Latte's discovery build), every file, the rules on collected data and the ignored errors; it reports the same errors the CLI does over the same config |
 | `AnalysisBench::benchAnalyse@F2-forms-off` | `F2` with Forms off: the cost of Forms reads off `F2` minus this |
-| `SharedStoreBench::benchOutsideAdds` | four containers over one shape store, as the workers of a run, each asking for the form of an abstract base with 24 subclasses and of one of them (`O`: `tests/Benchmark/Outside`), which two actions of a presenter write into through a deep call tree: what one computes the others read |
+| `SharedStoreBench::benchOutsideAdds` | four containers over one shape store, as the workers of a run, each asking for the form of an abstract base with 24 subclasses and of one of them (`O`: `tests/Benchmark/Outside`), which two actions of a presenter write into through a deep call tree, with `component.scopes.traceOutside` on: what one computes the others read |
 
 Every case runs in one process: `base.neon` sets `parallel.maximumNumberOfProcesses: 1`, so the pre-analysis build runs in
 the process Tally counts. The work of forked workers would run under the simulation without being counted, and a
@@ -273,7 +273,7 @@ a run with kept stores forks and walks nothing (`PreAnalysisParallelBuildTest`).
 - The walks' queue starts with the questions of the `AheadAnswers` services: stored answers many units ask for, each a
   job of its own, so they are computed side by side and no worker waits for a peer tracing one after another. Forms
   name what methods add to a form from outside its builder (`TracedFormShapes::outsideQuestions()`): to forms of other
-  objects, and to their own where the class builds one. Only component names some class has a factory of are asked
+  objects no scope closes to them, and to their own where the class builds one. Only component names some class has a factory of are asked
   (`RegistrationIndex::mutatedComponents()`): syntax alone also takes an offset write on a plain array or into a
   container nested in a form for a write into a component. A question left out is answered by the unit asking it.
   The forms factories return (`FactoryFormsAhead`) are questions too: of an abstract class before the units, since many

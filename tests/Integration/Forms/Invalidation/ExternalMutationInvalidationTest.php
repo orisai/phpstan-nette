@@ -83,6 +83,39 @@ final class ExternalMutationInvalidationTest extends FormsInvalidationMatrixCase
 		);
 	}
 
+	public function testEditOfTheScopeTagsOfTheParentClass(): void
+	{
+		$seeded = $this->dump('own: string, extra: string|null');
+		$closed = fn (string $shape): string => $this->valuesDump(11, $shape, 'ReaderPresenter.php');
+		$this->assertScenario(
+			'i1-scope-tags-of-a-parent-class',
+			[
+				[
+					'mutate' => fn (InvalidationScenario $scenario) => $scenario->write(
+						'ClosedBase.php',
+						$this->closedBaseSource(
+							'parent add closed-extra \Nette\Forms\Controls\TextInput',
+						),
+					),
+					'expect' => [$seeded, $closed('own: string, extra: string|null')],
+				],
+				[
+					'mutate' => fn (InvalidationScenario $scenario) => $scenario->write(
+						'ClosedBase.php',
+						$this->closedBaseSource('parent write closed'),
+					),
+					'expect' => [$seeded, $closed('own: string')],
+				],
+			],
+			function (InvalidationScenario $scenario): void {
+				$scenario->write('ClosedBase.php', $this->closedBaseSource('parent write closed'));
+				$scenario->write('ClosedControl.php', $this->closedSource());
+				$scenario->write('ReaderPresenter.php', $this->readerSource());
+			},
+			[$seeded, $closed('own: string')],
+		);
+	}
+
 	protected function seed(InvalidationScenario $scenario): void
 	{
 		$scenario->write('MutatedControl.php', $this->mutatedSource());
@@ -94,12 +127,71 @@ final class ExternalMutationInvalidationTest extends FormsInvalidationMatrixCase
 		return $this->valuesDump(10, $shape, 'MutatedControl.php');
 	}
 
+	private function closedBaseSource(string $allowed): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+/** @orisai-nette-component-scope $allowed */
+abstract class ClosedBase extends \Nette\Application\UI\Control
+{
+
+	abstract protected function createComponentClosed(): \Nette\Application\UI\Form;
+
+}
+
+PHP;
+	}
+
+	private function closedSource(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+/** @orisai-nette-component-scope parent read closed */
+final class ClosedControl extends ClosedBase
+{
+
+	protected function createComponentClosed(): \Nette\Application\UI\Form
+	{
+		$form = new \Nette\Application\UI\Form();
+		$form->addText('own');
+
+		return $form;
+	}
+
+}
+
+PHP;
+	}
+
+	private function readerSource(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+use function OriPhpstan\Nette\Forms\Testing\dumpFormValues;
+
+final class ReaderPresenter extends \Nette\Application\UI\Presenter
+{
+
+	public function actionDefault(): void
+	{
+		$control = new ClosedControl();
+		dumpFormValues($control['closed']);
+	}
+
+}
+
+PHP;
+	}
+
 	private function baseSource(string $form = '\Nette\Application\UI\Form'): string
 	{
 		return <<<PHP
 <?php declare(strict_types = 1);
 
-/** @orisai-nette-component-scope parent add */ abstract class BaseControl extends \Nette\Application\UI\Control
+/** @orisai-nette-component-generic */ abstract class BaseControl extends \Nette\Application\UI\Control
 {
 
 	abstract protected function createComponentRows(): $form;
@@ -131,7 +223,7 @@ PHP;
 
 use function OriPhpstan\Nette\Forms\Testing\dumpFormValues;
 
-final class RowsControl extends BaseControl
+/** @orisai-nette-component-generic */ final class RowsControl extends BaseControl
 {
 
 	public function probe(): void
@@ -190,7 +282,7 @@ PHP;
 
 use function OriPhpstan\Nette\Forms\Testing\dumpFormValues;
 
-/** @orisai-nette-component-scope parent add */ final class MutatedControl extends \Nette\Application\UI\Control
+/** @orisai-nette-component-generic */ final class MutatedControl extends \Nette\Application\UI\Control
 {
 
 	public function probe(): void

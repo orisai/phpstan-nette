@@ -126,7 +126,7 @@ final class ComponentTagChecks implements TagChecks
 			$lines[] = [$operands, $line];
 		}
 
-		return [...$violations, ...self::ofCoveredLines($lines)];
+		return [...$violations, ...self::ofCoveredLines($lines), ...$this->ofInheritedLines($lines, $class)];
 	}
 
 	public function methodViolations(
@@ -199,6 +199,30 @@ final class ComponentTagChecks implements TagChecks
 		foreach ([[Actor::ANYONE, $line->getActors()], [Action::ANY, $line->getActions()]] as [$all, $names]) {
 			if (count($names) > 1 && in_array($all, $names, true)) {
 				$violations[] = self::redundant(self::written($operands), sprintf("'%s' includes the others", $all));
+			}
+		}
+
+		return $violations;
+	}
+
+	/**
+	 * @param list<array{string, ScopeLine}> $lines
+	 * @return list<TagViolation>
+	 */
+	private function ofInheritedLines(array $lines, ClassReflection $class): array
+	{
+		$violations = [];
+		$inherited = $this->scopes->inheritedLinesOf($class);
+		foreach ($lines as [$operands, $line]) {
+			foreach ($inherited as $other) {
+				if ($line->isCoveredBy($other)) {
+					$violations[] = self::redundant(
+						self::written($operands),
+						'a parent class or an interface allows it already',
+					);
+
+					break;
+				}
 			}
 		}
 

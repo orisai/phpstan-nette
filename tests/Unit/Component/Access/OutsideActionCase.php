@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Component\Access;
 
+use OriPhpstan\Nette\Component\Access\AccessWording;
 use OriPhpstan\Nette\Component\Access\OutsideActionRule;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
@@ -40,7 +41,7 @@ abstract class OutsideActionCase extends RuleTestCase
 					&& strpos($done, 'hands ') !== 0 ? $end : ''),
 				$line,
 				sprintf(
-					'Add a method to %s, or allow it there by @orisai-nette-component-scope %s.',
+					'Add a method to %s, or allow it there by @orisai-nette-component-scope %s.' . AccessWording::SETTING,
 					self::NS . $scope,
 					$tag,
 				),
@@ -256,7 +257,7 @@ abstract class OutsideActionCase extends RuleTestCase
 		);
 		self::assertSame(
 			'Add a method to ' . self::NS . 'OrderControl, or allow it there by'
-				. ' @orisai-nette-component-scope parent add order.',
+				. ' @orisai-nette-component-scope parent add order.' . AccessWording::SETTING,
 			$errors[0]->getTip(),
 		);
 	}
@@ -265,7 +266,8 @@ abstract class OutsideActionCase extends RuleTestCase
 	{
 		require_once dirname(__DIR__, 3) . '/Doubles/Component/Access/functions.php';
 		$form = self::NS . 'OrderForm';
-		$tip = "Add a method to $form, or allow it there by @orisai-nette-component-scope parent write.";
+		$tip = "Add a method to $form, or allow it there by @orisai-nette-component-scope parent write."
+			. AccessWording::SETTING;
 		$this->analyse([dirname(__DIR__, 3) . '/Doubles/Component/Access/script.php'], [
 			["The script script.php calls setDefaults() on $form, which does not allow it.", 6, $tip],
 			["The script script.php calls setDefaults() on $form, which does not allow it.", 9, $tip],

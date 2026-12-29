@@ -7,3 +7,7 @@ parameters:
 		trace:
 			testPaths:
 				- %currentWorkingDirectory%/tests/Benchmark/Outside
+		nette:
+			component:
+				scopes:
+					traceOutside: true

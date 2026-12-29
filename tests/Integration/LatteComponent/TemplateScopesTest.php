@@ -121,11 +121,13 @@ PHP;
 			. ' does not allow it.';
 		$title = "menu.latte:2 :: orisai.nette.component.outsideRead :: The template reads 'order' of ScratchPage, which does"
 			. ' not allow it.';
+		// The class rendering the template has no factory of the order, so it is not known to be its parent.
+		$menu = "menu.latte:1 :: orisai.nette.component.outsideRead :: The template calls getName() on 'form' of"
+			. ' ScratchOrder, which does not allow it.';
 		$harness = $projectType === 'closed' ? [self::UNUSED_TYPE] : [];
 		$seeded = [
 			...$harness,
-			"menu.latte:1 :: orisai.nette.component.outsideRead :: The template calls getName() on 'form' of ScratchOrder,"
-				. ' which does not allow it.',
+			$menu,
 			$title,
 			'page.latte:10 :: ' . $form,
 			'page.latte:2 :: ' . $form,
@@ -152,7 +154,7 @@ PHP;
 							'/** @orisai-nette-component-generic */',
 						));
 					},
-					'expect' => [...$harness, $title, self::SEARCH, self::SEARCH],
+					'expect' => [...$harness, $menu, $title, self::SEARCH, self::SEARCH],
 				],
 				[
 					'mutate' => static fn (InvalidationScenario $scenario) => self::seedPage($scenario),
@@ -211,7 +213,9 @@ final class ScratchMenu extends \Nette\Application\UI\Control
 	public function render(): void
 	{
 		$template = $this->getTemplate();
-		$template->page = $this->lookup(ScratchPage::class);
+		/** @var ScratchPage $page */
+		$page = $this->lookup(ScratchPage::class);
+		$template->page = $page;
 		$template->order = new ScratchOrder();
 		$template->setFile(__DIR__ . '/menu.latte');
 		$template->render();

@@ -30,6 +30,7 @@ final class ConfigReferenceCoverageTest extends BaseTestCase
 	private const SCHEMA_LEAVES = [
 		'component.adds.fromTests',
 		'component.enabled',
+		'component.scopes.traceOutside',
 		'dic.containerLoader',
 		'forms.catalogs',
 		'forms.enabled',

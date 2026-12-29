@@ -136,6 +136,13 @@ final class ComponentTagChecksTest extends RuleTestCase
 		]);
 	}
 
+	public function testATagAParentClassHasAlready(): void
+	{
+		$this->analyse(self::files(['InheritingControl']), [
+			[self::Scope . ' parent write form is redundant, a parent class or an interface allows it already.', 11],
+		]);
+	}
+
 	public function testAPathLeadingIntoAnotherScope(): void
 	{
 		$inner = self::NS . 'InnerControl';

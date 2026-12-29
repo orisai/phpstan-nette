@@ -80,7 +80,7 @@ final class FormScopeReads
 			$names = ComponentPath::split((string) $group['reference']->getName());
 			$byName = $group['form']->getValueLine() === null;
 			foreach ($group['forms'] as $form) {
-				$renderer = $this->classOf($form->getRendererClass());
+				$renderer = $form->getRendererClass();
 				$position = $this->positionOf($form, $byName, $renderer, $scope);
 				if ($position === null) {
 					continue;
@@ -119,12 +119,13 @@ final class FormScopeReads
 	private function positionOf(
 		ResolvedForm $form,
 		bool $byName,
-		?ClassReflection $renderer,
+		string $renderer,
 		Scope $scope
 	): ?Position
 	{
 		$names = $byName ? ComponentPath::split($form->getFormName()) : [];
-		if (count($names) < 2 || $renderer === null) {
+		$class = count($names) < 2 ? null : $this->classOf($renderer);
+		if ($class === null) {
 			return $this->enter(
 				(new Position(null, Position::INSIDE))->down($names[0] ?? null),
 				$form->getShape(),
@@ -132,7 +133,7 @@ final class FormScopeReads
 			);
 		}
 
-		$position = $this->walk->below(new Position($renderer, Position::INSIDE), $names, $scope, $renderer);
+		$position = $this->walk->below(new Position($class, Position::INSIDE), $names, $scope, $class);
 
 		return $this->violationAt($position) === null ? $position : null;
 	}
@@ -145,7 +146,7 @@ final class FormScopeReads
 		Position $position,
 		?FormShape $shape,
 		array $path,
-		?ClassReflection $renderer
+		string $renderer
 	): array
 	{
 		foreach ($path as $name) {
@@ -164,12 +165,12 @@ final class FormScopeReads
 		return $this->judge->violation($position, $position->getPath() === [] ? null : Action::READ);
 	}
 
-	private function enter(Position $position, FormShape $shape, ?ClassReflection $renderer): Position
+	private function enter(Position $position, FormShape $shape, string $renderer): Position
 	{
 		$class = $shape->getClassName() === null ? null : $this->classOf($shape->getClassName());
 
 		return $class !== null && $this->scopes->isScope($class)
-			? $position->enter($class, Positions::isInside($renderer, $class))
+			? $position->enter($class, Positions::isInside($this->classOf($renderer), $class))
 			: $position;
 	}
 

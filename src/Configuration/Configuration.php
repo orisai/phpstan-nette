@@ -19,7 +19,7 @@ use function sprintf;
  *         reportUnannotatedRegistrars: bool,
  *         catalogs: list<string>,
  *     },
- *     component: array{enabled: bool, adds: array{fromTests: bool|null}},
+ *     component: array{enabled: bool, adds: array{fromTests: bool|null}, scopes: array{traceOutside: bool}},
  *     latte: array{
  *         enabled: bool,
  *         narrowing: array{enabled: bool, storePath: string},
@@ -68,6 +68,9 @@ final class Configuration
 				'enabled' => Expect::bool()->required(),
 				'adds' => Expect::structure([
 					'fromTests' => Expect::bool()->nullable()->required(),
+				])->required(),
+				'scopes' => Expect::structure([
+					'traceOutside' => Expect::bool()->required(),
 				])->required(),
 			])->required(),
 			'latte' => Expect::structure([

@@ -272,7 +272,7 @@ final class Positions
 			: $this->templates->presentersOf($variable, $scope);
 		if ($classes === null || $classes === []) {
 			if ($isRenderer) {
-				return $this->held($variable, $scope, Actor::PARENT);
+				return $this->held($variable, $scope, Position::INSIDE);
 			}
 
 			return $classes === null
@@ -336,7 +336,7 @@ final class Positions
 	}
 
 	/**
-	 * @param Actor::PARENT|Actor::ANYONE $actor
+	 * @param Position::INSIDE|Actor::PARENT|Actor::ANYONE $actor
 	 * @return list<Position>|null
 	 */
 	private function held(Expr $expr, Scope $scope, string $actor): ?array

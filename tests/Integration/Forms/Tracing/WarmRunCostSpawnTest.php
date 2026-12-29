@@ -4,6 +4,8 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Tracing;
 
 use Nette\Application\UI\Control;
 use Nette\Bridges\ApplicationLatte\Template;
+use Nette\Forms\Controls\TextInput;
+use Nette\Utils\Html;
 use OriPhpstan\Nette\Latte\Rule\LatteTemplateGraphRule;
 use OriPhpstan\Nette\LatteForms\LatteFormsRule;
 use OriPhpstan\Trace\Support\RerunValueExtension;
@@ -58,7 +60,9 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 	 * What a run without the result cache computes beyond that: the outside adds the collected-data judgements reuse
 	 * otherwise.
 	 */
-	private const COLD_RUN = ['adds collect' => 4];
+	private const COLD_RUN = ['adds collect' => 1];
+
+	private const COLD_RUN_OUTSIDE = ['adds collect' => 4];
 
 	private const RENDERERS = [
 		'AssignControl',
@@ -77,7 +81,11 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 	/**
 	 * @dataProvider provideWorkers
 	 */
-	public function testAWarmRunComputesNothingAndAColdRunNoStoredAnswer(bool $spawned, string $projectType): void
+	public function testAWarmRunComputesNothingAndAColdRunNoStoredAnswer(
+		bool $spawned,
+		string $projectType,
+		bool $tracesOutside = false
+	): void
 	{
 		$scenario = InvalidationScenario::create(
 			dirname(__DIR__, 4),
@@ -92,6 +100,7 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 					'fileExtensions' => ['php', 'latte'],
 					'checkUninitializedProperties' => true,
 					'projectType' => $projectType,
+					'orisai.nette.component.scopes.traceOutside' => $tracesOutside,
 					'orisai.trace.testPaths' => [$paths[0] . '/a/tests'],
 					'featureToggles.reuseCollectedDataRuleErrors' => true,
 					'bootstrapFiles' => [dirname(__DIR__, 4) . '/tests/autoload.php', $paths[0] . '/autoload.php'],
@@ -165,13 +174,14 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 				$tracked[$label] = self::trackedClasses($scenario);
 			}
 
+			$coldRun = $tracesOutside ? self::COLD_RUN_OUTSIDE : self::COLD_RUN;
 			$dump = print_r($report, true) . print_r($parsed, true) . print_r($tracked, true);
 			self::assertGreaterThan(0, $report['first']['forms answer'] ?? 0, $dump);
 			self::assertSame(1, $report['first']['template properties'] ?? 0, $dump);
-			self::assertSame(self::COLD_RUN['adds collect'], $report['first']['adds collect'] ?? 0, $dump);
+			self::assertSame($coldRun['adds collect'], $report['first']['adds collect'] ?? 0, $dump);
 			self::assertSame(self::EVERY_RUN + ['re-analysed' => 0], $report['warm'], $dump);
 			self::assertSame(self::EVERY_RUN + ['re-analysed' => 0], $report['again'], $dump);
-			self::assertSame(self::COLD_RUN + self::EVERY_RUN + ['re-analysed' => null], $report['cold'], $dump);
+			self::assertSame($coldRun + self::EVERY_RUN + ['re-analysed' => null], $report['cold'], $dump);
 			self::assertSame(array_fill_keys(array_keys($runs), $findings['first']), $findings);
 			self::assertContains(
 				'a/BannerControl.php:14 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
@@ -253,16 +263,20 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			}
 
 			sort($helperForm);
-			self::assertSame([
-				'a/HelperFormControl.php:19 :: method.notFound :: Call to an undefined method'
-				. ' Nette\ComponentModel\IComponent::getValue().',
+			$absent = [
 				'a/HelperFormControl.php:19 :: orisai.nette.component.noSuchComponent :: Form component \'direct\' does'
 				. ' not exist.',
-				'a/HelperFormControl.php:25 :: method.notFound :: Call to an undefined method'
-				. ' Nette\ComponentModel\IComponent::getValue().',
 				'a/HelperFormControl.php:25 :: orisai.nette.component.noSuchComponent :: Form component \'helper\' does'
 				. ' not exist.',
-			], $helperForm, $dump);
+			];
+			self::assertSame($tracesOutside ? [
+				'a/HelperFormControl.php:19 :: method.notFound :: Call to an undefined method'
+				. ' Nette\ComponentModel\IComponent::getValue().',
+				$absent[0],
+				'a/HelperFormControl.php:25 :: method.notFound :: Call to an undefined method'
+				. ' Nette\ComponentModel\IComponent::getValue().',
+				$absent[1],
+			] : $absent, $helperForm, $dump);
 
 			self::assertSame(
 				[LatteFormsRule::class, LatteTemplateGraphRule::class],
@@ -272,7 +286,14 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			self::assertSame(
 				[],
 				array_values(
-					array_diff($tracked['warm'][LatteFormsRule::class], self::hierarchy(AppForm::class)),
+					array_diff(
+						$tracked['warm'][LatteFormsRule::class],
+						self::hierarchy(AppForm::class),
+						// The certain absence and the label of a control of a form nothing outside may change.
+						$tracesOutside ? [] : ['RowsControl', Html::class],
+						$tracesOutside ? [] : self::hierarchy(Control::class),
+						$tracesOutside ? [] : self::hierarchy(TextInput::class),
+					),
 				),
 				$dump,
 			);
@@ -295,7 +316,7 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 	}
 
 	/**
-	 * @return iterable<string, array{bool, string}>
+	 * @return iterable<string, array{0: bool, 1: string, 2?: bool}>
 	 */
 	public static function provideWorkers(): iterable
 	{
@@ -303,6 +324,7 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 		yield 'spawned workers, project' => [true, 'closed'];
 		yield 'forked workers, library' => [false, 'open'];
 		yield 'spawned workers, library' => [true, 'open'];
+		yield 'forked workers, project, outside code traced' => [false, 'closed', true];
 	}
 
 	/**

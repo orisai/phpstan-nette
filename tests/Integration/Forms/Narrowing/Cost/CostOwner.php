@@ -6,7 +6,7 @@ use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 
 /**
- * @orisai-nette-component-scope anyone any
+ * @orisai-nette-component-scope parent read
  */
 abstract class CostOwner extends Control
 {

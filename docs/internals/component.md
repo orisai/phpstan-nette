@@ -489,8 +489,9 @@ scope before the expression, so the read that proves is still judged.
 ## Scopes and outside actions
 
 `src/Component/Access/` judges what code does with the inside of a component of another class
-([guide](../components.md#what-of-a-component-is-public)). It reports only: no trace reads the tags, an outside add
-stays a reason of the reads inside.
+([guide](../components.md#what-of-a-component-is-public)). The shape of a form reads the tags in place of the code
+outside its scope ([forms.md](forms.md#fields-added-from-outside-the-builder)); an outside add stays a reason of the
+reads the [outside adds](#outside-adds) decide.
 
 - **A scope is an `IContainer` class that is neither Nette's nor generic** (`ComponentScopes`). A class of Nette says
   nothing about whose component it is: `Form` and `Container` are filled from outside, a value typed `Control` may be of

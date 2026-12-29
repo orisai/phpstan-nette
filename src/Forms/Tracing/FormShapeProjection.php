@@ -454,7 +454,7 @@ final class FormShapeProjection
 				$resolution = $childClass === null
 					? new ControlValueResolution(ControlValueResolution::KIND_UNKNOWN_TYPE, null)
 					: $this->values->resolution($childClass, $record);
-				$slot = $this->slot($name, $resolution, $presence);
+				$slot = self::slot($name, $resolution, $presence);
 				if ($resolution->getKind() === ControlValueResolution::KIND_OMITTED
 					|| $resolution->getKind() === ControlValueResolution::KIND_UNKNOWN_TYPE) {
 					if ($resolution->getControlClass() !== null) {
@@ -544,7 +544,7 @@ final class FormShapeProjection
 	/**
 	 * @param Certainty::* $presence
 	 */
-	private function slot(string $name, ControlValueResolution $resolution, string $presence): ?ComponentSlot
+	public static function slot(string $name, ControlValueResolution $resolution, string $presence): ?ComponentSlot
 	{
 		if ($resolution->getKind() === ControlValueResolution::KIND_VALUE) {
 			return new ComponentSlot(
