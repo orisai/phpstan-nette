@@ -67,6 +67,7 @@ services:
 			# The scope typer the trace types values with, which Forms does not name, and the configuration it types under.
 			typerVersion: OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper::codeVersion()
 			configSalt: @orisai.trace.phpstanConfigSalt
+			computedOnce: @orisai.trace.computedOnce
 
 	-
 		class: OriPhpstan\Nette\Forms\Cache\FormsValueExtension

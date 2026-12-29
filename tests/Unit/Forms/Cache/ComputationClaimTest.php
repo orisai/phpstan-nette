@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Cache;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Forms\Cache\ComputationClaim;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
+use OriPhpstan\Trace\Support\ComputedOnce;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 
@@ -72,6 +73,50 @@ final class ComputationClaimTest extends BaseTestCase
 			ComputationClaim::class,
 			$cache->claim('other joined', FormShapeCache::CLAIM_JOINED_ANSWER),
 		);
+	}
+
+	public function testAClaimedValueIsReadAgain(): void
+	{
+		$cache = $this->cache();
+		$peer = $this->cache();
+		$compute = static function (): array {
+			self::fail('The peer kept the value.');
+		};
+		$claims = 0;
+		$claim = static function () use ($peer, &$claims): bool {
+			$claims++;
+			$peer->storeValidated('key', 'value', []);
+
+			return true;
+		};
+
+		self::assertSame('value', $cache->rememberValidated('key', $compute, null, $claim));
+		self::assertSame('value', $cache->rememberValidated('key', $compute, null, $claim));
+		self::assertSame(1, $claims);
+
+		// Read again only once, and not where there is no claim.
+		$computed = static fn (): array => ['computed', null];
+		self::assertSame('computed', $cache->rememberValidated('other', $computed, null, static fn (): bool => true));
+		self::assertSame('computed', $cache->rememberValidated('other', $computed, null, static fn (): bool => false));
+	}
+
+	/** A caller computing under a lock of its own (ComputedOnce::withoutWaiting()) computes what a peer computes. */
+	public function testNoProcessWaitsUnderALockOfItsCaller(): void
+	{
+		$once = new ComputedOnce($this->dir . '/locks');
+		$cache = new FormShapeCache($this->dir . '/store', null, 'code', null, [], [], [], '', '', '', null, $once);
+		$peer = $this->cache();
+		$held = $peer->claim('key', FormShapeCache::CLAIM_ANSWER);
+		self::assertInstanceOf(ComputationClaim::class, $held);
+
+		$once->withoutWaiting(static function () use ($cache): void {
+			self::assertNull($cache->claim('key', FormShapeCache::CLAIM_ANSWER));
+			self::assertFalse($cache->claim('key', FormShapeCache::CLAIM_ANSWER, false));
+			$free = $cache->claim('other', FormShapeCache::CLAIM_ANSWER);
+			self::assertInstanceOf(ComputationClaim::class, $free);
+			$cache->release($free);
+		});
+		$peer->release($held);
 	}
 
 	public function testNoProcessWaitsForAValueThatCannotBeKept(): void

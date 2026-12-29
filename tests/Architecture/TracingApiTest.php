@@ -67,6 +67,7 @@ use OriPhpstan\Trace\Summary\MethodSummary;
 use OriPhpstan\Trace\Summary\ScopeReach;
 use OriPhpstan\Trace\Support\AbsentSymbols;
 use OriPhpstan\Trace\Support\BootstrapFilesLoader;
+use OriPhpstan\Trace\Support\ComputedOnce;
 use OriPhpstan\Trace\Support\DeclarationReads;
 use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\FileRecords;
@@ -161,6 +162,7 @@ final class TracingApiTest
 				Selector::classname(ScopeReach::class),
 				Selector::classname(AbsentSymbols::class),
 				Selector::classname(BootstrapFilesLoader::class),
+				Selector::classname(ComputedOnce::class),
 				Selector::classname(DeclarationReads::class),
 				Selector::classname(FileHashes::class),
 				Selector::classname(FileRecords::class),

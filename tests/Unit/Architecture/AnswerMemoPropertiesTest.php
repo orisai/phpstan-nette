@@ -161,6 +161,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				'retries' => self::ANSWERS,
 				'cycleAnswers' => self::ANSWERS,
 				'completed' => self::ANSWERS,
+				'claims' => self::IN_PROGRESS,
 				'cutOf' => self::ANSWERS,
 				'absentNamed' => self::INPUT_ONLY,
 				'rowFiles' => self::READ_LOG,

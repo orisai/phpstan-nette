@@ -884,10 +884,15 @@ shape store with its own read files and recorded dependencies, which every reade
   (`Support\QuestionCycles::know()`). A kept scope pass names the cycles of the questions it asked
   (`QuestionCycles::closed()`), as it is valid only where none of them is cut.
 - **Across processes** the first one asking claims the value (`FormShapeCache::claim()`, a lock per key) and its peers
-  wait and read it; the methods no other process is tracing are traced first. The joined answer of an abstract class is
-  claimed the same way. A process holding a claim waits only for a value of a higher rank (a joined answer for outside
-  adds, those for a joined answer without outside adds, never the reverse, never two of one rank) and computes the
-  others itself, so no two processes wait for each other. `SharedOutsideAddsSpawnTest` counts the traces of a run, `SharedStoreBench` their cost.
+  wait and read it; the methods no other process is tracing are traced first. Every form answer is claimed the same
+  way. A process holding a claim waits only for a value of a higher rank (`FormShapeCache::CLAIM_*`: an answer, the
+  joined answer of an abstract class, outside adds, then both answers without outside adds) and computes the others
+  itself, so no two processes wait for each other. An answer is therefore claimed where a process asks for it first,
+  not beneath another answer it computes: the peers ask for the outer one. The claim is held until the answer is
+  settled (`TracedFormShapes::settled()`), a repeated attempt and a completed cycle included; one that cannot be
+  stored is marked unkept, so its peers do not queue for it. Asked inside a computation of a dependent under a lock of
+  its own, no claim is waited for (the core's `ComputedOnce::mayWait()`). `SharedOutsideAddsSpawnTest` counts the traces of a run,
+  `AnswersAcrossProcessesTest` the answers computed by processes asking at once, `SharedStoreBench` their cost.
 
 ### The registration index
 
@@ -1727,8 +1732,8 @@ the component tree's answers and the scope passes.
   tree question in the cycle keeps it unstored. A scope pass, a Latte facts envelope (`PhpFactsCache`), a resolved
   append or a component-tree answer is stored only when not provisional and nothing but its own question was cut
   beneath it (`OpenQuestions::lastStorable()`, the one predicate of every store).
-- **Settling.** A store recomputing a value provisional with no question open does so through
-  `OpenQuestions::settling()`: at most twice, the second value the answer whatever it is. Only a provisional value is
+- **Settling.** A store recomputing a value provisional with no question open, or with none of the value's cycle open
+  around it, does so through `OpenQuestions::settling()`: at most twice, the second value the answer whatever it is. Only a provisional value is
   recomputed: one computed with a question cut beneath it but settled is not stored and, computed with no question
   open, kept for the process (`PhpFactsCache`, `ResolvedAppendStore`); recomputing it would find the same cut every
   time, without end (`AnswerOrderSpawnTest` renders a template typed by the cycle). A value computed inside a guard with

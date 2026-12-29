@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Forms\Cache;
 
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Forms\Support\BoundedMap;
+use OriPhpstan\Trace\Support\ComputedOnce;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
 use OriPhpstan\Trace\Support\StoreDirectory;
 use PHPStan\Analyser\DependencyTracker;
@@ -32,11 +33,15 @@ use const LOCK_UN;
 final class FormShapeCache
 {
 
-	public const CLAIM_JOINED_ANSWER = 1;
+	public const CLAIM_ANSWER = 1;
 
-	public const CLAIM_OUTSIDE_ADDS = 2;
+	public const CLAIM_JOINED_ANSWER = 2;
 
-	public const CLAIM_JOINED_WITHOUT_OUTSIDE = 3;
+	public const CLAIM_OUTSIDE_ADDS = 3;
+
+	public const CLAIM_ANSWER_WITHOUT_OUTSIDE = 4;
+
+	public const CLAIM_JOINED_WITHOUT_OUTSIDE = 5;
 
 	private const REMEMBER_CACHE_LIMIT = 2048;
 
@@ -56,6 +61,8 @@ final class FormShapeCache
 	private string $typerVersion;
 
 	private ?PhpstanConfigSalt $configSalt;
+
+	private ?ComputedOnce $computedOnce;
 
 	private DependencyRecorder $recorder;
 
@@ -79,7 +86,8 @@ final class FormShapeCache
 		string $bodyModels = '',
 		string $includeResolvers = '',
 		string $typerVersion = '',
-		?PhpstanConfigSalt $configSalt = null
+		?PhpstanConfigSalt $configSalt = null,
+		?ComputedOnce $computedOnce = null
 	)
 	{
 		$this->recorder = $recorder ?? new DependencyRecorder();
@@ -95,6 +103,7 @@ final class FormShapeCache
 		$this->catalogIdentity = $catalogIdentity;
 		$this->typerVersion = $typerVersion;
 		$this->configSalt = $configSalt;
+		$this->computedOnce = $computedOnce;
 		$this->rememberCache = new BoundedMap(self::REMEMBER_CACHE_LIMIT);
 	}
 
@@ -183,15 +192,21 @@ final class FormShapeCache
 	 *
 	 * @param callable(): array{0: mixed, 1: array<string, string>|null} $compute the value with its dependencies, or null dependencies for a value that may not be kept
 	 * @param (callable(list<string>, array<string, string>): bool)|null $usable whether a kept value may be given here, by the cycle and the dependencies stored with it
+	 * @param (callable(): bool)|null $claim takes the claim of a value none is kept of, true where a peer may have kept it meanwhile
 	 * @return mixed
 	 */
-	public function rememberValidated(string $key, callable $compute, ?callable $usable = null)
+	public function rememberValidated(string $key, callable $compute, ?callable $usable = null, ?callable $claim = null)
 	{
 		$entryKey = sha1('validated|' . $key);
-		$entry = $this->readEntry($entryKey);
-		if ($entry !== null && ($usable === null || $usable($entry['c'] ?? [], $entry['d']))) {
-			return $entry['v'];
-		}
+		do {
+			$entry = $this->readEntry($entryKey);
+			if ($entry !== null && ($usable === null || $usable($entry['c'] ?? [], $entry['d']))) {
+				return $entry['v'];
+			}
+
+			$again = $entry === null && $claim !== null && $claim();
+			$claim = null;
+		} while ($again);
 
 		[$value, $dependencies] = $compute();
 		if ($dependencies !== null) {
@@ -214,8 +229,8 @@ final class FormShapeCache
 	}
 
 	/**
-	 * Claims the computing of a value, waiting where a peer computes it: the holder reads the store once more, computes
-	 * and stores the value, and releases the claim.
+	 * Claims the computing of a value, waiting where a peer computes it and the process may wait: the holder reads the
+	 * store once more, computes and stores the value, and releases the claim.
 	 *
 	 * @param self::CLAIM_* $rank a process waits only for a rank above every one it holds, so no two wait for each other
 	 * @return ComputationClaim|false|null false where a peer computes the value and $wait is false, null for a value every
@@ -227,9 +242,10 @@ final class FormShapeCache
 			return null;
 		}
 
-		$lock = $this->acquireLock(sha1('claim|' . $key), $wait);
+		$mayWait = $this->computedOnce === null || $this->computedOnce->mayWait();
+		$lock = $this->acquireLock(sha1('claim|' . $key), $wait && $mayWait);
 		if ($lock === false || $lock === null) {
-			return $lock;
+			return $wait ? null : $lock;
 		}
 
 		$claim = new ComputationClaim($lock, $this->claimedRank);

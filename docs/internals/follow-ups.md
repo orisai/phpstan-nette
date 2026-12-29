@@ -312,6 +312,9 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Performance
 
+- **Form answers of a cycle are computed more than once** — a member asked again while another member of its cycle is
+  open is provisional and computed again by the same process; about an eighth of the CPU of the form answers of a large
+  first run — keep the attempt's members with the cuts they saw and complete only those (`TracedFormShapes`).
 - **A body that fills a form and reads it back is walked twice** — the scope pass typing it asks for the form at the
   read, and the form's trace asks for the types of the values the same body writes: the pass runs once inside itself, up
   to that read left to PHPStan. Giving the outer pass's types to the inner one makes them depend on which question ran

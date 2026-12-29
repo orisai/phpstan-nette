@@ -217,6 +217,9 @@ final class TracedFormShapes implements FormShapes
 
 	private bool $completing = false;
 
+	/** @var array<string, array{ComputationClaim, string, array<string, string>|null}> question key => its claim, store key and validation */
+	private array $claims = [];
+
 	/** @var array<string, list<string>> */
 	private array $cutOf = [];
 
@@ -661,7 +664,7 @@ final class TracedFormShapes implements FormShapes
 	{
 		$key = $this->stratified("\0local\0" . $class . "\0" . $method);
 
-		return $this->questions->settling(fn (): array => $this->bodyAnswerOnce($key, $class, $method));
+		return $this->settled($key, fn (): array => $this->bodyAnswerOnce($key, $class, $method));
 	}
 
 	/**
@@ -693,7 +696,7 @@ final class TracedFormShapes implements FormShapes
 
 		$this->retries[self::QUESTION . $key] = $this->retry(
 			$key,
-			fn (): array => $this->questions->settling(fn (): array => $this->bodyAnswerOnce($key, $class, $method)),
+			fn (): array => $this->settled($key, fn (): array => $this->bodyAnswerOnce($key, $class, $method)),
 		);
 		$this->questions->enter(self::QUESTION . $key);
 		$validation = null;
@@ -738,7 +741,7 @@ final class TracedFormShapes implements FormShapes
 		/** @var array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, handed?: array<string, array<int, list<int>>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $value */
 		$value = $this->cache->rememberValidated(
 			self::FORMAT_VERSION . $key,
-			function () use ($class, $method, &$validation): array {
+			function () use ($key, $class, $method, &$validation): array {
 				$this->computed++;
 				$this->questions->computing('forms body');
 				[[$value, $files, $absent], $recorded] = $this->cache->recorder()->capture(
@@ -753,11 +756,13 @@ final class TracedFormShapes implements FormShapes
 					},
 				);
 				[$answer, $validation] = $this->kept(null, $files, $absent, $recorded);
+				$this->noteValidation($key, $validation);
 				$value['dependencies'] = $answer->getDependencies();
 
 				return [$value, null];
 			},
 			$this->usable(self::QUESTION . $key),
+			fn (): bool => $this->claim($key, self::FORMAT_VERSION . $key, false),
 		);
 
 		return $value;
@@ -1614,7 +1619,71 @@ final class TracedFormShapes implements FormShapes
 	{
 		$key = $this->stratified($key);
 
-		return $this->questions->settling(fn (): array => $this->answerOnce($key, $compute, $joinedOver));
+		return $this->settled($key, fn (): array => $this->answerOnce($key, $compute, $joinedOver));
+	}
+
+	/**
+	 * Asks the question till its answer is settled, holding the claim taken for computing it.
+	 *
+	 * @template T
+	 * @param callable(): array{T, bool} $attempt
+	 * @return T
+	 */
+	private function settled(string $key, callable $attempt)
+	{
+		$asked = isset($this->claims[$key]);
+		try {
+			return $this->questions->settling($attempt, self::QUESTION . $key);
+		} finally {
+			if (!$asked && isset($this->claims[$key])) {
+				[$claim, $storeKey, $validation] = $this->claims[$key];
+				unset($this->claims[$key]);
+				if ($validation !== null && !$this->cache->isKept($storeKey)) {
+					$this->cache->markUnkept($storeKey, $validation);
+				}
+
+				$this->cache->release($claim);
+			}
+		}
+	}
+
+	/** Claims the computing of an answer where the claims held here let it, waiting for a peer computing it. */
+	private function claim(string $key, string $storeKey, bool $joined): bool
+	{
+		$claim = isset($this->claims[$key])
+			? null
+			: $this->cache->claim($storeKey, $this->rankOf($key, $joined));
+		if (!$claim instanceof ComputationClaim) {
+			return false;
+		}
+
+		$this->claims[$key] = [$claim, $storeKey, null];
+
+		return true;
+	}
+
+	/**
+	 * @param array<string, string> $validation
+	 */
+	private function noteValidation(string $key, array $validation): void
+	{
+		if (isset($this->claims[$key])) {
+			$this->claims[$key][2] = $validation;
+		}
+	}
+
+	/**
+	 * @return FormShapeCache::CLAIM_*
+	 */
+	private function rankOf(string $key, bool $joined): int
+	{
+		if (strncmp($key, self::WITHOUT_OUTSIDE, strlen(self::WITHOUT_OUTSIDE)) === 0) {
+			return $joined
+				? FormShapeCache::CLAIM_JOINED_WITHOUT_OUTSIDE
+				: FormShapeCache::CLAIM_ANSWER_WITHOUT_OUTSIDE;
+		}
+
+		return $joined ? FormShapeCache::CLAIM_JOINED_ANSWER : FormShapeCache::CLAIM_ANSWER;
 	}
 
 	/**
@@ -1749,64 +1818,52 @@ final class TracedFormShapes implements FormShapes
 
 		$this->retries[self::QUESTION . $key] = $this->retry(
 			$key,
-			fn (): ShapeAnswer => $this->questions->settling(
+			fn (): ShapeAnswer => $this->settled(
+				$key,
 				fn (): array => $this->answerOnce($key, $compute, $joinedOver),
 			),
 		);
 		$this->questions->enter(self::QUESTION . $key);
 		$storeKey = self::FORMAT_VERSION . "\0" . $key;
 		$validation = null;
-		$claim = null;
 		try {
-			try {
-				$answer = $this->cache->rememberValidated(
+			$answer = $this->cache->rememberValidated(
+				$storeKey,
+				function () use ($key, $compute, &$validation): array {
+					$this->computed++;
+					$this->questions->computing('forms answer');
+					[$computed, $recorded] = $this->cache->recorder()->capture($compute);
+					[$answer, $validation] = $this->kept(
+						$computed[0],
+						$computed[1],
+						$computed[2],
+						$recorded,
+						$computed[3] ?? [],
+						$computed[4] ?? [],
+					);
+					$this->noteValidation($key, $validation);
+
+					return [$answer, null];
+				},
+				$this->usable(self::QUESTION . $key),
+				fn (): bool => $this->claim(
+					$key,
 					$storeKey,
-					function () use ($key, $compute, $joinedOver, $storeKey, &$validation, &$claim): array {
-						$claim = $joinedOver !== null && $this->isAbstract($joinedOver)
-							? $this->cache->claim($storeKey, $this->joinedRank($key))
-							: null;
-						$kept = $claim instanceof ComputationClaim ? $this->cache->readValidated($storeKey) : null;
-						if ($kept !== null) {
-							return [$kept, null];
-						}
-
-						$this->computed++;
-						$this->questions->computing('forms answer');
-						[$computed, $recorded] = $this->cache->recorder()->capture($compute);
-						[$answer, $validation] = $this->kept(
-							$computed[0],
-							$computed[1],
-							$computed[2],
-							$recorded,
-							$computed[3] ?? [],
-							$computed[4] ?? [],
-						);
-
-						return [$answer, null];
-					},
-					$this->usable(self::QUESTION . $key),
-				);
-			} finally {
-				$this->questions->leave();
-			}
-
-			$taint = $this->taintOfAnswer();
-			$settled = $taint === [];
-			$cut = $this->questions->lastCut();
-			$raised = $this->questions->lastRaised();
-			assert($answer instanceof ShapeAnswer);
-			if ($validation !== null && $settled) {
-				$this->persist(self::QUESTION . $key, $storeKey, $answer, $validation, $cut, $key);
-				$answer = $this->answers[$key] ?? $answer;
-			}
-
-			if ($claim instanceof ComputationClaim && $validation !== null && !$this->cache->isKept($storeKey)) {
-				$this->cache->markUnkept($storeKey, $validation);
-			}
+					$joinedOver !== null && $this->isAbstract($joinedOver),
+				),
+			);
 		} finally {
-			if ($claim instanceof ComputationClaim) {
-				$this->cache->release($claim);
-			}
+			$this->questions->leave();
+		}
+
+		$taint = $this->taintOfAnswer();
+		$settled = $taint === [];
+		$cut = $this->questions->lastCut();
+		$raised = $this->questions->lastRaised();
+		assert($answer instanceof ShapeAnswer);
+		if ($validation !== null && $settled) {
+			$this->persist(self::QUESTION . $key, $storeKey, $answer, $validation, $cut, $key);
+			$answer = $this->answers[$key] ?? $answer;
 		}
 
 		$this->noteCut(self::QUESTION . $key, $cut, $raised);
@@ -1818,16 +1875,6 @@ final class TracedFormShapes implements FormShapes
 		$this->provisional[$key] = [$generation, $answer, $taint];
 
 		return [$answer, true];
-	}
-
-	/**
-	 * @return FormShapeCache::CLAIM_*
-	 */
-	private function joinedRank(string $key): int
-	{
-		return strncmp($key, self::WITHOUT_OUTSIDE, strlen(self::WITHOUT_OUTSIDE)) === 0
-			? FormShapeCache::CLAIM_JOINED_WITHOUT_OUTSIDE
-			: FormShapeCache::CLAIM_JOINED_ANSWER;
 	}
 
 	/**

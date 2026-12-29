@@ -155,7 +155,11 @@ final class TracedComponentChildren implements ComponentChildren
 	{
 		$aliases = $this->subclasses->aliasDependency($ownerClass);
 		$ownerClass = $this->subclasses->canonical($ownerClass);
-		$answer = $this->questions->settling(fn (): array => $this->childOfOnce($ownerClass, $path, $exact));
+		$key = ($exact ? self::EXACT : '') . $ownerClass . "\0" . $path;
+		$answer = $this->questions->settling(
+			fn (): array => $this->childOfOnce($key, $ownerClass, $path, $exact),
+			"tree\0" . $key,
+		);
 
 		return $answer === null || $aliases === null ? $answer : $answer->withValueDependency($aliases);
 	}
@@ -163,9 +167,8 @@ final class TracedComponentChildren implements ComponentChildren
 	/**
 	 * @return array{ChildAnswer|null, bool}
 	 */
-	private function childOfOnce(string $ownerClass, string $path, bool $exact): array
+	private function childOfOnce(string $key, string $ownerClass, string $path, bool $exact): array
 	{
-		$key = ($exact ? self::EXACT : '') . $ownerClass . "\0" . $path;
 		if ($this->questions->ask("tree\0" . $key)) {
 			return [null, false];
 		}
