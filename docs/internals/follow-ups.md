@@ -314,10 +314,10 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 - **A body that fills a form and reads it back is walked twice** — the scope pass typing it asks for the form at the
   read, and the form's trace asks for the types of the values the same body writes: the pass runs once inside itself, up
-  to that read left to PHPStan. The outer pass has typed what stands before the read, but giving those types to the
-  inner one makes them depend on which question ran first where one of them depends on the form. It pays only where a
-  body's types can be told to depend on no question — start at `ScopeValueTyper::compute()` (`$collected`) and
-  `OpenQuestions::lastConditions()`.
+  to that read left to PHPStan. Giving the outer pass's types to the inner one makes them depend on which question ran
+  first, and a pass asking no question saves nothing where it is right
+  ([performance.md](performance.md#scope-passes-that-ask-no-question)); what is left is asking for fewer types of such a
+  body — start at `ScopeValueTyper::wanted()`.
 - **The memos do not know what is being resolved around them** — a `QuestionMemo` value resting on a scope pass walked
   with an expression resolved around it is kept as any other, only the pass itself is not
   ([forms.md](forms.md#no-answer-depends-on-which-ran-first), "Resolutions"); no wrong type is known — make what a pass

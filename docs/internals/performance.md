@@ -685,6 +685,21 @@ A memo would be built as follows:
   with replay, budgets included; (4) the memo and its verify mode as configuration; (5) for the constructor prefix
   (≈7 % of tree and forms entries), `Composer::fork()` with a copy of the hooks.
 
+### Scope passes that ask no question
+
+Not built: made right, it saves nothing. A body that fills a form and reads it back is typed by a scope pass inside
+itself. A pass whose reads of forms and components get no answer would end that, but its types may be taken only for the
+expressions no such read reaches; the others need the full pass too.
+
+- **Taking all of its types is wrong.** It saves 7 % of a first run of a large application (two runs), and changes
+  findings: a form built of another form's values loses its types, and an answer computed beneath such a pass and kept
+  depends on what was asked first.
+- **Taking only the unreached ones saves nothing** (three interleaved pairs, the same findings): a third of the first
+  passes had to be followed by the full one, whose cost with that of the first eats the gain.
+- **What a read reaches is wide**: references, by-reference arguments, what a condition narrows directly or through
+  another variable, what differs between merged branches, assertions, names chosen at runtime. A rule missing one gives a
+  wrong type, not a slower run, so a finer one needs a comparison with full passes over generated bodies.
+
 ## Profiling with php-spx
 
 - `analyse <dir>` runs workers, so SPX sees only the idle main process. Add `--debug` for a single-process profile, and
