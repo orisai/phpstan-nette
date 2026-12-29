@@ -25,8 +25,14 @@ final class TracedShapesForTests
 
 	/**
 	 * @param list<string> $paths
+	 * @param RegistrationIndex|null $index one of the paths where null
 	 */
-	public static function create(Container $container, FormShapeCache $cache, array $paths): TracedFormShapes
+	public static function create(
+		Container $container,
+		FormShapeCache $cache,
+		array $paths,
+		?RegistrationIndex $index = null
+	): TracedFormShapes
 	{
 		$reflectionProvider = $container->getByType(ReflectionProvider::class);
 		$parser = $container->getService('orisai.trace.sharedRichParser');
@@ -46,7 +52,7 @@ final class TracedShapesForTests
 			),
 			$cache,
 			$parser,
-			new RegistrationIndex(
+			$index ?? new RegistrationIndex(
 				$paths,
 				TestFileFinder::create((string) getcwd()),
 				new FileFactIndex($cache, $parser, new RegistrationRecognizer()),

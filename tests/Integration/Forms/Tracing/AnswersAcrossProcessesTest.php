@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Tracing;
 
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
+use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
 use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
 use OriPhpstan\Nette\Forms\Tracing\TracedFormShapes;
 use PHPStan\Testing\PHPStanTestCase;
@@ -116,11 +117,15 @@ final class AnswersAcrossProcessesTest extends PHPStanTestCase
 		$container = self::getContainer();
 		$cache = $container->getService('formShapeCache');
 		assert($cache instanceof FormShapeCache);
+		// The one the container's recorder validates the stored answers against.
+		$index = $container->getService('registrationIndex');
+		assert($index instanceof RegistrationIndex);
 
 		return TracedShapesForTests::create(
 			$container,
 			new FormShapeCache($this->dir . '/' . $store, $cache->recorder(), 'code'),
 			[__DIR__ . '/Fixtures', dirname(__DIR__, 3) . '/Doubles'],
+			$index,
 		);
 	}
 
