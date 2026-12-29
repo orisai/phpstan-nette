@@ -58,10 +58,10 @@ final class ProfileScriptTest extends BaseTestCase
 	public function testIgnoredAdvisoriesReachTheAuditConfig(): void
 	{
 		$profile = Json::decode(
-			FileSystem::read(dirname(__DIR__, 3) . '/tools/profiles/php74.json'),
+			FileSystem::read(dirname(__DIR__, 3) . '/tools/profiles/lowest.json'),
 			Json::FORCE_ARRAY,
 		);
-		$merged = Json::decode($this->runProfileScript(['php74', '--stdout']), Json::FORCE_ARRAY);
+		$merged = Json::decode($this->runProfileScript(['lowest', '--stdout']), Json::FORCE_ARRAY);
 
 		self::assertArrayHasKey('PKSA-pjvd-fdby-4byp', $profile['audit-ignore']);
 		self::assertSame($profile['audit-ignore'], $merged['config']['audit']['ignore']);
