@@ -77,7 +77,7 @@ parameters:
 	netteServiceLocatorDynamicReturnType: false
 ```
 
-The patch is verified against phpstan/phpstan-nette 2.0.8 – 2.0.16.
+The patch is verified against phpstan/phpstan-nette 2.0.15 – 2.0.16.
 
 ### Set up DI, Forms and Latte
 

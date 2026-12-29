@@ -36,7 +36,7 @@ checked minor (7.4, 8.3 – 8.6, `php-next` for 8.5 and 8.6).
 | `php` | 8.5 | 8.5.0 | 8.5 |
 | `php` | 8.6 | 8.6.0 | 8.6 |
 | `phpstan/phpstan` | 2.4 | 2.4.0 | 2.4.1 |
-| `phpstan/phpstan-nette` | 2.0 | 2.0.8 | 2.0.16 |
+| `phpstan/phpstan-nette` | 2.0 | 2.0.15 | 2.0.16 |
 | `nikic/php-parser` | 5.10 | 5.10.0 | 5.10.0 |
 | `latte/latte` | 2.11 | 2.11.7 | 2.11.7 |
 | `latte/latte` | 3.0 | 3.0.26 | 3.0.28 |
@@ -387,7 +387,7 @@ What a version does that the library follows, by package. A fact names the test 
 
 ### phpstan/phpstan-nette
 
-- The patch applies to 2.0.8 – 2.0.16; `src/`, `extension.neon` and `rules.neon` are what it touches.
+- The patch applies to 2.0.15 – 2.0.16; `src/`, `extension.neon` and `rules.neon` are what it touches.
 
 ### nikic/php-parser
 
