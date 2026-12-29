@@ -416,6 +416,11 @@ services:
 			bindings: @orisai.nette.component.bindings
 			walk: @orisai.nette.component.scopeWalk
 			templates: @latteComponentActors
+			callees: @orisai.nette.component.callees
+			given: OriPhpstan\Nette\Component\Access\GivenComponents(
+				parser: @orisai.trace.sharedRichParser
+				callees: @orisai.nette.component.callees
+			)
 		autowired: false
 
 	orisai.nette.component.scopeWalk:
@@ -456,6 +461,10 @@ services:
 				callees: @orisai.nette.component.callees
 			)
 			children: @orisai.nette.component.children
+			callbacks: OriPhpstan\Nette\Component\Access\Callbacks(
+				bindings: @orisai.nette.component.bindings
+				scopes: @orisai.nette.component.scopes
+			)
 			walk: @orisai.nette.component.scopeWalk
 			wording: @orisai.nette.component.accessWording
 			templates: @latteComponentActors

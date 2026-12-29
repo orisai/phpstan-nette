@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Access;
 
+use function in_array;
 use function preg_match;
 
 /**
@@ -86,6 +87,14 @@ final class MemberActions
 		}
 
 		return $written && isset(self::STATES[$name]) ? Action::CHANGE : null;
+	}
+
+	/**
+	 * @param string $name in lower case
+	 */
+	public static function isCollection(string $name): bool
+	{
+		return in_array($name, ['getcomponents', 'getcomponenttree', 'getcontrols'], true);
 	}
 
 	public static function isEvent(string $property): bool

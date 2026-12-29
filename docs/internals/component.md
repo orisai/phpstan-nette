@@ -502,9 +502,17 @@ stays a reason of the reads inside.
   says; a later file drops the members the earlier one describes; and both are reported as declared multiple times.
 - **The position is read from the expression, not looked up** (`Positions`): the scope a component is in, the actor
   the code is for it, the path from the scope, and the scopes crossed on the way, each read of which is judged first. A
-  variable stands for what the function assigns to it by position in the file (`FileBindings`); a variable bound by a
-  `foreach`, a list, a reference, `static`, `global` or `catch` has no position and is not judged. A parameter has
-  none either: its caller is the actor.
+  variable stands for what the function assigns to it by position in the file (`FileBindings`). A parameter has no
+  position: its caller is the actor.
+- **A component without a sign of where it is attached is judged by its class** (`Positions::found()`): a value of a
+  collection, a list, a reference, `static` or `global`. The code is its parent where its class creates such a child by
+  a factory, else anyone. A value known only as a class of Nette may be of any component and is not judged.
+- **A getter gives a part of its object** (`Positions::ofMember()`): the path is read from the `return`s
+  (`GivenComponents`), a property of the object is a component inside of no known name, and a component the method creates
+  or gets elsewhere is the caller's. The way to it is not judged, as the class offers it; what is done with it is.
+- **A callable a component was given is not followed** (`Callbacks`): handing it a part of its own is
+  `outsideActionOpaque` unless a line allows the parent to add, remove and change it. What a factory builds is the child
+  of its name already. The code a closure is of is the class of `$this` in it, so a bound one is of the bound class.
 - **The creator is the parent until the component is attached**, so a component created, cloned, or held in a property
   or a script's unassigned variable is at the position `parent`.
 - **One finding per action**: a read the code goes on from, hands over or assigns to a variable it uses is judged as a

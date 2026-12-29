@@ -58,6 +58,7 @@ abstract class OutsideActionCase extends RuleTestCase
 	public function testTheParentOfAClosedComponent(): void
 	{
 		$this->analyseClass('ClosedPresenter', [
+			[18, "calls setDefaults() on 'form' of %s", 'OrderControl', 'parent write form'],
 			[19, "adds 'form-extra' to %s", 'OrderControl', 'parent add form-extra'],
 			[20, "adds 'form-extra' to %s", 'OrderControl', 'parent add form-extra'],
 			[21, "adds a component to 'form' of %s", 'OrderControl', 'parent add form'],
@@ -165,6 +166,60 @@ abstract class OutsideActionCase extends RuleTestCase
 			],
 			[23, $form . $filler . 'retry(), which calls setDefaults() on it' . $not, 'OrderControl', 'parent write form'],
 		]);
+	}
+
+	public function testWhatAGenericClassAddsTheCodeHoldingItMayRemove(): void
+	{
+		$this->analyseClass('ProtectedForm', []);
+		$this->analyseClass('UnprotectedForm', []);
+		$this->analyseClass('UnprotectedControl', []);
+	}
+
+	public function testWhatAGetterOfAComponentGivesStaysAPartOfIt(): void
+	{
+		$this->analyseClass('GivingControl', []);
+		$write = "calls setDefaults() on 'form' of %s";
+		$this->analyseClass('GettingPresenter', [
+			[13, "adds 'form-extra' to %s", 'GivingControl', 'parent add form-extra'],
+			[15, "calls setDisabled() on 'form-note' of %s", 'GivingControl', 'parent change form-note'],
+			[16, $write, 'GivingControl', 'parent write form'],
+			[17, "calls getValues() on 'form' of %s", 'GivingControl', 'parent read form'],
+			[
+				18,
+				"hands 'form' of %s to " . self::NS . 'FormFiller::fill(), which calls setDefaults() on it, but '
+					. self::NS . 'GivingControl does not allow it.',
+				'GivingControl',
+				'parent write form',
+			],
+			[21, $write, 'ItemsControl', 'anyone write form'],
+			[22, 'calls setDefaults() on a component inside %s', 'GivingControl', 'parent write'],
+			[25, 'calls setDefaults() on a component inside %s', 'GivingControl', 'parent write'],
+			[34, $write, 'GivingControl', 'parent write form'],
+			[36, $write, 'GivingControl', 'parent write form'],
+			[37, $write, 'GivingControl', 'parent write form'],
+			[41, $write, 'GivingControl', 'parent write form'],
+			[42, $write, 'GivingControl', 'parent write form'],
+		]);
+		$this->analyseClass('GettingSiblingControl', [
+			[16, $write, 'GivingControl', 'anyone write form'],
+			[18, $write, 'GivingControl', 'anyone write form'],
+		]);
+	}
+
+	public function testAComponentHandingItsOwnToACallableItWasGiven(): void
+	{
+		$handed = "hands '%s' of %%s to a callable, whose use of it the analysis does not read.";
+		$expected = [];
+		foreach ([28 => 'form', 30 => 'form-note', 37 => 'form', 38 => 'form', 39 => 'form'] as $line => $path) {
+			$expected[] = [
+				$line,
+				sprintf($handed, $path),
+				'CallingControl',
+				'parent add|remove|change ' . $path,
+			];
+		}
+
+		$this->analyseClass('CallingControl', $expected);
 	}
 
 	public function testASubclassRemovingOrChangingWhatItInherits(): void

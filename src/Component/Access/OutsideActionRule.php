@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Access;
 
+use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
@@ -51,6 +52,8 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 
 	private HandedUses $uses;
 
+	private Callbacks $callbacks;
+
 	private ComponentChildren $children;
 
 	private ScopeWalk $walk;
@@ -71,6 +74,7 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 		Bindings $bindings,
 		Callees $callees,
 		HandedUses $uses,
+		Callbacks $callbacks,
 		ComponentChildren $children,
 		ScopeWalk $walk,
 		AccessWording $wording,
@@ -85,6 +89,7 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 		$this->bindings = $bindings;
 		$this->callees = $callees;
 		$this->uses = $uses;
+		$this->callbacks = $callbacks;
 		$this->children = $children;
 		$this->walk = $walk;
 		$this->wording = $wording;
@@ -214,7 +219,8 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 				$places[] = $place;
 				$violations[] = $this->judge->violation(
 					$place,
-					$place->getPath() === [] && ($action === null || $site->getKind() === ActionSite::CHILD)
+					($place->getPath() === [] && ($action === null || $site->getKind() === ActionSite::CHILD))
+						|| ($action === null && $place->isGiven())
 						? null
 						: $action ?? Action::READ,
 					$added,
@@ -329,7 +335,7 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 	private function ofInherited(ActionSite $site, array $positions, Scope $scope): ?IdentifierRuleError
 	{
 		$action = $site->getAction();
-		$class = $scope->getClassReflection();
+		$class = Positions::actorOf($scope);
 		if (($action !== Action::REMOVE && $action !== Action::CHANGE) || $class === null || count($positions) !== 1) {
 			return null;
 		}
@@ -404,11 +410,9 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 		$errors = [];
 		foreach ($arguments as $index => $argument) {
 			foreach ($this->positionsOf($argument, $scope) as $position) {
-				if ($position->isFree()) {
-					continue;
-				}
-
-				$error = $this->ofHandOver($call, $index, $position, $scope);
+				$error = $position->isFree()
+					? $this->ofCallback($call, $index, $position, $scope)
+					: $this->ofHandOver($call, $index, $position, $scope);
 				if ($error !== null) {
 					$errors[] = $error;
 
@@ -418,6 +422,49 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 		}
 
 		return $errors;
+	}
+
+	/**
+	 * A component handing a part of its own to a callable given to it.
+	 *
+	 * @param int|string $index
+	 */
+	private function ofCallback(
+		Expr\CallLike $call,
+		$index,
+		Position $position,
+		Scope $scope
+	): ?IdentifierRuleError
+	{
+		$holder = $position->getScope() ?? Positions::actorOf($scope);
+		if (
+			$holder === null
+			|| !$this->scopes->isScope($holder)
+			|| !$this->callbacks->isGiven($call, $index, $scope)
+		) {
+			return null;
+		}
+
+		$path = $position->getPath();
+		if ($position->getScope() === null) {
+			$function = $scope->getFunction();
+			$path = [
+				$function === null ? null : ContainerLazyRead::childNameOfFactory($function->getName()),
+				...$path,
+			];
+		}
+
+		foreach ($path === [] ? [] : [Action::ADD, Action::REMOVE, Action::CHANGE] as $action) {
+			if (!$this->scopes->allows($holder, Actor::PARENT, $action, $path)) {
+				return $this->opaque(
+					new Violation($holder, Actor::PARENT, $action, $path, false),
+					'a callable',
+					$scope,
+				);
+			}
+		}
+
+		return null;
 	}
 
 	/**
@@ -485,7 +532,7 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 			}
 		}
 
-		$violation = $uses === [] ? $this->judge->violation($position, Action::READ) : null;
+		$violation = $uses === [] && !$position->isGiven() ? $this->judge->violation($position, Action::READ) : null;
 
 		return $violation === null ? null : $this->handed($violation, $position, $name, null, $scope);
 	}
@@ -611,7 +658,7 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 			return 'The template';
 		}
 
-		$class = $scope->getClassReflection();
+		$class = Positions::actorOf($scope);
 		if ($class !== null) {
 			return $class->getDisplayName();
 		}

@@ -2,6 +2,8 @@
 
 namespace OriPhpstan\Nette\Component\Access;
 
+use Nette\ComponentModel\IContainer;
+use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
@@ -56,6 +58,33 @@ final class ScopeWalk
 		}
 
 		return $position;
+	}
+
+	/**
+	 * Whether an object of the class creates a component of the other one as its child by a factory.
+	 *
+	 * @param Scope $tracker takes the files the children are read from
+	 */
+	public function isParent(ClassReflection $class, ClassReflection $child, Scope $tracker): bool
+	{
+		if (!$class->is(IContainer::class)) {
+			return false;
+		}
+
+		foreach ($class->getNativeReflection()->getMethods() as $method) {
+			$name = ContainerLazyRead::childNameOfFactory($method->getName());
+			if ($name === null || $method->isAbstract()) {
+				continue;
+			}
+
+			foreach ($this->classesAt((new Position($class, Position::INSIDE))->down($name), $tracker) as $created) {
+				if ($created->is($child->getName()) || $child->is($created->getName())) {
+					return true;
+				}
+			}
+		}
+
+		return false;
 	}
 
 	/**

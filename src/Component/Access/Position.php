@@ -29,6 +29,8 @@ final class Position
 
 	private bool $own;
 
+	private bool $given = false;
+
 	/**
 	 * @param ClassReflection|null $scope null for a component no scope has
 	 * @param self::INSIDE|Actor::PARENT|Actor::ANYONE $actor
@@ -78,6 +80,27 @@ final class Position
 	public function getCrossed(): array
 	{
 		return $this->crossed;
+	}
+
+	/**
+	 * Whether a method of the scope gave the component to the code.
+	 */
+	public function isGiven(): bool
+	{
+		return $this->given;
+	}
+
+	/**
+	 * The component at the position given by a method of an object, so that nothing on the way to it is read.
+	 *
+	 * @param self::INSIDE|Actor::PARENT|Actor::ANYONE $actor
+	 */
+	public function givenBy(self $holder, string $actor): self
+	{
+		$given = new self($this->scope, $actor, $this->path, $holder->crossed);
+		$given->given = true;
+
+		return $given;
 	}
 
 	public function isOwn(): bool

@@ -54,6 +54,10 @@ final class Positions
 
 	private TemplateActors $templates;
 
+	private Callees $callees;
+
+	private GivenComponents $given;
+
 	/** @var array<string, bool> */
 	private array $components = [];
 
@@ -61,9 +65,13 @@ final class Positions
 		ComponentScopes $scopes,
 		Bindings $bindings,
 		ScopeWalk $walk,
-		TemplateActors $templates
+		TemplateActors $templates,
+		Callees $callees,
+		GivenComponents $given
 	)
 	{
+		$this->callees = $callees;
+		$this->given = $given;
 		$this->walk = $walk;
 		$this->templates = $templates;
 		$this->scopes = $scopes;
@@ -185,6 +193,10 @@ final class Positions
 			return $this->any($arms, $scope, $depth);
 		}
 
+		if (FileBindings::isElement($expr)) {
+			return $this->element($expr, $scope, $depth);
+		}
+
 		if ($expr instanceof ArrayDimFetch) {
 			return $expr->dim === null ? null : $this->child($expr, $expr->var, $expr->dim, $scope, $depth);
 		}
@@ -198,7 +210,7 @@ final class Positions
 			if (!$expr->name instanceof Identifier || (!$own && $this->classesOf($expr->var, $scope) !== [])) {
 				return $expr->name instanceof Identifier && in_array($expr->name->toString(), self::UP, true)
 					? $this->held($expr, $scope, Actor::ANYONE)
-					: null;
+					: $this->ofMember($expr, $expr->var, [[null]], $scope, $depth);
 			}
 
 			return $this->held(
@@ -226,7 +238,7 @@ final class Positions
 	private function variable(Variable $variable, Scope $scope, int $depth): ?array
 	{
 		if ($variable->name === 'this') {
-			$class = $scope->getClassReflection();
+			$class = self::actorOf($scope);
 
 			return $class === null || !$this->isComponent($class)
 				? null
@@ -238,8 +250,12 @@ final class Positions
 		}
 
 		$bound = $this->bindings->at($scope)->of($variable);
+		if ($bound === FileBindings::UNASSIGNED) {
+			return $this->held($variable, $scope, Actor::PARENT);
+		}
+
 		if (is_int($bound)) {
-			return $bound === FileBindings::UNASSIGNED ? $this->held($variable, $scope, Actor::PARENT) : null;
+			return $bound === FileBindings::PARAMETER ? null : $this->found($variable, $scope);
 		}
 
 		return $this->narrowed($this->any($bound, $scope, $depth), $variable, $scope);
@@ -255,7 +271,13 @@ final class Positions
 			? $this->templates->renderersOf($scope)
 			: $this->templates->presentersOf($variable, $scope);
 		if ($classes === null || $classes === []) {
-			return $this->held($variable, $scope, $isRenderer || $classes === null ? Actor::PARENT : Actor::ANYONE);
+			if ($isRenderer) {
+				return $this->held($variable, $scope, Actor::PARENT);
+			}
+
+			return $classes === null
+				? $this->found($variable, $scope) ?? $this->held($variable, $scope, Actor::PARENT)
+				: $this->held($variable, $scope, Actor::ANYONE);
 		}
 
 		$positions = [];
@@ -340,6 +362,10 @@ final class Positions
 	private function child(Expr $read, Expr $container, ?Expr $name, Scope $scope, int $depth): ?array
 	{
 		$positions = $this->resolve($container, $scope, $depth);
+		if ($positions === null && $this->classesOf($container, $scope) === []) {
+			return $this->taken($read, $container, $scope);
+		}
+
 		if ($positions === null || $positions === []) {
 			return $positions;
 		}
@@ -388,7 +414,15 @@ final class Positions
 
 		foreach ($receivers as $receiver) {
 			if ($this->scopes->offersMethod($receiver, $call->name->toString())) {
-				return null;
+				$callee = $this->callees->of($call, $scope);
+
+				return $this->ofMember(
+					$call,
+					$call->var,
+					$callee === null ? [null] : $this->given->of($callee, $scope),
+					$scope,
+					$depth,
+				);
 			}
 		}
 
@@ -413,6 +447,154 @@ final class Positions
 		return preg_match('~^(?:set|add|end|else|reset)~', $name) === 1
 			? $this->resolve($call->var, $scope, $depth)
 			: null;
+	}
+
+	/**
+	 * What a `foreach` gives its variable.
+	 *
+	 * @return list<Position>|null
+	 */
+	private function element(ArrayDimFetch $element, Scope $scope, int $depth): ?array
+	{
+		$collection = $element->var;
+		$variable = $element->dim;
+		if ($variable === null) {
+			return null; // @codeCoverageIgnore an element holds its variable
+		}
+
+		if ($collection instanceof MethodCall && $collection->name instanceof Identifier) {
+			$isNettes = MemberActions::isCollection($collection->name->toLowerString());
+			$isOffered = false;
+			foreach ($isNettes ? [] : $this->classesOf($collection->var, $scope) as $receiver) {
+				$isOffered = $isOffered || $this->scopes->offersMethod($receiver, $collection->name->toString());
+			}
+
+			if ($isNettes || $isOffered) {
+				$holders = $this->resolve($collection->var, $scope, $depth)
+					?? ($isOffered ? $this->found($collection->var, $scope) : null);
+
+				return $holders === null
+					? null
+					: $this->inside($holders, null, $this->classesOf($variable, $scope), $scope);
+			}
+		}
+
+		return $this->taken($variable, $collection, $scope);
+	}
+
+	/**
+	 * A component taken from an array or another object holding several.
+	 *
+	 * @return list<Position>|null
+	 */
+	private function taken(Expr $taken, Expr $collection, Scope $scope): ?array
+	{
+		return $collection instanceof PropertyFetch
+			&& $collection->var instanceof Variable
+			&& $collection->var->name === 'this'
+			? $this->held($taken, $scope, Actor::PARENT)
+			: $this->found($taken, $scope);
+	}
+
+	/**
+	 * A component the code has got without a sign of where it is attached.
+	 *
+	 * @return list<Position>|null null where it may be of a class that is no scope
+	 */
+	private function found(Expr $expr, Scope $scope): ?array
+	{
+		$positions = [];
+		foreach ($this->classesOf($expr, $scope) as $class) {
+			if (!$this->scopes->isScope($class)) {
+				return null;
+			}
+
+			$positions[] = new Position($class, $this->actorFor($class, $scope));
+		}
+
+		return $positions === [] ? null : $positions;
+	}
+
+	/**
+	 * What the code is for a component of the class, by the classes alone.
+	 *
+	 * @return Position::INSIDE|Actor::PARENT|Actor::ANYONE
+	 */
+	private function actorFor(ClassReflection $class, Scope $scope): string
+	{
+		if ($this->isOfScope($scope, $class)) {
+			return Position::INSIDE;
+		}
+
+		foreach ($this->actorsOf($scope) as $actor) {
+			if ($this->walk->isParent($actor, $class, $scope)) {
+				return Actor::PARENT;
+			}
+		}
+
+		return Actor::ANYONE;
+	}
+
+	/**
+	 * What a method or a property of another component gives: a part of that component stays one.
+	 *
+	 * @param list<list<string|null>|null> $paths of the components it may be from the other one, null for one that may be no part of it
+	 * @return list<Position>|null
+	 */
+	private function ofMember(Expr $given, Expr $holder, array $paths, Scope $scope, int $depth): ?array
+	{
+		$classes = $this->classesOf($given, $scope);
+		if ($classes === []) {
+			return null;
+		}
+
+		$holders = $this->resolve($holder, $scope, $depth) ?? $this->found($holder, $scope);
+		$positions = [];
+		foreach ($paths as $path) {
+			if ($path === null) {
+				$found = $this->found($given, $scope);
+				if ($found === null) {
+					return null;
+				}
+
+				$positions = [...$positions, ...$found];
+
+				continue;
+			}
+
+			if ($holders === null) {
+				return null;
+			}
+
+			foreach ($holders as $position) {
+				$positions[] = $path === [] ? $position : $this->partOf($position, $path, $classes, $scope);
+			}
+		}
+
+		return count($positions) > self::ALTERNATIVES ? null : self::distinct($positions);
+	}
+
+	/**
+	 * @param non-empty-list<string|null> $path
+	 * @param list<ClassReflection> $classes
+	 */
+	private function partOf(Position $holder, array $path, array $classes, Scope $scope): Position
+	{
+		$part = $this->walk->below($holder, $path, $scope);
+		if ($part->getPath() !== [] && count($classes) === 1 && $this->scopes->isScope($classes[0])) {
+			$part = $part->enter($classes[0], false);
+		}
+
+		$class = $part->getScope();
+		if ($class === null || $class === $holder->getScope()) {
+			return $part->givenBy($holder, $holder->getActor());
+		}
+
+		$actor = $holder->getActor() === Position::INSIDE && count($path) === 1 && $part->getPath() === []
+			? Actor::PARENT
+			: $this->actorFor($class, $scope);
+
+		return $part->givenBy($holder, $this->isOfScope($scope, $class) ? Position::INSIDE : $actor);
 	}
 
 	/**
@@ -457,17 +639,42 @@ final class Positions
 	 */
 	private function isOfScope(Scope $scope, ClassReflection $class): bool
 	{
-		foreach (
-			$this->templates->isTemplate($scope)
-				? $this->templates->renderersOf($scope)
-				: [$scope->getClassReflection()] as $actor
-		) {
+		foreach ($this->actorsOf($scope) as $actor) {
 			if (self::isInside($actor, $class)) {
 				return true;
 			}
 		}
 
 		return false;
+	}
+
+	/**
+	 * @return list<ClassReflection>
+	 */
+	private function actorsOf(Scope $scope): array
+	{
+		if ($this->templates->isTemplate($scope)) {
+			return $this->templates->renderersOf($scope);
+		}
+
+		$actor = self::actorOf($scope);
+
+		return $actor === null ? [] : [$actor];
+	}
+
+	/**
+	 * The class the code acts for: the one a closure is bound to, else the one it is written in.
+	 */
+	public static function actorOf(Scope $scope): ?ClassReflection
+	{
+		$class = $scope->getClassReflection();
+		if (!$scope->isInAnonymousFunction()) {
+			return $class;
+		}
+
+		$bound = $scope->getType(new Variable('this'))->getObjectClassReflections();
+
+		return count($bound) === 1 ? $bound[0] : $class;
 	}
 
 	private function isComponent(ClassReflection $class): bool

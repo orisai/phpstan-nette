@@ -61,7 +61,12 @@ OrderPresenter    $this['order']['items']['form']       orisai.nette.component.o
 - Methods, properties and events the class (or a parent class of yours) declares are free.
 - The parent is the component above in the tree, and the code creating the component until it is attached. It is not the
   parent class.
+- Getting a component from a method of another one is free, and it stays a part of that one:
+  `$this['order']->getForm()->addText('x')` is `outsideAdd`.
 - A function or method the component is handed to acts for the code calling it: the finding is at the call.
+- A closure acts for the class it is written in, one of `Closure::bind()` for the class it is bound to. A component calling
+  a callable it was given, or firing its event, with its own form does not know what is done to it: allow it to the
+  `parent` by a tag, or hand over something else.
 - A template acts for the component rendering it, a layout or an included template too: `{control order}` is free,
   `{control order-form}`, `{form order-form}`, `{$control['order']['form']}` and `{input}` of a field of `OrderForm` read
   what is inside another component. Render it in the template of the component itself.
@@ -76,7 +81,7 @@ OrderPresenter    $this['order']['items']['form']       orisai.nette.component.o
 | Reads a component or a value | `orisai.nette.component.outsideRead` |
 | Handles an event: `onSuccess[]` | `orisai.nette.component.outsideHandle` |
 | One of these where the component is of several classes and only some forbid it | `orisai.nette.component.possiblyOutsideAction` |
-| Hands something inside to a call the analysis does not read | `orisai.nette.component.outsideActionOpaque` |
+| Hands something inside to a call the analysis does not read, or its own to a callable it was given | `orisai.nette.component.outsideActionOpaque` |
 | A subclass removes what its parent class defines | `orisai.nette.component.subclassRemove` |
 | A subclass changes what its parent class defines, or replaces it by something its code does not expect | `orisai.nette.component.subclassChange` |
 
@@ -153,7 +158,8 @@ class OrderControl extends Control
   its subclasses may remove the form `BaseControl` creates.
 
 A class whose whole purpose is to be filled from outside, such as a base form of the project, is marked generic. It is
-a part of the component holding it, as Nette's `Form` is. A subclass meant the same way repeats the tag:
+a part of the component holding it, as Nette's `Form` is, and that component may remove what the class itself adds. A
+subclass meant the same way repeats the tag:
 
 ```php
 /** @orisai-nette-component-generic */
@@ -185,8 +191,9 @@ A tag that has no effect is reported at the class:
 
 ### What is not reported
 
-- A component a method receives as a parameter or takes from a collection, in that method. The call handing it over is
-  judged where the analysis sees it.
+- A component a method receives as a parameter, in that method. The call handing it over is judged where the analysis
+  sees it.
+- A component from a collection, a reference or a `static` variable that is known only as a class of Nette.
 - `OrderForm` handed over as a `Form`, where only `Form` is known.
 - A subclass overriding a method the parent class's `createComponentForm()` calls, instead of the factory itself.
 

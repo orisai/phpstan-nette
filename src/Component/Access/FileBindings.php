@@ -42,6 +42,8 @@ final class FileBindings
 	/** A variable the code never assigns. */
 	public const UNASSIGNED = 3;
 
+	private const ELEMENT = 'oriNetteElement';
+
 	/** @var list<array{int, int, bool, array<string, true>, int}> start, end, whether it is an arrow function, captured names, parent */
 	private array $functions = [[0, 0, false, [], 0]];
 
@@ -80,6 +82,17 @@ final class FileBindings
 	}
 
 	/**
+	 * Whether the expression stands for an element of a collection, `$collection[$variable]` for what a `foreach` gives
+	 * the variable.
+	 *
+	 * @phpstan-assert-if-true =ArrayDimFetch $expr
+	 */
+	public static function isElement(Expr $expr): bool
+	{
+		return $expr instanceof ArrayDimFetch && $expr->getAttribute(self::ELEMENT) === true;
+	}
+
+	/**
 	 * Whether anything is called on the variable, read of it or handed over by it.
 	 */
 	public function isUsed(Variable $variable): bool
@@ -99,6 +112,14 @@ final class FileBindings
 		$variable = $read === null ? null : JudgedReadNodeVisitor::assignedTo($read);
 
 		return $variable !== null && $this->isUsed($variable);
+	}
+
+	/**
+	 * Whether the node stands in the function itself, not in one inside it.
+	 */
+	public function isOf(Node $node, FunctionLike $function): bool
+	{
+		return $this->functions[$this->functionAt($node->getStartFilePos())][0] === $function->getStartFilePos();
 	}
 
 	private function functionAt(int $position): int
@@ -204,7 +225,15 @@ final class FileBindings
 			$this->unknown($node->var, $function);
 			$this->unknown($node->expr, $function);
 		} elseif ($node instanceof Foreach_) {
-			$this->unknown($node->valueVar, $function);
+			if ($node->valueVar instanceof Variable && !$node->byRef) {
+				$this->assign(
+					$node->valueVar,
+					new ArrayDimFetch($node->expr, $node->valueVar, [self::ELEMENT => true]),
+					$function,
+				);
+			} else {
+				$this->unknown($node->valueVar, $function);
+			}
 		} elseif ($node instanceof Catch_) {
 			if ($node->var !== null) {
 				$this->unknown($node->var, $function);

@@ -4,7 +4,6 @@ namespace OriPhpstan\Nette\Component\Access;
 
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
-use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -14,9 +13,6 @@ use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
-use PhpParser\Node\Stmt\ClassLike;
-use PhpParser\Node\Stmt\ClassMethod;
-use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
@@ -26,7 +22,6 @@ use function count;
 use function is_array;
 use function is_string;
 use function preg_match;
-use function strcasecmp;
 
 /**
  * What a function or method does with a component it takes as a parameter, read from its body and the bodies it hands
@@ -37,7 +32,7 @@ final class HandedUses
 
 	private const DEPTH = 5;
 
-	private Parser $parser;
+	private CalleeBodies $bodies;
 
 	private Callees $callees;
 
@@ -45,7 +40,7 @@ final class HandedUses
 
 	public function __construct(Parser $parser, Callees $callees)
 	{
-		$this->parser = $parser;
+		$this->bodies = new CalleeBodies($parser);
 		$this->callees = $callees;
 		$this->bindings = new Bindings($parser);
 	}
@@ -93,7 +88,7 @@ final class HandedUses
 
 		$entered[$key] = $length;
 		$files[$file] = true;
-		$body = $this->body($callee, $file);
+		$body = $this->bodies->of($callee, $file);
 		$parameter = $body === null ? null : self::parameter($body, $argument);
 		if ($body === null || $parameter === null) {
 			return [HandedUse::unseen()];
@@ -205,6 +200,17 @@ final class HandedUses
 			return null;
 		}
 
+		if (FileBindings::isElement($expr)) {
+			$collection = $expr->var;
+			$holder = $collection instanceof MethodCall
+				&& $collection->name instanceof Identifier
+				&& MemberActions::isCollection($collection->name->toLowerString())
+				? $this->path($collection->var, $file, $parameter, $depth)
+				: null;
+
+			return $holder === null ? null : [...$holder, null];
+		}
+
 		if ($expr instanceof ArrayDimFetch) {
 			return $this->below($expr->var, $expr->dim, $file, $parameter, $depth);
 		}
@@ -246,33 +252,6 @@ final class HandedUses
 		$literal = ComponentPath::offsetName($name);
 
 		return $literal === null ? [null] : ComponentPath::split($literal);
-	}
-
-	private function body(Callee $callee, string $file): ?FunctionLike
-	{
-		$class = $callee->getDeclaringClass();
-		$name = $callee->getName();
-		$finder = new NodeFinder();
-		$nodes = $this->parser->parseFile($file);
-		if ($class === null) {
-			$function = $finder->findFirst(
-				$nodes,
-				static fn (Node $node): bool => $node instanceof Function_
-					&& strcasecmp(DeclaredNames::ofFunction($node), $name) === 0,
-			);
-
-			return $function instanceof Function_ ? $function : null;
-		}
-
-		$declaration = $finder->findFirst(
-			$nodes,
-			static fn (Node $node): bool => $node instanceof ClassLike
-				&& strcasecmp(DeclaredNames::ofClass($node) ?? '', $class) === 0,
-		);
-
-		$method = $declaration instanceof ClassLike ? $declaration->getMethod($name) : null;
-
-		return $method instanceof ClassMethod && $method->stmts !== null ? $method : null;
 	}
 
 	/**
