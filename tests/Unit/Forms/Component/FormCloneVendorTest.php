@@ -392,14 +392,12 @@ final class FormCloneVendorTest extends BaseTestCase
 
 		$detached = new ConstructingFinal();
 		$form = $detached->getComponent('form');
-		self::assertInstanceOf(UiForm::class, $form);
 		$form->setParent(null); // @phpstan-ignore method.internal (what the test pins)
 		self::assertCount(1, self::children($detached));
 		self::assertCloneDoesNotThrowNotImplemented($detached);
 
 		$given = new ConstructingFinal();
 		$attached = $given->getComponent('form');
-		self::assertInstanceOf(UiForm::class, $attached);
 		$other = new class extends Control {
 
 		};

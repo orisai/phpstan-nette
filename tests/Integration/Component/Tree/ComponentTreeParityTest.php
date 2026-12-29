@@ -93,7 +93,7 @@ final class ComponentTreeParityTest extends BaseTestCase
 	private const CLOSED_DIFFERENCES = [
 		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
 		// A child possibly there already, added by a call on a parameter that may be the same object.
-		'Doubles/Component/DirectFactory/DirectFactoryControl.php:43:copy' => 'Nette\\ComponentModel\\IComponent -> Nette\\ComponentModel\\Container,Nette\\ComponentModel\\IComponent maybe',
+		'Doubles/Component/DirectFactory/DirectFactoryControl.php:43:copy' => 'mixed -> Nette\\ComponentModel\\Container,Nette\\ComponentModel\\IComponent maybe',
 		// A read the scope narrowed by `instanceof` (also above).
 		'Unit/Forms/Component/Fixtures/DumpTypeSubclassClosed/MAbstractFactoryRead.php:59:form' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form,TextInput happens',
 		'Unit/Forms/Component/Fixtures/DumpTypeSubclassClosed/MAbstractFactoryRead.php:270:form' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form,Nette\\ComponentModel\\IComponent happens',

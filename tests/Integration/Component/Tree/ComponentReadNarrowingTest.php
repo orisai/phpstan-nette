@@ -88,7 +88,9 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 			=> 'Nette\\Application\\UI\\Control -> ~Doubles\\Component\\Multiplier\\MultiplierRow',
 		// A non-throwing read is null where the tree's presence may miss the child (a capitalised name no factory answers),
 		// not null where it holds it on every path.
-		'Integration/Component/Tree/ComponentTreeRuntimeParityTest.php:195:6666-6705' => '~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild|null',
+		'Doubles/Component/ReadTwice/ReadingControl.php:22:460-497' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form|null',
+		'Doubles/Component/ReadTwice/ReadingControl.php:24:528-565' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form|null',
+		'Integration/Component/Tree/ComponentTreeRuntimeParityTest.php:194:6539-6578' => '~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild|null',
 		'Integration/Component/Tree/Fixtures/TreeOwner.php:18:367-383' => 'Nette\\ComponentModel\\IComponent -> ~Integration\\Component\\Tree\\Fixtures\\TreeLeaf',
 		'Integration/Component/Tree/Fixtures/TreeOwner.php:59:1250-1262' => 'Nette\\Application\\UI\\Component -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild',
 		'Unit/Component/ClosedProjectExistence/HelperControl.php:18:354-367' => 'mixed~null -> ~Unit\\Component\\ClosedProjectExistence\\LoneControl',

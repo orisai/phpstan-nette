@@ -191,7 +191,6 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 	public function testTheFactoryOfANameIsItsUcfirst(): void
 	{
 		$container = new TreeProbeContainer();
-		// @phpstan-ignore staticMethod.impossibleType (phpstan-nette finds createComponentChild() for 'Child', as PHP ignores case)
 		self::assertNull($container->getComponent('Child', false));
 		self::assertNull($container->getComponent('0', false));
 		self::assertSame([], $container->created);
@@ -201,6 +200,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 		self::assertSame($zero, $container['0']);
 
 		$this->expectException(InvalidArgumentException::class);
+		// @phpstan-ignore orisai.nette.component.noSuchComponent (what the test pins)
 		$container->getComponent('Child');
 	}
 

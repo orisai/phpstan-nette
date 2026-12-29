@@ -39,6 +39,8 @@ use function strtolower;
 final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 {
 
+	private const ATTRIBUTE = 'oriNetteComponentReadOtherwise';
+
 	private const FORMS_CONTAINER = 'Nette\Forms\Container';
 
 	private ConfigurationGuard $guard;
@@ -94,7 +96,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 			return NativeRead::type($expr, $scope);
 		}
 
-		if ($this->resolving->has($expr, $scope)) {
+		if ($expr->getAttribute(self::ATTRIBUTE) === true || $this->resolving->has($expr, $scope)) {
 			return null;
 		}
 
@@ -135,7 +137,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		$nullable = $this->nullableRead($expr, $receiverType, $scope);
 		$narrowedByScope = $scope->hasExpressionType($expr)->yes();
 		if ($unknownBranch && !$narrowedByScope) {
-			$would = $scope->getType($expr);
+			$would = self::otherwise($expr, $scope);
 			if ($would instanceof ErrorType || $would instanceof NeverType) {
 				return null;
 			}
@@ -153,12 +155,12 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 				return $read;
 			}
 
-			$read ??= $scope->getType($expr);
+			$read ??= self::otherwise($expr, $scope);
 
 			return $read instanceof MixedType ? null : TypeCombinator::addNull($read);
 		}
 
-		$would = $scope->getType($expr);
+		$would = self::otherwise($expr, $scope);
 		$narrowed = $this->narrowing->narrowedRead($would, $tree, !$narrowedByScope);
 		if ($narrowed === null) {
 			// Answered rather than declined: an extension after this one re-entering the scope would otherwise get this
@@ -182,9 +184,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		}
 
 		// A scope keeps the type it answers, and a read below this one would get the answer without the replacement.
-		$copy = clone $scope;
-
-		return self::isNarrower($copy->getType($expr), $replacement) ? null : $replacement;
+		return self::isNarrower(self::otherwise($expr, clone $scope), $replacement) ? null : $replacement;
 	}
 
 	/** Whether the rest of the analysis knows a class of the declared type. */
@@ -211,6 +211,18 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		}
 
 		return (new ObjectType(self::FORMS_CONTAINER))->isSuperTypeOf($receiverType)->no();
+	}
+
+	/**
+	 * The type of the read without this answer. A copy is asked: PHPStan keeps with the expression that every resolver
+	 * declined it.
+	 */
+	private static function otherwise(Expr $expr, Scope $scope): Type
+	{
+		$copy = clone $expr;
+		$copy->setAttribute(self::ATTRIBUTE, true);
+
+		return $scope->getType($copy);
 	}
 
 	private static function withPresence(Type $type, bool $nullable, bool $certain): Type
@@ -260,7 +272,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 			return null;
 		}
 
-		$would = $scope->getType($expr);
+		$would = self::otherwise($expr, $scope);
 
 		return TypeCombinator::removeNull($would)->equals(new ObjectType(IComponent::class)) ? new MixedType() : $would;
 	}
