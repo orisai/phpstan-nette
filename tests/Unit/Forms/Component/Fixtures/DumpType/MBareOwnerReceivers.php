@@ -20,7 +20,7 @@ final class MBareOwnerReceiversFormFactory
 
 }
 
-abstract class MBareOwnerReceiversBase extends Control
+/** @orisai-nette-component-scope anyone read */ abstract class MBareOwnerReceiversBase extends Control
 {
 
 	private MBareOwnerReceiversFormFactory $formFactory;

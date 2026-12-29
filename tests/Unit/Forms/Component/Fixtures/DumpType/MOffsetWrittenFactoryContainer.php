@@ -7,7 +7,7 @@ use Nette\Forms\Container;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use function PHPStan\dumpType;
 
-final class MOffsetWrittenFactoryContainerPhone extends Container
+/** @orisai-nette-component-generic */ final class MOffsetWrittenFactoryContainerPhone extends Container
 {
 
 	public function __construct()

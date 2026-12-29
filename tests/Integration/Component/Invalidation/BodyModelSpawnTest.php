@@ -99,7 +99,7 @@ final class ModelLeaf extends Control
 
 }
 
-final class ModelBox extends Control
+/** @orisai-nette-component-scope anyone any */ final class ModelBox extends Control
 {
 
 }

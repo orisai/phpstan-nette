@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Doubles\Forms\Form;
 
 use Nette\Forms\Container;
 
-final class FormContainer extends Container
+/** @orisai-nette-component-generic */ final class FormContainer extends Container
 {
 
 	use ContainerSharedHelpers;

@@ -284,7 +284,14 @@ final class TracedFormShapes implements FormShapes
 		$this->nette = new NetteModel($earlyTerminatingMethodCalls);
 	}
 
-	private function hooks(?string $probedMethod = null, int $probedIndex = 0): FormsTraceHooks
+	/**
+	 * @param array{string, list<string>}|null $exact the class whose own methods of the names run
+	 */
+	private function hooks(
+		?string $probedMethod = null,
+		int $probedIndex = 0,
+		?array $exact = null
+	): FormsTraceHooks
 	{
 		$hooks = new FormsTraceHooks(
 			$this->reflectionProvider,
@@ -295,7 +302,7 @@ final class TracedFormShapes implements FormShapes
 			$this->types,
 			$this->boundary,
 			new ExpressionDependencies($this->reflectionProvider, $this->cache->recorder()),
-			new HierarchyOverrides($this->finality, $this->boundary, [$this->cache->recorder(), 'recordValue']),
+			new HierarchyOverrides($this->finality, $this->boundary, [$this->cache->recorder(), 'recordValue'], $exact),
 			$this->summaries,
 			$this->declarations,
 		);
@@ -329,6 +336,16 @@ final class TracedFormShapes implements FormShapes
 			self::shapeKey($ownerClass, $path),
 			fn (): array => $this->compute($ownerClass, $path),
 			$ownerClass,
+		);
+	}
+
+	public function exactShapeOf(string $ownerClass, string $name): ShapeAnswer
+	{
+		$ownerClass = $this->canonical($ownerClass);
+
+		return $this->answer(
+			"exact\0" . $ownerClass . "\0" . $name,
+			fn (): array => $this->computeExact($ownerClass, $name),
 		);
 	}
 
@@ -3112,6 +3129,20 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
+	 * @return array{FormShape|null, list<string>, list<string>}
+	 */
+	private function computeExact(string $ownerClass, string $name): array
+	{
+		if (!$this->reflectionProvider->hasClass($ownerClass)) {
+			return [null, [], [$ownerClass]]; // @codeCoverageIgnore asked of the class of a reflection found
+		}
+
+		$class = $this->reflectionProvider->getClass($ownerClass);
+
+		return $this->computeTraced($class, [$name], self::ancestry($class), true);
+	}
+
+	/**
 	 * A class's answer joined with those of its concrete scanned subclasses declaring one of the methods: as they are in
 	 * a closed project, strictly (taking away, adding nothing) in an open one; a vendor class's subclasses are not joined.
 	 *
@@ -3175,9 +3206,9 @@ final class TracedFormShapes implements FormShapes
 	 * @param list<string> $files
 	 * @return array{FormShape|null, list<string>, list<string>}
 	 */
-	private function computeTraced(ClassReflection $class, array $segments, array $files): array
+	private function computeTraced(ClassReflection $class, array $segments, array $files, bool $exact = false): array
 	{
-		$trace = $this->trace($class, $segments);
+		$trace = $this->trace($class, $segments, null, $exact);
 		if ($trace === null) {
 			return [null, $files, []];
 		}
@@ -3897,13 +3928,20 @@ final class TracedFormShapes implements FormShapes
 	 * @param list<string> $segments
 	 * @return array{FormsTraceState, FormsTraceHooks, list<string>}|null
 	 */
-	private function trace(ClassReflection $class, array $segments, ?string $factory = null): ?array
+	private function trace(
+		ClassReflection $class,
+		array $segments,
+		?string $factory = null,
+		bool $exact = false
+	): ?array
 	{
-		$key = $class->getName() . "\0" . implode('-', $segments) . ($factory === null ? '' : "\0direct");
+		$key = $class->getName() . "\0" . implode('-', $segments)
+			. ($factory === null ? '' : "\0direct")
+			. ($exact ? "\0exact" : '');
 
 		return $this->remembered(
 			"\0trace\0" . $key,
-			fn (): ?array => $this->traceNow($class, $segments, $factory, $key),
+			fn (): ?array => $this->traceNow($class, $segments, $factory, $key, $exact),
 		);
 	}
 
@@ -3911,9 +3949,21 @@ final class TracedFormShapes implements FormShapes
 	 * @param list<string> $segments
 	 * @return array{FormsTraceState, FormsTraceHooks, list<string>}|null
 	 */
-	private function traceNow(ClassReflection $class, array $segments, ?string $factory, string $key): ?array
+	private function traceNow(
+		ClassReflection $class,
+		array $segments,
+		?string $factory,
+		string $key,
+		bool $exact
+	): ?array
 	{
-		$hooks = $this->hooks();
+		$hooks = $this->hooks(
+			null,
+			0,
+			$exact
+				? [$class->getName(), ['createcomponent', 'createcomponent' . strtolower($segments[0] ?? '')]]
+				: null,
+		);
 		$composer = new Composer(
 			$this->reflectionProvider,
 			$this->summaries,

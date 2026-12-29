@@ -91,7 +91,7 @@ final class FormMacroEmptyFormSpawnTest extends BaseTestCase
 		$project = ScratchProject::create('form-macro-empty');
 		try {
 			$project->write('src/Forms.php', "<?php declare(strict_types = 1);\n\n"
-				. "final class EmptyForm extends Nette\\Application\\UI\\Form\n{\n\n}\n\n"
+				. "/** @orisai-nette-component-generic */ final class EmptyForm extends Nette\\Application\\UI\\Form\n{\n\n}\n\n"
 				. "final class ConfiguredForm extends Nette\\Application\\UI\\Form\n{\n\n"
 				. "\tpublic function __construct()\n\t{\n\t\tparent::__construct();\n\t\t\$this->setMethod('post');\n\t}\n\n}\n\n"
 				. "final class DynamicForm extends Nette\\Application\\UI\\Form\n{\n\n"

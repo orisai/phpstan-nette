@@ -1,0 +1,431 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Component\Access;
+
+use Nette\ComponentModel\IComponent;
+use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\BinaryOp\Coalesce;
+use PhpParser\Node\Expr\Clone_;
+use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\Match_;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
+use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\StaticPropertyFetch;
+use PhpParser\Node\Expr\Ternary;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\String_;
+use PHPStan\Analyser\Scope;
+use PHPStan\Reflection\ClassReflection;
+use function array_values;
+use function count;
+use function in_array;
+use function is_int;
+use function preg_match;
+
+/**
+ * Where the component an expression gives is, read from the expression: `$this['a']['b']` from `$this` down, a
+ * variable by what it is assigned, a component created or kept as its creator's.
+ */
+final class Positions
+{
+
+	private const DEPTH = 12;
+
+	private const ALTERNATIVES = 8;
+
+	/** Members giving a component further up the tree. */
+	private const UP = ['getparent', 'getpresenter', 'getpresenterifexists', 'lookup', 'parent', 'presenter'];
+
+	private ComponentScopes $scopes;
+
+	private Bindings $bindings;
+
+	/** @var array<string, bool> */
+	private array $components = [];
+
+	public function __construct(ComponentScopes $scopes, Bindings $bindings)
+	{
+		$this->scopes = $scopes;
+		$this->bindings = $bindings;
+	}
+
+	/**
+	 * @return list<Position> one per object it may be; none where it is no component, a parameter, whose caller acts, or
+	 *   a component the analysis cannot place
+	 */
+	public function of(Expr $expr, Scope $scope): array
+	{
+		return $this->resolve($expr, $scope, 0) ?? [];
+	}
+
+	/**
+	 * The component classes an expression may be of.
+	 *
+	 * @return list<ClassReflection>
+	 */
+	public function classesOf(Expr $expr, Scope $scope): array
+	{
+		$classes = [];
+		foreach ($scope->getType($expr)->getObjectClassReflections() as $class) {
+			if ($this->isComponent($class)) {
+				$classes[] = $class;
+			}
+		}
+
+		return $classes;
+	}
+
+	/**
+	 * The components of a name inside the ones at the positions.
+	 *
+	 * @param list<Position> $positions
+	 * @param list<ClassReflection> $classes those the component may be of, none where not known
+	 * @return list<Position>
+	 */
+	public function inside(array $positions, ?string $name, array $classes, ?ClassReflection $actor): array
+	{
+		$inside = [];
+		foreach ($positions as $position) {
+			$down = $position->down($name);
+			foreach ($classes === [] ? [null] : $classes as $class) {
+				$inside[] = $class !== null && $this->scopes->isScope($class)
+					? $down->enter($class, self::isInside($actor, $class))
+					: $down;
+			}
+		}
+
+		return count($inside) > self::ALTERNATIVES ? [] : self::distinct($inside);
+	}
+
+	/**
+	 * Whether the expression gives what the parent class's factory of the name gave the object the code runs on.
+	 */
+	public function isOfParentFactory(Expr $expr, string $name, Scope $scope): bool
+	{
+		$positions = $this->of($expr, $scope);
+		foreach ($positions as $position) {
+			$crossed = $position->getCrossed();
+			$held = $position->getPath() === [] && $crossed !== [] ? $crossed[count($crossed) - 1] : $position;
+			if (!$held->isOwn() || $held->getPath() !== [$name]) {
+				return false;
+			}
+		}
+
+		return $positions !== [];
+	}
+
+	/**
+	 * @return list<string|null> the names of a path, null for one that is not known
+	 */
+	public static function namesOf(?Expr $name, Scope $scope): array
+	{
+		$names = $name === null ? [] : ComponentPath::offsetNames($scope->getType($name));
+
+		return count($names) === 1 ? ComponentPath::split($names[0]) : [null];
+	}
+
+	/**
+	 * @return list<Position>|null
+	 */
+	private function resolve(Expr $expr, Scope $scope, int $depth): ?array
+	{
+		if ($depth > self::DEPTH) {
+			return null;
+		}
+
+		$depth++;
+		if ($expr instanceof Variable) {
+			return $this->variable($expr, $scope, $depth);
+		}
+
+		if ($expr instanceof Assign) {
+			return $this->resolve($expr->expr, $scope, $depth);
+		}
+
+		if ($expr instanceof Ternary) {
+			return $this->any([$expr->if ?? $expr->cond, $expr->else], $scope, $depth);
+		}
+
+		if ($expr instanceof Coalesce) {
+			return $this->any([$expr->left, $expr->right], $scope, $depth);
+		}
+
+		if ($expr instanceof Match_) {
+			$arms = [];
+			foreach ($expr->arms as $arm) {
+				$arms[] = $arm->body;
+			}
+
+			return $this->any($arms, $scope, $depth);
+		}
+
+		if ($expr instanceof ArrayDimFetch) {
+			return $expr->dim === null ? null : $this->child($expr, $expr->var, $expr->dim, $scope, $depth);
+		}
+
+		if ($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall) {
+			return $this->call($expr, $scope, $depth);
+		}
+
+		if ($expr instanceof PropertyFetch || $expr instanceof NullsafePropertyFetch) {
+			$own = $expr->var instanceof Variable && $expr->var->name === 'this';
+			if (!$expr->name instanceof Identifier || (!$own && $this->classesOf($expr->var, $scope) !== [])) {
+				return $expr->name instanceof Identifier && in_array($expr->name->toString(), self::UP, true)
+					? $this->held($expr, $scope, Actor::ANYONE)
+					: null;
+			}
+
+			return $this->held(
+				$expr,
+				$scope,
+				in_array($expr->name->toString(), self::UP, true) ? Actor::ANYONE : Actor::PARENT,
+			);
+		}
+
+		if ($expr instanceof StaticCall) {
+			return $this->parentFactory($expr, $scope) ?? $this->held($expr, $scope, Actor::PARENT);
+		}
+
+		return $expr instanceof New_
+			|| $expr instanceof Clone_
+			|| $expr instanceof FuncCall
+			|| $expr instanceof StaticPropertyFetch
+			? $this->held($expr, $scope, Actor::PARENT)
+			: null;
+	}
+
+	/**
+	 * @return list<Position>|null
+	 */
+	private function variable(Variable $variable, Scope $scope, int $depth): ?array
+	{
+		if ($variable->name === 'this') {
+			$class = $scope->getClassReflection();
+
+			return $class === null || !$this->isComponent($class)
+				? null
+				: [new Position($class, Position::INSIDE, [], [], true)];
+		}
+
+		$bound = $this->bindings->at($scope)->of($variable);
+		if (is_int($bound)) {
+			return $bound === FileBindings::UNASSIGNED ? $this->held($variable, $scope, Actor::PARENT) : null;
+		}
+
+		return $this->narrowed($this->any($bound, $scope, $depth), $variable, $scope);
+	}
+
+	/**
+	 * @param list<Position>|null $positions
+	 * @return list<Position>|null those the variable holds, of the class a check of it proved
+	 */
+	private function narrowed(?array $positions, Variable $variable, Scope $scope): ?array
+	{
+		$position = $positions !== null && count($positions) === 1 ? $positions[0] : null;
+		$class = $position === null ? null : $position->getScope();
+		if ($position === null || $class === null || $position->getPath() !== []) {
+			return $positions;
+		}
+
+		$classes = $this->classesOf($variable, $scope);
+
+		return count($classes) === 1 && $classes[0]->getName() !== $class->getName() && $classes[0]->is(
+			$class->getName(),
+		)
+			? [$position->of($classes[0], self::isInside($scope->getClassReflection(), $classes[0]))]
+			: $positions;
+	}
+
+	/**
+	 * @param list<Expr> $exprs
+	 * @return list<Position>|null
+	 */
+	private function any(array $exprs, Scope $scope, int $depth): ?array
+	{
+		$positions = [];
+		foreach ($exprs as $expr) {
+			if ($scope->getType($expr)->isNull()->yes()) {
+				continue;
+			}
+
+			$resolved = $this->resolve($expr, $scope, $depth);
+			if ($resolved === null) {
+				return null;
+			}
+
+			$positions = [...$positions, ...$resolved];
+		}
+
+		return count($positions) > self::ALTERNATIVES ? null : self::distinct($positions);
+	}
+
+	/**
+	 * @param Actor::PARENT|Actor::ANYONE $actor
+	 * @return list<Position>|null
+	 */
+	private function held(Expr $expr, Scope $scope, string $actor): ?array
+	{
+		$positions = [];
+		foreach ($this->classesOf($expr, $scope) as $class) {
+			if ($this->scopes->isScope($class)) {
+				$isInside = self::isInside($scope->getClassReflection(), $class);
+				$positions[] = new Position($class, $isInside ? Position::INSIDE : $actor);
+			} else {
+				$positions[] = $actor === Actor::ANYONE
+					? new Position($class, $actor)
+					: new Position(null, Position::INSIDE);
+			}
+		}
+
+		return $positions === [] ? null : $positions;
+	}
+
+	/**
+	 * @return list<Position>|null
+	 */
+	private function child(Expr $read, Expr $container, ?Expr $name, Scope $scope, int $depth): ?array
+	{
+		$positions = $this->resolve($container, $scope, $depth);
+		if ($positions === null || $positions === []) {
+			return $positions;
+		}
+
+		$names = self::namesOf($name, $scope);
+		$actor = $scope->getClassReflection();
+		if (count($names) === 1) {
+			return $this->inside($positions, $names[0], $this->classesOf($read, $scope), $actor);
+		}
+
+		foreach ($names as $segment) {
+			$container = new ArrayDimFetch($container, new String_((string) $segment));
+			$positions = $this->inside($positions, $segment, $this->classesOf($container, $scope), $actor);
+		}
+
+		return $positions;
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 * @return list<Position>|null
+	 */
+	private function call(Expr $call, Scope $scope, int $depth): ?array
+	{
+		if (!$call->name instanceof Identifier || $call->isPartialFunctionApplication()) {
+			return null;
+		}
+
+		$name = $call->name->toLowerString();
+		$arguments = ActionSites::arguments($call);
+		if ($name === 'getcomponent' || $name === 'offsetget') {
+			return $this->child($call, $call->var, $arguments[0] ?? $arguments['name'] ?? null, $scope, $depth);
+		}
+
+		if (in_array($name, self::UP, true)) {
+			return $this->held($call, $scope, Actor::ANYONE);
+		}
+
+		if ($call->var instanceof Variable && $call->var->name === 'this') {
+			return $this->held($call, $scope, Actor::PARENT);
+		}
+
+		$receivers = $this->classesOf($call->var, $scope);
+		if ($receivers === []) {
+			return $this->held($call, $scope, Actor::PARENT);
+		}
+
+		foreach ($receivers as $receiver) {
+			if ($this->scopes->offersMethod($receiver, $call->name->toString())) {
+				return null;
+			}
+		}
+
+		$given = $this->classesOf($call, $scope);
+		if ($given === []) {
+			return null;
+		}
+
+		if (MemberActions::ofMethod($name) === Action::ADD) {
+			$positions = $this->resolve($call->var, $scope, $depth);
+
+			return $positions === null
+				? null
+				: $this->inside(
+					$positions,
+					self::namesOf($arguments[0] ?? $arguments['name'] ?? null, $scope)[0],
+					$given,
+					$scope->getClassReflection(),
+				);
+		}
+
+		return preg_match('~^(?:set|add|end|else|reset)~', $name) === 1
+			? $this->resolve($call->var, $scope, $depth)
+			: null;
+	}
+
+	/**
+	 * What an override of a factory gets from the parent class's one.
+	 *
+	 * @return list<Position>|null
+	 */
+	private function parentFactory(StaticCall $call, Scope $scope): ?array
+	{
+		$class = $scope->getClassReflection();
+		if (
+			$class === null
+			|| !$call->class instanceof Name
+			|| $call->class->toLowerString() !== 'parent'
+			|| !$call->name instanceof Identifier
+		) {
+			return null;
+		}
+
+		$name = ContainerLazyRead::childNameOfFactory($call->name->toString());
+
+		return $name === null
+			? null
+			: $this->inside(
+				[new Position($class, Position::INSIDE, [], [], true)],
+				$name,
+				$this->classesOf($call, $scope),
+				$class,
+			);
+	}
+
+	/**
+	 * Whether code of the class is the scope's own: of its class, a class above or below it.
+	 */
+	public static function isInside(?ClassReflection $actor, ClassReflection $scope): bool
+	{
+		return $actor !== null && ($actor->is($scope->getName()) || $scope->is($actor->getName()));
+	}
+
+	private function isComponent(ClassReflection $class): bool
+	{
+		return $this->components[$class->getName()] ??= $class->is(IComponent::class);
+	}
+
+	/**
+	 * @param list<Position> $positions
+	 * @return list<Position>
+	 */
+	private static function distinct(array $positions): array
+	{
+		$distinct = [];
+		foreach ($positions as $position) {
+			$distinct[$position->describe()] ??= $position;
+		}
+
+		return array_values($distinct);
+	}
+
+}

@@ -2,6 +2,9 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\CloneTyped;
 
+/**
+ * @orisai-nette-component-scope anyone any
+ */
 final class SkippingConstructor extends ConstructingOpen
 {
 

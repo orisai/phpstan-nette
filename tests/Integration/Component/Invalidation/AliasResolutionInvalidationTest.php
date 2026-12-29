@@ -29,7 +29,8 @@ final class AliasResolutionInvalidationTest extends BaseTestCase
 	private const EXTRA_BY_METHOD = 'Reader.php:13 :: orisai.nette.component.noSuchComponent :: '
 		. "Form component 'extra' does not exist.";
 
-	private const READERS = ['NewName.php', 'Reader.php'];
+	/** OldName.php overrides a factory of NewName, which is compared with the one it replaces. */
+	private const READERS = ['NewName.php', 'OldName.php', 'Reader.php'];
 
 	/**
 	 * @return iterable<string, array{string, bool}>

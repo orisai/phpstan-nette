@@ -825,6 +825,8 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
   `TagOverrideRule` checks it at the class against each (`ClassTag::incompatibility()`, which also sees the subclass).
   An ancestor without the tag promises nothing a class tag states: a plain `BaseControl` reads `mixed`, a plain `Form`
   is no wizard.
+- **A class tag that allows something adds up instead** (`@orisai-nette-component-scope`): the lines of the class, its
+  parents and interfaces are all in effect, so an override has nothing to contradict.
 - **A bound lets a subclass specialise a type tag** (`@orisai-nette-form-read-type <type> of <bound>`, also on
   `write-type`). With one a subclass's type and its own bound lie within the bound, either way, and a subclass
   narrowing the write type declares its own read type, as what it is written reads back. A type outside its own bound,

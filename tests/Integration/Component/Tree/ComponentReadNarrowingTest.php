@@ -41,6 +41,15 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Benchmark/Outside/ListPresenter.php:27:656-668' => self::EVERY_LIST,
 		'Benchmark/Outside/ListPresenter.php:28:730-742' => self::EVERY_LIST,
 		// A child a check holds in the branch it is entered on, and one the constructor adds on some paths.
+		'Doubles/Component/Access/App/ClosedPresenter.php:20:520-541' => 'mixed -> Nette\\Application\\UI\\Form{note?: string}',
+		'Doubles/Component/Access/App/ClosedPresenter.php:20:520-550' => 'mixed -> *ERROR*',
+		'Doubles/Component/Access/App/ClosedPresenter.php:21:573-586'
+			=> 'array{form: mixed}|(ArrayAccess&Nette\\ComponentModel\\IComponent&hasOffsetValue(\'form\', mixed)) -> ~Doubles\\Component\\Access\\App\\OrderControl&hasOffsetValue(\'form\', mixed)',
+		'Doubles/Component/Access/App/ClosedPresenter.php:21:573-594' => 'mixed -> Nette\\Application\\UI\\Form',
+		'Doubles/Component/Access/App/ClosedPresenter.php:22:643-656'
+			=> 'array{form: mixed}|(ArrayAccess&Nette\\ComponentModel\\IComponent&hasOffsetValue(\'form\', mixed)) -> ~Doubles\\Component\\Access\\App\\OrderControl&hasOffsetValue(\'form\', mixed)',
+		'Doubles/Component/Access/App/ClosedPresenter.php:22:643-664' => 'mixed -> Nette\\Application\\UI\\Form',
+		'Doubles/Component/Access/App/ClosedPresenter.php:22:643-672' => 'mixed -> TextInput',
 		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:13:252-269' => 'Nette\\ComponentModel\\IComponent -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
 		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:16:318-333' => 'mixed~null -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
 		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:17:342-357' => 'Nette\\ComponentModel\\IComponent -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',

@@ -4,6 +4,9 @@ namespace Tests\OriPhpstan\Nette\Unit\NetteTracing\Model;
 
 use Nette\Forms\Form;
 
+/**
+ * @orisai-nette-component-scope anyone any
+ */
 final class SubmittedForm extends Form
 {
 

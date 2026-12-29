@@ -263,7 +263,7 @@ PHP;
 		return <<<'PHP'
 <?php declare(strict_types = 1);
 
-abstract class ScratchBaseWidget extends Nette\Application\UI\Control
+/** @orisai-nette-component-scope subclass change */ abstract class ScratchBaseWidget extends Nette\Application\UI\Control
 {
 
 	public function formatTemplateClass(): string

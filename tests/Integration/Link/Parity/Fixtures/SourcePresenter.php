@@ -5,7 +5,11 @@ namespace Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures;
 use Nette\Application\UI\Form;
 use Nette\Application\UI\Presenter;
 
-/** The presenter links are made from: every action ends the request before a template is looked for. */
+/**
+ * The presenter links are made from: every action ends the request before a template is looked for.
+ *
+ * @orisai-nette-component-scope anyone any
+ */
 final class SourcePresenter extends Presenter
 {
 

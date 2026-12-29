@@ -4,6 +4,9 @@ namespace Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures;
 
 use Nette\Application\UI\Component;
 
+/**
+ * @orisai-nette-component-scope anyone any
+ */
 final class TreeProbeContainer extends Component
 {
 

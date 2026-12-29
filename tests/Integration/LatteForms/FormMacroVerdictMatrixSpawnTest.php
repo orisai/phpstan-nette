@@ -490,7 +490,7 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 
 		$project->write(
 			'src/AppForm.php',
-			"<?php declare(strict_types = 1);\n\nfinal class AppForm extends Nette\\Application\\UI\\Form\n{\n\n}\n",
+			"<?php declare(strict_types = 1);\n\n/** @orisai-nette-component-generic */ final class AppForm extends Nette\\Application\\UI\\Form\n{\n\n}\n",
 		);
 		$autoload = "<?php declare(strict_types = 1);\n\nrequire_once __DIR__ . '/AppForm.php';\n";
 		foreach (array_keys(self::RENDERERS) as $template) {

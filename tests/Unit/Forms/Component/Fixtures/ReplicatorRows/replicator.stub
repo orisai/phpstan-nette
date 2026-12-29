@@ -1,0 +1,9 @@
+<?php
+
+namespace Kdyby\Replicator;
+
+/** @orisai-nette-component-generic */
+class Container extends \Nette\Forms\Container
+{
+
+}

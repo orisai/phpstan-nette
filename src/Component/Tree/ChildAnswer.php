@@ -8,7 +8,8 @@ use PHPStan\Analyser\Scope;
 use function in_array;
 
 /**
- * @phpstan-type Data array{list<string>, Certainty::*, list<string>, list<string>, Certainty::*|null, list<string>, bool, list<array{string, string}>, list<string>, bool}
+ * @phpstan-type Data array{list<string>, Certainty::*, list<string>, list<string>, Certainty::*|null, list<string>, bool, list<array{string, string}>, list<string>, bool, list<ContentData>}
+ * @phpstan-import-type Data from ComponentContent as ContentData
  */
 final class ChildAnswer
 {
@@ -41,6 +42,9 @@ final class ChildAnswer
 
 	private bool $creatingEveryChild;
 
+	/** @var list<ComponentContent> */
+	private array $contents;
+
 	/**
 	 * @param list<string> $classes
 	 * @param Certainty::* $presence
@@ -50,6 +54,7 @@ final class ChildAnswer
 	 * @param list<string> $instanceClasses
 	 * @param list<array{string, string}> $valueDependencies
 	 * @param list<string> $closedTips
+	 * @param list<ComponentContent> $contents
 	 */
 	public function __construct(
 		array $classes,
@@ -61,9 +66,11 @@ final class ChildAnswer
 		bool $created = false,
 		array $valueDependencies = [],
 		array $closedTips = [],
-		bool $creatingEveryChild = false
+		bool $creatingEveryChild = false,
+		array $contents = []
 	)
 	{
+		$this->contents = $contents;
 		$this->creatingEveryChild = $creatingEveryChild;
 		$this->valueDependencies = $valueDependencies;
 		$this->closedTips = $closedTips;
@@ -83,6 +90,11 @@ final class ChildAnswer
 	 */
 	public static function fromArray(array $data): self
 	{
+		$contents = [];
+		foreach ($data[10] as $content) {
+			$contents[] = new ComponentContent(...$content);
+		}
+
 		return new self(
 			$data[0],
 			$data[1],
@@ -94,6 +106,7 @@ final class ChildAnswer
 			$data[7],
 			$data[8],
 			$data[9],
+			$contents,
 		);
 	}
 
@@ -169,6 +182,17 @@ final class ChildAnswer
 	public function isCreatingEveryChild(): bool
 	{
 		return $this->creatingEveryChild;
+	}
+
+	/**
+	 * The child and what is inside it, a container before what it holds; empty unless the answer is of one name on an
+	 * object of exactly the class.
+	 *
+	 * @return list<ComponentContent>
+	 */
+	public function getContents(): array
+	{
+		return $this->contents;
 	}
 
 	public function withCreatingEveryChild(bool $creatingEveryChild): self
@@ -260,6 +284,11 @@ final class ChildAnswer
 	 */
 	public function toArray(): array
 	{
+		$contents = [];
+		foreach ($this->contents as $content) {
+			$contents[] = $content->toArray();
+		}
+
 		return [
 			$this->classes,
 			$this->presence,
@@ -271,6 +300,7 @@ final class ChildAnswer
 			$this->valueDependencies,
 			$this->closedTips,
 			$this->creatingEveryChild,
+			$contents,
 		];
 	}
 

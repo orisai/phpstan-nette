@@ -159,7 +159,7 @@ final class PropertyFormInvalidationTest extends FormsInvalidationMatrixCase
 		return <<<PHP
 <?php declare(strict_types = 1);
 
-class ScratchPropertyForm extends \Nette\Application\UI\Form
+/** @orisai-nette-component-generic */ class ScratchPropertyForm extends \Nette\Application\UI\Form
 {
 
 	public function __construct()

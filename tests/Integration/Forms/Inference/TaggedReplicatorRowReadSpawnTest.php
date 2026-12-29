@@ -36,6 +36,7 @@ PHP);
 
 /**
  * @orisai-nette-form-replicator 1
+ * @orisai-nette-component-generic
  */
 final class Rows extends Nette\Forms\Container
 {

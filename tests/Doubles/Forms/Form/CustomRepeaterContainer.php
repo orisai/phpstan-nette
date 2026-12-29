@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Doubles\Forms\Form;
 
 use Kdyby\Replicator\Container;
 
-final class CustomRepeaterContainer extends Container
+/** @orisai-nette-component-generic */ final class CustomRepeaterContainer extends Container
 {
 
 	use ContainerSharedHelpers;

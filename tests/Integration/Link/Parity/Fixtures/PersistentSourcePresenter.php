@@ -2,6 +2,9 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures;
 
+/**
+ * @orisai-nette-component-scope anyone any
+ */
 final class PersistentSourcePresenter extends ThemedPresenter
 {
 

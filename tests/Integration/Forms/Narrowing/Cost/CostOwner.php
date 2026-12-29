@@ -5,6 +5,9 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost;
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 
+/**
+ * @orisai-nette-component-scope anyone any
+ */
 abstract class CostOwner extends Control
 {
 

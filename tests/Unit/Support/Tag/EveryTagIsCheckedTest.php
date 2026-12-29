@@ -34,6 +34,8 @@ final class EveryTagIsCheckedTest extends PHPStanTestCase
 
 	/** Tags that are no tag an override or a subclass inherits, and why. */
 	private const NOT_CHECKED_TAGS = [
+		'@orisai-nette-component-generic' => 'says how the class itself is used, a subclass repeats it',
+		'@orisai-nette-component-scope' => 'the lines of a class and its ancestors add up, none contradicts another',
 		'@orisai-nette-form' => 'the prefix of every forms tag',
 		'@orisai-nette-form-write-spec' => 'a tag of the built-in catalog only',
 		'@orisai-nette-form-rule-cast' => 'a catalog method tag, the catalogs kept flat',

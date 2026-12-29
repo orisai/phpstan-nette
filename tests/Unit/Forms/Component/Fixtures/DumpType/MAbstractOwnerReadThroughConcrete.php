@@ -7,7 +7,7 @@ use Nette\Application\UI\Form;
 use Nette\Application\UI\Presenter;
 use function PHPStan\dumpType;
 
-abstract class MAbstractOwnerReadThroughConcrete extends Control
+/** @orisai-nette-component-scope parent read */ abstract class MAbstractOwnerReadThroughConcrete extends Control
 {
 
 	private string $label;
@@ -55,7 +55,7 @@ final class MAbstractOwnerReadThroughConcreteSlide extends MAbstractOwnerReadThr
 
 }
 
-final class MAbstractOwnerReadThroughConcretePlain extends Control
+/** @orisai-nette-component-scope parent read */ final class MAbstractOwnerReadThroughConcretePlain extends Control
 {
 
 	protected function createComponentForm(): Form

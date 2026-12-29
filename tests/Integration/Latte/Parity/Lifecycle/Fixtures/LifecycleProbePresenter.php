@@ -8,6 +8,9 @@ use Nette\Application\UI\Form;
 use Nette\Application\UI\Presenter;
 use ReflectionMethod;
 
+/**
+ * @orisai-nette-component-scope anyone any
+ */
 final class LifecycleProbePresenter extends Presenter
 {
 

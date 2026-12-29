@@ -177,6 +177,19 @@ services:
 		tags:
 			- phpstan.rules.rule
 
+	# What a form a subclass's factory creates in place of the parent class's one gives for the fields both have.
+	-
+		class: OriPhpstan\Nette\Forms\Rule\ReplacedFormRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			component: @orisai.nette.configuration::get(component.enabled)
+			forms: @orisai.nette.configuration::get(forms.enabled)
+			factories: @orisai.nette.component.replacedFactories
+			scopes: @orisai.nette.component.scopes
+			shapes: @orisai.nette.forms.tracedShapes
+		tags:
+			- phpstan.rules.rule
+
 	# The clone of $this waiting on the children of a name, judged at the end of the run by what first-party code may add.
 	-
 		class: OriPhpstan\Nette\Forms\Rule\GuardedClonePendingJudgement

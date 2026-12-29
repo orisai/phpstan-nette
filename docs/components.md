@@ -29,7 +29,162 @@ because of them are not reported with `treatPhpDocTypesAsCertain: false`.
 | `getComponents()` with a recursive flag or a filter type | `orisai.nette.component.getComponentsArguments`, `orisai.nette.component.possiblyGetComponentsArguments` | nette/component-model 4 throws; use `getComponentTree()` |
 | A direct call of a `createComponent<Name>()` factory | `orisai.nette.component.directFactoryCall` | the container does not hold what it creates: read `$this['grid']`; not for `parent::` in an override, inside `createComponent()` or where the result is added explicitly |
 | `action*()`, `render*()`, `handle*()` returning a value | `orisai.nette.component.magicMethodReturnType` | must return `void` or `never` |
+| Code of another component doing something with what is inside this one | `orisai.nette.component.outside*`, `subclass*` | [what is public](#what-of-a-component-is-public) |
 | `dumpComponentAdds()` output | `orisai.nette.component.addsDump` | [debugging](#debugging) |
+
+## What of a component is public
+
+Code outside a component calls the methods its class declares, and nothing else. What is inside it is its own.
+
+```
+OrderPresenter                       parent of OrderControl
+ |-- order : OrderControl            <- a scope
+ |    |-- form : Form                   part of OrderControl
+ |    |    `-- note : TextInput         part of OrderControl
+ |    `-- items : ItemsControl       <- another scope, its parent is OrderControl
+ `-- menu : MenuControl                 a sibling of OrderControl
+
+OrderControl      $this['form']['note']                 inside, free
+OrderPresenter    $this['order']->reload()              a method OrderControl declares, free
+OrderPresenter    $this['order']['form']                orisai.nette.component.outsideRead
+MenuControl       $presenter['order']['form']           orisai.nette.component.outsideRead
+OrderPresenter    $this['order']['items']['form']       orisai.nette.component.outsideRead
+```
+
+- Every class holding components is a scope: a control, a presenter, `OrderForm extends Form`. Nette's own `Form`,
+  `Container` and `Multiplier` are not, they are a part of the component holding them. What is known only as Nette's
+  `Control` is not judged either: type it as your class.
+- A component that holds no others has no inside, so no scope: on `class MoneyInput extends TextInput` the tags have no
+  meaning, and code of the control holding it may do what it needs with it.
+- An anonymous class extending a Nette class directly (`new class extends Presenter {}`) is no scope either: it takes no
+  tag, and the code around wrote it.
+- Methods, properties and events the class (or a parent class of yours) declares are free.
+- The parent is the component above in the tree, and the code creating the component until it is attached. It is not the
+  parent class.
+- A function or method the component is handed to acts for the code calling it: the finding is at the call.
+- Test code is judged like other code.
+
+| What the code does | Identifier |
+|---|---|
+| Adds a component | `orisai.nette.component.outsideAdd` |
+| Removes one | `orisai.nette.component.outsideRemove` |
+| Changes what decides the shape or validation: disabled, omitted, required, rules, items | `orisai.nette.component.outsideChange` |
+| Writes a value: `setDefaults()`, `setValue()` | `orisai.nette.component.outsideWrite` |
+| Reads a component or a value | `orisai.nette.component.outsideRead` |
+| Handles an event: `onSuccess[]` | `orisai.nette.component.outsideHandle` |
+| One of these where the component is of several classes and only some forbid it | `orisai.nette.component.possiblyOutsideAction` |
+| Hands something inside to a call the analysis does not read | `orisai.nette.component.outsideActionOpaque` |
+| A subclass removes what its parent class defines | `orisai.nette.component.subclassRemove` |
+| A subclass changes what its parent class defines, or replaces it by something its code does not expect | `orisai.nette.component.subclassChange` |
+
+A read reported here keeps its type and its other findings.
+
+### Replacing a component in a subclass
+
+A subclass may override `createComponentForm()` and create another form. Code of the parent class works with it, so all
+the parent's form certainly has must be there:
+
+```php
+class OrderControl extends Control
+{
+	protected function createComponentForm(): Form
+	{
+		$form = new Form();
+		$form->addText('note');
+		$form->addText('phone');
+
+		return $form;
+	}
+}
+
+class SmallOrderControl extends OrderControl
+{
+	protected function createComponentForm(): Form
+	{
+		$form = new Form();
+		$form->addText('note')->setNullable(); // subclassChange: string|null, the parent class has string
+		$form->addText('email');               // fine, more is allowed
+
+		return $form;                          // subclassRemove: 'form-phone' is missing
+	}
+}
+```
+
+- Compared are the components inside, their classes (the same or a subclass is fine) and, for form fields, the type of
+  the value and whether it is in the values at all. What is inside another scope is compared by that scope's class.
+- What the parent class adds on some paths only is not required. What the new form may get from code the analysis does
+  not follow is not reported as missing.
+- An override changing what `parent::createComponentForm()` returned is judged where it changes it.
+
+### Allowing more
+
+Prefer a method of the component. Where outside code is meant to work with the inside, say so on the class:
+
+```php
+/**
+ * @orisai-nette-component-scope parent write|handle form
+ * @orisai-nette-component-scope subclass|parent add form-note Nette\Forms\Controls\TextInput
+ * @orisai-nette-component-scope anyone read form
+ */
+class OrderControl extends Control
+```
+
+`@orisai-nette-component-scope <actor>[|<actor>...] <action>[|<action>...] [<path> [<class>]]`
+
+| Part | Values |
+|---|---|
+| actor | `parent`, `subclass` (code of a class extending this one), `anyone` |
+| action | `add`, `remove`, `change`, `write`, `read`, `handle`, `any` (all of them, `remove` included) |
+| path | names joined by `-`, everything below included; without it anything inside |
+| class | with `add` only: the class of the component to add, fully qualified |
+
+- A path never leads into another scope. `parent read items` allows `$this['order']['items']`; what is inside `items`
+  its own class allows.
+- Reading on the way is implied: `parent write form` allows `$this['order']['form']->setDefaults()`, not `getValues()`.
+- Subclasses inherit the lines and can only allow more.
+- Without a `subclass` line a subclass may add components and [replace](#replacing-a-component-in-a-subclass) one by a
+  compatible one.
+- A `subclass` line covers what the parent classes of its class define too: with `subclass remove form` on `OrderControl`
+  its subclasses may remove the form `BaseControl` creates.
+
+A class whose whole purpose is to be filled from outside, such as a base form of the project, is marked generic. It is
+a part of the component holding it, as Nette's `Form` is. A subclass meant the same way repeats the tag:
+
+```php
+/** @orisai-nette-component-generic */
+class BaseForm extends Form
+```
+
+A class of a package without tags is closed like any other. Open it in a
+[PHPStan stub file](https://phpstan.org/user-guide/stub-files). The docblock there replaces the one of the
+class, so repeat its other tags, and leave `extends` out:
+
+```php
+namespace Vendor\Grid;
+
+/** @orisai-nette-component-scope parent any */
+class DataGrid
+{
+}
+```
+
+A tag that has no effect is reported at the class:
+
+| Problem | Identifier |
+|---|---|
+| Not on a class or interface of a component, or on a component that holds no other | `orisai.nette.component.misplacedTag` |
+| Not written as above, a name written twice, a class without `add` | `orisai.nette.component.invalidTag` |
+| An unknown class, or one that is no component | `orisai.nette.component.invalidTagClass` |
+| A line another line allows already, `scope` beside `generic` | `orisai.nette.component.redundantTag` |
+| A path the class has no component at, or one leading into another scope | `orisai.nette.component.unknownTagPath` |
+
+### What is not reported
+
+- What a template does with the inside of another component.
+- A component a method receives as a parameter or takes from a collection, in that method. The call handing it over is
+  judged where the analysis sees it.
+- `OrderForm` handed over as a `Form`, where only `Form` is known.
+- A subclass overriding a method the parent class's `createComponentForm()` calls, instead of the factory itself.
 
 ## What may add a child
 

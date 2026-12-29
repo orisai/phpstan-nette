@@ -75,7 +75,7 @@ PHP,
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Controls\TextInput;
 
-class OverriddenBase extends Nette\Application\UI\Control
+/** @orisai-nette-component-scope subclass change form */ class OverriddenBase extends Nette\Application\UI\Control
 {
 
 	public function formatTemplateClass(): string
@@ -290,7 +290,8 @@ PHP,
 	{
 		$project->write(
 			'src/AppForm.php',
-			"<?php declare(strict_types = 1);\n\nfinal class AppForm extends Nette\\Application\\UI\\Form\n{\n\n}\n",
+			"<?php declare(strict_types = 1);\n\n"
+				. "/** @orisai-nette-component-generic */ final class AppForm extends Nette\\Application\\UI\\Form\n{\n\n}\n",
 		);
 		$autoload = "<?php declare(strict_types = 1);\n\nrequire_once __DIR__ . '/AppForm.php';\n";
 		foreach (self::FAMILIES as $family => [$requirement, $bodies]) {

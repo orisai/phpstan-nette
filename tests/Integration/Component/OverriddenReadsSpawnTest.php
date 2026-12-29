@@ -23,12 +23,12 @@ final class OverriddenReadsSpawnTest extends BaseTestCase
 
 use Nette\Application\UI\Control;
 
-final class Inner extends Control
+/** @orisai-nette-component-scope anyone any */ final class Inner extends Control
 {
 
 }
 
-final class Holding extends Control
+/** @orisai-nette-component-scope anyone any */ final class Holding extends Control
 {
 
 	protected function createComponentHeld(): Inner
@@ -38,7 +38,7 @@ final class Holding extends Control
 
 }
 
-final class Wide extends Control
+/** @orisai-nette-component-scope anyone any */ final class Wide extends Control
 {
 
 	/** @param mixed $name */
@@ -148,7 +148,7 @@ PHP);
 		$this->project->write('src/Declaring.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
-final class Declaring extends Nette\Application\UI\Control
+/** @orisai-nette-component-scope anyone any */ final class Declaring extends Nette\Application\UI\Control
 {
 
 	/** @param mixed $name */
@@ -287,7 +287,7 @@ PHP);
 		$this->project->write('src/Extended.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
-class Extended extends Nette\Application\UI\Control
+/** @orisai-nette-component-scope anyone any */ class Extended extends Nette\Application\UI\Control
 {
 
 	protected function createComponentGrid(): Holding

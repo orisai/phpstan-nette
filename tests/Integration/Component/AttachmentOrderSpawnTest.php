@@ -106,7 +106,7 @@ final class AttachmentOrderSpawnTest extends BaseTestCase
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 
-final class OwnControl extends Control
+/** @orisai-nette-component-scope anyone any */ final class OwnControl extends Control
 {
 
 	protected function createComponentPeer(): OtherControl

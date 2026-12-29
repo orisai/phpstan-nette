@@ -38,7 +38,7 @@ final class OverriddenFormReadsSpawnTest extends BaseTestCase
 		$this->project->write('src/OwnForm.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
-final class OwnForm extends Nette\Application\UI\Form
+/** @orisai-nette-component-generic */ final class OwnForm extends Nette\Application\UI\Form
 {
 
 	/** @param mixed $name */

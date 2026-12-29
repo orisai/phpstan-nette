@@ -375,3 +375,91 @@ services:
 		tags:
 			- orisai.trace.traceLabeller
 		autowired: false
+
+	# What of a component the code around it may do, by @orisai-nette-component-scope and @orisai-nette-component-generic
+	# (docs/internals/component.md).
+	orisai.nette.component.scopes:
+		class: OriPhpstan\Nette\Component\Access\ComponentScopes
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Component\Access\ComponentTagChecks
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			enabled: @orisai.nette.configuration::get(component.enabled)
+			scopes: @orisai.nette.component.scopes
+			children: @orisai.nette.component.children
+		tags:
+			- orisai.nette.tagChecks
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Component\Access\ScopeTagPathRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			existence: @orisai.nette.component.childExistence
+			enabled: @orisai.nette.configuration::get(component.enabled)
+		tags:
+			- phpstan.rules.rule
+
+	orisai.nette.component.bindings:
+		class: OriPhpstan\Nette\Component\Access\Bindings
+		arguments:
+			parser: @orisai.trace.sharedRichParser
+		autowired: false
+
+	# Where a component is seen from the code acting on it, and whether the scopes it is in allow what the code does.
+	orisai.nette.component.positions:
+		class: OriPhpstan\Nette\Component\Access\Positions
+		arguments:
+			scopes: @orisai.nette.component.scopes
+			bindings: @orisai.nette.component.bindings
+		autowired: false
+
+	orisai.nette.component.accessJudge:
+		class: OriPhpstan\Nette\Component\Access\AccessJudge
+		arguments:
+			scopes: @orisai.nette.component.scopes
+		autowired: false
+
+	orisai.nette.component.callees:
+		class: OriPhpstan\Nette\Component\Access\Callees
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Component\Access\OutsideActionRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			enabled: @orisai.nette.configuration::get(component.enabled)
+			scopes: @orisai.nette.component.scopes
+			positions: @orisai.nette.component.positions
+			judge: @orisai.nette.component.accessJudge
+			bindings: @orisai.nette.component.bindings
+			callees: @orisai.nette.component.callees
+			uses: OriPhpstan\Nette\Component\Access\HandedUses(
+				parser: @orisai.trace.sharedRichParser
+				callees: @orisai.nette.component.callees
+			)
+			children: @orisai.nette.component.children
+			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
+		tags:
+			- phpstan.rules.rule
+
+	orisai.nette.component.replacedFactories:
+		class: OriPhpstan\Nette\Component\Access\ReplacedFactories
+		arguments:
+			scopes: @orisai.nette.component.scopes
+			positions: @orisai.nette.component.positions
+			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Component\Access\ReplacedFactoryRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			enabled: @orisai.nette.configuration::get(component.enabled)
+			factories: @orisai.nette.component.replacedFactories
+			scopes: @orisai.nette.component.scopes
+			children: @orisai.nette.component.children
+		tags:
+			- phpstan.rules.rule

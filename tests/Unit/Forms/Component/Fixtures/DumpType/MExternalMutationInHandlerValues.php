@@ -8,7 +8,7 @@ use Nette\Utils\ArrayHash;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use function PHPStan\dumpType;
 
-final class MExternalMutationInHandlerValuesControl extends Control
+/** @orisai-nette-component-scope parent add extForm */ final class MExternalMutationInHandlerValuesControl extends Control
 {
 
 	protected function createComponentExtForm(): AppForm

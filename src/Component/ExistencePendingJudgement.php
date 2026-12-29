@@ -2,7 +2,9 @@
 
 namespace OriPhpstan\Nette\Component;
 
+use OriPhpstan\Nette\Component\Access\ScopeTagPathRule;
 use OriPhpstan\Nette\Component\Adds\ComponentAdds;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
@@ -23,6 +25,8 @@ final class ExistencePendingJudgement implements PendingJudgement
 	public const CAUGHT_READ = 'caught read';
 
 	public const DUMP = 'dump';
+
+	public const TAG = 'tag';
 
 	private ChildExistence $existence;
 
@@ -68,6 +72,16 @@ final class ExistencePendingJudgement implements PendingJudgement
 			}
 
 			[$presence, $reasons] = ChildExistence::joined($answers);
+			if ($kind === self::TAG) {
+				if ($presence === Certainty::NEVER && $reasons === []) {
+					$errors[] = ScopeTagPathRule::error($name, $owner, (string) $followUp)->file($file)->line(
+						$line,
+					)->build();
+				}
+
+				continue;
+			}
+
 			$error = $kind === self::READ || $kind === self::CAUGHT_READ
 				? ExistenceVerdict::read(
 					$name,

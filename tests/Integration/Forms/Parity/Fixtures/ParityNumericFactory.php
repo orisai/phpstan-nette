@@ -5,6 +5,9 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures;
 use Nette\Forms\Controls\TextInput;
 use Nette\Forms\Form;
 
+/**
+ * @orisai-nette-component-scope anyone any
+ */
 final class ParityNumericFactory extends Form
 {
 

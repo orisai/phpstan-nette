@@ -14,6 +14,7 @@ use Nette\ComponentModel\Container;
  * bridge into a test whose subject is the component model alone.
  *
  * @implements ArrayAccess<string|int, mixed>
+ * @orisai-nette-component-scope anyone any
  */
 final class PathContainer extends Container implements ArrayAccess
 {

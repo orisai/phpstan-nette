@@ -176,7 +176,7 @@ final class SubclassExistenceInvalidationTest extends BaseTestCase
 
 use Nette\Application\UI\Control;
 
-class OrderControl extends Control
+/** @orisai-nette-component-scope subclass remove */ class OrderControl extends Control
 {
 
 	public function __construct()
@@ -231,7 +231,7 @@ PHP;
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 
-class OrderControl extends Control
+/** @orisai-nette-component-scope subclass remove */ class OrderControl extends Control
 {
 
 	public function render(): void

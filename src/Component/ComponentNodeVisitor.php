@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component;
 
+use OriPhpstan\Nette\Component\Access\JudgedReadNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\AskedReadNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\CaughtReadNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
@@ -21,6 +22,7 @@ use PhpParser\Node\Expr\Empty_;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Isset_;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
@@ -30,6 +32,7 @@ use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\TryCatch;
+use PhpParser\Node\Stmt\Unset_;
 use PhpParser\NodeVisitorAbstract;
 use function get_class;
 
@@ -58,16 +61,18 @@ final class ComponentNodeVisitor extends NodeVisitorAbstract
 
 	private const BODIES = 256;
 
+	private const JUDGED = 512;
+
 	/** Which marks a node is read for, by its class. */
 	private const MARKS = [
 		ArrayDimFetch::class => self::FOLLOW_UPS | self::ASKED,
-		MethodCall::class => self::CHECKS | self::FOLLOW_UPS | self::ASKED | self::ACCESSORS | self::ADDED,
-		NullsafeMethodCall::class => self::CHECKS | self::FOLLOW_UPS | self::ADDED,
+		MethodCall::class => self::CHECKS | self::FOLLOW_UPS | self::ASKED | self::ACCESSORS | self::ADDED | self::JUDGED,
+		NullsafeMethodCall::class => self::CHECKS | self::FOLLOW_UPS | self::ADDED | self::JUDGED,
 		PropertyFetch::class => self::FOLLOW_UPS | self::ACCESSORS,
 		NullsafePropertyFetch::class => self::FOLLOW_UPS,
-		StaticCall::class => self::ASKED | self::ADDED,
-		FuncCall::class => self::ADDED,
-		Assign::class => self::CHECKS | self::ADDED,
+		StaticCall::class => self::ASKED | self::ADDED | self::JUDGED,
+		FuncCall::class => self::ADDED | self::JUDGED,
+		Assign::class => self::CHECKS | self::ADDED | self::JUDGED,
 		AssignRef::class => self::CHECKS,
 		CoalesceAssign::class => self::CHECKS,
 		Coalesce::class => self::CHECKS,
@@ -76,6 +81,8 @@ final class ComponentNodeVisitor extends NodeVisitorAbstract
 		Identical::class => self::NULL_COMPARED,
 		NotIdentical::class => self::NULL_COMPARED,
 		Expression::class => self::STATEMENTS,
+		New_::class => self::JUDGED,
+		Unset_::class => self::JUDGED,
 		TryCatch::class => self::TRIES,
 		ClassMethod::class => self::ASKED | self::BODIES,
 		Function_::class => self::ASKED | self::BODIES,
@@ -100,6 +107,8 @@ final class ComponentNodeVisitor extends NodeVisitorAbstract
 
 	private StatementExpressionVisitor $statements;
 
+	private JudgedReadNodeVisitor $judged;
+
 	public function __construct()
 	{
 		$this->checks = new ExistenceCheckMarkingNodeVisitor();
@@ -110,6 +119,7 @@ final class ComponentNodeVisitor extends NodeVisitorAbstract
 		$this->added = new DirectFactoryCallVisitor();
 		$this->nullCompared = new NullComparisonParentVisitor();
 		$this->statements = new StatementExpressionVisitor();
+		$this->judged = new JudgedReadNodeVisitor();
 	}
 
 	/**
@@ -160,6 +170,10 @@ final class ComponentNodeVisitor extends NodeVisitorAbstract
 
 		if (($marks & self::STATEMENTS) !== 0) {
 			$this->statements->enterNode($node);
+		}
+
+		if (($marks & self::JUDGED) !== 0) {
+			$this->judged->enterNode($node);
 		}
 
 		return null;

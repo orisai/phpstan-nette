@@ -394,7 +394,7 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 		return <<<'PHP'
 <?php declare(strict_types = 1);
 
-final class ScratchBridgeForm extends \Nette\Application\UI\Form
+/** @orisai-nette-component-generic */ final class ScratchBridgeForm extends \Nette\Application\UI\Form
 {
 
 }

@@ -15,6 +15,7 @@ does a container hold a child of a name. Everything is switched by `orisai.nette
 - `src/Component/Shape/` holds what Forms and Latte share with it: `Certainty` (the presence vocabulary) and
   `ComponentPath` (the name syntax: split on `IComponent::NameSeparator`, a segment valid by `Container::NameRegexp`).
   The walk of such a path over a form shape is Forms' `ShapePath`.
+- `src/Component/Access/` holds the scopes, their tags and the rules of [outside actions](#scopes-and-outside-actions).
 - `src/Component/Model/` holds the vendor facts of nette/component-model: the lazy read (`ContainerLazyRead`), the
   attachment transitions (`AttachmentTransitions`), the nette/forms model and the event senders. It depends on nothing
   of the library but `Component\Shape`; the Nette tracing may read it. Forms reads `ContainerLazyRead` to decide
@@ -484,6 +485,52 @@ scope before the expression, so the read that proves is still judged.
   pending entries of the end of the run too.
 - `render()` proves nothing for the template it renders: the template is analysed on its own, and no other narrowing of
   the renderer's code reaches it either.
+
+## Scopes and outside actions
+
+`src/Component/Access/` judges what code does with the inside of a component of another class
+([guide](../components.md#what-of-a-component-is-public)). It reports only: no trace reads the tags, an outside add
+stays a reason of the reads inside.
+
+- **A scope is an `IContainer` class that is neither Nette's nor generic** (`ComponentScopes`). A class of Nette says
+  nothing about whose component it is: `Form` and `Container` are filled from outside, a value typed `Control` may be of
+  any class. A position keeps such a class (`Positions::held()`), as a check may narrow it to a scope. `Nette\*` classes
+  declare no public interface of a scope, so `addText()` on an `OrderForm` is judged while a method of a first-party
+  class or a trait of it is free. Events of Nette's components that are no forms (`onAnchor`, `onRender`) are free.
+- **Nette's classes are recognised by their namespace, not tagged in a stub.** phpstan-nette stubs most of them, and PHPStan
+  keeps one declaration of a class: a class one stub file declares without a docblock has none, whatever another file
+  says; a later file drops the members the earlier one describes; and both are reported as declared multiple times.
+- **The position is read from the expression, not looked up** (`Positions`): the scope a component is in, the actor
+  the code is for it, the path from the scope, and the scopes crossed on the way, each read of which is judged first. A
+  variable stands for what the function assigns to it by position in the file (`FileBindings`); a variable bound by a
+  `foreach`, a list, a reference, `static`, `global` or `catch` has no position and is not judged. A parameter has
+  none either: its caller is the actor.
+- **The creator is the parent until the component is attached**, so a component created, cloned, or held in a property
+  or a script's unassigned variable is at the position `parent`.
+- **One finding per action**: a read the code goes on from, hands over or assigns to a variable it uses is judged as a
+  part of that (`JudgedReadNodeVisitor`, marked at parse time).
+- **A callee acts for the call** (`HandedUses`): its body is read for what it does with the parameter, a bounded number
+  of calls deep, and the files read are declared as dependencies through `ComponentTreeValueExtension`. A callee without a
+  readable body is `outsideActionOpaque` only for a component inside a scope: a scope handed over whole is taken to be
+  used through its own methods.
+- **A line is inherited and adds up** (`ComponentScopes::linesOf()`), unlike the other class tags: the tag says what is
+  allowed, and an object of the subclass is passed where the parent class is expected. `generic` is read from the class
+  alone: it says how this one class is meant.
+- **`subclassRemove` and `subclassChange` need a certain answer of the tree**: the parent class holds the component on
+  every path.
+- **A replaced factory is compared with the one it replaces** (`ReplacedFactoryRule`, `ReplacedFormRule`), each traced for
+  an object of exactly its class, so that neither answer is joined with the other. `ChildAnswer::getContents()` lists
+  what the one trace holds below the component, which takes no trace per path. Required is what the parent class's one
+  has on every path; missing is a name a container closed in the replacement lacks on some path; a container open there,
+  a class or a value type not known is not judged. The forms rule compares only fields the tree finds of the class
+  expected, so a path is reported once. An override returning what the parent's factory gave is no replacement: its
+  actions have findings of their own.
+- **A forbidden read keeps its type, in an open project too.** A project using the library gets the finding for what it
+  does against the scope, so the component's own code decides what is inside. What a line lets others do weakens no type:
+  the traces count it as they count any code.
+- **A tag's path is checked at the end of the run** (`ScopeTagPathRule`, `ExistencePendingJudgement::TAG`), as other code
+  may add the component; only a certain "never" is reported.
+- Templates are not judged.
 
 ## Outside adds
 

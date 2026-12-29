@@ -61,7 +61,7 @@ PHP);
 		$this->project->write('src/InstanceGrid.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
-final class InstanceGrid extends Nette\Application\UI\Control
+/** @orisai-nette-component-scope anyone any */ final class InstanceGrid extends Nette\Application\UI\Control
 {
 
 	public function render(): void

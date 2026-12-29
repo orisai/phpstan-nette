@@ -99,7 +99,7 @@ final class ExternalMutationInvalidationTest extends FormsInvalidationMatrixCase
 		return <<<PHP
 <?php declare(strict_types = 1);
 
-abstract class BaseControl extends \Nette\Application\UI\Control
+/** @orisai-nette-component-scope parent add */ abstract class BaseControl extends \Nette\Application\UI\Control
 {
 
 	abstract protected function createComponentRows(): $form;
@@ -190,7 +190,7 @@ PHP;
 
 use function OriPhpstan\Nette\Forms\Testing\dumpFormValues;
 
-final class MutatedControl extends \Nette\Application\UI\Control
+/** @orisai-nette-component-scope parent add */ final class MutatedControl extends \Nette\Application\UI\Control
 {
 
 	public function probe(): void

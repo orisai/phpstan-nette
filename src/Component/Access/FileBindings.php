@@ -1,0 +1,273 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Component\Access;
+
+use PhpParser\Node;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\List_;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\FunctionLike;
+use PhpParser\Node\Stmt\Catch_;
+use PhpParser\Node\Stmt\Foreach_;
+use PhpParser\Node\Stmt\Global_;
+use PhpParser\Node\Stmt\Static_;
+use function count;
+use function is_array;
+use function is_string;
+
+/**
+ * What the variables of one file are assigned, per function, closure and the code outside of any.
+ */
+final class FileBindings
+{
+
+	/** A parameter. */
+	public const PARAMETER = 1;
+
+	/** A variable bound by something else than plain assignments. */
+	public const UNKNOWN = 2;
+
+	/** A variable the code never assigns. */
+	public const UNASSIGNED = 3;
+
+	/** @var list<array{int, int, bool, array<string, true>, int}> start, end, whether it is an arrow function, captured names, parent */
+	private array $functions = [[0, 0, false, [], 0]];
+
+	/** @var list<array<string, self::PARAMETER|self::UNKNOWN|list<Expr>>> */
+	private array $variables = [[]];
+
+	/** @var list<array<string, true>> */
+	private array $used = [[]];
+
+	/**
+	 * @param array<Node> $nodes
+	 */
+	public function __construct(array $nodes)
+	{
+		$this->collect($nodes, 0);
+	}
+
+	/**
+	 * @return self::PARAMETER|self::UNKNOWN|self::UNASSIGNED|non-empty-list<Expr> the expressions assigned to it
+	 */
+	public function of(Variable $variable)
+	{
+		$name = $variable->name;
+		$position = $variable->getStartFilePos();
+		if (!is_string($name) || $position < 0) {
+			return self::UNKNOWN;
+		}
+
+		$function = $this->holderOf($name, $this->functionAt($position));
+		$bound = $this->variables[$function][$name] ?? null;
+		if ($bound === null || $bound === []) {
+			return $function === 0 ? self::UNASSIGNED : self::UNKNOWN;
+		}
+
+		return $bound;
+	}
+
+	/**
+	 * Whether anything is called on the variable, read of it or handed over by it.
+	 */
+	public function isUsed(Variable $variable): bool
+	{
+		$name = $variable->name;
+
+		return is_string($name)
+			&& isset($this->used[$this->holderOf($name, $this->functionAt($variable->getStartFilePos()))][$name]);
+	}
+
+	/**
+	 * Whether the component a site reads goes into a variable whose uses are judged as uses of the component.
+	 */
+	public function isReadLater(ActionSite $site): bool
+	{
+		$read = $site->getRead();
+		$variable = $read === null ? null : JudgedReadNodeVisitor::assignedTo($read);
+
+		return $variable !== null && $this->isUsed($variable);
+	}
+
+	private function functionAt(int $position): int
+	{
+		$innermost = 0;
+		for ($index = 1; $index < count($this->functions); $index++) {
+			if ($this->functions[$index][0] > $position) {
+				break;
+			}
+
+			if ($this->functions[$index][1] >= $position) {
+				$innermost = $index;
+			}
+		}
+
+		return $innermost;
+	}
+
+	private function holderOf(string $name, int $function): int
+	{
+		while (
+			($this->functions[$function][2] && !isset($this->variables[$function][$name]))
+			|| isset($this->functions[$function][3][$name])
+		) {
+			$function = $this->functions[$function][4];
+		}
+
+		return $function;
+	}
+
+	/**
+	 * @param array<mixed> $nodes
+	 */
+	private function collect(array $nodes, int $function): void
+	{
+		foreach ($nodes as $node) {
+			if (is_array($node)) {
+				$this->collect($node, $function);
+			} elseif ($node instanceof Node) {
+				$inner = $function;
+				if ($node instanceof FunctionLike) {
+					$inner = $this->enter($node, $function);
+				} else {
+					$this->bind($node, $function);
+				}
+
+				foreach ($node->getSubNodeNames() as $subNode) {
+					$value = $node->$subNode; // @phpstan-ignore property.dynamicName
+					if ($value instanceof Node) {
+						$this->collect([$value], $inner);
+					} elseif (is_array($value)) {
+						$this->collect($value, $inner);
+					}
+				}
+			}
+		}
+	}
+
+	private function enter(FunctionLike $node, int $parent): int
+	{
+		$captured = [];
+		foreach ($node instanceof Closure ? $node->uses : [] as $use) {
+			if (is_string($use->var->name)) {
+				$captured[$use->var->name] = true;
+			}
+		}
+
+		$variables = [];
+		foreach ($node->getParams() as $param) {
+			if ($param->var instanceof Variable && is_string($param->var->name)) {
+				$variables[$param->var->name] = self::PARAMETER;
+			}
+		}
+
+		$this->functions[] = [
+			$node->getStartFilePos(),
+			$node->getEndFilePos(),
+			$node instanceof ArrowFunction,
+			$captured,
+			$parent,
+		];
+		$this->variables[] = $variables;
+		$this->used[] = [];
+
+		return count($this->functions) - 1;
+	}
+
+	private function bind(Node $node, int $function): void
+	{
+		if ($node instanceof Assign) {
+			if ($node->var instanceof Variable) {
+				$this->assign($node->var, $node->expr, $function);
+			} elseif ($node->var instanceof List_) {
+				$this->unknown($node->var, $function);
+			}
+		} elseif ($node instanceof AssignOp\Coalesce) {
+			if ($node->var instanceof Variable) {
+				$this->assign($node->var, $node->expr, $function);
+			}
+		} elseif ($node instanceof AssignOp) {
+			$this->unknown($node->var, $function);
+		} elseif ($node instanceof AssignRef) {
+			$this->unknown($node->var, $function);
+			$this->unknown($node->expr, $function);
+		} elseif ($node instanceof Foreach_) {
+			$this->unknown($node->valueVar, $function);
+		} elseif ($node instanceof Catch_) {
+			if ($node->var !== null) {
+				$this->unknown($node->var, $function);
+			}
+		} elseif ($node instanceof Global_) {
+			foreach ($node->vars as $var) {
+				$this->unknown($var, $function);
+			}
+		} elseif ($node instanceof Static_) {
+			foreach ($node->vars as $var) {
+				$this->unknown($var->var, $function);
+			}
+		} elseif (
+			$node instanceof MethodCall
+			|| $node instanceof NullsafeMethodCall
+			|| $node instanceof PropertyFetch
+			|| $node instanceof NullsafePropertyFetch
+			|| $node instanceof ArrayDimFetch
+		) {
+			$this->use($node->var, $function);
+		}
+
+		if ($node instanceof CallLike && !$node->isPartialFunctionApplication()) {
+			foreach ($node->getArgs() as $arg) {
+				$this->use($arg->value, $function);
+			}
+		}
+	}
+
+	private function assign(Variable $variable, Expr $value, int $function): void
+	{
+		if (!is_string($variable->name) || ($value instanceof ConstFetch && $value->name->toLowerString() === 'null')) {
+			return;
+		}
+
+		$function = $this->holderOf($variable->name, $function);
+		$bound = $this->variables[$function][$variable->name] ?? [];
+		if (is_array($bound)) {
+			$bound[] = $value;
+			$this->variables[$function][$variable->name] = $bound;
+		} else {
+			$this->variables[$function][$variable->name] = self::UNKNOWN;
+		}
+	}
+
+	private function unknown(Expr $target, int $function): void
+	{
+		if ($target instanceof Variable && is_string($target->name)) {
+			$this->variables[$this->holderOf($target->name, $function)][$target->name] = self::UNKNOWN;
+		} elseif ($target instanceof List_) {
+			foreach ($target->items as $item) {
+				if ($item !== null) {
+					$this->unknown($item->value, $function);
+				}
+			}
+		}
+	}
+
+	private function use(Expr $expr, int $function): void
+	{
+		if ($expr instanceof Variable && is_string($expr->name)) {
+			$this->used[$this->holderOf($expr->name, $function)][$expr->name] = true;
+		}
+	}
+
+}

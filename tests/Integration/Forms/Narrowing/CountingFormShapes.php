@@ -30,6 +30,11 @@ final class CountingFormShapes implements FormShapes
 		return $this->traced->shapeOf($ownerClass, $path);
 	}
 
+	public function exactShapeOf(string $ownerClass, string $name): ShapeAnswer
+	{
+		return $this->traced->exactShapeOf($ownerClass, $name);
+	}
+
 	public function handlerParam(string $class, string $method, int $index): ShapeAnswer
 	{
 		$key = $class . '::' . $method . '()#' . $index;

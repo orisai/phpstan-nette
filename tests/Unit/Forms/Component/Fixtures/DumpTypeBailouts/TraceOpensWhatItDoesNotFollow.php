@@ -6,12 +6,12 @@ use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 use function PHPStan\dumpType;
 
-final class TraceOpensWhatItDoesNotFollowFormA extends Form
+/** @orisai-nette-component-generic */ final class TraceOpensWhatItDoesNotFollowFormA extends Form
 {
 
 }
 
-final class TraceOpensWhatItDoesNotFollowFormB extends Form
+/** @orisai-nette-component-generic */ final class TraceOpensWhatItDoesNotFollowFormB extends Form
 {
 
 }

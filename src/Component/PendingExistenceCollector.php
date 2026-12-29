@@ -8,8 +8,8 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Collectors\Collector;
 
 /**
- * The reads and existence checks of a child whose answer depends on what first-party code may add, emitted by
- * ComponentExistenceRule and judged at the end of the run (ComponentAddsJudgementRule); not registered.
+ * The reads, existence checks and tags of a child whose answer depends on what first-party code may add, emitted by
+ * ComponentExistenceRule and ScopeTagPathRule and judged at the end of the run (ComponentAddsJudgementRule); not registered.
  *
  * @phpstan-type Pending array{0: string, 1: string, 2: string, 3: int, 4: list<Partial>, 5: string|null, 6?: array{string, bool}}
  * @phpstan-import-type Partial from ChildExistence

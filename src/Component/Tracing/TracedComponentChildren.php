@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Tree\ChildAnswer;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
+use OriPhpstan\Nette\Component\Tree\ComponentContent;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceHooks;
@@ -42,6 +43,7 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\TypeCombinator;
+use function array_intersect_key;
 use function array_keys;
 use function array_merge;
 use function array_slice;
@@ -331,6 +333,7 @@ final class TracedComponentChildren implements ComponentChildren
 			array_values($values),
 			array_values($tips),
 			$answer->isCreatingEveryChild(),
+			$answer->getContents(),
 		);
 	}
 
@@ -522,7 +525,78 @@ final class TracedComponentChildren implements ComponentChildren
 			[],
 			[],
 			$creating && $classes !== [],
+			$exact && count($segments) === 1
+				? $this->contents(
+					$tree,
+					$tree->held(ValueId::ENTRY, $segments[0]),
+					$presence,
+					$segments[0],
+					self::sorted($classes),
+				)
+				: [],
 		);
+	}
+
+	/**
+	 * A component the tree holds as one of the objects, and what each of them holds, down to the first that is not
+	 * there for certain.
+	 *
+	 * @param array<string, true> $held
+	 * @param Certainty::* $presence
+	 * @param list<string> $declared the classes one the tree does not know may be of
+	 * @param array<string, true> $above
+	 * @return list<ComponentContent>
+	 */
+	private function contents(
+		ComponentTreeState $tree,
+		array $held,
+		string $presence,
+		string $path,
+		array $declared = [],
+		array $above = []
+	): array
+	{
+		$classes = [];
+		$names = [];
+		$known = $held !== [];
+		$closed = $known;
+		foreach ($held as $id => $_) {
+			$known = $known && ValueId::isAllocation($id);
+			$closed = $closed && $tree->tracks($id) && $tree->openReasons($id) === [];
+			if ($known) {
+				$classes[ValueId::allocatedClass($id)] = true;
+				$names += $tree->children($id);
+			}
+		}
+
+		$contents = [new ComponentContent($path, $presence, $known ? self::sorted($classes) : $declared, $closed)];
+		if (!$known || $presence !== Certainty::HAPPENS || array_intersect_key($held, $above) !== []) {
+			return $contents;
+		}
+
+		foreach ($names as $name => $_) {
+			$name = (string) $name;
+			if (ComponentTreeState::isGuarded($name)) {
+				continue;
+			}
+
+			$inner = Certainty::HAPPENS;
+			$first = true;
+			$children = [];
+			foreach ($held as $id => $_) {
+				$one = $tree->presence($id, $name);
+				$inner = $first ? $one : self::joined($inner, $one);
+				$first = false;
+				$children += $tree->held($id, $name);
+			}
+
+			$contents = [
+				...$contents,
+				...$this->contents($tree, $children, $inner, $path . '-' . $name, [], $above + $held),
+			];
+		}
+
+		return $contents;
 	}
 
 	/**

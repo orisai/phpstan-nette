@@ -1,0 +1,10 @@
+parameters:
+	customRulesetUsed: true
+	projectType: open
+	bootstrapFiles:
+		- ../../autoload.php
+	paths:
+		- ../../Doubles/Component/Access
+
+includes:
+	- ../../extension.neon

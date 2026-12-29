@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Component;
 
+use OriPhpstan\Nette\Component\Access\JudgedReadNodeVisitor;
 use OriPhpstan\Nette\Component\ComponentNodeVisitor;
 use OriPhpstan\Nette\Component\DirectFactoryCallVisitor;
 use OriPhpstan\Nette\Component\NullComparisonParentVisitor;
@@ -69,6 +70,7 @@ PHP;
 			new DirectFactoryCallVisitor(),
 			new NullComparisonParentVisitor(),
 			new StatementExpressionVisitor(),
+			new JudgedReadNodeVisitor(),
 		);
 
 		self::assertSame($apart, self::marked(new ComponentNodeVisitor()));

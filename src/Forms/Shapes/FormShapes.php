@@ -18,6 +18,11 @@ interface FormShapes
 	public function shapeOf(string $ownerClass, string $path): ShapeAnswer;
 
 	/**
+	 * The form the factory of the name gives an object of exactly the class, its subclasses' forms not joined.
+	 */
+	public function exactShapeOf(string $ownerClass, string $name): ShapeAnswer;
+
+	/**
 	 * The form a handler method of the class is given at a parameter.
 	 */
 	public function handlerParam(string $class, string $method, int $index): ShapeAnswer;

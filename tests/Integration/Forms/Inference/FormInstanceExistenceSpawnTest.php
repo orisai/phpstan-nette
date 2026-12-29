@@ -141,7 +141,7 @@ PHP);
 		$this->project->write('src/AddressForm.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
-class AddressForm extends Nette\Application\UI\Form
+/** @orisai-nette-component-generic */ class AddressForm extends Nette\Application\UI\Form
 {
 
 	public function addAddress(string $name): Nette\Forms\Controls\TextInput

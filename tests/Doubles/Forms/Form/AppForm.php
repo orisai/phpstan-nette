@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Doubles\Forms\Form;
 
 use Nette\Application\UI\Form;
 
-final class AppForm extends Form
+/** @orisai-nette-component-generic */ final class AppForm extends Form
 {
 
 	use FormSharedHelpers;

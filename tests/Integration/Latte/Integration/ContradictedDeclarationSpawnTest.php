@@ -42,12 +42,12 @@ final class Dog
 
 }
 
-class HomeForm extends Nette\Application\UI\Form
+/** @orisai-nette-component-generic */ class HomeForm extends Nette\Application\UI\Form
 {
 
 }
 
-class OtherForm extends Nette\Application\UI\Form
+/** @orisai-nette-component-generic */ class OtherForm extends Nette\Application\UI\Form
 {
 
 	public function other(): string

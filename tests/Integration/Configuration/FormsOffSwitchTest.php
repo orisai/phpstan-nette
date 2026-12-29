@@ -144,7 +144,7 @@ PHP);
 
 namespace Corpus;
 
-final class RowsForm extends \Nette\Application\UI\Form
+/** @orisai-nette-component-generic */ final class RowsForm extends \Nette\Application\UI\Form
 {
 
 	/**

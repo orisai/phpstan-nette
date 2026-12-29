@@ -2,5 +2,7 @@ includes:
 	- component-real.neon
 
 parameters:
+	stubFiles:
+		- Fixtures/ReplicatorRows/replicator.stub
 	paths!:
 		- Fixtures/ReplicatorRows

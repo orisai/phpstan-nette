@@ -263,7 +263,7 @@ PHP;
 		return <<<PHP
 <?php declare(strict_types = 1);
 
-class ScratchForm extends \Nette\Application\UI\Form
+/** @orisai-nette-component-generic */ class ScratchForm extends \Nette\Application\UI\Form
 {
 
 	use ScratchSharedMethods;

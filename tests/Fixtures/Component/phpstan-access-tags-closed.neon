@@ -1,0 +1,13 @@
+parameters:
+	customRulesetUsed: true
+	projectType: closed
+	orisai:
+		trace:
+			testPaths: []
+	bootstrapFiles:
+		- ../../autoload.php
+	paths:
+		- ../../Doubles/Component/Access/Tags
+
+includes:
+	- ../../extension.neon

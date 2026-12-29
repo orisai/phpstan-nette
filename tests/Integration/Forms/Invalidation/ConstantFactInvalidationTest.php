@@ -128,7 +128,7 @@ PHP;
 		return <<<'PHP'
 <?php declare(strict_types = 1);
 
-class ScratchConstForm extends \Nette\Application\UI\Form
+/** @orisai-nette-component-generic */ class ScratchConstForm extends \Nette\Application\UI\Form
 {
 
 	public function __construct()
@@ -151,7 +151,7 @@ PHP;
 		return <<<'PHP'
 <?php declare(strict_types = 1);
 
-abstract class ScratchConstParentControl extends \Nette\Application\UI\Control
+/** @orisai-nette-component-scope subclass change */ abstract class ScratchConstParentControl extends \Nette\Application\UI\Control
 {
 
 	protected function createComponentConst(): ScratchConstForm

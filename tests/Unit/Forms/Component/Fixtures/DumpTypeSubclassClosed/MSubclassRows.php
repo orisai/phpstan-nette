@@ -6,8 +6,8 @@ use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 use function PHPStan\dumpType;
 
-// The subclass rows for forms in a closed project: a read in a class of a name its subclasses
-// change.
+// The subclass rows for forms in a closed project: a read in a class of a name its subclasses change.
+/** @orisai-nette-component-scope subclass remove form-note */
 class MSubclassRowsOrderControl extends Control
 {
 

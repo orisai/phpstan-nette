@@ -33,7 +33,7 @@ final class MultiplierRowReadsSpawnTest extends BaseTestCase
 
 use Nette\Application\UI\Control;
 
-final class Row extends Control
+/** @orisai-nette-component-scope anyone any */ final class Row extends Control
 {
 
 	public function render(): void

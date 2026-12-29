@@ -4,6 +4,9 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle\Fixtures;
 
 use Nette\Application\UI\Control;
 
+/**
+ * @orisai-nette-component-scope anyone any
+ */
 final class LifecycleProbeControl extends Control
 {
 

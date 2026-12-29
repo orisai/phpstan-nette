@@ -12,6 +12,9 @@ parameters:
 	scanDirectories:
 		- ../tools/tally/vendor/phpstan/tally/src
 
+	stubFiles:
+		- ../tests/Unit/Forms/Component/Fixtures/ReplicatorRows/replicator.stub
+
 	excludePaths:
 		analyseAndScan:
 			- ../tests/Benchmark/Outside
@@ -388,6 +391,10 @@ parameters:
 			identifier: shipmonk.deadMethod
 			path: ../src/Forms/Catalog/Stub/FormReplicatorCatalog.php
 
+		# The trait a method is written in; methods of built-in classes have none.
+		-
+			identifier: phpstanApi.instanceofAssumption
+			path: ../src/Component/Access/Callees.php
 		# The freshness gate calls every accessor in ParentAccessors off a data provider, which is
 		# the point: a table entry is only pinned if the installed method behind it is really run.
 		-
