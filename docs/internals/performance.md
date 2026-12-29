@@ -694,8 +694,8 @@ expressions no such read reaches; the others need the full pass too.
 - **Taking all of its types is wrong.** It saves 7 % of a first run of a large application (two runs), and changes
   findings: a form built of another form's values loses its types, and an answer computed beneath such a pass and kept
   depends on what was asked first.
-- **Taking only the unreached ones saves nothing** (three interleaved pairs, the same findings): a third of the first
-  passes had to be followed by the full one, whose cost with that of the first eats the gain.
+- **Taking only the unreached ones saves nothing** (three interleaved pairs, the same findings): about 600 such passes
+  and 410 full ones replace 1,250 full ones, and the time stays the same.
 - **What a read reaches is wide**: references, by-reference arguments, what a condition narrows directly or through
   another variable, what differs between merged branches, assertions, names chosen at runtime. A rule missing one gives a
   wrong type, not a slower run, so a finer one needs a comparison with full passes over generated bodies.
