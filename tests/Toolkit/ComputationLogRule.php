@@ -20,10 +20,10 @@ use const FILE_APPEND;
 use const LOCK_EX;
 
 /**
- * What the process analysing a file had computed when the file's analysis began: inherited or nothing on a worker's
- * first line, its own earlier analyses later.
+ * What the process analysing a file had computed when it reached a node of it: at the file's start the inherited or
+ * nothing on a worker's first line, at the end of its classes also what the worker's last file computed.
  *
- * @implements Rule<FileNode>
+ * @implements Rule<Node>
  */
 final class ComputationLogRule implements Rule
 {
@@ -32,14 +32,21 @@ final class ComputationLogRule implements Rule
 
 	private string $log;
 
-	public function __construct(OpenQuestions $questions, string $log)
+	/** @var class-string<Node> */
+	private string $nodeType;
+
+	/**
+	 * @param class-string<Node> $nodeType
+	 */
+	public function __construct(OpenQuestions $questions, string $log, string $nodeType = FileNode::class)
 	{
 		$this->questions = $questions;
 		$this->log = $log;
+		$this->nodeType = $nodeType;
 	}
 
 	/**
-	 * @return array<int, list<array<string, int>>> the computations at the start of each file, by process
+	 * @return array<int, list<array<string, int>>> the computations at each node logged, by process
 	 */
 	public static function read(string $log): array
 	{
@@ -63,11 +70,10 @@ final class ComputationLogRule implements Rule
 
 	public function getNodeType(): string
 	{
-		return FileNode::class;
+		return $this->nodeType;
 	}
 
 	/**
-	 * @param FileNode $node
 	 * @return list<never>
 	 */
 	public function processNode(Node $node, Scope $scope): array

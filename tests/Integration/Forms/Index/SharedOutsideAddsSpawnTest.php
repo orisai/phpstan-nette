@@ -44,6 +44,8 @@ final class SharedOutsideAddsSpawnTest extends BaseTestCase
 
 	private const ACTIONS = 2;
 
+	private const COMPUTED_AFTER = '/computations-after.log';
+
 	private const READERS = 8;
 
 	private const PRESENTER_READING = <<<'PHP'
@@ -230,15 +232,9 @@ PHP;
 				}
 
 				$first = $scenario->pristine();
-				$traced = 0;
-				$dump = $first->getErrorText();
-				$workers = ComputationLogRule::read($scenario->getTmpDir() . '/computations.log');
-				foreach ($workers as $lines) {
-					$last = end($lines);
-					$traced += $last === false ? 0 : $last['forms outside adds'] ?? 0;
-				}
-
-				$dump .= print_r($workers, true);
+				$workers = ComputationLogRule::read($scenario->getTmpDir() . self::COMPUTED_AFTER);
+				$traced = self::traced($workers);
+				$dump = $first->getErrorText() . print_r($workers, true);
 				if ($processes > 1) {
 					self::assertGreaterThan(1, count($workers), $dump);
 				}
@@ -289,6 +285,42 @@ PHP;
 				(string) $label,
 			);
 		}
+	}
+
+	public function testATraceInTheLastFileOfAProcessIsCounted(): void
+	{
+		$code = '';
+		foreach (['ListControl', 'List1Control', 'ListPresenter'] as $class) {
+			$code .= FileSystem::read(self::CORPUS . '/' . $class . '.php');
+		}
+
+		$open = '<?php declare(strict_types = 1);';
+		$scenario = $this->scenario(1, 'open');
+		try {
+			$scenario->write('All.php', $open . str_replace($open, '', $code . self::reader(1)));
+			$errors = $scenario->pristine()->getErrorText();
+			$before = ComputationLogRule::read($scenario->getTmpDir() . '/computations.log');
+			$after = ComputationLogRule::read($scenario->getTmpDir() . self::COMPUTED_AFTER);
+
+			self::assertSame(0, self::traced($before), $errors);
+			self::assertSame(self::ACTIONS, self::traced($after), $errors);
+		} finally {
+			$scenario->cleanup();
+		}
+	}
+
+	/**
+	 * @param array<int, list<array<string, int>>> $processes
+	 */
+	private static function traced(array $processes): int
+	{
+		$traced = 0;
+		foreach ($processes as $lines) {
+			$last = end($lines);
+			$traced += $last === false ? 0 : $last['forms outside adds'] ?? 0;
+		}
+
+		return $traced;
 	}
 
 	/**
