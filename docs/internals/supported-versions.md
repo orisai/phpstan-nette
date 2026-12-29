@@ -53,7 +53,7 @@ checked minor (7.4, 8.3 – 8.6, `php-next` for 8.5 and 8.6).
 | `nette/forms` | 3.3 | 3.3.0 | 3.3.2 |
 | `nette/di` | 3.1 | 3.1.3 | 3.1.10 |
 | `nette/di` | 3.2 | 3.2.0 | 3.2.9 |
-| `nette/utils` | 3.2 | 3.2.0 | 3.2.11 |
+| `nette/utils` | 3.2 | 3.2.5 | 3.2.11 |
 | `nette/utils` | 4.0 | 4.0.0 | – |
 | `nette/utils` | 4.1 | 4.1.0 | 4.1.7 |
 | `nette/schema` | 1.2 | 1.2.0 | 1.2.5 |
