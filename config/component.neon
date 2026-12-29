@@ -414,6 +414,21 @@ services:
 		arguments:
 			scopes: @orisai.nette.component.scopes
 			bindings: @orisai.nette.component.bindings
+			walk: @orisai.nette.component.scopeWalk
+			templates: @latteComponentActors
+		autowired: false
+
+	orisai.nette.component.scopeWalk:
+		class: OriPhpstan\Nette\Component\Access\ScopeWalk
+		arguments:
+			scopes: @orisai.nette.component.scopes
+			children: @orisai.nette.component.children
+		autowired: false
+
+	orisai.nette.component.accessWording:
+		class: OriPhpstan\Nette\Component\Access\AccessWording
+		arguments:
+			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 		autowired: false
 
 	orisai.nette.component.accessJudge:
@@ -441,7 +456,9 @@ services:
 				callees: @orisai.nette.component.callees
 			)
 			children: @orisai.nette.component.children
-			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
+			walk: @orisai.nette.component.scopeWalk
+			wording: @orisai.nette.component.accessWording
+			templates: @latteComponentActors
 		tags:
 			- phpstan.rules.rule
 

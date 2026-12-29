@@ -122,6 +122,7 @@ LATTE;
 
 /**
  * @orisai-nette-form-replicator 0
+ * @orisai-nette-component-generic
  */
 final class AheadRows extends Nette\Forms\Container
 {
@@ -184,7 +185,7 @@ LATTE;
 	{
 		$this->project->write(
 			'src/AppForm.php',
-			"<?php declare(strict_types = 1);\n\nclass AppForm extends Nette\\Application\\UI\\Form\n{\n\n}\n",
+			"<?php declare(strict_types = 1);\n\n/** @orisai-nette-component-generic */ class AppForm extends Nette\\Application\\UI\\Form\n{\n\n}\n",
 		);
 		foreach ($renderers as $class => $body) {
 			$this->project->write('src/' . $class . '.php', strtr(<<<'PHP'

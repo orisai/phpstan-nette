@@ -92,9 +92,9 @@ final class FormMacroEmptyFormSpawnTest extends BaseTestCase
 		try {
 			$project->write('src/Forms.php', "<?php declare(strict_types = 1);\n\n"
 				. "/** @orisai-nette-component-generic */ final class EmptyForm extends Nette\\Application\\UI\\Form\n{\n\n}\n\n"
-				. "final class ConfiguredForm extends Nette\\Application\\UI\\Form\n{\n\n"
+				. "/** @orisai-nette-component-generic */ final class ConfiguredForm extends Nette\\Application\\UI\\Form\n{\n\n"
 				. "\tpublic function __construct()\n\t{\n\t\tparent::__construct();\n\t\t\$this->setMethod('post');\n\t}\n\n}\n\n"
-				. "final class DynamicForm extends Nette\\Application\\UI\\Form\n{\n\n"
+				. "/** @orisai-nette-component-generic */ final class DynamicForm extends Nette\\Application\\UI\\Form\n{\n\n"
 				. "\tpublic function __construct(string \$method)\n\t{\n\t\tparent::__construct();\n\t\t\$this->\$method();\n\t}\n\n}\n\n"
 				. "interface GeneratedFormFactory\n{\n\n\tpublic function create(): EmptyForm;\n\n}\n\n"
 				. "interface GeneratedBoxFactory\n{\n\n\tpublic function create(): Nette\\Forms\\Container;\n\n}\n\n"

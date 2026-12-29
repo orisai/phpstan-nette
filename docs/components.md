@@ -52,8 +52,8 @@ OrderPresenter    $this['order']['items']['form']       orisai.nette.component.o
 ```
 
 - Every class holding components is a scope: a control, a presenter, `OrderForm extends Form`. Nette's own `Form`,
-  `Container` and `Multiplier` are not, they are a part of the component holding them. What is known only as Nette's
-  `Control` is not judged either: type it as your class.
+  `Container` and `Multiplier`, and Kdyby's replicator, are not: they are a part of the component holding them. What is
+  known only as Nette's `Control` is not judged either: type it as your class.
 - A component that holds no others has no inside, so no scope: on `class MoneyInput extends TextInput` the tags have no
   meaning, and code of the control holding it may do what it needs with it.
 - An anonymous class extending a Nette class directly (`new class extends Presenter {}`) is no scope either: it takes no
@@ -62,6 +62,9 @@ OrderPresenter    $this['order']['items']['form']       orisai.nette.component.o
 - The parent is the component above in the tree, and the code creating the component until it is attached. It is not the
   parent class.
 - A function or method the component is handed to acts for the code calling it: the finding is at the call.
+- A template acts for the component rendering it, a layout or an included template too: `{control order}` is free,
+  `{control order-form}`, `{form order-form}`, `{$control['order']['form']}` and `{input}` of a field of `OrderForm` read
+  what is inside another component. Render it in the template of the component itself.
 - Test code is judged like other code.
 
 | What the code does | Identifier |
@@ -180,7 +183,6 @@ A tag that has no effect is reported at the class:
 
 ### What is not reported
 
-- What a template does with the inside of another component.
 - A component a method receives as a parameter or takes from a collection, in that method. The call handing it over is
   judged where the analysis sees it.
 - `OrderForm` handed over as a `Form`, where only `Form` is known.

@@ -9,9 +9,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Added
 
-- Components: code outside a component adding, removing, changing, writing, reading or handling what is inside it is
-  reported (`orisai.nette.component.outsideAdd`, `outsideRemove`, `outsideChange`, `outsideWrite`, `outsideRead`,
-  `outsideHandle`, `possiblyOutsideAction`, `outsideActionOpaque`), and so is a subclass removing or changing what its
+- Components: code outside a component, a template included, adding, removing, changing, writing, reading or handling
+  what is inside it is reported (`orisai.nette.component.outsideAdd`, `outsideRemove`, `outsideChange`,
+  `outsideWrite`, `outsideRead`, `outsideHandle`, `possiblyOutsideAction`, `outsideActionOpaque`), and so is a subclass removing or changing what its
   parent class defines, or replacing it by a component lacking a part, of another class or giving other values
   (`subclassRemove`, `subclassChange`); a class allows it by
   `@orisai-nette-component-scope`, `@orisai-nette-component-generic` marks a class meant to be filled from outside

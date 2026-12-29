@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\LatteForms\Fixtures\FactoryService;
 
 use Nette\Forms\Container;
 
+/** @orisai-nette-component-generic */
 final class PhoneBox extends Container
 {
 

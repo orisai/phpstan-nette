@@ -5,7 +5,6 @@ namespace OriPhpstan\Nette\Component\Access;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
-use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\FuncCall;
@@ -13,9 +12,10 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Stmt\Unset_;
 use PHPStan\Analyser\Scope;
+use PHPStan\Node\FileNode;
 use PHPStan\Reflection\ClassReflection;
-use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\RuleErrorBuilder;
@@ -37,8 +37,6 @@ use function ucfirst;
 final class OutsideActionRule implements MultipleNodeTypesRule
 {
 
-	private const PREFIX = 'orisai.nette.component.';
-
 	private bool $enabled;
 
 	private ComponentScopes $scopes;
@@ -55,13 +53,15 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 
 	private ComponentChildren $children;
 
-	private ReflectionProvider $reflectionProvider;
+	private ScopeWalk $walk;
 
-	private VendorBoundary $boundary;
+	private AccessWording $wording;
 
-	/**
-	 * @param list<string> $firstPartyPaths
-	 */
+	private TemplateActors $templates;
+
+	/** @var array<string, true> the findings of the template analysed */
+	private array $reported = [];
+
 	public function __construct(
 		ConfigurationGuard $guard,
 		bool $enabled,
@@ -72,8 +72,9 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 		Callees $callees,
 		HandedUses $uses,
 		ComponentChildren $children,
-		ReflectionProvider $reflectionProvider,
-		array $firstPartyPaths
+		ScopeWalk $walk,
+		AccessWording $wording,
+		TemplateActors $templates
 	)
 	{
 		$guard->validate();
@@ -85,8 +86,9 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 		$this->callees = $callees;
 		$this->uses = $uses;
 		$this->children = $children;
-		$this->reflectionProvider = $reflectionProvider;
-		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
+		$this->walk = $walk;
+		$this->wording = $wording;
+		$this->templates = $templates;
 	}
 
 	public function getNodeType(): string
@@ -96,14 +98,24 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 
 	public function getNodeTypes(): array
 	{
-		return [...ActionSites::NODES, FuncCall::class, New_::class, StaticCall::class];
+		return [...ActionSites::NODES, FuncCall::class, New_::class, StaticCall::class, FileNode::class];
 	}
 
 	public function processNode(Node $node, Scope $scope): array
 	{
-		// A template's actions are judged for the component rendering it, not here.
-		if (!$this->enabled || substr($scope->getFile(), -6) === '.latte') {
+		if (!$this->enabled) {
 			return [];
+		}
+
+		// The FileNode a file starts with, the one node type here that is neither; a process may analyse a file again.
+		if (!$node instanceof Expr && !$node instanceof Unset_) {
+			$this->reported = [];
+
+			return [];
+		}
+
+		if ($this->templates->isTemplate($scope)) {
+			return $this->ofTemplate($node, $scope);
 		}
 
 		$sites = ActionSites::of($node);
@@ -121,6 +133,45 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 
 		if ($node instanceof Expr\CallLike && $arguments !== []) {
 			$errors = [...$errors, ...$this->ofArguments($node, $arguments, $scope)];
+		}
+
+		return $errors;
+	}
+
+	/**
+	 * What a template does is done by the classes rendering it, so nothing it reads is handed over.
+	 *
+	 * @return list<IdentifierRuleError>
+	 */
+	private function ofTemplate(Node $node, Scope $scope): array
+	{
+		$sites = ActionSites::of($node);
+		foreach ($node instanceof Expr\CallLike ? ActionSites::arguments($node) : [] as $argument) {
+			$sites = [...$sites, ...ActionSites::ofRead($argument)];
+		}
+
+		$tag = $node instanceof StaticCall ? $this->templates->nameOfTag($node) : null;
+		if ($tag !== null) {
+			$sites[] = new ActionSite(
+				ActionSite::CHILD,
+				Action::READ,
+				new Variable(TemplateActors::RENDERER),
+				'',
+				true,
+				$tag,
+			);
+		}
+
+		$errors = [];
+		foreach ($sites as $site) {
+			foreach ($this->ofSite($site, $scope) as $error) {
+				// Each context a template is rendered in is a clone of its code.
+				$key = $node->getStartLine() . "\0" . $error->getMessage();
+				if (!isset($this->reported[$key])) {
+					$this->reported[$key] = true;
+					$errors[] = $error;
+				}
+			}
 		}
 
 		return $errors;
@@ -173,7 +224,7 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 
 		foreach ($violations as $violation) {
 			if ($violation !== null) {
-				return $this->bindings->at($scope)->isReadLater($site)
+				return !$this->templates->isTemplate($scope) && $this->bindings->at($scope)->isReadLater($site)
 					? []
 					: [$this->error($violation, $site, in_array(null, $violations, true), $scope)];
 			}
@@ -239,7 +290,7 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 		$names = Positions::namesOf($site->getName(), $scope);
 		if ($site->getAction() !== Action::READ) {
 			foreach ($names as $name) {
-				$positions = $this->positions->inside($positions, $name, [], $scope->getClassReflection());
+				$positions = $this->positions->inside($positions, $name, [], $scope);
 			}
 
 			return $positions;
@@ -255,7 +306,7 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 				$positions,
 				$name,
 				$this->positions->classesOf($read, $scope),
-				$scope->getClassReflection(),
+				$scope,
 			);
 		}
 
@@ -304,8 +355,8 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 				? [$class->getDisplayName(), $written, $definer->getDisplayName()]
 				: [$class->getDisplayName(), $site->getMember(), $written, $definer->getDisplayName()]),
 		))
-			->identifier(self::PREFIX . 'subclass' . ucfirst($action))
-			->tip($this->tip($definer, Actor::SUBCLASS, $action, $path))
+			->identifier(AccessWording::PREFIX . 'subclass' . ucfirst($action))
+			->tip($this->wording->tip($definer, Actor::SUBCLASS, $action, $path))
 			->build();
 	}
 
@@ -411,7 +462,7 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 				continue;
 			}
 
-			$violation = $this->judge->violation($this->below($position, $use->getPath()), $action);
+			$violation = $this->judge->violation($this->walk->below($position, $use->getPath(), $scope), $action);
 			if ($violation !== null) {
 				return $this->handed($violation, $position, $name, $use, $scope);
 			}
@@ -427,7 +478,7 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 			}
 
 			foreach ([Action::ADD, Action::REMOVE, Action::CHANGE] as $action) {
-				$violation = $this->judge->violation($this->below($position, $use->getPath()), $action);
+				$violation = $this->judge->violation($this->walk->below($position, $use->getPath(), $scope), $action);
 				if ($violation !== null) {
 					return $this->opaque($violation, $name, $scope);
 				}
@@ -439,41 +490,13 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 		return $violation === null ? null : $this->handed($violation, $position, $name, null, $scope);
 	}
 
-	/**
-	 * The position of a path below another, by the classes the component tree knows.
-	 *
-	 * @param list<string|null> $path
-	 */
-	private function below(Position $position, array $path): Position
-	{
-		foreach ($path as $name) {
-			$position = $position->down($name);
-			$scope = $position->getScope();
-			$known = $scope === null || in_array(null, $position->getPath(), true)
-				? null
-				: $this->children->childOf($scope->getName(), implode('-', $position->getPath()));
-			foreach ($known === null ? [] : $known->getClasses() as $class) {
-				$child = $this->reflectionProvider->hasClass($class)
-					? $this->reflectionProvider->getClass($class)
-					: null;
-				if ($child !== null && $this->scopes->isScope($child)) {
-					$position = $position->enter($child, false);
-
-					break;
-				}
-			}
-		}
-
-		return $position;
-	}
-
 	private function error(Violation $violation, ActionSite $site, bool $possibly, Scope $scope): IdentifierRuleError
 	{
 		$path = $violation->getPath();
 		$class = $violation->getScope()->getDisplayName();
-		$actor = self::actor($scope);
+		$actor = $this->actor($scope);
 		$message = $violation->isCrossing()
-			? sprintf('%s reads %s', $actor, self::place($path, $class))
+			? sprintf('%s reads %s', $actor, AccessWording::place($path, $class))
 			: $actor . ' ' . self::describe($site, $path, $class);
 
 		return $this->build($violation, $message . ', which does not allow it.', $possibly, $violation->getAction());
@@ -489,22 +512,22 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 		$action = $site->getAction();
 		if ($action === Action::ADD) {
 			return in_array(null, $path, true)
-				? sprintf('adds a component to %s', self::place(self::knownPath($path), $class))
+				? sprintf('adds a component to %s', AccessWording::place(AccessWording::knownPath($path), $class))
 				: sprintf("adds '%s' to %s", implode('-', $path), $class);
 		}
 
 		if ($action === Action::REMOVE) {
 			return in_array(null, $path, true)
-				? sprintf('removes a component from %s', self::place(self::knownPath($path), $class))
+				? sprintf('removes a component from %s', AccessWording::place(AccessWording::knownPath($path), $class))
 				: sprintf("removes '%s' from %s", implode('-', $path), $class);
 		}
 
 		if ($action === Action::HANDLE) {
-			return sprintf('handles %s of %s', $site->getMember(), self::place($path, $class));
+			return sprintf('handles %s of %s', $site->getMember(), AccessWording::place($path, $class));
 		}
 
 		if ($site->getKind() === ActionSite::CHILD) {
-			return sprintf('reads %s', self::place($path, $class));
+			return sprintf('reads %s', AccessWording::place($path, $class));
 		}
 
 		return $site->getKind() === ActionSite::PROPERTY
@@ -512,9 +535,9 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 				'%s $%s of %s',
 				$action === null || $action === Action::READ ? 'reads' : 'writes',
 				$site->getMember(),
-				self::place($path, $class),
+				AccessWording::place($path, $class),
 			)
-			: sprintf('calls %s() on %s', $site->getMember(), self::place($path, $class));
+			: sprintf('calls %s() on %s', $site->getMember(), AccessWording::place($path, $class));
 	}
 
 	private function handed(
@@ -529,11 +552,11 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 		$site = $use === null ? null : $use->getSite();
 		$holder = $position->getScope();
 		$handed = $site === null || $holder === null
-			? self::place($violation->getPath(), $class)
-			: self::place($position->getPath(), $holder->getDisplayName());
+			? AccessWording::place($violation->getPath(), $class)
+			: AccessWording::place($position->getPath(), $holder->getDisplayName());
 		$message = sprintf(
 			'%s hands %s to %s',
-			self::actor($scope),
+			$this->actor($scope),
 			$handed,
 			$callee ?? 'a call the analysis does not read',
 		);
@@ -558,13 +581,18 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 			$callee === null
 				? '%s hands %s to a call the analysis does not read.'
 				: '%s hands %s to %s, whose use of it the analysis does not read.',
-			self::actor($scope),
-			self::place($violation->getPath(), $violation->getScope()->getDisplayName()),
+			$this->actor($scope),
+			AccessWording::place($violation->getPath(), $violation->getScope()->getDisplayName()),
 			$callee,
 		))
-			->identifier(self::PREFIX . 'outsideActionOpaque')
+			->identifier(AccessWording::PREFIX . 'outsideActionOpaque')
 			->tip(
-				$this->tip($violation->getScope(), $violation->getActor(), 'add|remove|change', $violation->getPath()),
+				$this->wording->tip(
+					$violation->getScope(),
+					$violation->getActor(),
+					'add|remove|change',
+					$violation->getPath(),
+				),
 			)
 			->build();
 	}
@@ -572,60 +600,17 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 	private function build(Violation $violation, string $message, bool $possibly, string $action): IdentifierRuleError
 	{
 		return RuleErrorBuilder::message($message)
-			->identifier(self::PREFIX . ($possibly ? 'possiblyOutsideAction' : 'outside' . ucfirst($action)))
-			->tip($this->tip($violation->getScope(), $violation->getActor(), $action, $violation->getPath()))
+			->identifier(AccessWording::PREFIX . ($possibly ? 'possiblyOutsideAction' : 'outside' . ucfirst($action)))
+			->tip($this->wording->tip($violation->getScope(), $violation->getActor(), $action, $violation->getPath()))
 			->build();
 	}
 
-	/**
-	 * @param list<string|null> $path
-	 */
-	private function tip(ClassReflection $class, string $actor, string $action, array $path): string
+	private function actor(Scope $scope): string
 	{
-		$class = $class->isAnonymous() ? $class->getParentClass() ?? $class : $class;
-		$known = self::knownPath($path);
-		$tag = ScopeTag::Name . ' ' . $actor . ' ' . $action . ($known === [] ? '' : ' ' . implode('-', $known));
-		$file = $class->getFileName();
-
-		return $file !== null && $this->boundary->isFirstParty($file)
-			? sprintf('Add a method to %s, or allow it there by %s.', $class->getDisplayName(), $tag)
-			: sprintf('Allow it by %s on %s in a PHPStan stub file.', $tag, $class->getDisplayName());
-	}
-
-	/**
-	 * @param list<string|null> $path
-	 * @return list<string> the names before the first one not known
-	 */
-	private static function knownPath(array $path): array
-	{
-		$known = [];
-		foreach ($path as $name) {
-			if ($name === null) {
-				break;
-			}
-
-			$known[] = $name;
+		if ($this->templates->isTemplate($scope)) {
+			return 'The template';
 		}
 
-		return $known;
-	}
-
-	/**
-	 * @param list<string|null> $path
-	 */
-	private static function place(array $path, string $class): string
-	{
-		if ($path === []) {
-			return $class;
-		}
-
-		return in_array(null, $path, true)
-			? sprintf('a component inside %s', self::place(self::knownPath($path), $class))
-			: sprintf("'%s' of %s", implode('-', $path), $class);
-	}
-
-	private static function actor(Scope $scope): string
-	{
 		$class = $scope->getClassReflection();
 		if ($class !== null) {
 			return $class->getDisplayName();

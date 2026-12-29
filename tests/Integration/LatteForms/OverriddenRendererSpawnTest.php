@@ -705,7 +705,7 @@ PHP);
 	): array
 	{
 		$this->write('Grid', <<<'PHP'
-final class Grid extends Nette\Application\UI\Control
+/** @orisai-nette-component-generic */ final class Grid extends Nette\Application\UI\Control
 {
 
 	protected function createComponentHeld(): Nette\Application\UI\Form
@@ -720,7 +720,7 @@ final class Grid extends Nette\Application\UI\Control
 }
 PHP);
 		$this->write('OwnForm', <<<'PHP'
-final class OwnForm extends Nette\Application\UI\Form
+/** @orisai-nette-component-generic */ final class OwnForm extends Nette\Application\UI\Form
 {
 
 	/** @param mixed $name */

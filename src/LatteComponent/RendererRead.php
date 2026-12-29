@@ -56,7 +56,9 @@ final class RendererRead
 	public static function of(Expr $expr, Scope $scope): ?self
 	{
 		if ($expr instanceof StaticCall) {
-			return self::provider($expr);
+			$name = self::nameOfTag($expr);
+
+			return $name === null ? null : new self(self::CONTROL, [], $name, null);
 		}
 
 		$read = self::read($expr);
@@ -120,8 +122,10 @@ final class RendererRead
 			&& $expr->name->toString() === self::FORM_HELPER;
 	}
 
-	/** The `{control x}` or `{form x}` read, through the control provider, which is `$control`. */
-	private static function provider(StaticCall $call): ?self
+	/**
+	 * The name a compiled `{control x}` or `{form x}` reads of the control provider, which is `$control`.
+	 */
+	public static function nameOfTag(StaticCall $call): ?Expr
 	{
 		if (
 			!$call->class instanceof Name
@@ -136,7 +140,7 @@ final class RendererRead
 			return null;
 		}
 
-		return new self(self::CONTROL, [], $call->args[0]->value, null);
+		return $call->args[0]->value;
 	}
 
 	/**

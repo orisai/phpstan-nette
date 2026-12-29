@@ -32,6 +32,8 @@ final class ActionSites
 		Unset_::class,
 	];
 
+	private const READS = ['getcomponent', 'offsetget', 'offsetexists'];
+
 	private function __construct()
 	{
 	}
@@ -72,9 +74,7 @@ final class ActionSites
 		}
 
 		if ($node instanceof ArrayDimFetch) {
-			return $node->dim === null || JudgedReadNodeVisitor::isJudged($node)
-				? []
-				: [new ActionSite(ActionSite::CHILD, Action::READ, $node->var, '', true, $node->dim, null, $node)];
+			return JudgedReadNodeVisitor::isJudged($node) ? [] : self::ofRead($node);
 		}
 
 		if (
@@ -93,6 +93,42 @@ final class ActionSites
 		}
 
 		return [];
+	}
+
+	/**
+	 * @return list<ActionSite> the read of a child the expression is
+	 */
+	public static function ofRead(Expr $expr): array
+	{
+		if ($expr instanceof ArrayDimFetch) {
+			return $expr->dim === null
+				? []
+				: [new ActionSite(ActionSite::CHILD, Action::READ, $expr->var, '', true, $expr->dim, null, $expr)];
+		}
+
+		if (
+			(!$expr instanceof MethodCall && !$expr instanceof NullsafeMethodCall)
+			|| !$expr->name instanceof Identifier
+			|| $expr->isPartialFunctionApplication()
+			|| !in_array($expr->name->toLowerString(), self::READS, true)
+		) {
+			return [];
+		}
+
+		$arguments = self::arguments($expr);
+
+		return [
+			new ActionSite(
+				ActionSite::CHILD,
+				Action::READ,
+				$expr->var,
+				'',
+				true,
+				$arguments[0] ?? $arguments['name'] ?? null,
+				null,
+				$expr,
+			),
+		];
 	}
 
 	/**
@@ -146,19 +182,8 @@ final class ActionSites
 		$member = $call->name->toString();
 		$name = $call->name->toLowerString();
 		$arguments = self::arguments($call);
-		if (in_array($name, ['getcomponent', 'offsetget', 'offsetexists'], true)) {
-			return JudgedReadNodeVisitor::isJudged($call)
-				? null
-				: new ActionSite(
-					ActionSite::CHILD,
-					Action::READ,
-					$call->var,
-					'',
-					true,
-					$arguments[0] ?? $arguments['name'] ?? null,
-					null,
-					$call,
-				);
+		if (in_array($name, self::READS, true)) {
+			return JudgedReadNodeVisitor::isJudged($call) ? null : self::ofRead($call)[0] ?? null;
 		}
 
 		if ($name === 'removecomponent' && isset($arguments[0])) {

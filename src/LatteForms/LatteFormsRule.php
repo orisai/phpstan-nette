@@ -117,6 +117,8 @@ final class LatteFormsRule implements Rule
 
 	private LookAlikeConditions $lookAlikes;
 
+	private FormScopeReads $scopeReads;
+
 	private ?ReachingRenderers $reaching;
 
 	private MacroSuitability $suitability;
@@ -134,6 +136,7 @@ final class LatteFormsRule implements Rule
 		MacroSuitability $suitability,
 		LatteUniverse $universe,
 		LookAlikeConditions $lookAlikes,
+		FormScopeReads $scopeReads,
 		?ReachingRenderers $reaching = null,
 		?ContradictedDeclarations $contradicted = null
 	)
@@ -142,6 +145,7 @@ final class LatteFormsRule implements Rule
 		$this->contradicted = $contradicted;
 		$this->openForms = $openForms;
 		$this->lookAlikes = $lookAlikes;
+		$this->scopeReads = $scopeReads;
 		$this->reaching = $reaching;
 		$this->pairing = $pairing;
 		$this->suitability = $suitability;
@@ -223,6 +227,16 @@ final class LatteFormsRule implements Rule
 				foreach ($opening['references'] as $reference) {
 					if ($this->judge->isInDynamicContainer($relPath, $opened, $reference, $rowKeys)) {
 						$containers[$reference->getDynamicNames()[0][0] ?? $reference->getLine()] = true;
+					}
+
+					$outsideRead = $this->scopeReads->error(
+						$reference,
+						$this->judge->groups($relPath, $opened, $reference, $rowKeys),
+						$file,
+						$scope,
+					);
+					if ($outsideRead !== null) {
+						$errors[] = $outsideRead;
 					}
 
 					$outcomes = $this->judge->judge(

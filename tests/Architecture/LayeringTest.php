@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Architecture;
 
+use OriPhpstan\Nette\Component\Access\TemplateActors;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
 use OriPhpstan\Nette\Forms\Graph\RegisteringMethodName;
@@ -490,6 +491,7 @@ final class LayeringTest
 				Selector::inNamespace(self::ROOT . '\Component\Shape'),
 				Selector::inNamespace(self::ROOT . '\Component\Tree'),
 				Selector::inNamespace(self::ROOT . '\Component\Type'),
+				Selector::classname(TemplateActors::class),
 			)
 			->because('the bridge asks the component area\'s answers, never the trace or the adds behind them');
 	}

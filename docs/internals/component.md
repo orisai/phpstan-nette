@@ -513,6 +513,12 @@ stays a reason of the reads inside.
   of calls deep, and the files read are declared as dependencies through `ComponentTreeValueExtension`. A callee without a
   readable body is `outsideActionOpaque` only for a component inside a scope: a scope handed over whole is taken to be
   used through its own methods.
+- **A template is judged by the same rule, as code of every class rendering it** (`TemplateActors`): `$control` is a
+  position per renderer, a read is outside for the renderers that are not of the scope, and some of them allowing it makes
+  the finding possible only. A read whose type is the renderers' common class is followed by the component tree
+  (`ScopeWalk`). Nothing is handed over in a template: a component given to a filter or a tag is a read. Names of form
+  tags are known at the end of the run only, so `LatteFormsRule` judges them (`FormScopeReads`), by the classes in the
+  form's shape, and stays silent where the tag opening the form is reported.
 - **A line is inherited and adds up** (`ComponentScopes::linesOf()`), unlike the other class tags: the tag says what is
   allowed, and an object of the subclass is passed where the parent class is expected. `generic` is read from the class
   alone: it says how this one class is meant.
@@ -530,7 +536,6 @@ stays a reason of the reads inside.
   the traces count it as they count any code.
 - **A tag's path is checked at the end of the run** (`ScopeTagPathRule`, `ExistencePendingJudgement::TAG`), as other code
   may add the component; only a certain "never" is reported.
-- Templates are not judged.
 
 ## Outside adds
 

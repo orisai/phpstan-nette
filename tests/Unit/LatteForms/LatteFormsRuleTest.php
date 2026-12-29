@@ -4,6 +4,10 @@ namespace Tests\OriPhpstan\Nette\Unit\LatteForms;
 
 use Nette\Forms\Controls\SubmitButton;
 use Nette\Utils\FileSystem;
+use OriPhpstan\Nette\Component\Access\AccessJudge;
+use OriPhpstan\Nette\Component\Access\AccessWording;
+use OriPhpstan\Nette\Component\Access\ComponentScopes;
+use OriPhpstan\Nette\Component\Access\ScopeWalk;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
@@ -19,6 +23,7 @@ use OriPhpstan\Nette\Latte\Rule\LatteAnalyzedFileMarkerCollector;
 use OriPhpstan\Nette\LatteForms\FormMacroCollector;
 use OriPhpstan\Nette\LatteForms\FormMacroTypeResolver;
 use OriPhpstan\Nette\LatteForms\FormPairing;
+use OriPhpstan\Nette\LatteForms\FormScopeReads;
 use OriPhpstan\Nette\LatteForms\LatteFormsRule;
 use OriPhpstan\Nette\LatteForms\LookAlikeConditions;
 use OriPhpstan\Nette\LatteForms\MacroSuitability;
@@ -862,6 +867,22 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		self::assertSame($found, array_values(array_unique($typed)));
 	}
 
+	private static function scopeReads(): FormScopeReads
+	{
+		$scopes = new ComponentScopes();
+		$walk = self::getContainer()->getService('orisai.nette.component.scopeWalk');
+		self::assertInstanceOf(ScopeWalk::class, $walk);
+
+		return new FormScopeReads(
+			true,
+			$scopes,
+			$walk,
+			new AccessJudge($scopes),
+			new AccessWording([__DIR__]),
+			self::createReflectionProvider(),
+		);
+	}
+
 	/**
 	 * @param array<string, list<string>> $rendererClassesByTemplate
 	 * @param list<string> $analysedTemplates
@@ -891,6 +912,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 				$universe,
 				self::getContainer()->getByType(ExprPrinter::class),
 			),
+			self::scopeReads(),
 		);
 
 		return $rule->processNode($this->collectedDataNode($analysedTemplates), $this->scope());

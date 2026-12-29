@@ -59,6 +59,13 @@ services:
 			reaching: @latteReachingRenderers
 			contradicted: @latteContradictedDeclarations
 			lookAlikes: @latteFormsLookAlikeConditions
+			scopeReads: OriPhpstan\Nette\LatteForms\FormScopeReads(
+				enabled: @orisai.nette.configuration::get(component.enabled)
+				scopes: @orisai.nette.component.scopes
+				walk: @orisai.nette.component.scopeWalk
+				judge: @orisai.nette.component.accessJudge
+				wording: @orisai.nette.component.accessWording
+			)
 		tags: [phpstan.rules.rule]
 
 	# The conditions of a template that read the same as the one a form component is added under. Autowired into the

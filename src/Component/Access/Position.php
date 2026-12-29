@@ -140,7 +140,8 @@ final class Position
 		}
 
 		foreach ($this->crossed as $crossed) {
-			$description .= '|' . $crossed->describe();
+			// Whose own component is crossed makes no difference.
+			$description .= '|' . ($crossed->actor === self::INSIDE ? self::INSIDE : $crossed->describe());
 		}
 
 		return $description;

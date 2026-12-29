@@ -18,6 +18,9 @@ final class ComponentScopes
 
 	private const FORMS_CONTAINER = 'Nette\Forms\Container';
 
+	/** The rows are what the code holding the replicator puts in them. */
+	private const REPLICATOR = 'Kdyby\Replicator\Container';
+
 	/** @var array<string, bool> by class */
 	private array $scopes = [];
 
@@ -130,7 +133,9 @@ final class ComponentScopes
 
 	private function isGiven(ClassReflection $class): bool
 	{
-		return strncmp($class->getName(), 'Nette\\', 6) === 0 || self::isGeneric($class);
+		return strncmp($class->getName(), 'Nette\\', 6) === 0
+			|| $class->getName() === self::REPLICATOR
+			|| self::isGeneric($class);
 	}
 
 	private static function isGeneric(ClassReflection $class): bool

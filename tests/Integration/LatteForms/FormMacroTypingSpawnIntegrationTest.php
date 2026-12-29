@@ -155,14 +155,14 @@ final class FormMacroTypingSpawnIntegrationTest extends BaseTestCase
 		FileSystem::write(
 			$srcDir . '/TypingForm.php',
 			"<?php declare(strict_types = 1);\n\n"
-			. "final class TypingForm extends Nette\\Application\\UI\\Form\n"
+			. "/** @orisai-nette-component-generic */ final class TypingForm extends Nette\\Application\\UI\\Form\n"
 			. "{\n\n"
 			. "}\n",
 		);
 		FileSystem::write(
 			$srcDir . '/TypingFormControl.php',
 			"<?php declare(strict_types = 1);\n\n"
-			. "final class TypingFormControl extends Nette\\Application\\UI\\Control\n"
+			. "/** @orisai-nette-component-generic */ final class TypingFormControl extends Nette\\Application\\UI\\Control\n"
 			. "{\n\n"
 			. "\tpublic function render(): void\n"
 			. "\t{\n"

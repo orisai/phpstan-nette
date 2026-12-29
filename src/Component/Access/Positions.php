@@ -50,11 +50,22 @@ final class Positions
 
 	private Bindings $bindings;
 
+	private ScopeWalk $walk;
+
+	private TemplateActors $templates;
+
 	/** @var array<string, bool> */
 	private array $components = [];
 
-	public function __construct(ComponentScopes $scopes, Bindings $bindings)
+	public function __construct(
+		ComponentScopes $scopes,
+		Bindings $bindings,
+		ScopeWalk $walk,
+		TemplateActors $templates
+	)
 	{
+		$this->walk = $walk;
+		$this->templates = $templates;
 		$this->scopes = $scopes;
 		$this->bindings = $bindings;
 	}
@@ -92,19 +103,24 @@ final class Positions
 	 * @param list<ClassReflection> $classes those the component may be of, none where not known
 	 * @return list<Position>
 	 */
-	public function inside(array $positions, ?string $name, array $classes, ?ClassReflection $actor): array
+	public function inside(array $positions, ?string $name, array $classes, Scope $scope): array
 	{
 		$inside = [];
 		foreach ($positions as $position) {
 			$down = $position->down($name);
-			foreach ($classes === [] ? [null] : $classes as $class) {
-				$inside[] = $class !== null && $this->scopes->isScope($class)
-					? $down->enter($class, self::isInside($actor, $class))
+			// A template of several renderers types its reads by their common class.
+			$known = $classes === [] && $this->templates->isTemplate($scope)
+				? $this->walk->classesAt($down, $scope)
+				: $classes;
+			foreach ($known === [] ? [null] : $known as $class) {
+				$entered = $class !== null && $this->scopes->isScope($class)
+					? $down->enter($class, $this->isOfScope($scope, $class))
 					: $down;
+				$inside[$entered->describe()] ??= $entered;
 			}
 		}
 
-		return count($inside) > self::ALTERNATIVES ? [] : self::distinct($inside);
+		return count($inside) > self::ALTERNATIVES ? [] : array_values($inside);
 	}
 
 	/**
@@ -217,12 +233,40 @@ final class Positions
 				: [new Position($class, Position::INSIDE, [], [], true)];
 		}
 
+		if ($this->templates->isTemplate($scope)) {
+			return $this->templateVariable($variable, $scope);
+		}
+
 		$bound = $this->bindings->at($scope)->of($variable);
 		if (is_int($bound)) {
 			return $bound === FileBindings::UNASSIGNED ? $this->held($variable, $scope, Actor::PARENT) : null;
 		}
 
 		return $this->narrowed($this->any($bound, $scope, $depth), $variable, $scope);
+	}
+
+	/**
+	 * @return list<Position>|null
+	 */
+	private function templateVariable(Variable $variable, Scope $scope): ?array
+	{
+		$isRenderer = $variable->name === TemplateActors::RENDERER;
+		$classes = $isRenderer
+			? $this->templates->renderersOf($scope)
+			: $this->templates->presentersOf($variable, $scope);
+		if ($classes === null || $classes === []) {
+			return $this->held($variable, $scope, $isRenderer || $classes === null ? Actor::PARENT : Actor::ANYONE);
+		}
+
+		$positions = [];
+		foreach ($classes as $class) {
+			$positions[] = new Position(
+				$class,
+				$isRenderer || $this->isOfScope($scope, $class) ? Position::INSIDE : Actor::ANYONE,
+			);
+		}
+
+		return $positions;
 	}
 
 	/**
@@ -242,7 +286,7 @@ final class Positions
 		return count($classes) === 1 && $classes[0]->getName() !== $class->getName() && $classes[0]->is(
 			$class->getName(),
 		)
-			? [$position->of($classes[0], self::isInside($scope->getClassReflection(), $classes[0]))]
+			? [$position->of($classes[0], $this->isOfScope($scope, $classes[0]))]
 			: $positions;
 	}
 
@@ -278,7 +322,7 @@ final class Positions
 		$positions = [];
 		foreach ($this->classesOf($expr, $scope) as $class) {
 			if ($this->scopes->isScope($class)) {
-				$isInside = self::isInside($scope->getClassReflection(), $class);
+				$isInside = $this->isOfScope($scope, $class);
 				$positions[] = new Position($class, $isInside ? Position::INSIDE : $actor);
 			} else {
 				$positions[] = $actor === Actor::ANYONE
@@ -301,14 +345,13 @@ final class Positions
 		}
 
 		$names = self::namesOf($name, $scope);
-		$actor = $scope->getClassReflection();
 		if (count($names) === 1) {
-			return $this->inside($positions, $names[0], $this->classesOf($read, $scope), $actor);
+			return $this->inside($positions, $names[0], $this->classesOf($read, $scope), $scope);
 		}
 
 		foreach ($names as $segment) {
 			$container = new ArrayDimFetch($container, new String_((string) $segment));
-			$positions = $this->inside($positions, $segment, $this->classesOf($container, $scope), $actor);
+			$positions = $this->inside($positions, $segment, $this->classesOf($container, $scope), $scope);
 		}
 
 		return $positions;
@@ -363,7 +406,7 @@ final class Positions
 					$positions,
 					self::namesOf($arguments[0] ?? $arguments['name'] ?? null, $scope)[0],
 					$given,
-					$scope->getClassReflection(),
+					$scope,
 				);
 		}
 
@@ -397,7 +440,7 @@ final class Positions
 				[new Position($class, Position::INSIDE, [], [], true)],
 				$name,
 				$this->classesOf($call, $scope),
-				$class,
+				$scope,
 			);
 	}
 
@@ -407,6 +450,24 @@ final class Positions
 	public static function isInside(?ClassReflection $actor, ClassReflection $scope): bool
 	{
 		return $actor !== null && ($actor->is($scope->getName()) || $scope->is($actor->getName()));
+	}
+
+	/**
+	 * Whether the code is the scope's own; a template is where one of its renderers is.
+	 */
+	private function isOfScope(Scope $scope, ClassReflection $class): bool
+	{
+		foreach (
+			$this->templates->isTemplate($scope)
+				? $this->templates->renderersOf($scope)
+				: [$scope->getClassReflection()] as $actor
+		) {
+			if (self::isInside($actor, $class)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private function isComponent(ClassReflection $class): bool
