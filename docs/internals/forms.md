@@ -891,8 +891,9 @@ shape store with its own read files and recorded dependencies, which every reade
   not beneath another answer it computes: the peers ask for the outer one. The claim is held until the answer is
   settled (`TracedFormShapes::settled()`), a repeated attempt and a completed cycle included; one that cannot be
   stored is marked unkept, so its peers do not queue for it. Asked inside a computation of a dependent under a lock of
-  its own, no claim is waited for (the core's `ComputedOnce::mayWait()`). `SharedOutsideAddsSpawnTest` counts the traces of a run,
-  `AnswersAcrossProcessesTest` the answers computed by processes asking at once, `SharedStoreBench` their cost.
+  its own, no claim is waited for (the core's `ComputedOnce::mayWait()`). `SharedOutsideAddsSpawnTest` counts the
+  traces of a run, `AnswersAcrossProcessesTest` the answers computed by processes asking at once, `SharedStoreBench`
+  their cost.
 
 ### The registration index
 
@@ -1733,11 +1734,12 @@ the component tree's answers and the scope passes.
   append or a component-tree answer is stored only when not provisional and nothing but its own question was cut
   beneath it (`OpenQuestions::lastStorable()`, the one predicate of every store).
 - **Settling.** A store recomputing a value provisional with no question open, or with none of the value's cycle open
-  around it, does so through `OpenQuestions::settling()`: at most twice, the second value the answer whatever it is. Only a provisional value is
-  recomputed: one computed with a question cut beneath it but settled is not stored and, computed with no question
-  open, kept for the process (`PhpFactsCache`, `ResolvedAppendStore`); recomputing it would find the same cut every
-  time, without end (`AnswerOrderSpawnTest` renders a template typed by the cycle). A value computed inside a guard with
-  the guard cut stays unstored (it is computed only where the guard is open), and the answer asking it is stored.
+  around it, does so through `OpenQuestions::settling()`: at most twice, the second value the answer whatever it is.
+  Only a provisional value is recomputed: one computed with a question cut beneath it but settled is not stored and,
+  computed with no question open, kept for the process (`PhpFactsCache`, `ResolvedAppendStore`); recomputing it would
+  find the same cut every time, without end (`AnswerOrderSpawnTest` renders a template typed by the cycle). A value
+  computed inside a guard with the guard cut stays unstored (it is computed only where the guard is open), and the
+  answer asking it is stored.
 - **Guards.** The reader's re-entry guards (`ContainerModel`: an event closure's form parameter, a button's
   `getForm()`) are `OpenQuestions::guard()`. A guard re-entering itself with no question asked in between (PHPStan
   typing the closure's calls) is cut for itself only and joins no cycle; whatever the frames above computed with it cut
