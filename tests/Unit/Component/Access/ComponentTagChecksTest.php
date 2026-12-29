@@ -110,11 +110,12 @@ final class ComponentTagChecksTest extends RuleTestCase
 	{
 		$this->analyse(self::files(['InvalidClassControl']), [
 			[
-				self::Scope . ' parent add form MissingForm allows no component to be added, class MissingForm does not exist.',
+				self::Scope . ' parent add form MissingForm allows no component to be added, class ' . self::NS
+					. 'MissingForm does not exist.',
 				11,
 			],
 			[
-				self::Scope . ' anyone add other ' . self::NS . 'NoComponent allows no component to be added, ' . self::NS
+				self::Scope . ' anyone add other NoComponent allows no component to be added, ' . self::NS
 					. 'NoComponent is no Nette\ComponentModel\IComponent.',
 				11,
 			],
@@ -123,13 +124,12 @@ final class ComponentTagChecksTest extends RuleTestCase
 
 	public function testATagAnotherOneCovers(): void
 	{
-		$input = 'Nette\Forms\Controls\TextInput';
 		$this->analyse(self::files(['RedundantControl']), [
-			[self::Scope . " anyone|parent write is redundant, 'anyone' includes the others.", 17],
-			[self::Scope . " subclass any|read is redundant, 'any' includes the others.", 17],
-			[self::Scope . " parent write form is redundant, 'anyone|parent write' allows it already.", 17],
-			[self::Scope . " parent read|handle is redundant, 'parent read|handle' allows it already.", 17],
-			[self::Scope . " parent add note $input is redundant, 'parent add' allows it already.", 17],
+			[self::Scope . " anyone|parent write is redundant, 'anyone' includes the others.", 18],
+			[self::Scope . " subclass any|read is redundant, 'any' includes the others.", 18],
+			[self::Scope . " parent write form is redundant, 'anyone|parent write' allows it already.", 18],
+			[self::Scope . " parent read|handle is redundant, 'parent read|handle' allows it already.", 18],
+			[self::Scope . " parent add note Controls\\TextInput is redundant, 'parent add' allows it already.", 18],
 		]);
 		$this->analyse(self::files(['GenericAndScopedForm']), [
 			[self::Scope . ' is redundant, the class is ' . self::Generic . ', which allows every action.', 11],

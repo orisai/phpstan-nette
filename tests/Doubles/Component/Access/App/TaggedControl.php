@@ -4,10 +4,11 @@ namespace Tests\OriPhpstan\Nette\Doubles\Component\Access\App;
 
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
+use Nette\Forms\Controls\TextInput;
 
 /**
  * @orisai-nette-component-scope parent write|handle form
- * @orisai-nette-component-scope parent add form Nette\Forms\Controls\TextInput
+ * @orisai-nette-component-scope parent add form TextInput
  * @orisai-nette-component-scope parent read items
  */
 class TaggedControl extends Control

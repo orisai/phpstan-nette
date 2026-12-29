@@ -6,7 +6,7 @@ use Nette\Application\UI\Control;
 
 /**
  * @orisai-nette-component-scope parent add form MissingForm
- * @orisai-nette-component-scope anyone add other Tests\OriPhpstan\Nette\Doubles\Component\Access\Tags\NoComponent
+ * @orisai-nette-component-scope anyone add other NoComponent
  */
 final class InvalidClassControl extends Control
 {

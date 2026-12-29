@@ -147,7 +147,7 @@ final class ComponentScopesTest extends PHPStanTestCase
 			foreach ($actorLists as $actors) {
 				$operands = implode('|', $actors) . ' ' . implode('|', $list) . ' form-note';
 				self::assertNull(ScopeTag::violation($operands), $operands);
-				$line = ScopeTag::line($operands);
+				$line = ScopeTag::line($operands, null);
 				self::assertSame([$actors, $list, ['form', 'note'], null], [
 					$line->getActors(),
 					$line->getActions(),

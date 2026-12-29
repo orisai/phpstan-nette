@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Component\Access;
 
 use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Support\Tag\TagOperands;
+use PHPStan\Analyser\NameScope;
 use PHPStan\Reflection\ClassReflection;
 use function array_values;
 use function in_array;
@@ -119,7 +120,7 @@ final class ComponentScopes
 			)] as $declaring
 		) {
 			$declared = $declaring === $class
-				? ScopeTag::linesOf(self::docCommentOf($class))
+				? ScopeTag::linesOf(self::docCommentOf($class), self::namesOf($class))
 				: $this->linesOf($declaring);
 			foreach ($declared as $line) {
 				if (!in_array($line, $lines, true)) {
@@ -141,6 +142,16 @@ final class ComponentScopes
 	private static function isGeneric(ClassReflection $class): bool
 	{
 		return TagOperands::first(GenericTag::Name, self::docCommentOf($class)) !== null;
+	}
+
+	/**
+	 * What the names of classes in the docblock of the class are relative to.
+	 */
+	public static function namesOf(ClassReflection $class): ?NameScope
+	{
+		$phpDoc = $class->getResolvedPhpDoc();
+
+		return $phpDoc === null ? null : $phpDoc->getNullableNameScope();
 	}
 
 	private static function docCommentOf(ClassReflection $class): string

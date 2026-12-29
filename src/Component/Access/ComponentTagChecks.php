@@ -116,7 +116,7 @@ final class ComponentTagChecks implements TagChecks
 				continue;
 			}
 
-			$line = ScopeTag::line($operands);
+			$line = ScopeTag::line($operands, ComponentScopes::namesOf($class));
 			$violations = [
 				...$violations,
 				...$this->ofClassName($operands, $line),

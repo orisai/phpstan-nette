@@ -126,7 +126,7 @@ Prefer a method of the component. Where outside code is meant to work with the i
 ```php
 /**
  * @orisai-nette-component-scope parent write|handle form
- * @orisai-nette-component-scope subclass|parent add form-note Nette\Forms\Controls\TextInput
+ * @orisai-nette-component-scope subclass|parent add form-note TextInput
  * @orisai-nette-component-scope anyone read form
  */
 class OrderControl extends Control
@@ -139,12 +139,14 @@ class OrderControl extends Control
 | actor | `parent`, `subclass` (code of a class extending this one), `anyone` |
 | action | `add`, `remove`, `change`, `write`, `read`, `handle`, `any` (all of them, `remove` included) |
 | path | names joined by `-`, everything below included; without it anything inside |
-| class | with `add` only: the class of the component to add, fully qualified |
+| class | with `add` only: the class of the component to add, resolved as in PHPDoc: by the namespace and the imports of the file |
 
 - A path never leads into another scope. `parent read items` allows `$this['order']['items']`; what is inside `items`
   its own class allows.
 - Reading on the way is implied: `parent write form` allows `$this['order']['form']->setDefaults()`, not `getValues()`.
 - Subclasses inherit the lines and can only allow more.
+- A coding standard that does not know the tag may remove an import only the tag uses. Exclude the tag there, or write
+  the class as `\Nette\Forms\Controls\TextInput`.
 - Without a `subclass` line a subclass may add components and [replace](#replacing-a-component-in-a-subclass) one by a
   compatible one.
 - A `subclass` line covers what the parent classes of its class define too: with `subclass remove form` on `OrderControl`

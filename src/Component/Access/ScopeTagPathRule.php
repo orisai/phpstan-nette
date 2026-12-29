@@ -63,7 +63,7 @@ final class ScopeTagPathRule implements Rule
 		}
 
 		foreach (TagOperands::all(ScopeTag::Name, $docComment->getText()) as $operands) {
-			$line = ScopeTag::violation($operands) === null ? ScopeTag::line($operands) : null;
+			$line = ScopeTag::violation($operands) === null ? ScopeTag::line($operands, null) : null;
 			if ($line === null || $line->getPath() === [] || $line->allows(Action::ADD)) {
 				continue;
 			}

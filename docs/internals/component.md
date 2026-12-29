@@ -522,6 +522,8 @@ stays a reason of the reads inside.
 - **A line is inherited and adds up** (`ComponentScopes::linesOf()`), unlike the other class tags: the tag says what is
   allowed, and an object of the subclass is passed where the parent class is expected. `generic` is read from the class
   alone: it says how this one class is meant.
+- **The name of a class in a line is resolved as PHPStan resolves names in PHPDoc**, by the name scope of the docblock
+  (`ComponentScopes::namesOf()`), a stub's own for a class described by one.
 - **`subclassRemove` and `subclassChange` need a certain answer of the tree**: the parent class holds the component on
   every path.
 - **A replaced factory is compared with the one it replaces** (`ReplacedFactoryRule`, `ReplacedFormRule`), each traced for

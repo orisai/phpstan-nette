@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Component\Access;
 
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Support\Tag\TagOperands;
+use PHPStan\Analyser\NameScope;
 use function count;
 use function explode;
 use function implode;
@@ -43,14 +44,15 @@ final class ScopeTag
 	/**
 	 * The lines of a docblock that are valid.
 	 *
+	 * @param NameScope|null $names what the names of classes in it are relative to, null for none
 	 * @return list<ScopeLine>
 	 */
-	public static function linesOf(string $docComment): array
+	public static function linesOf(string $docComment, ?NameScope $names): array
 	{
 		$lines = [];
 		foreach (TagOperands::all(self::Name, $docComment) as $operands) {
 			if (self::violation($operands) === null) {
-				$lines[] = self::line($operands);
+				$lines[] = self::line($operands, $names);
 			}
 		}
 
@@ -101,8 +103,9 @@ final class ScopeTag
 
 	/**
 	 * @param string $operands valid ones
+	 * @param NameScope|null $names what the name of a class in them is relative to, null for none
 	 */
-	public static function line(string $operands): ScopeLine
+	public static function line(string $operands, ?NameScope $names): ScopeLine
 	{
 		$words = self::words($operands);
 		/** @var non-empty-list<Actor::*> $actors */
@@ -110,11 +113,13 @@ final class ScopeTag
 		/** @var non-empty-list<Action::*> $actions */
 		$actions = explode('|', $words[1]);
 
+		$class = $words[3] ?? null;
+
 		return new ScopeLine(
 			$actors,
 			$actions,
 			isset($words[2]) ? ComponentPath::split($words[2]) : [],
-			isset($words[3]) ? ltrim($words[3], '\\') : null,
+			$class === null ? null : ltrim($names === null ? $class : $names->resolveStringName($class), '\\'),
 		);
 	}
 
