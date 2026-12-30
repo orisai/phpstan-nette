@@ -6,6 +6,7 @@ use Nette\Application\UI\Control;
 use Nette\Bridges\ApplicationLatte\Template;
 use Nette\Forms\Controls\TextInput;
 use Nette\Utils\Html;
+use OriPhpstan\Nette\Component\Access\UnusedScopeTagRule;
 use OriPhpstan\Nette\Latte\Rule\LatteTemplateGraphRule;
 use OriPhpstan\Nette\LatteForms\LatteFormsRule;
 use OriPhpstan\Trace\Support\RerunValueExtension;
@@ -279,7 +280,11 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			] : $absent, $helperForm, $dump);
 
 			self::assertSame(
-				[LatteFormsRule::class, LatteTemplateGraphRule::class],
+				[
+					...($projectType === 'closed' ? [UnusedScopeTagRule::class] : []),
+					LatteFormsRule::class,
+					LatteTemplateGraphRule::class,
+				],
 				array_keys($tracked['warm']),
 				$dump,
 			);

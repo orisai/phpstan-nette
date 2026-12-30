@@ -408,7 +408,11 @@ PHP);
 		$findings = [];
 		foreach ($result['messages'] as $message) {
 			$identifier = (string) $message['identifier'];
-			if ($identifier !== 'phpstan.dumpType' && strpos($identifier, 'orisai.') !== 0) {
+			if (
+				($identifier !== 'phpstan.dumpType' && strpos($identifier, 'orisai.') !== 0)
+				// The tests leave most tags of the shared controls unused.
+				|| $identifier === 'orisai.nette.component.unusedTag'
+			) {
 				continue;
 			}
 

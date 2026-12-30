@@ -161,7 +161,8 @@ final class SubclassExistenceInvalidationTest extends BaseTestCase
 	{
 		$findings = [];
 		foreach (explode("\n", $run->getErrorText()) as $line) {
-			if (preg_match('~ :: orisai\.nette\.~', $line) === 1) {
+			// Without the subclass nothing uses the tag of the control.
+			if (preg_match('~ :: orisai\.nette\.(?!component\.unusedTag)~', $line) === 1) {
 				$findings[] = $line;
 			}
 		}
