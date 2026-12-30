@@ -95,7 +95,7 @@ final class NestedOutsideAddsSpawnTest extends BaseTestCase
 		$files = glob(self::FIXTURES . '/*.php');
 		foreach ($files === false ? [] : $files as $file) {
 			foreach (explode("\n", FileSystem::read($file)) as $index => $line) {
-				if (preg_match('~^\t\t(.+); // (\w+)(?:, traced (\w+))?$~', $line, $match) !== 1) {
+				if (preg_match('~^\t+(.+); // (\w+)(?:, traced (\w+))?$~', $line, $match) !== 1) {
 					continue;
 				}
 
