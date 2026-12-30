@@ -37,6 +37,7 @@ use PhpParser\Node\Stmt\Unset_;
 use PhpParser\Node\Stmt\While_;
 use PhpParser\NodeFinder;
 use function array_diff_key;
+use function array_fill_keys;
 use function array_intersect_key;
 use function array_key_first;
 use function array_keys;
@@ -51,6 +52,7 @@ use function strncmp;
  * `get_defined_vars()` of the place: assigned on every way to the block, or on some.
  *
  * @phpstan-type State array{certain: array<string, true>, maybe: array<string, true>}
+ * @phpstan-type Entry array{certain: array<string, true>, maybe: array<string, true>, arguments: array<string, true>}
  */
 final class BlockEntryScopes
 {
@@ -69,11 +71,20 @@ final class BlockEntryScopes
 	/** @var array<string, State> */
 	private array $entries = [];
 
+	/** @var array<string, array<string, true>> the arguments every render of the block names, by its method */
+	private array $arguments = [];
+
+	/** @var array<string, array<string, true>> the arguments some render of the block names, by its method */
+	private array $someArguments = [];
+
 	/** @var list<string> the methods whose entry changed since they were read */
 	private array $changed = [];
 
 	/** @var array<string, true> the methods addBlock() registered for the next render of a name not known */
 	private array $registered = [];
+
+	/** @var array<string, true> the variables renders of a name not known hand, so any block may have */
+	private array $anywhere = [];
 
 	/**
 	 * @param array<string, array<int, string>> $ownParams the parameters a {define} declares, by its method
@@ -95,7 +106,7 @@ final class BlockEntryScopes
 	 * @param array<string, array<int, string>> $ownParams the parameters a {define} declares, by its method
 	 * @param bool|null $isMainRun whether main() renders the blocks, not a layout; null where some renders have one
 	 * @param list<string> $elsewhere the methods of blocks another template renders in a place of its own
-	 * @return array<string, State> by the method of the block
+	 * @return array<string, Entry> by the method of the block, `arguments` those only its renders give
 	 */
 	public static function of(
 		Class_ $class,
@@ -121,7 +132,16 @@ final class BlockEntryScopes
 			$scopes->settle();
 		}
 
-		return $scopes->entries;
+		$assigned = array_fill_keys(self::namesIn([$class, ...$main]), true);
+		$entries = [];
+		foreach ($scopes->entries as $method => $entry) {
+			$entries[$method] = $entry + [
+				'arguments' => ($scopes->arguments[$method] ?? [])
+					+ array_diff_key($scopes->someArguments[$method] ?? [], $assigned),
+			];
+		}
+
+		return $entries;
 	}
 
 	private function settle(): void
@@ -388,24 +408,25 @@ final class BlockEntryScopes
 		} elseif ($name === 'addBlock') {
 			$this->registered = $this->methodsNamedIn($args);
 		} elseif ($name === 'renderBlock') {
-			$handed = isset($args[1]) && self::isScopeHanded($args[1]->value) ? $state : self::none();
+			$handed = isset($args[1]) ? self::handed($args[1]->value, $state) : self::none();
+			$arguments = isset($args[1]) ? self::handed($args[1]->value, self::none())['certain'] : [];
 			$block = $args[0]->value ?? null;
 			if ($block instanceof String_) {
-				$this->enter(BlockMethodName::of($block->value), $handed);
+				$this->enter(BlockMethodName::of($block->value), $handed, $arguments);
 
 				return;
 			}
 
 			foreach ($this->registered as $method => $_) {
-				$this->enter($method, $handed);
+				$this->enter($method, $handed, $arguments);
 			}
 
 			// A name not known may be of any block, which then has the variables on some ways.
-			foreach ($this->registered === [] ? array_keys($this->methods) : [] as $method) {
-				$this->enter($method, self::possibly(
-					$this->entries[$method] ?? self::none(),
-					array_keys($handed['certain'] + $handed['maybe']),
-				));
+			if ($this->registered === []) {
+				$this->anywhere += $handed['certain'] + $handed['maybe'];
+				foreach ($this->entries as $method => $entry) {
+					$this->enter($method, $entry, $this->arguments[$method]);
+				}
 			}
 
 			$this->registered = [];
@@ -414,15 +435,18 @@ final class BlockEntryScopes
 
 	/**
 	 * @param State $state
+	 * @param array<string, true> $arguments
 	 */
-	private function enter(string $method, array $state): void
+	private function enter(string $method, array $state, array $arguments = []): void
 	{
 		if (!isset($this->methods[$method])) {
 			return;
 		}
 
+		$this->someArguments[$method] = ($this->someArguments[$method] ?? []) + $arguments;
+		$this->arguments[$method] = array_intersect_key($this->arguments[$method] ?? $arguments, $arguments);
 		$known = $this->entries[$method] ?? null;
-		$joined = self::joined($known, $state) ?? $state;
+		$joined = self::possibly(self::joined($known, $state) ?? $state, array_keys($this->anywhere));
 		if ($joined === $known) {
 			return;
 		}
@@ -460,15 +484,56 @@ final class BlockEntryScopes
 		return $named;
 	}
 
-	private static function isScopeHanded(Expr $variables): bool
+	/**
+	 * @param array<Stmt> $stmts
+	 * @return list<string> the names of the arguments the statements render blocks with
+	 */
+	public static function argumentsIn(array $stmts): array
 	{
-		if ($variables instanceof BinaryOp\Plus) {
-			$variables = $variables->right;
+		$names = [];
+		foreach ((new NodeFinder())->findInstanceOf($stmts, MethodCall::class) as $call) {
+			$variables = $call->name instanceof Identifier && $call->name->toString() === 'renderBlock'
+				? $call->getArgs()[1]->value ?? null
+				: null;
+			if ($variables !== null) {
+				$names = [...$names, ...array_keys(self::handed($variables, self::none())['certain'])];
+			}
 		}
 
-		return $variables instanceof FuncCall
-			&& $variables->name instanceof Name
-			&& $variables->name->toString() === 'get_defined_vars';
+		return $names;
+	}
+
+	/**
+	 * @param State $state the variables of the place
+	 * @return State those a render hands: its named arguments and, where it hands them, the variables of its place
+	 */
+	private static function handed(Expr $variables, array $state): array
+	{
+		$arguments = $variables instanceof BinaryOp\Plus ? $variables->left : $variables;
+		$scope = $variables instanceof BinaryOp\Plus ? $variables->right : $variables;
+		$isScopeHanded = $scope instanceof FuncCall
+			&& $scope->name instanceof Name
+			&& $scope->name->toString() === 'get_defined_vars';
+
+		return self::assigned(
+			$isScopeHanded ? $state : self::none(),
+			$arguments instanceof Array_ ? self::keys($arguments) : [],
+		);
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private static function keys(Array_ $array): array
+	{
+		$keys = [];
+		foreach ($array->items as $item) {
+			if ($item->key instanceof String_) {
+				$keys[] = $item->key->value;
+			}
+		}
+
+		return $keys;
 	}
 
 	/**
@@ -481,14 +546,8 @@ final class BlockEntryScopes
 		$array = $call->name instanceof Name && $call->name->toString() === 'extract' && !$call->isFirstClassCallable()
 			? $call->getArgs()[0]->value ?? null
 			: null;
-		$names = [];
-		foreach ($array instanceof Array_ ? $array->items : [] as $item) {
-			if ($item->key instanceof String_) {
-				$names[] = $item->key->value;
-			}
-		}
 
-		return $names;
+		return $array instanceof Array_ ? self::keys($array) : [];
 	}
 
 	/**

@@ -89,7 +89,7 @@ use function usort;
 use const SORT_STRING;
 
 /**
- * @phpstan-import-type State from BlockEntryScopes
+ * @phpstan-import-type Entry from BlockEntryScopes
  */
 final class DeclarationInjector
 {
@@ -626,7 +626,7 @@ final class DeclarationInjector
 	 * The variables the template assigns before the place of each of its blocks.
 	 *
 	 * @param array<string, array<int, array{string|null, string}>> $defineParams
-	 * @return array<string, State>
+	 * @return array<string, Entry>
 	 */
 	private function blockEntries(Class_ $class, array $defineParams, string $relativePath): array
 	{
@@ -744,6 +744,11 @@ final class DeclarationInjector
 			$types[$name] = $type;
 		}
 
+		// An include of a block may give the name a value of another type.
+		foreach (BlockEntryScopes::argumentsIn($class->stmts) as $name) {
+			$types[$name] = null;
+		}
+
 		foreach ($declaredParams as [$name, $type]) {
 			$types[$name] = $type;
 		}
@@ -755,7 +760,7 @@ final class DeclarationInjector
 	 * The block variables with those the template assigns before the place of the block.
 	 *
 	 * @param array<int, array{string, string|null}> $blockParams
-	 * @param State $entry
+	 * @param Entry $entry
 	 * @param array<string, true>|null $needed
 	 * @param array<string, string|null> $types
 	 * @return array<int, array{string, string|null}>
@@ -782,6 +787,11 @@ final class DeclarationInjector
 			}
 
 			unset($this->blockPathVariables['late'][$name]);
+			if (isset($entry['arguments'][$name])) {
+				// extraBlockArgTypes() makes it a parameter, typed by the arguments.
+				continue;
+			}
+
 			if (isset($entry['certain'][$name])) {
 				$this->entryVariables[$name] = true;
 				$params[] = [$name, $types[$name] ?? 'mixed'];

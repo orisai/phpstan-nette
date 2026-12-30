@@ -177,6 +177,10 @@ factory's (*The template factory's variables*); every other variable is undefine
   undefined. A snippet and a `{define}` with parameters get none, nor does any block of a template with a layout, which
   renders the blocks in place of main(); a block another template renders too has them on some ways. Such a parameter
   has the declared type, that of its literal where it is assigned once, else `mixed`.
+  An include of a block hands its named arguments beside them; one of a name not known may be of any block, so what it
+  hands is possible in every block and takes nothing away from what the known renders give. A name every include
+  of a block passes, or some do and the template never assigns, is typed by the arguments (`extraBlockArgTypes()`),
+  another one is `mixed`.
 - **`{parameters T $a = default, ...}`**: the extraction becomes a typed parameter list with defaults, checked like a
   function signature. It replaces the extraction of every variable on both Latte lines (`$a = $this->params['a'] ??
   …`), so the main body of such a template sees the parameters only, from every edge and every render: `latteMain`

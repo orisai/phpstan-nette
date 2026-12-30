@@ -34,7 +34,7 @@ final class BlockEntryScopesTest extends BaseTestCase
 
 		yield 'nothing assigned' => [$render, ''];
 		yield 'assigned before' => ['$x = 1; ' . $render . ' $y = 1;', 'x'];
-		yield 'by the args too' => ['$x = 1; $this->renderBlock("b", ["z" => 1] + get_defined_vars(), "html");', 'x'];
+		yield 'by the args too' => ['$x = 1; $this->renderBlock("b", ["z" => 1] + get_defined_vars(), "html");', 'x z'];
 		yield 'no scope handed' => ['$x = 1; $this->renderBlock("b", [], null, "snippet");', ''];
 		yield 'an internal variable' => ["\$\u{29F}_tmp = 1; " . $render, ''];
 		yield 'an array, a list, a reference' => ['$a["k"] = 1; [$b, [, $c]] = f(); $d = &$e; ' . $render, 'a b c d'];

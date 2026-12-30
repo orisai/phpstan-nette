@@ -110,6 +110,39 @@ final class HeadVariablesSpawnTest extends BaseTestCase
 		);
 	}
 
+	public function testAnIncludeOfABlockOfAnUnknownNameLeavesTheArgumentsOfOtherIncludesDefined(): void
+	{
+		$this->project->write(
+			'src/page.latte',
+			"{foreach [1, 2] as \$column}\n{var \$name = 'col-' . \$column}\n"
+			. "{ifset #\$name}{include #\$name, extra => 1}{/ifset}\n{include head, column => \$column}\n{/foreach}\n"
+			. "{foreach [1, 2] as \$key => \$row}\n{include val, row => \$row, key => \$key}\n{/foreach}\n"
+			. "{include given, label => 'a'}\n"
+			. "{define head}{\$column}{/define}\n"
+			. "{define val}{\$key}{\$row}{\$extra}{\$nope}{/define}\n"
+			. "{define given}{\$label}{/define}\n",
+		);
+
+		self::assertSame(
+			[
+				'page.latte:11 variable.undefined Undefined variable: $nope',
+				'page.latte:11 variable.undefined Variable $extra might not be defined. | ' . self::SOME_WAYS,
+				'page.latte:3 orisai.nette.latte.dynamicInclude Include target cannot be determined statically.',
+			],
+			$this->analyse(),
+		);
+	}
+
+	public function testAnArgumentOfAnIncludeReplacesTheTypeOfAnAssignedVariable(): void
+	{
+		$this->project->write(
+			'src/page.latte',
+			"{var \$x = 1}\n{include b, x => 'a'}\n{define b}{=strlen(\$x)}{/define}\n",
+		);
+
+		self::assertSame([], $this->analyse());
+	}
+
 	public function testALayoutRendersTheBlockWithoutTheLaterVariables(): void
 	{
 		$this->project->write(
