@@ -112,6 +112,8 @@ final class FamilyPatterns
 					'escapeHtmlComment',
 					'escapeHtmlQuotes',
 					'escapeHtmlRawTextHtml',
+					'escapeForeignText',
+					'escapeCdata',
 					'escapeXmlText',
 					'escapeXmlAttr',
 					'escapeXmlTag',
@@ -123,7 +125,7 @@ final class FamilyPatterns
 			]);
 		}
 
-		// escapeRcData, escapeHtmlAttr and formatSrcdocAttribute since 3.1.8.
+		// escapeRcData, escapeHtmlAttr and formatSrcdocAttribute since 3.1.8, escapeCdata since 3.1.12.
 		return new PatternSet([
 			EscapingEliminator::ROLE_UNWRAP_VALUE => self::calls(self::LATTE_RUNTIME_HTML_HELPERS, [
 				'escapeText',
@@ -134,8 +136,13 @@ final class FamilyPatterns
 				'escapeComment',
 				'escapeQuotes',
 				'escapeRawHtml',
+				'escapeCdata',
 			]) + self::calls(self::LATTE_RUNTIME_XML_HELPERS, ['escapeText', 'escapeAttr', 'escapeTag'])
 				+ self::calls(self::LATTE_RUNTIME_HELPERS, ['escapeCss', 'escapeICal']),
+			EscapingEliminator::ROLE_UNWRAP_CAST_VALUE => self::calls(
+				self::LATTE_RUNTIME_HTML_HELPERS,
+				['convertHtmlToRcData', 'convertHtmlToRawText'],
+			),
 			EscapingEliminator::ROLE_UNWRAP_ATTRIBUTE_VALUE => self::calls(
 				self::LATTE_RUNTIME_HTML_HELPERS,
 				['formatAttribute', 'formatSrcdocAttribute'],
@@ -207,21 +214,27 @@ final class FamilyPatterns
 			]);
 		}
 
+		$dataBlockSanitizer = self::calls(self::LATTE_RUNTIME_HTML_HELPERS, ['sanitizeDataBlock']);
+		$spacelessHandlers = [
+			'Latte\Essential\Filters::spacelessHtmlHandler',
+			'Latte\Essential\Filters::spacelessText',
+		];
 		if ($line === ShapeFamily::LATTE_30) {
-			return new PatternSet([], [
+			return new PatternSet([
+				CaptureEliminator::ROLE_DATA_BLOCK_SANITIZER => $dataBlockSanitizer,
+			], [
 				NoopObStart::ROLE => [NoopObStart::SHAPE_EMPTY_STRING_ARROW],
-				CaptureEliminator::ROLE_SPACELESS_HANDLER => [
-					'Latte\Essential\Filters::spacelessHtmlHandler',
-					'Latte\Essential\Filters::spacelessText',
-				],
+				CaptureEliminator::ROLE_SPACELESS_HANDLER => $spacelessHandlers,
 			]);
 		}
 
 		return new PatternSet([
 			CaptureEliminator::ROLE_SPACELESS_START => ['Latte\Essential\WhitespaceMinifier' => ['start']],
 			CaptureEliminator::ROLE_SPACELESS_END => ['Latte\Essential\WhitespaceMinifier' => ['end']],
+			CaptureEliminator::ROLE_DATA_BLOCK_SANITIZER => $dataBlockSanitizer,
 		], [
 			NoopObStart::ROLE => [NoopObStart::SHAPE_EMPTY_STRING_ARROW],
+			CaptureEliminator::ROLE_SPACELESS_HANDLER => $spacelessHandlers,
 			CaptureEliminator::ROLE_FILTERED_CAPTURE_HTML_GUARD => ['contentType'],
 		]);
 	}
@@ -320,10 +333,11 @@ final class FamilyPatterns
 				self::LATTE_RUNTIME_HELPERS,
 				['stringOrNull'],
 			),
-			// Since 3.1.11.
-			BlockDispatchEliminator::ROLE_CHECKED_ARGUMENTS => $line === ShapeFamily::LATTE_31
-				? self::calls(self::LATTE_RUNTIME_HELPERS, ['checkArguments'])
-				: [],
+			// Since 3.0.29 and 3.1.11.
+			BlockDispatchEliminator::ROLE_CHECKED_ARGUMENTS => self::calls(
+				self::LATTE_RUNTIME_HELPERS,
+				['checkArguments'],
+			),
 		], [
 			BlockDispatchEliminator::ROLE_PARENT_BLOCK => ['renderParentBlock'],
 			BlockDispatchEliminator::ROLE_INLINE_BLOCK_CLOSURE => ['func_get_arg'],

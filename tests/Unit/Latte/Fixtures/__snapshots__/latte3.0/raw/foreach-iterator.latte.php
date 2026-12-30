@@ -46,11 +46,11 @@ final class LatteTpl_fixtures_foreach_iterator_latte_898f2db1 extends Latte\Runt
 		foreach ($iterator = $ʟ_it = new Latte\Essential\CachingIterator($groups, $ʟ_it ?? null) as $group) /* line 12 */ {
 			foreach ($iterator = $ʟ_it = new Latte\Essential\CachingIterator($group, $ʟ_it ?? null) as $item) /* line 13 */ {
 				echo '		';
-				if ($iterator->isFirst()) /* line 14 */ {
+				if ($ʟ_it->isFirst()) /* line 14 */ {
 					echo 'head ';
 				}
 				echo LR\Filters::escapeHtmlText($item) /* line 14 */;
-				if ($iterator->isLast()) /* line 14 */ {
+				if ($ʟ_it->isLast()) /* line 14 */ {
 					echo ' tail';
 				}
 				echo "\n";
@@ -69,15 +69,15 @@ final class LatteTpl_fixtures_foreach_iterator_latte_898f2db1 extends Latte\Runt
 				echo LR\Filters::escapeHtmlText($item) /* line 20 */;
 				echo "\n";
 
-				if (!$iterator->hasNext() || !($item === $item)) {
+				if (!$ʟ_it->hasNext() || !($item === $item)) {
 					break;
 				}
-				$iterator->next();
-				[, $item] = [$iterator->key(), $iterator->current()];
+				$ʟ_it->next();
+				[, $item] = [$ʟ_it->key(), $ʟ_it->current()];
 			}
 			while (true);
 			echo '	';
-			if (!$iterator->isLast()) /* line 22 */ {
+			if (!$ʟ_it->isLast()) /* line 22 */ {
 				echo ', ';
 			}
 			echo "\n";

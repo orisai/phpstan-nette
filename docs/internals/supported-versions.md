@@ -38,9 +38,9 @@ checked minor (7.4, 8.3 – 8.6, `php-next` for 8.5 and 8.6).
 | `phpstan/phpstan` | 2.4 | 2.4.0 | 2.4.1 |
 | `phpstan/phpstan-nette` | 2.0 | 2.0.15 | 2.0.16 |
 | `nikic/php-parser` | 5.10 | 5.10.0 | 5.10.0 |
-| `latte/latte` | 2.11 | 2.11.7 | 2.11.7 |
-| `latte/latte` | 3.0 | 3.0.26 | 3.0.28 |
-| `latte/latte` | 3.1 | 3.1.4 | 3.1.11 |
+| `latte/latte` | 2.11 | 2.11.7 | 2.11.8 |
+| `latte/latte` | 3.0 | 3.0.26 | 3.0.29 |
+| `latte/latte` | 3.1 | 3.1.4 | 3.1.12 |
 | `nette/application` | 3.1 | 3.1.15 | 3.1.15 |
 | `nette/application` | 3.2 | 3.2.0 | 3.2.13 |
 | `nette/application` | 3.3 | 3.3.0 | 3.3.1 |
@@ -412,17 +412,33 @@ What a version does that the library follows, by package. A fact names the test 
 - 3.1.10, 3.0.28: the compiled class name includes the version, which the analysis salts anyway; sandbox mode compiles
   the PHP 8.5 pipe `|>` to `$this->global->sandbox->pipe()`, a call the eliminator does not know (sandboxed templates
   are not analysed specially). The corpus harvest skips a test Nette Tester skips on the harvesting PHP (`@phpversion`).
-- 3.1.11: the loop tags `{first}`, `{last}`, `{sep}`, `{skipIf}`, `{iterateWhile}` and a `{foreach}`'s `{else}` call the
+- 3.0.29, 3.1.11: the loop tags `{first}`, `{last}`, `{sep}`, `{skipIf}`, `{iterateWhile}` and a `{foreach}`'s `{else}` call the
   internal `$ʟ_it` instead of `$iterator`: `IteratorEliminator` renames the calls to `$latteIterator` and hoists
   `$latteIterator = new CachingIterator([])` beside `$iterator`'s where the loop or its `{else}` calls it, the older
   shape unchanged (`LoopTagsIteratorSpawnTest`, `EliminatorTest`).
-- 3.1.11: arguments of `{include}`, `{embed}`, `{import}`, `{extends}` and `{sandbox}` that unpack or name a key
+- 3.0.29, 3.1.11: arguments of `{include}`, `{embed}`, `{import}`, `{extends}` and `{sandbox}` that unpack or name a key
   dynamically are wrapped in `LR\Helpers::checkArguments()`: `BlockDispatchEliminator` unwraps it
-  (`ROLE_CHECKED_ARGUMENTS`, Latte 3.1 only), so a `{include block, ...$args}` dispatches as before.
+  (`ROLE_CHECKED_ARGUMENTS`), so a `{include block, ...$args}` dispatches as before.
 - 3.1.11: deprecation messages name the template file through `Helpers::guessTemplatePosition()` only inside
   `Engine::compile()`, which the library's compile does not call, so `orisai.nette.latte.deprecated` messages and their
   lines do not change; a null byte in a template name is a `CompileException`; node `getIterator()` yields children by
   reference and `IfContentNode` yields its `n:else`.
+- 3.0.29, 3.1.12: a filtered `{capture}` stores the filtered value in `$ʟ_tmp` before assigning it; `CaptureEliminator`
+  assigns it directly. A `<script>` with data (`type="text/html"`) is captured and printed through
+  `LR\HtmlHelpers::sanitizeDataBlock()`; the shell is dropped (`ROLE_DATA_BLOCK_SANITIZER`). `<script>` and `<style>` in
+  `<svg>` and `<math>` are escaped as markup or CDATA (`escapeForeignText()` of 3.0, `escapeRcData()` of 3.1,
+  `escapeCdata()`), unwrapped as any escaping. `{include ...|noescape}` passes its content through a closure where the
+  position needs a conversion; every such closure gets `string` parameters. `n:attr` in a `<script>` names the
+  attributes already written (`usedNames:`): the eliminator drops every named argument.
+- 3.1.12: `|noescape` in `<script>` with data casts the value to a string as `<title>` does since 3.1.8; the cast goes
+  with the conversion (`ROLE_UNWRAP_CAST_VALUE`). Without the cast the conversion takes a string only and is kept.
+- 3.1.12: `{include}` hands on `$this->getNamedParameters()` instead of `$this->params`: a positional argument of a
+  template no longer reaches the `{parameters}` of the templates it includes, which the analysis never assumed
+  (`IncludeSemanticsParityTest`). A numeric name in the parameters of `render()` is dropped too.
+- 3.0.29, 3.1.12: a filter, function, constant or argument name that is no PHP name and a second `type` attribute in one
+  `<script>` are `CompileException`s, reported as `parseError`; `noCheck` is an alias of `nocheck`; the sandbox changes
+  are not modelled.
+- 2.11.8: `{sandbox}` and `Engine::setSandboxMode()` throw at runtime; the compiled code is that of 2.11.7.
 
 The Latte bridges of nette/application, nette/forms and nette/caching produce generated code too; they are reviewed
 with their package.

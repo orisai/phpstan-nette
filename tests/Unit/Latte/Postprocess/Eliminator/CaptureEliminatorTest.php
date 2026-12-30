@@ -59,13 +59,28 @@ final class CaptureEliminatorTest extends BaseTestCase
 		echo LR\Helpers::convertTo($ʟ_fi, 'html', $this->filters->filterContent('translate', $ʟ_fi, $ʟ_tmp)) /* pos 1:1 */;
 		ob_start('Latte\Essential\Filters::spacelessHtmlHandler', 4096);
 		try {
-			echo 'latte 3.0 shape';
+			echo 'latte 3.1.4 shape';
 		} finally {
 			ob_end_flush();
 		}
+		ob_start(fn() => '') /* pos 18:1 */;
+		try {
+			echo 'latte 3.1.12 shape';
+		} finally {
+			$ʟ_tmp = ob_get_length() ? new LR\Html(ob_get_clean()) : ob_get_clean();
+		}
+		$ʟ_fi = new LR\FilterInfo('html');
+		$ʟ_tmp = ($ʟ_tmp = $this->filters->filterContent('upper', $ʟ_fi, $ʟ_tmp)) !== '' && $ʟ_fi->contentType === 'html' ? new LR\Html($ʟ_tmp) : $ʟ_tmp;
+		$row->upper = $ʟ_tmp;
+		ob_start(fn() => '');
+		try {
+			echo 'script data';
+		} finally {
+			echo LR\HtmlHelpers::sanitizeDataBlock(ob_get_clean());
+		}
 PHP);
 
-		// The filtered-capture and {translate} tails stay for FilterRewriter; the 3.0 handler shell is not a 3.1 shape.
+		// The filtered-capture and {translate} tails stay for FilterRewriter.
 		self::assertSame(EliminatorRun::printed(<<<'PHP'
         echo '	captured ';
         echo \Latte\Runtime\HtmlHelpers::escapeText($x);
@@ -85,12 +100,12 @@ PHP);
         $ʟ_tmp = \OriPhpstan\Nette\Latte\Runtime\Helpers::capturedString();
         $ʟ_fi = new \Latte\Runtime\FilterInfo('html');
         echo \Latte\Runtime\Helpers::convertTo($ʟ_fi, 'html', $this->filters->filterContent('translate', $ʟ_fi, $ʟ_tmp));
-        \ob_start('Latte\Essential\Filters::spacelessHtmlHandler', 4096);
-        try {
-            echo 'latte 3.0 shape';
-        } finally {
-            \ob_end_flush();
-        }
+        echo 'latte 3.1.4 shape';
+        echo 'latte 3.1.12 shape';
+        $ʟ_tmp = \OriPhpstan\Nette\Latte\Runtime\Helpers::capturedString();
+        $ʟ_fi = new \Latte\Runtime\FilterInfo('html');
+        $row->upper = $this->filters->filterContent('upper', $ʟ_fi, $ʟ_tmp);
+        echo 'script data';
 PHP), self::eliminate(ShapeFamily::LATTE_31, $php));
 	}
 

@@ -6,6 +6,7 @@ use Latte\Engine;
 use Latte\Loaders\StringLoader;
 use Nette\Utils\FileSystem;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use function rtrim;
 
 /** The include scope EdgeScope::resolve() models, at runtime on every Latte line: file include, layout and embed. */
@@ -30,9 +31,27 @@ final class IncludeSemanticsParityTest extends BaseTestCase
 	public function testFileIncludeCompilesToTheParamsUnionOperator(): void
 	{
 		self::assertStringContainsString(
-			'+ $this->params',
+			InstalledVersionsGuard::satisfies('latte/latte', '>=3.1.12')
+				? '+ $this->getNamedParameters()'
+				: '+ $this->params',
 			$this->compile(['main' => 'is-union-main.latte', 'part' => 'is-union-part.latte'], 'main'),
 			'the union is a compiled-code fact, not an accident of this fixture.',
+		);
+	}
+
+	public function testPositionalArgumentsReachTheIncludedTemplatesIncludesBeforeLatte3112(): void
+	{
+		$engine = new Engine();
+		$engine->setLoader(new StringLoader([
+			'main' => "{include file 'middle', 'PASSED'}",
+			'middle' => "{parameters \$own}{\$own}|{include file 'part'}",
+			'part' => "{parameters \$other = 'DEFAULT'}{\$other}",
+		]));
+
+		self::assertSame(
+			InstalledVersionsGuard::satisfies('latte/latte', '>=3.1.12') ? 'PASSED|DEFAULT' : 'PASSED|PASSED',
+			$engine->renderToString('main'),
+			'a positional argument belongs to the template it is passed to; the analysis hands on named variables only.',
 		);
 	}
 

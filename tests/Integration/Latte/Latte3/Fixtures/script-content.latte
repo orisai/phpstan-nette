@@ -1,0 +1,14 @@
+{varType array<int> $list}
+{varType string $text}
+<script type="text/html">{var $inner = $text}{$list}</script>{$inner}
+<script type="text/html">{$text|noescape}</script>
+<title>{$text|noescape}</title>
+<svg><script type="text/html">{$list}</script></svg>
+<svg><style>{$text}</style><script>let a = {$text};</script></svg>
+<svg><script type="text/html"><![CDATA[{$list}]]></script></svg>
+<svg><style><![CDATA[{$text}]]></style><script><![CDATA[{$text|noescape}]]></script></svg>
+<script type="module" n:attr="src => $text">1</script>
+{capture $trimmed|trim|upper}{$list}{/capture}{$trimmed}
+<script type="text/html">{include 'part.latte'|noescape}</script>
+<title>{include 'part.latte'|noescape}</title>
+{include 'part.latte'|upper}

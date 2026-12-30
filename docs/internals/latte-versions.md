@@ -260,8 +260,8 @@ When a new Latte line or forms bridge shape appears:
   bad argument into a Latte API, php-parser failing inside `GeneratedSyntaxCheck`) surfaces as a template `parseError`
   "Thrown exception '…'", not as an internal error.
 - Sandbox policies are not modelled; the corpus's sandbox templates are `analysed` where upstream asserts a violation.
-- The parity probes were produced on latte 2.11.7, 3.0.27 and 3.1.7 (nette/forms 3.3.1), the 3.1 raw snapshots on
-  3.1.11, whose loop tags call `$ʟ_it` and whose dynamic include arguments pass `LR\Helpers::checkArguments()` (both
-  eliminated, the older shapes too). 3.1.9's `n:attr` names its element (`tag: 'div'`), an argument the eliminator
-  drops. The 3.0.26, 3.1.6 (nette/forms 3.3.0) and 3.1.8 shapes stay covered by the eliminator unit tests. The
-  newest release checked per line and the review of a new one are in [supported-versions.md](supported-versions.md).
+- The parity probes were produced on latte 2.11.7, 3.0.27 and 3.1.7 (nette/forms 3.3.1), the raw snapshots on 2.11.8,
+  3.0.29 and 3.1.12. The shapes of the releases before them (loop tags calling `$iterator`, unchecked include arguments,
+  a filtered `{capture}` assigned in one statement, `n:attr` without the element's name) reduce to the same analysed
+  code and stay covered by running the eliminator unit tests on them. The newest release checked per line and the review
+  of a new one are in [supported-versions.md](supported-versions.md).

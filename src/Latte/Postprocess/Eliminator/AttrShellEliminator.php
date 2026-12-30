@@ -190,11 +190,11 @@ final class AttrShellEliminator extends EliminatorVisitor
 			return null;
 		}
 
-		// Latte 3.1.9 names the element (`tag: 'div'`), which only picks the URL check at runtime; a named argument
-		// is not analysable on a PHP range below 8.0.
+		// The named arguments (`tag:`, `usedNames:`) only pick checks at runtime; a named argument is not analysable on
+		// a PHP range below 8.0.
 		$rest = [];
 		foreach (array_slice($call->args, 1) as $arg) {
-			if (!$arg instanceof Arg || $arg->name === null || $arg->name->toString() !== 'tag') {
+			if (!$arg instanceof Arg || $arg->name === null) {
 				$rest[] = $arg;
 			}
 		}

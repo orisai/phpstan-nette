@@ -2,19 +2,18 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Latte\Latte3;
 
-use Composer\InstalledVersions;
 use Nette\Utils\FileSystem;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function basename;
-use function version_compare;
 
 /**
- * From Latte 3.1.11 the loop tags call the internal iterator, so a template overwriting $iterator reports only its own
+ * From Latte 3.0.29 and 3.1.11 the loop tags call the internal iterator, so a template overwriting $iterator reports only its own
  * mistake.
  *
- * @group latte31
+ * @group latte3
  */
 final class LoopTagsIteratorSpawnTest extends BaseTestCase
 {
@@ -24,8 +23,8 @@ final class LoopTagsIteratorSpawnTest extends BaseTestCase
 	protected function setUp(): void
 	{
 		parent::setUp();
-		if (version_compare((string) InstalledVersions::getVersion('latte/latte'), '3.1.11', '<')) {
-			self::markTestSkipped('Before Latte 3.1.11 the loop tags call $iterator, which the template overwrites.');
+		if (!InstalledVersionsGuard::satisfies('latte/latte', '~3.0.29 || >=3.1.11')) {
+			self::markTestSkipped('The loop tags of this Latte call $iterator, which the template overwrites.');
 		}
 
 		$this->project = ScratchProject::create('loop-tags-iterator');

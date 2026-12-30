@@ -57,7 +57,7 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 	public const ROLE_DYNAMIC_NAME = 'dynamicName';
 
 	/**
-	 * Latte 3.1.11's arguments of {include}, {embed}, {import}, {extends} and {sandbox} unpacked or keyed dynamically:
+	 * The arguments (Latte 3.0.29 and 3.1.11) of {include}, {embed}, {import}, {extends} and {sandbox} unpacked or keyed dynamically:
 	 * <checkArguments>(<array>) -> <array>, returned unchanged once no key names an internal variable.
 	 */
 	public const ROLE_CHECKED_ARGUMENTS = 'checkedArguments';

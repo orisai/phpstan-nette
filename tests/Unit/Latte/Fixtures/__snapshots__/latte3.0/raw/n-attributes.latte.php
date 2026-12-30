@@ -65,7 +65,7 @@ final class LatteTpl_fixtures_n_attributes_latte_366f42ea extends Latte\Runtime\
 
 <div';
 		$ʟ_tmp = ['data-x' => $cond ? 1 : null];
-		echo Latte\Essential\Nodes\NAttrNode::attrs($ʟ_tmp, false) /* line 20 */;
+		echo Latte\Essential\Nodes\NAttrNode::attrs($ʟ_tmp, false, tag: 'div') /* line 20 */;
 		echo '></div>
 
 ';

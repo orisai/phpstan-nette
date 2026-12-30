@@ -209,7 +209,7 @@ final class IteratorEliminator extends EliminatorVisitor
 	}
 
 	/**
-	 * Hoists the $ʟ_it temp Latte 3.1.11 calls the loop tags' methods on as $latteIterator, assigned beside
+	 * Hoists the $ʟ_it temp Latte 3.0.29 and 3.1.11 call the loop tags' methods on as $latteIterator, assigned beside
 	 * $iterator in a foreach whose body or {else} reads it.
 	 *
 	 * @param array<Stmt> $stmts

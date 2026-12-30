@@ -24,7 +24,6 @@ use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use function substr_count;
-use function version_compare;
 
 final class EliminatorTest extends BaseTestCase
 {
@@ -290,7 +289,7 @@ final class EliminatorTest extends BaseTestCase
 	}
 
 	/**
-	 * @group latte31
+	 * @group latte3
 	 */
 	public function testLoopTagsCallTheLoopsOwnIterator(): void
 	{
@@ -300,7 +299,7 @@ final class EliminatorTest extends BaseTestCase
 		);
 
 		self::assertStringNotContainsString('ʟ_it', $php);
-		$own = version_compare(InstalledVersionsGuard::version('latte/latte') ?? '', '3.1.11', '>=');
+		$own = InstalledVersionsGuard::satisfies('latte/latte', '~3.0.29 || >=3.1.11');
 		$iterator = $own ? '$latteIterator' : '$iterator';
 		foreach (['->isFirst()', '->skipRound()', '->hasNext()', '->next()', '->isEmpty()'] as $call) {
 			self::assertStringContainsString($iterator . $call, $php);
@@ -313,7 +312,7 @@ final class EliminatorTest extends BaseTestCase
 	}
 
 	/**
-	 * @group latte31
+	 * @group latte3
 	 */
 	public function testCheckedIncludeArgumentsAreTheArray(): void
 	{
@@ -324,6 +323,81 @@ final class EliminatorTest extends BaseTestCase
 
 		self::assertStringNotContainsString('checkArguments', $php);
 		self::assertSame(3, substr_count($php, '[...$args]'));
+	}
+
+	public function testFilteredCaptureAssignsTheFilteredValue(): void
+	{
+		$php = $this->process(
+			"{varType stdClass \$o}\n{varType string \$x}\n{capture \$v|trim}{\$x}{/capture}{\$v}\n"
+			. "{capture \$o->prop|upper}{capture \$in|trim}{\$x}{/capture}{\$in}{/capture}\n",
+		);
+
+		self::assertStringNotContainsString('ʟ_tmp', $php);
+		self::assertStringNotContainsString('Helpers::capturedString() =', $php);
+		self::assertStringContainsString('$v = \\' . self::filtersClass() . '::trim(', $php);
+		self::assertStringContainsString('$in = \\' . self::filtersClass() . '::trim(', $php);
+		self::assertStringContainsString('$o->prop = \\' . self::filtersClass() . '::upper(', $php);
+	}
+
+	/**
+	 * @group latte3
+	 */
+	public function testScriptWithDataIsItsContent(): void
+	{
+		$php = $this->process(
+			"{varType string \$x}\n<script type=\"text/html\">{var \$inner = 1}{\$x}</script>{\$inner}\n",
+		);
+
+		self::assertStringNotContainsString('sanitizeDataBlock', $php);
+		self::assertStringNotContainsString('ob_', $php);
+		self::assertStringContainsString('$inner = 1;', $php);
+		self::assertStringContainsString('echo $x;', $php);
+	}
+
+	/**
+	 * @group latte3
+	 */
+	public function testScriptAndStyleInSvgPrintTheValue(): void
+	{
+		$php = $this->process(
+			"{varType string \$x}\n<svg><style>{\$x}</style><style><![CDATA[{\$x}]]></style>"
+			. "<script type=\"text/html\">{\$x}</script></svg>\n",
+		);
+
+		self::assertSame(3, substr_count($php, 'echo $x;'));
+	}
+
+	/**
+	 * @group latte31
+	 */
+	public function testUnescapedValueIsPrintedWithoutTheGeneratedCast(): void
+	{
+		$cast = InstalledVersionsGuard::satisfies('latte/latte', '>=3.1.12');
+		$php = $this->process(
+			"{varType string \$x}\n<script type=\"text/html\">{\$x|noescape}</script>\n",
+		);
+
+		self::assertStringNotContainsString('(string)', $php);
+		self::assertStringContainsString($cast ? 'echo $x;' : '::convertHtmlToRawText($x)', $php);
+	}
+
+	public function testContentFilterOfAnIncludeTakesStrings(): void
+	{
+		$php = $this->process("{include 'part.latte'|upper}\n");
+
+		self::assertStringContainsString('function (string $s, string $type)', $php);
+	}
+
+	/**
+	 * @group latte3
+	 */
+	public function testNAttrKeepsNoNamedArgument(): void
+	{
+		$php = $this->process(
+			"{varType string \$x}\n<script type=\"module\" n:attr=\"src => \$x\"></script>\n",
+		);
+
+		self::assertStringContainsString("NAttrNode::attrs(['src' => \$x], \\false)", $php);
 	}
 
 	public function testSwitchTempRenamedNotRemoved(): void

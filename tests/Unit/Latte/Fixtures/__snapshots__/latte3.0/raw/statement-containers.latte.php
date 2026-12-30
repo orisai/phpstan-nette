@@ -56,7 +56,7 @@ final class LatteTpl_fixtures_statement_containers_latte_bfe136fb extends Latte\
 			}
 			echo '	<div';
 			$ʟ_tmp = ['data-x' => $level];
-			echo Latte\Essential\Nodes\NAttrNode::attrs($ʟ_tmp, false) /* line 13 */;
+			echo Latte\Essential\Nodes\NAttrNode::attrs($ʟ_tmp, false, tag: 'div') /* line 13 */;
 			echo '></div>
 	';
 			$ʟ_tag[0] = '';
@@ -217,7 +217,7 @@ final class LatteTpl_fixtures_statement_containers_latte_bfe136fb extends Latte\
 		$j++) /* line 39 */ {
 			echo '	<div';
 			$ʟ_tmp = ['data-j' => $j];
-			echo Latte\Essential\Nodes\NAttrNode::attrs($ʟ_tmp, false) /* line 40 */;
+			echo Latte\Essential\Nodes\NAttrNode::attrs($ʟ_tmp, false, tag: 'div') /* line 40 */;
 			echo '></div>
 	';
 			$ʟ_try[2] = [$ʟ_it ?? null];

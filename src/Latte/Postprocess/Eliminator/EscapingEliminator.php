@@ -7,6 +7,7 @@ use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\BinaryOp\Identical;
+use PhpParser\Node\Expr\Cast\String_;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\PropertyFetch;
@@ -25,6 +26,9 @@ final class EscapingEliminator extends EliminatorVisitor
 
 	/** Escaping and URL-check calls whose first argument is the printed value. */
 	public const ROLE_UNWRAP_VALUE = 'unwrapValue';
+
+	/** |noescape conversions Latte 3.1 may cast the printed value for: the cast goes with the call. */
+	public const ROLE_UNWRAP_CAST_VALUE = 'unwrapCastValue';
 
 	/** Whole-attribute formatters of a string-like value: the second argument is the printed value. */
 	public const ROLE_UNWRAP_ATTRIBUTE_VALUE = 'unwrapAttributeValue';
@@ -49,6 +53,7 @@ final class EscapingEliminator extends EliminatorVisitor
 	public function describePattern(): string
 	{
 		return 'unwrap escaping/URL-check calls to their argument, recursively; escapeJs kept (JSON-encodes any value); '
+			. '<unwrapCastValue>((string) $value) -> $value; '
 			. 'array-accepting attribute formatters -> Helpers::html*Attribute(value): '
 			. $this->patterns()->describe();
 	}
@@ -107,6 +112,12 @@ final class EscapingEliminator extends EliminatorVisitor
 
 		if ($patterns->isStaticCall(self::ROLE_UNWRAP_VALUE, $class, $method) && count($node->args) === 1) {
 			return $this->argValue($node, 0);
+		}
+
+		if ($patterns->isStaticCall(self::ROLE_UNWRAP_CAST_VALUE, $class, $method) && count($node->args) === 1) {
+			$value = $this->argValue($node, 0);
+
+			return $value instanceof String_ ? $value->expr : null;
 		}
 
 		if ($patterns->isStaticCall(self::ROLE_UNWRAP_ATTRIBUTE_VALUE, $class, $method) && count($node->args) >= 2) {

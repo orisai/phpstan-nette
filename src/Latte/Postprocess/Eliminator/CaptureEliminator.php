@@ -10,6 +10,7 @@ use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\BinaryOp\NotIdentical;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\PropertyFetch;
@@ -22,11 +23,13 @@ use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\Echo_;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Finally_;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\NodeVisitor;
+use function array_pop;
 use function count;
 use function in_array;
 use function is_string;
@@ -47,7 +50,7 @@ final class CaptureEliminator extends EliminatorVisitor
 	/** {spaceless} as an ob_start(handler, 4096)/try/finally ob_end_flush() shell: the handler callables. */
 	public const ROLE_SPACELESS_HANDLER = 'spacelessHandler';
 
-	/** {spaceless} as a start()/try/finally end() pair of static calls (Latte 3.1). */
+	/** {spaceless} as a start()/try/finally end() pair of static calls (later Latte 3.1 releases). */
 	public const ROLE_SPACELESS_START = 'spacelessStart';
 
 	public const ROLE_SPACELESS_END = 'spacelessEnd';
@@ -58,6 +61,9 @@ final class CaptureEliminator extends EliminatorVisitor
 	 */
 	public const ROLE_FILTERED_CAPTURE_HTML_GUARD = 'filteredCaptureHtmlGuard';
 
+	/** The sanitiser a <script> with data prints its captured content through (Latte 3.0.29 and 3.1.12). */
+	public const ROLE_DATA_BLOCK_SANITIZER = 'dataBlockSanitizer';
+
 	public function describePattern(): string
 	{
 		$patterns = $this->patterns();
@@ -66,14 +72,18 @@ final class CaptureEliminator extends EliminatorVisitor
 			. ': ob_get_clean() (or bare ob_get_clean() for {translate}) shell -> body statements + $ʟ_tmp = Helpers::capturedString(); '
 			. 'further collapsed to $v = Helpers::capturedString() when immediately followed by the unfiltered '
 			. '$ʟ_fi = new FilterInfo(...); $v = $ʟ_tmp; tail (filtered-capture/translate filterContent tails referencing $ʟ_fi '
-			. 'are left in place); {spaceless} '
-			. ($patterns->has(
-				self::ROLE_SPACELESS_HANDLER,
-			) ? 'ob_start(handler, 4096)/try/finally ob_end_flush()' : 'start()/try/finally end()')
+			. 'are left in place); $ʟ_fi = new FilterInfo(...); $ʟ_tmp = <filtered>; $v = $ʟ_tmp; -> '
+			. '$ʟ_fi = new FilterInfo(...); $v = <filtered>; '
+			. 'function ($s, $type) { $ʟ_fi = new FilterInfo($type); ... } -> both parameters typed string; {spaceless} '
+			. 'ob_start(handler, 4096)/try/finally ob_end_flush()'
+			. ($patterns->has(self::ROLE_SPACELESS_START) ? ' or start()/try/finally end()' : '')
 			. ' shell -> body statements only'
 			. ($patterns->has(
 				self::ROLE_FILTERED_CAPTURE_HTML_GUARD,
 			) ? '; filtered-capture Html re-wrap guard / re-wrap ternary dropped' : '')
+			. ($patterns->has(
+				self::ROLE_DATA_BLOCK_SANITIZER,
+			) ? '; <script> data ob_start(noop)/try/finally echo sanitizer(ob_get_clean()) shell -> body statements only' : '')
 			. ': ' . $patterns->describe();
 	}
 
@@ -90,9 +100,65 @@ final class CaptureEliminator extends EliminatorVisitor
 			return $this->matchFilteredCaptureHtmlRewrap($node);
 		}
 
-		self::normalizeStatementList($node, fn (array $stmts): array => $this->normalizeStmts($stmts));
+		if ($node instanceof Closure) {
+			$this->typeContentFilter($node);
+		}
+
+		self::normalizeStatementList(
+			$node,
+			fn (array $stmts): array => $this->mergeFilteredTemps($this->normalizeStmts($stmts)),
+		);
 
 		return null;
+	}
+
+	/**
+	 * function ($s, $type) { $ʟ_fi = new FilterInfo($type); ... } -> function (string $s, string $type) { ... }
+	 */
+	private function typeContentFilter(Closure $closure): void
+	{
+		if (count($closure->params) !== 2 || !$this->isFilterInfoAssign($closure->stmts[0] ?? null)) {
+			return;
+		}
+
+		foreach ($closure->params as $param) {
+			$param->type ??= new Identifier('string', $param->getAttributes());
+		}
+	}
+
+	/**
+	 * $ʟ_fi = new FilterInfo(...); $ʟ_tmp = <filtered>; <target> = $ʟ_tmp; -> $ʟ_fi = ...; <target> = <filtered>;
+	 *
+	 * @param array<Stmt> $stmts
+	 * @return array<Stmt>
+	 */
+	private function mergeFilteredTemps(array $stmts): array
+	{
+		$result = [];
+		$infoAssigned = false;
+		$filtered = null;
+		foreach ($stmts as $stmt) {
+			if (
+				$filtered !== null
+				&& $stmt instanceof Expression
+				&& $stmt->expr instanceof Assign
+				&& $this->isVariableNamed($stmt->expr->expr, self::TMP_TEMP)
+			) {
+				$stmt->expr->expr = $filtered;
+				array_pop($result);
+			}
+
+			$filtered = $infoAssigned
+				&& $stmt instanceof Expression
+				&& $stmt->expr instanceof Assign
+				&& $this->isVariableNamed($stmt->expr->var, self::TMP_TEMP)
+				? $stmt->expr->expr
+				: null;
+			$infoAssigned = $this->isFilterInfoAssign($stmt);
+			$result[] = $stmt;
+		}
+
+		return $result;
 	}
 
 	private function matchFilteredCaptureHtmlRewrap(Ternary $node): ?Expr
@@ -202,6 +268,16 @@ final class CaptureEliminator extends EliminatorVisitor
 
 			if ($next instanceof TryCatch) {
 				if ($this->isSpacelessShell($stmt, $next)) {
+					foreach ($this->normalizeStmts($next->stmts) as $bodyStmt) {
+						$result[] = $bodyStmt;
+					}
+
+					$i += 2;
+
+					continue;
+				}
+
+				if ($this->isDataBlockShell($stmt, $next)) {
 					foreach ($this->normalizeStmts($next->stmts) as $bodyStmt) {
 						$result[] = $bodyStmt;
 					}
@@ -368,6 +444,31 @@ final class CaptureEliminator extends EliminatorVisitor
 			&& $this->isRoleStaticCall(self::ROLE_SPACELESS_END, $close);
 	}
 
+	private function isDataBlockShell(Stmt $open, TryCatch $tryCatch): bool
+	{
+		if (
+			!NoopObStart::matches($open, $this->patterns())
+			|| count($tryCatch->catches) !== 0
+			|| $tryCatch->finally === null
+			|| count($tryCatch->finally->stmts) !== 1
+		) {
+			return false;
+		}
+
+		$close = $tryCatch->finally->stmts[0];
+		if (!$close instanceof Echo_ || count($close->exprs) !== 1) {
+			return false;
+		}
+
+		$call = $close->exprs[0];
+
+		return $call instanceof StaticCall
+			&& $this->isRoleCall(self::ROLE_DATA_BLOCK_SANITIZER, $call)
+			&& count($call->args) === 1
+			&& $call->args[0] instanceof Arg
+			&& $this->isBareFuncCallExpr($call->args[0]->value, 'ob_get_clean');
+	}
+
 	private function isSpacelessObStart(Stmt $stmt): bool
 	{
 		if (!$stmt instanceof Expression || !$stmt->expr instanceof FuncCall) {
@@ -392,11 +493,13 @@ final class CaptureEliminator extends EliminatorVisitor
 
 	private function isRoleStaticCall(string $role, Stmt $stmt): bool
 	{
-		if (!$stmt instanceof Expression || !$stmt->expr instanceof StaticCall) {
-			return false;
-		}
+		return $stmt instanceof Expression
+			&& $stmt->expr instanceof StaticCall
+			&& $this->isRoleCall($role, $stmt->expr);
+	}
 
-		$call = $stmt->expr;
+	private function isRoleCall(string $role, StaticCall $call): bool
+	{
 		if (!$call->class instanceof Name || !$call->name instanceof Identifier) {
 			return false;
 		}
