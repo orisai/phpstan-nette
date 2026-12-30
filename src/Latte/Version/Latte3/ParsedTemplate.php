@@ -25,11 +25,15 @@ final class ParsedTemplate
 	/** @var list<Diagnostic> */
 	private array $diagnostics;
 
+	/** @var array<string, list<int>> */
+	private array $functionCallLines;
+
 	private ?Diagnostic $failure;
 
 	/**
 	 * @param list<CapturedDeclaration> $declarations
 	 * @param list<Diagnostic> $diagnostics
+	 * @param array<string, list<int>> $functionCallLines
 	 */
 	private function __construct(
 		?Engine $engine,
@@ -37,6 +41,7 @@ final class ParsedTemplate
 		array $declarations,
 		?TagRecorder $recorder,
 		array $diagnostics,
+		array $functionCallLines,
 		?Diagnostic $failure
 	)
 	{
@@ -45,27 +50,30 @@ final class ParsedTemplate
 		$this->declarations = $declarations;
 		$this->recorder = $recorder;
 		$this->diagnostics = $diagnostics;
+		$this->functionCallLines = $functionCallLines;
 		$this->failure = $failure;
 	}
 
 	/**
 	 * @param list<CapturedDeclaration> $declarations
 	 * @param list<Diagnostic> $diagnostics
+	 * @param array<string, list<int>> $functionCallLines name as written => lines, in traversal order
 	 */
 	public static function parsed(
 		Engine $engine,
 		TemplateNode $node,
 		array $declarations,
 		TagRecorder $recorder,
-		array $diagnostics
+		array $diagnostics,
+		array $functionCallLines
 	): self
 	{
-		return new self($engine, $node, $declarations, $recorder, $diagnostics, null);
+		return new self($engine, $node, $declarations, $recorder, $diagnostics, $functionCallLines, null);
 	}
 
 	public static function failed(Diagnostic $failure): self
 	{
-		return new self(null, null, [], null, [], $failure);
+		return new self(null, null, [], null, [], [], $failure);
 	}
 
 	public function getEngine(): ?Engine
@@ -97,6 +105,14 @@ final class ParsedTemplate
 	public function getDiagnostics(): array
 	{
 		return $this->diagnostics;
+	}
+
+	/**
+	 * @return array<string, list<int>>
+	 */
+	public function getFunctionCallLines(): array
+	{
+		return $this->functionCallLines;
 	}
 
 	public function getFailure(): ?Diagnostic

@@ -27,7 +27,6 @@ use OriPhpstan\Nette\Latte\Customs\CustomsHarvester;
 use OriPhpstan\Nette\Latte\Customs\HarvestedCustoms;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\Version\DefaultCallables;
-use OriPhpstan\Nette\Latte\Version\ShapeFamily;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use ReflectionProperty;
 use Throwable;
@@ -87,12 +86,9 @@ final class Latte3Compiler
 
 	private ?CustomsHarvester $harvester;
 
-	private ?ShapeFamily $family;
-
-	public function __construct(?CustomsHarvester $harvester = null, ?ShapeFamily $family = null)
+	public function __construct(?CustomsHarvester $harvester = null)
 	{
 		$this->harvester = $harvester;
-		$this->family = $family;
 	}
 
 	/**
@@ -137,12 +133,24 @@ final class Latte3Compiler
 					},
 				);
 
+				$line = 1;
+				try {
+					$functionCallLines = self::functionCallLines($node, $line);
+				} catch (Throwable $e) {
+					return ParsedTemplate::failed(new Diagnostic(
+						'orisai.nette.latte.parseError',
+						VendorCompileFailure::message($e),
+						$line,
+					));
+				}
+
 				return ParsedTemplate::parsed(
 					$engine,
 					$node,
 					$typeCapture->getCaptured(),
 					$recorder,
 					array_merge($diagnostics, $deprecations),
+					$functionCallLines,
 				);
 			} catch (CompileException $e) {
 				$line = $e->position !== null ? $e->position->line : 1;
@@ -216,9 +224,7 @@ final class Latte3Compiler
 		}
 
 		$deprecations = [];
-		$functionCallLines = $this->family === null || $this->family->latteLine === ShapeFamily::LATTE_30
-			? self::functionCallLines($node)
-			: [];
+		$functionCallLines = $parsed->getFunctionCallLines();
 
 		try {
 			$code = VendorErrorContainment::run(
@@ -515,14 +521,18 @@ final class Latte3Compiler
 	}
 
 	/**
+	 * Traverses the whole tree, so one Latte cannot traverse throws here.
+	 *
+	 * @param int $line set to the line of the last node entered
 	 * @return array<string, list<int>> name as written => lines of every function call and first-class callable, in
 	 *     traversal order, the order Latte 3.0's customFunctionsPass warns of a case mismatch without a line
 	 */
-	private static function functionCallLines(Node $node): array
+	private static function functionCallLines(Node $node, int &$line): array
 	{
 		$lines = [];
-		(new NodeTraverser())->traverse($node, static function (Node $node) use (&$lines): void {
+		(new NodeTraverser())->traverse($node, static function (Node $node) use (&$lines, &$line): void {
 			$position = $node->position;
+			$line = $position !== null ? $position->line : $line;
 			if ($node instanceof FunctionCallNode) {
 				$name = $node->name;
 			} elseif (is_a($node, self::FUNCTION_CALLABLE_NODE)) {

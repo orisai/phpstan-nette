@@ -199,9 +199,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   (`FormReadJudge::addedBefore()` reads `.php` files only), `TemplateAddCollector` in the judgement at the end.
 - **A name in a form one renderer lacks** — `{form edit}{input nmae}` where another renderer has no `edit` is possibly
   missing, though the `{form}` fails there first — the renderers of `MissingFormCollector` in `ReferenceJudge`.
-- **`{switch}` without a value on Latte 3.0** — Latte's `CompileException` (its node traverser takes no null child) is an
-  internal error here, which stops the run: the facts and `Latte3Compiler::functionCallLines()` traverse the tree before
-  the contained compile. Report it as `parseError`.
 - **A cast generated for `|noescape` in `srcdoc` and in a `<script>` or `<style>` of `<svg>` (Latte 3.1)** — a string
   there gives `cast.useless` with the strict rules; `escapeAttr((string) …)` and `escapeRcData((string) …)` also stand
   for a cast the template wrote itself (`title="{(string) $x}"`), so telling them apart needs the tag's modifiers —

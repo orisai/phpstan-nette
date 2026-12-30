@@ -69,6 +69,18 @@ final class Latte3CompileTest extends BaseTestCase
 		);
 	}
 
+	/** @group latte30 */
+	public function testATreeLatteCannotTraverseIsAParseError(): void
+	{
+		$result = $this->compile("{var \$x = 1}\n{switch}{case true}a{default}b{/switch}\n");
+
+		self::assertNull($result->getPhpSource());
+		[$diagnostic] = $result->getDiagnostics();
+		self::assertSame('orisai.nette.latte.parseError', $diagnostic->getIdentifier());
+		self::assertStringContainsString('NodeTraverser::traverseNode()', $diagnostic->getMessage());
+		self::assertSame(2, $diagnostic->getLatteLine());
+	}
+
 	public function testLatte2OnlyTagIsReportedAsParseError(): void
 	{
 		$result = $this->compile("{var \$a = 1}\n{includeblock 'x.latte'}\n");
