@@ -68,6 +68,15 @@ final class ProfileScriptTest extends BaseTestCase
 		self::assertArrayNotHasKey('audit-ignore', $merged);
 	}
 
+	public function testAVersionProfileNamesItsTestSuite(): void
+	{
+		self::assertSame("--testsuite=versions\n", $this->runProfileScript(['latte30', '--tests']));
+		self::assertSame("\n", $this->runProfileScript(['lowest', '--tests']));
+
+		$merged = Json::decode($this->runProfileScript(['latte30', '--stdout']), Json::FORCE_ARRAY);
+		self::assertArrayNotHasKey('testsuite', $merged);
+	}
+
 	public function testUnknownProfileFails(): void
 	{
 		$process = new Process([PHP_BINARY, dirname(__DIR__, 3) . '/tools/profile.php', 'nonexistent', '--stdout']);

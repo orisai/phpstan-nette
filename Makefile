@@ -16,11 +16,13 @@ PROFILE ?=
 ifeq ($(PROFILE),)
 VENDOR_DIR=vendor
 PROFILE_ENV=
+TESTS=
 PHPCS_CONFIG=tools/phpcs.xml
 PHPCS_PREPARE=true
 else
 VENDOR_DIR=vendor-$(PROFILE)
 PROFILE_ENV=COMPOSER=composer.$(PROFILE).json COMPOSER_VENDOR_DIR=$(VENDOR_DIR)
+TESTS=$$($(PRE_PHP) tools/profile.php $(PROFILE) --tests)
 PHPCS_CONFIG=var/tools/PHP_CodeSniffer/phpcs.$(PROFILE).xml
 PHPCS_PREPARE=sed -e 's\#\./\.\./vendor/\#$(CURDIR)/$(VENDOR_DIR)/\#g' -e 's\#\./\.\.\#$(CURDIR)\#g' tools/phpcs.xml > $(PHPCS_CONFIG)
 endif
@@ -86,9 +88,9 @@ phpstan-baseline: ## Add PHPStan errors to baseline
 ## Tests
 
 .PHONY: tests
-tests: ## Run all tests
+tests: ## Run all tests, with a version profile the suite it names: make tests [PROFILE=<name>] [ARGS=<path>|ARGS=--testsuite=all]
 	mkdir -p var/tools/PHPUnit var/tests
-	$(PROFILE_ENV) $(PRE_PHP) tools/tests/run.php "$(VENDOR_DIR)/phpstan/phpstan/phpstan.phar" env $(PRE_PHP) $(PHPUNIT_COMMAND) --no-test-tokens $(ARGS)
+	$(PROFILE_ENV) $(PRE_PHP) tools/tests/run.php "$(VENDOR_DIR)/phpstan/phpstan/phpstan.phar" env $(PRE_PHP) $(PHPUNIT_COMMAND) --no-test-tokens $(TESTS) $(ARGS)
 
 tests-releases: ## Check that no installed dependency is newer than the newest release checked in docs/internals/supported-versions.md: make tests-releases [PROFILE=<name>]
 	make tests ARGS="tests/Releases $(ARGS)"

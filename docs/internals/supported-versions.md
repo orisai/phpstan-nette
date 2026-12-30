@@ -83,6 +83,9 @@ of the template factory variables, read from the factory's own declaration), `tr
 Latte's generated code, part of the Latte shapes). nette/http and nette/security behaviour is reached only through
 nette/application and nette/forms, whose rows cover it.
 
+The full suite runs on the newest versions; a profile of an older line, or of the lowest release of the newest line
+(`latte31-lowest`), runs the [version-relevant tests](testing.md#what-each-profile-runs).
+
 A profile testing a release with a security advisory (the lowest supported one, or one of a line whose fixed releases
 need a newer PHP or a newer line) names exactly that advisory with its reason in `audit-ignore`;
 `tools/profile.php` writes it to `config.audit.ignore` of the profile's composer file, so Composer, which leaves out a

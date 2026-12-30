@@ -19,6 +19,69 @@
 		<testsuite name="integration">
 			<directory>../tests/Integration</directory>
 		</testsuite>
+		<!-- What depends on the installed version of a supported package, run by the version profiles. -->
+		<testsuite name="versions">
+			<directory>../tests/Corpus</directory>
+			<directory>../tests/Integration/Configuration</directory>
+			<directory>../tests/Integration/Forms/Parity</directory>
+			<directory>../tests/Integration/Latte</directory>
+			<directory>../tests/Integration/LatteComponent</directory>
+			<directory>../tests/Integration/LatteForms</directory>
+			<directory>../tests/Integration/LatteLink</directory>
+			<directory>../tests/Integration/Link</directory>
+			<directory>../tests/Unit/Configuration</directory>
+			<directory>../tests/Unit/Latte</directory>
+			<directory>../tests/Unit/LatteComponent</directory>
+			<directory>../tests/Unit/LatteForms</directory>
+			<directory>../tests/Unit/LatteLink</directory>
+			<directory>../tests/Unit/Link</directory>
+			<directory>../tests/Unit/NetteTracing</directory>
+			<file>../tests/Integration/Component/Adds/ComponentAddsRuntimeParityTest.php</file>
+			<file>../tests/Integration/Component/Adds/NetteDataGettersParityTest.php</file>
+			<file>../tests/Integration/Component/MultiplierRowChecksSpawnTest.php</file>
+			<file>../tests/Integration/Component/MultiplierRowReadsSpawnTest.php</file>
+			<file>../tests/Integration/Component/Tree/ComponentReadInTemplateSpawnTest.php</file>
+			<file>../tests/Integration/Component/Tree/ComponentTreeRuntimeParityTest.php</file>
+			<file>../tests/Integration/DeadCode/PersistentParametersParityTest.php</file>
+			<file>../tests/Integration/Dic/ContainerRuntimeParityTest.php</file>
+			<file>../tests/Integration/Dic/Inject/InjectMembersParityTest.php</file>
+			<file>../tests/Integration/Dic/Inject/InjectionRuntimeParityTest.php</file>
+			<file>../tests/Integration/Forms/Inference/FormInstanceExistenceSpawnTest.php</file>
+			<file>../tests/Integration/Forms/Inference/InferenceDynamicFormSnapshotTest.php</file>
+			<file>../tests/Integration/Forms/MatrixAssertTest.php</file>
+			<file>../tests/Integration/Forms/Narrowing/FormReadNarrowingTest.php</file>
+			<file>../tests/Integration/Forms/Narrowing/TracedShapeCostTest.php</file>
+			<file>../tests/Integration/Tracing/Includes/IncludeResolverSpawnTest.php</file>
+			<file>../tests/Unit/Component/Adds/TypedAddsParityTest.php</file>
+			<file>../tests/Unit/Component/Attachment/ComponentModelApiFreshnessTest.php</file>
+			<file>../tests/Unit/Component/ClosedProjectExistenceTest.php</file>
+			<file>../tests/Unit/Component/GetComponentsArgumentsRuleTest.php</file>
+			<file>../tests/Unit/Component/Model/FormFactoriesFreshnessTest.php</file>
+			<file>../tests/Unit/Component/Model/FormFactoriesParityTest.php</file>
+			<file>../tests/Unit/Component/Shape/ExistenceGuardRuntimeParityTest.php</file>
+			<file>../tests/Unit/Dic/DeadCode/ContainerUsageExtractorTest.php</file>
+			<file>../tests/Unit/Dic/Metadata/ContainerMetadataFactoryTest.php</file>
+			<file>../tests/Unit/Dic/Metadata/ContainerMetadataTest.php</file>
+			<file>../tests/Unit/Dic/Metadata/MultiContainerRegistryTest.php</file>
+			<file>../tests/Unit/Dic/Type/DicTypeInferenceTest.php</file>
+			<file>../tests/Unit/Forms/Component/ComponentBailoutsDumpTypeTest.php</file>
+			<file>../tests/Unit/Forms/Component/ComponentDumpTypeTest.php</file>
+			<file>../tests/Unit/Forms/Component/ComponentFormsDisabledDumpTypeTest.php</file>
+			<file>../tests/Unit/Forms/Component/ComponentTypeInferenceTest.php</file>
+			<file>../tests/Unit/Forms/Component/FormCloneVendorTest.php</file>
+			<file>../tests/Unit/Forms/Component/ReplicatorRowsTypeTest.php</file>
+			<file>../tests/Unit/Forms/Inference/InferenceChoicePartKeyRuleTest.php</file>
+			<file>../tests/Unit/Forms/Inference/InferenceFormAddsShapeTest.php</file>
+			<file>../tests/Unit/Forms/Inference/InferenceFormValuesAssertRuleTest.php</file>
+			<file>../tests/Unit/Forms/Inference/InferenceKillSwitchTest.php</file>
+			<file>../tests/Unit/Forms/Inference/InferenceMappedTypeRuleTest.php</file>
+			<file>../tests/Unit/Forms/Inference/InferenceTypeInferenceTest.php</file>
+			<file>../tests/Unit/Forms/Inference/InferenceWriteRuleTest.php</file>
+			<file>../tests/Unit/Forms/VendorCatalogFreshnessTest.php</file>
+			<file>../tests/Unit/Support/SupportedVersionsTest.php</file>
+			<file>../tests/Unit/Toolkit/InstalledVersionsGuardTest.php</file>
+			<file>../tests/Unit/Toolkit/ScratchProjectVendorTest.php</file>
+		</testsuite>
 		<testsuite name="all">
 			<directory>../tests</directory>
 			<exclude>../tests/Unit/Tools/Fixtures</exclude>

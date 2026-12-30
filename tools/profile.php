@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php declare(strict_types = 1);
 
-// Usage: tools/profile.php <name> [--flags|--stdout]
+// Usage: tools/profile.php <name> [--flags|--stdout|--tests]
 
 $root = dirname(__DIR__);
 $name = $argv[1] ?? '';
@@ -12,8 +12,8 @@ $fail = static function (string $message): void {
 	exit(1);
 };
 
-if ($mode !== null && $mode !== '--flags' && $mode !== '--stdout') {
-	$fail(sprintf('Unknown mode "%s", expected --flags or --stdout.', $mode));
+if (!in_array($mode, [null, '--flags', '--stdout', '--tests'], true)) {
+	$fail(sprintf('Unknown mode "%s", expected --flags, --stdout or --tests.', $mode));
 }
 
 $profileFile = $root . '/tools/profiles/' . $name . '.json';
@@ -32,6 +32,12 @@ $decode = static function (string $file) use ($fail): array {
 };
 
 $profile = $decode($profileFile);
+
+if ($mode === '--tests') {
+	echo isset($profile['testsuite']) ? '--testsuite=' . $profile['testsuite'] : '', "\n";
+	exit(0);
+}
+
 $ignored = $profile['ignore-platform-req'] ?? [];
 $updateFlags = $profile['update-flags'] ?? [];
 

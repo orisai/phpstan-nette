@@ -209,7 +209,7 @@ per template with a committed manifest, so any change in what compiles is a visi
   key); this misattributes when a later `setLoader()` lacks the key or another engine variable renders it; sibling
   entries stay `null`.
 - **Manifest.** `tests/Corpus/manifest.<profile>.json` (`default` for the primary set in `vendor/`, and `latte2`,
-  `latte2-nette32`, `latte30`; the test takes the profile from `COMPOSER_VENDOR_DIR`) holds a header with the pretty
+  `latte2-nette32`, `latte30`, `latte31-lowest`; the test takes the profile from `COMPOSER_VENDOR_DIR`) holds a header with the pretty
   versions of latte/latte, nette/application and nette/forms it was produced on, and per template `"analysed"`,
   `"compileError"` (an `orisai.nette.latte.parseError` on the file) or `{"expectedFail": "<reason>"}` (a compile error
   the analysis accepts, the reason kept across regenerations). The test fails on any `orisai.nette.latte.internalError`
@@ -241,10 +241,11 @@ When a new Latte line or forms bridge shape appears:
 1. `ShapeFamily`: a line constant, `detect()`, `supports()`, `all()` and `lineMarkerPattern()`.
 2. `composer.json`: lift the `latte/latte` conflict to the next unsupported line.
 3. `LatteConfigurationCheck`: the supported-version message and the version-pair rows for the bridges the line needs.
-4. A profile (`tools/profiles/<name>.json`), a version group in `InstalledVersionsGuard`, the CI rows
+4. A profile (`tools/profiles/<name>.json`, limited to the [version-relevant
+   tests](testing.md#what-each-profile-runs)), a version group in `InstalledVersionsGuard`, the CI rows
    (`tests-profile`, `static-analysis-profile`, `corpus`), a harvested and reviewed `tests/Corpus/manifest.<name>.json`.
    When the new line becomes the newest, the primary set moves to it: the previous primary set becomes a profile and
-   the manifests are re-keyed.
+   the manifests are re-keyed. The lowest release of the newest line has a profile of its own (`latte31-lowest`).
 5. Compile the fixtures on the new line and diff the raw snapshots against the previous line's; every new shape gets a
    `FamilyPatterns` table (`FamilyCoverageTest` lists the missing ones), `DeclarationInjector` and `LineMapper` follow
    a new method layout or marker, and the processed snapshots must come out equal to the other lines'.

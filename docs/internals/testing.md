@@ -119,8 +119,9 @@ The primary set is the newest one `composer.json` allows: `make update` (a plain
 `vendor/`; the CI `coding-standard`, `static-analysis` and `tests` jobs install it the same way. The other supported
 sets are profiles in `tools/profiles/<name>.json`, each a set of constraint overrides (`require`, `require-dev`),
 Composer update flags (`update-flags`), ignored platform requirements (`ignore-platform-req`), ignored security
-advisories (`audit-ignore`, [supported-versions.md](supported-versions.md#versions)) and a PHP ceiling
-(`php-ceiling`). Each profile runs in CI on its highest compatible PHP:
+advisories (`audit-ignore`, [supported-versions.md](supported-versions.md#versions)), a PHP ceiling
+(`php-ceiling`) and the PHPUnit suite its tests are limited to (`testsuite`). Each profile runs in CI on its highest
+compatible PHP:
 
 | Profile          | Installs                                                                   | component-model | dead-code-detector | PHP (CI) |
 |------------------|----------------------------------------------------------------------------|-----------------|--------------------|----------|
@@ -130,13 +131,18 @@ advisories (`audit-ignore`, [supported-versions.md](supported-versions.md#versio
 | `latte2`         | Latte 2.11, nette/application and nette/forms 3.1, forms-replicator 2      | 3.0             | 1.x                | 8.3      |
 | `latte2-nette32` | Latte 2.11, nette/application 3.2, nette/forms 3.2                         | 3.2             | 1.x                | 8.3      |
 | `latte30`        | Latte 3.0, nette/application 3.2, nette/forms 3.2                          | 3.2             | 1.x                | 8.4      |
+| `latte31-lowest` | Latte 3.1.4 (the lowest of the line), nette/application and forms 3.3.0    | 4.0             | 1.x                | 8.4      |
 | `php-next`       | the primary set on the PHPs above orisai/coding-standard's 8.4 ceiling     | 4.0             | 1.x                | 8.5, 8.6 |
 | `default-8.3`    | the primary set resolved on PHP 8.3, for the coverage record only          | 4.0             | 1.x                | 8.3      |
 
-- nette/component-model 4 needs nette/application and nette/forms 3.3 and PHP 8.3, so only the primary set installs
-  it; shipmonk/dead-code-detector 1.x needs PHP 8.1, so `lowest` and `php74` keep 0.15. Code which differs between the
+- nette/component-model 4 needs nette/application and nette/forms 3.3 and PHP 8.3, so only the primary set and
+  `latte31-lowest` install it; shipmonk/dead-code-detector 1.x needs PHP 8.1, so `lowest` and `php74` keep 0.15. Code which differs between the
   component-model majors reads the installed declaration (`ComponentModelAccessDynamicReturnTypeExtension`);
   `DicUsageProvider` uses only API both detector majors share.
+- `latte31-lowest` pins Latte by `update-flags` (`--with=latte/latte:3.1.4`), as a profile's constraint is always
+  `~<line>.<patch>`; the later releases of nette/application and nette/forms 3.3 refuse that Latte, so Composer picks
+  3.3.0. A release generating other code than the newest of its line has its snapshots in `latte<release>/` beside
+  those of the line, only the files that differ.
 - Latte 3.0 with nette/application and nette/forms 3.1 is allowed by the guard but not covered by CI.
 - `lowest` resolves the floors `composer.json` declares, which are the lowest versions the suite passes on: raise a
   floor rather than let the `lowest` suite fail. The `nikic/php-parser` floor (require-dev) follows the php-parser the
@@ -144,7 +150,7 @@ advisories (`audit-ignore`, [supported-versions.md](supported-versions.md#versio
 - The floors of the development tools (PHPUnit, paratest, the coding standard, phpat, the PHPStan extensions that
   analyse this repository, the Composer plugins) follow the newest version every profile's PHP installs, as a tool's
   floor promises nothing to users; the supported libraries keep their real floors.
-- The primary set, `latte2-nette32` and `latte30` install kdyby/forms-replicator 3.
+- The primary set, `latte2-nette32`, `latte30` and `latte31-lowest` install kdyby/forms-replicator 3.
 - ublaboo/datagrid 7 needs nette/application 3.2 and PHP 8.1, so `lowest`, `php74` and `latte2` install 6.10, the
   other sets 7.
 - The Latte 2 sets cap at PHP 8.3 (Latte 2.11.7, nette/forms 3.1.15 and nette/utils 3.2 do): their `php-ceiling` is
@@ -157,6 +163,22 @@ advisories (`audit-ignore`, [supported-versions.md](supported-versions.md#versio
   which would otherwise load `vendor/`, and `ScratchProject` hands spawned analyses the profile's
   `composer.<profile>.json` (`VendorDirectory::composerFile()`), so PHPStan reflects vendor classes from the profile's
   vendor directory.
+
+### What each profile runs
+
+Version profiles run the version-relevant tests; the full suite runs on the newest versions. A profile that exists for
+an older line or release of one dependency (`latte2`, `latte2-nette32`, `latte30`, `latte31-lowest`) names the suite
+`versions` of `tools/phpunit.xml`; the primary set, `lowest`, `php74` and `php-next` run everything. In the suite are:
+
+- the tests of the code that reads the installed version or its generated code: templates (compilation,
+  post-processing, bridge, snapshots, corpus), their forms, components and links, links and the configuration guard;
+- the parity and freshness tests comparing a model with the installed nette packages;
+- every other test which reads an installed version or carries a version group (`VersionSuiteTest` fails on one
+  missing in the suite), and those asserting findings in templates.
+
+A test of another area whose outcome depends on an installed version belongs to the suite: add its file.
+`make tests PROFILE=<name>` runs the suite, `ARGS=<path>` that path whatever its suite, `ARGS=--testsuite=all`
+everything.
 
 Version groups gate tests at runtime (`VersionGroupGate`, `InstalledVersionsGuard::GROUPS`): `latte2`, `latte3`,
 `latte30`, `latte31`, `nette32`, `nette33`, `componentModel3`, `componentModel4`. A test carrying a group is skipped,
@@ -191,7 +213,7 @@ PHPStan, and `make phpstan PROFILE=lowest` refuses to run.
   a shared `tmpDir` breaks the next warm run of every other set.
 
 CI runs cs, phpstan and the tests on the primary set, phpstan on `latte2`, `latte2-nette32` and `latte30`, the tests on
-every profile (`php74` is the one profile running the newest PHPStan on PHP 7.4, where
+every profile ([limited](#what-each-profile-runs) on the version profiles; `php74` is the one profile running the newest PHPStan on PHP 7.4, where
 `MetaPhaseStubReflectionSpawnTest` pins the runtime-stub guard; elsewhere it skips visibly), the corpus gate per profile
 ([latte-versions.md](latte-versions.md)) and `make lint`.
 
@@ -228,7 +250,7 @@ make corpus-manifest PROFILE=latte2 PRE_PHP="XDEBUG_MODE=off php8.4"
 make smoke-app APP=<dir> PRE_PHP="XDEBUG_MODE=off php8.4"
 ```
 
-The primary set and `latte30` run on PHP 8.4, `lowest` and `php74` on PHP 7.4, the Latte 2 profiles on PHP 8.3 or on
+The primary set, `latte30` and `latte31-lowest` run on PHP 8.4, `lowest` and `php74` on PHP 7.4, the Latte 2 profiles on PHP 8.3 or on
 8.4 with the php platform requirement ignored, `php-next` on 8.5.
 
 Most of a run's time is the start of the spawned PHPStan processes: loading the phar, compiling the container, reading
@@ -481,8 +503,8 @@ variables unset (`CLAUDECODE`, `AI_AGENT`):
 - `tooling` (`make tests-tooling`, the shell tests of this tooling) and `shellcheck`;
 - `cs` on PHP 8.4, `lint` (`php7.4 -l` over `src/`) and `lint-8.5`;
 - `phpstan` and `phpstan-<profile>` for `latte2`, `latte2-nette32`, `latte30`, on PHP 8.4;
-- `tests` and `tests-<profile>` for `latte2`, `latte2-nette32`, `latte30` on PHP 8.4, `php74` and `lowest` on PHP 7.4,
-  `php-next` on PHP 8.5.
+- `tests` and `tests-<profile>` for `latte2`, `latte2-nette32`, `latte30`, `latte31-lowest` on PHP 8.4, `php74` and
+  `lowest` on PHP 7.4, `php-next` on PHP 8.5.
 
 The profiles must be installed (`make profile`). CI runs more: lint and `php-next` on PHP 8.6, the primary tests on PHP
 8.3, the Latte 2 profiles' static analysis on PHP 8.3, the [text rules](text-rules.md) and the corpus jobs, which
