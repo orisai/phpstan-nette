@@ -6,6 +6,9 @@ use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\ValueId;
 use PhpParser\Node\Expr\CallLike;
 use function array_keys;
+use function count;
+use function implode;
+use function sha1;
 use function spl_object_id;
 
 /**
@@ -28,6 +31,9 @@ final class ComponentAdds
 
 	/** @var array<string, true> */
 	private array $unfollowed = [];
+
+	/** @var array<string, non-empty-list<string>> */
+	private array $oneOf = [];
 
 	private bool $standingIn = false;
 
@@ -75,9 +81,28 @@ final class ComponentAdds
 		return $this->standingIn;
 	}
 
+	/**
+	 * One object for the children of several containers a read may give, which only what is added to it tells apart.
+	 *
+	 * @param non-empty-list<string> $children by their childId()
+	 */
+	public function oneOfUnfollowed(array $children): string
+	{
+		if (count($children) === 1) {
+			return $children[0];
+		}
+
+		$id = ComponentTree::childId('one of ' . sha1(implode("\0", $children)), null) ?? $children[0];
+		$this->oneOf[$id] = $children;
+
+		return $id;
+	}
+
 	public function addToUnfollowed(string $child): void
 	{
-		$this->unfollowed[$child] = true;
+		foreach ($this->oneOf[$child] ?? [$child] as $one) {
+			$this->unfollowed[$one] = true;
+		}
 	}
 
 	/**
