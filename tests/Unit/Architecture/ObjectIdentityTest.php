@@ -165,6 +165,7 @@ final class ObjectIdentityTest extends BaseTestCase
 			'Forms/Graph/FunctionNodes.php' => ['visit' => 'b'],
 			'Forms/Graph/PropertyFormAccess.php' => ['onlyReadsProperty' => 'cccc'],
 			'Forms/Index/RegistrationRecognizer.php' => [
+				'componentGetters' => 'b',
 				'eventReceiverRoot' => 'c',
 				'returnedVariableNamesOf' => 'b',
 			],

@@ -44,6 +44,8 @@ final class ComponentTreeParityTest extends BaseTestCase
 		'Doubles/Component/Access/App/SmallOrderControl.php:13:form-mine' => 'TextInput ->  maybe',
 		// A child the reading method assigns itself: the class-level answer sees no add before the read.
 		'Doubles/Component/Tracing/NamedChildrenFixture.php:28:held' => 'Nette\\Application\\UI\\Control ->  maybe',
+		// A child only a scope line of the class allows other code to add: the class-level answer reads no line.
+		'Integration/Forms/Inference/Fixtures/NestedOutsideAdds/TaggedControl.php:23:form-in-tagged' => 'TextInput ->  maybe',
 		// A component of the class an override of offsetGet() declares, and its child: the tree knows the factory's.
 		'Unit/Component/OverriddenReads/ConditionalReadControl.php:32:grid' => '~Unit\\Component\\OverriddenReads\\HoldingControl -> ~Unit\\Component\\OverriddenReads\\InnerControl happens',
 		'Unit/Component/OverriddenReads/ConditionalReadControl.php:32:grid-held' => '~Unit\\Component\\OverriddenReads\\InnerControl ->  maybe',

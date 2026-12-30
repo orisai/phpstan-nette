@@ -442,11 +442,38 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
+	 * Whether the component above an add may be a form: false where the factory of the class making it declares another
+	 * component, such as the control holding the form.
+	 */
+	private function mayMutateForm(RegistrationFact $fact): bool
+	{
+		$factory = 'createComponent' . ucfirst($fact->getMutatedComponent());
+		if (
+			$fact->getOwnerScope() !== RegistrationFact::OWNER_SELF
+			|| !$this->reflectionProvider->hasClass($fact->getMutatingClass())
+			|| !$this->reflectionProvider->getClass($fact->getMutatingClass())->hasNativeMethod($factory)
+		) {
+			return true;
+		}
+
+		$type = $this->reflectionProvider->getClass($fact->getMutatingClass())
+			->getNativeMethod($factory)
+			->getVariants()[0]
+			->getReturnType();
+
+		return !(new ObjectType(Container::class))->isSuperTypeOf($type)->no();
+	}
+
+	/**
 	 * Whether a form certainly asks for the site: one of the class making it, one a scope does not close to it. What a
 	 * form of an unknown owner asks for is computed when it asks.
 	 */
 	private function isAskedAhead(RegistrationFact $fact): bool
 	{
+		if ($fact->getBelow() !== [] && !$this->mayMutateForm($fact)) {
+			return false;
+		}
+
 		if ($this->tracesOutside || $fact->getOwnerScope() === RegistrationFact::OWNER_SELF) {
 			return true;
 		}

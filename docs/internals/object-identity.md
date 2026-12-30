@@ -59,7 +59,7 @@ table below and in the test.
 | `Component/Tree/HandlerSenders::compute` ×2 | expression | one call | c |
 | `Dic/DeadCode/ContainerUsageVisitor::enterNode`, `recordGhostInitializer` | closure | one traversal | b: the statements traversed |
 | `Forms/Component/ContainerModel::returnsVariable`; `Forms/Graph/ContainerRegistrationDetector::branchInnerNodeIds`, `registrations` ×2; `Forms/Graph/PropertyFormAccess::onlyReadsProperty` ×4; `Forms/Index/RegistrationRecognizer::eventReceiverRoot` | nodes | one call | c |
-| `Forms/Graph/FunctionNodes::visit`, `Forms/Index/RegistrationRecognizer::returnedVariableNamesOf` | nodes of a body | the `FunctionNodes` | b: the body, held by the `ClosureScope` caller for its call, by `RegistrationRecognizer` next to its last `FunctionNodes` |
+| `Forms/Graph/FunctionNodes::visit`, `Forms/Index/RegistrationRecognizer::componentGetters`, `returnedVariableNamesOf` | nodes of a body | the `FunctionNodes` | b: the body, held by the `ClosureScope` caller for its call, by `RegistrationRecognizer` next to its last `FunctionNodes` |
 | `Forms/Component/ContainerModel::nodesInMethodBody` | method | process, cleared on a file change | a: the entry keeps the method |
 | `Forms/Inference/EventContextLocator::*` ×3, `Forms/Rule/Effects/Selection::handlers` ×2 | closure | the body's attribute | b: the body |
 | `Forms/Rule/Effects/Selection::changes`, `handlers` ×2, `removedNames` ×2, `variables`, `writes` | nodes | one call | c (`variables` sorts by position after) |

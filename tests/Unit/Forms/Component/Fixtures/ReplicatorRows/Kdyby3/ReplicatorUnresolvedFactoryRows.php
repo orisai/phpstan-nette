@@ -47,21 +47,21 @@ final class ReplicatorUnresolvedFactoryRows extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']['rows']); // => array<int|string, Nette\Forms\Container{…+unknown(unresolved_row_factory)}>
-		dumpType( // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
+		dumpType($this['form']['rows']); // => array<int|string, Nette\Forms\Container{name?: string, …+unknown(unresolved_row_factory)}>
+		dumpType( // => Nette\Forms\Container{name?: string, …+unknown(unresolved_row_factory)}
 			$this['form']['rows'][0],
 		);
-		dumpType( // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
+		dumpType( // => Nette\Forms\Container{name?: string, …+unknown(unresolved_row_factory)}
 			$this['form']['rows']['anything'],
 		);
 		$row = $this['form']['rows'][0];
 		$name = $row['name']; // !! Form component 'name' may not exist.
-		dumpType($name); // => Nette\ComponentModel\IComponent
+		dumpType($name); // => Nette\Forms\Controls\TextInput
 		dumpType( // => Nette\Forms\Controls\TextInput
 			$this['form']['rows'][0]->addText('name'),
 		);
 		foreach ($this['form']['rows']->getContainers() as $row) {
-			dumpType($row); // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
+			dumpType($row); // => Nette\Forms\Container{name?: string, …+unknown(unresolved_row_factory)}
 		}
 
 		dumpType( // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
