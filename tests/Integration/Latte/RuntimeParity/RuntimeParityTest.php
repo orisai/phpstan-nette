@@ -6,6 +6,7 @@ use DateTimeImmutable;
 use Latte\Engine;
 use Latte\Loaders\StringLoader;
 use Latte\Sandbox\SecurityPolicy;
+use LogicException;
 use Nette\Utils\FileSystem;
 use ReflectionMethod;
 use ReflectionNamedType;
@@ -224,6 +225,11 @@ final class RuntimeParityTest extends BaseTestCase
 		// Engine::createTemplate() throws LogicException without one); renderSet() sets
 		// SecurityPolicy::createSafePolicy() unconditionally, a no-op for the non-sandboxed probes
 		// since Compiler::setPolicy() only consults it when the engine is actually sandboxed.
+		if (InstalledVersionsGuard::satisfies('latte/latte', '>=2.11.8 <3.0')) {
+			$this->expectException(LogicException::class);
+			$this->expectExceptionMessage('Sandbox is disabled');
+		}
+
 		self::assertSame(
 			'no|seen',
 			$this->renderSet(

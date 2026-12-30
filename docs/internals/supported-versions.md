@@ -438,6 +438,8 @@ What a version does that the library follows, by package. A fact names the test 
 - 3.0.29, 3.1.12: a filter, function, constant or argument name that is no PHP name and a second `type` attribute in one
   `<script>` are `CompileException`s, reported as `parseError`; `noCheck` is an alias of `nocheck`; the sandbox changes
   are not modelled.
+- 3.0.29: a first-class callable of a mis-cased function compiles, so it is reported as `functionCaseMismatch`; before, it
+  failed Latte's pass and was a `parseError` (`CaseSensitiveNamesSpawnTest`).
 - 2.11.8: `{sandbox}` and `Engine::setSandboxMode()` throw at runtime; the compiled code is that of 2.11.7.
 
 The Latte bridges of nette/application, nette/forms and nette/caching produce generated code too; they are reviewed

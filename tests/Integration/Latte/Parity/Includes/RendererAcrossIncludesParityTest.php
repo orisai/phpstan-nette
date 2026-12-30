@@ -6,6 +6,7 @@ use Generator;
 use Latte\Engine;
 use Latte\Loaders\StringLoader;
 use Latte\Sandbox\SecurityPolicy;
+use LogicException;
 use Nette\Application\UI\Control;
 use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 use Nette\Bridges\ApplicationLatte\LatteFactory;
@@ -15,6 +16,7 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\Latte3\UiLatteFactory;
 use function assert;
+use function strpos;
 use function trim;
 
 /**
@@ -31,6 +33,11 @@ final class RendererAcrossIncludesParityTest extends BaseTestCase
 	 */
 	public function testTheRendererCrosses(string $source, string $partial, string $expected): void
 	{
+		if (strpos($source, '{sandbox') === 0 && InstalledVersionsGuard::satisfies('latte/latte', '>=2.11.8 <3.0')) {
+			$this->expectException(LogicException::class);
+			$this->expectExceptionMessage('Sandbox is disabled');
+		}
+
 		self::assertSame($expected, $this->render(['main' => $source, 'part.latte' => $partial]));
 	}
 

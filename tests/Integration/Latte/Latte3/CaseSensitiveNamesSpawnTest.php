@@ -58,7 +58,7 @@ final class CaseSensitiveNamesSpawnTest extends BaseTestCase
 		);
 	}
 
-	/** A mis-cased first-class callable is the template's parse error on Latte 3.0, never an internal error. */
+	/** A mis-cased first-class callable is the template's parse error before Latte 3.0.29, never an internal error. */
 	public function testMisCasedFirstClassCallableIsNoInternalError(): void
 	{
 		$this->project->write('src/callable.latte', "{var \$f = LengthOf(...)}\n");
@@ -67,7 +67,7 @@ final class CaseSensitiveNamesSpawnTest extends BaseTestCase
 		self::assertNotNull($latteDir);
 
 		$errors = $this->analyse();
-		if (InstalledVersionsGuard::latteLine() === '3.0') {
+		if (InstalledVersionsGuard::satisfies('latte/latte', '<3.0.29')) {
 			self::assertSame(
 				[
 					"1 orisai.nette.latte.parseError Thrown exception 'Latte\\Compiler\\Nodes\\Php\\Expression\\AuxiliaryNode::__construct(): "
@@ -80,9 +80,12 @@ final class CaseSensitiveNamesSpawnTest extends BaseTestCase
 			return;
 		}
 
+		$tip = InstalledVersionsGuard::latteLine() === '3.0'
+			? 'Latte 3.0 resolves it with a warning, Latte 3.1 does not resolve it.'
+			: 'Latte 3 resolves function names case-sensitively.';
 		self::assertSame(
 			[
-				"1 orisai.nette.latte.functionCaseMismatch Latte function 'LengthOf' differs in case from the registered 'lengthOf'. | Latte 3 resolves function names case-sensitively.",
+				"1 orisai.nette.latte.functionCaseMismatch Latte function 'LengthOf' differs in case from the registered 'lengthOf'. | $tip",
 			],
 			$errors,
 		);

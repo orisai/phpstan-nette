@@ -71,7 +71,11 @@ final class FormAcrossIncludesParityTest extends BaseTestCase
 				['name'],
 			];
 
-			yield "a sandbox, $where" => ["$open{sandbox 'part.latte'}$close", $body, ['name']];
+			yield "a sandbox, $where" => [
+				"$open{sandbox 'part.latte'}$close",
+				$body,
+				[InstalledVersionsGuard::satisfies('latte/latte', '>=2.11.8 <3.0') ? 'error' : 'name'],
+			];
 		}
 
 		yield 'a layout' => ["{layout 'part.latte'}{block b}{/block}", self::OPENS, ['name']];
