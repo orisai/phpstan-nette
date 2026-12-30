@@ -12,3 +12,7 @@
 <script type="text/html">{include 'part.latte'|noescape}</script>
 <title>{include 'part.latte'|noescape}</title>
 {include 'part.latte'|upper}
+<iframe srcdoc="{$text|noescape}"></iframe><iframe srcdoc="{$text . 'a'|noescape}"></iframe>
+<svg><style>{$text|noescape}</style><script>{$text|noescape}</script></svg>
+<p title="{(string) $text}"></p>
+<iframe srcdoc="{(string) $text|noescape}"></iframe>

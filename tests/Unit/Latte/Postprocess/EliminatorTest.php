@@ -381,6 +381,26 @@ final class EliminatorTest extends BaseTestCase
 		self::assertStringContainsString($cast ? 'echo $x;' : '::convertHtmlToRawText($x)', $php);
 	}
 
+	/**
+	 * @group latte31
+	 */
+	public function testOnlyTheCastsTheTemplateWritesAreKept(): void
+	{
+		$generated = $this->process(
+			"{varType string \$x}\n<iframe srcdoc=\"{\$x|noescape}\"></iframe><iframe srcdoc=\"{\$x . 'a'|noescape}\"></iframe>"
+			. "<svg><style>{\$x|noescape}</style><script>{\$x|noescape}</script></svg><title>{\$x|noescape}</title>\n",
+		);
+		$written = $this->process(
+			"{varType string \$x}\n<p title=\"{(string) \$x}\"><p title=\"{(string) (\$x . 'a')}\"><title>{(string) \$x}</title>"
+			. '<iframe srcdoc="{(string) $x|noescape}"></iframe><svg><style>{(string) $x|noescape}</style></svg>'
+			. "<p title=\"a {(string) \$x}\" style=\"color: {(string) \$x}\">\n",
+		);
+
+		self::assertStringNotContainsString('(string)', $generated);
+		self::assertStringContainsString("echo \$x . 'a';", $generated);
+		self::assertSame(7, substr_count($written, '(string)'));
+	}
+
 	public function testContentFilterOfAnIncludeTakesStrings(): void
 	{
 		$php = $this->process("{include 'part.latte'|upper}\n");

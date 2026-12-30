@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Version\Latte3;
 
 use Latte\CompileException;
 use Latte\Compiler\Node;
+use Latte\Compiler\Nodes\Php\Expression\CastNode;
 use Latte\Compiler\Nodes\Php\Expression\FunctionCallNode;
 use Latte\Compiler\Nodes\Php\NameNode;
 use Latte\Compiler\NodeTraverser;
@@ -35,6 +36,7 @@ use function array_shift;
 use function class_exists;
 use function get_class;
 use function get_object_vars;
+use function interface_exists;
 use function is_a;
 use function ksort;
 use function preg_match;
@@ -62,6 +64,9 @@ final class Latte3Compiler
 
 	/** Latte 3.0 only; 3.1 has no FunctionCallableNode. */
 	private const FUNCTION_CALLABLE_NODE = 'Latte\\Compiler\\Nodes\\Php\\Expression\\FunctionCallableNode';
+
+	/** Latte 3.1 only, whose nodes tell their own precedence; 3.0 looks it up by the class of the node. */
+	private const OPERATOR_NODE = 'Latte\\Compiler\\Nodes\\Php\\OperatorNode';
 
 	private const FUNCTION_CASE_MISMATCH_PATTERN = "~^Case mismatch on function name '([^']+)', correct name is '([^']+)'\\.$~";
 
@@ -135,7 +140,7 @@ final class Latte3Compiler
 
 				$line = 1;
 				try {
-					$functionCallLines = self::functionCallLines($node, $line);
+					$functionCallLines = self::prepareTree($node, $line);
 				} catch (Throwable $e) {
 					return ParsedTemplate::failed(new Diagnostic(
 						'orisai.nette.latte.parseError',
@@ -521,29 +526,37 @@ final class Latte3Compiler
 	}
 
 	/**
-	 * Traverses the whole tree, so one Latte cannot traverse throws here.
+	 * Marks the casts the template writes and reads its function calls. The whole tree is traversed, so one Latte cannot
+	 * traverse throws here.
 	 *
 	 * @param int $line set to the line of the last node entered
 	 * @return array<string, list<int>> name as written => lines of every function call and first-class callable, in
 	 *     traversal order, the order Latte 3.0's customFunctionsPass warns of a case mismatch without a line
 	 */
-	private static function functionCallLines(Node $node, int &$line): array
+	private static function prepareTree(Node $node, int &$line): array
 	{
 		$lines = [];
-		(new NodeTraverser())->traverse($node, static function (Node $node) use (&$lines, &$line): void {
+		$marksCasts = interface_exists(self::OPERATOR_NODE);
+		(new NodeTraverser())->traverse($node, static function (Node $node) use (&$lines, &$line, $marksCasts): ?Node {
 			$position = $node->position;
 			$line = $position !== null ? $position->line : $line;
+			if ($node instanceof CastNode) {
+				return $marksCasts ? WrittenCastNode::of($node) : null;
+			}
+
 			if ($node instanceof FunctionCallNode) {
 				$name = $node->name;
 			} elseif (is_a($node, self::FUNCTION_CALLABLE_NODE)) {
 				$name = get_object_vars($node)['name'] ?? null;
 			} else {
-				return;
+				return null;
 			}
 
 			if ($name instanceof NameNode && $position !== null) {
 				$lines[(string) $name][] = $position->line;
 			}
+
+			return null;
 		});
 
 		return $lines;

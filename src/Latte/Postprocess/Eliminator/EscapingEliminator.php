@@ -20,6 +20,7 @@ use function count;
 use function is_string;
 use function strlen;
 use function substr;
+use function trim;
 
 final class EscapingEliminator extends EliminatorVisitor
 {
@@ -27,8 +28,13 @@ final class EscapingEliminator extends EliminatorVisitor
 	/** Escaping and URL-check calls whose first argument is the printed value. */
 	public const ROLE_UNWRAP_VALUE = 'unwrapValue';
 
-	/** |noescape conversions Latte 3.1 may cast the printed value for: the cast goes with the call. */
+	/** Conversions Latte 3.1 may cast the printed value for: the cast goes with the call, one the template writes stays. */
 	public const ROLE_UNWRAP_CAST_VALUE = 'unwrapCastValue';
+
+	/** Printed before a cast the template writes. */
+	public const WRITTEN_CAST_COMMENT = '/* cast of the template */ ';
+
+	private const WRITTEN_CAST_ATTRIBUTE = 'latte.writtenCast';
 
 	/** Whole-attribute formatters of a string-like value: the second argument is the printed value. */
 	public const ROLE_UNWRAP_ATTRIBUTE_VALUE = 'unwrapAttributeValue';
@@ -56,6 +62,27 @@ final class EscapingEliminator extends EliminatorVisitor
 			. '<unwrapCastValue>((string) $value) -> $value; '
 			. 'array-accepting attribute formatters -> Helpers::html*Attribute(value): '
 			. $this->patterns()->describe();
+	}
+
+	/**
+	 * Marks the casts the template writes; the parser gives a comment to the outermost node starting behind it.
+	 *
+	 * @return null
+	 */
+	public function enterNode(Node $node)
+	{
+		$value = $node instanceof Node\Arg ? $node->value : $node;
+		if (!$value instanceof String_) {
+			return null;
+		}
+
+		foreach ($node->getComments() as $comment) {
+			if ($comment->getText() === trim(self::WRITTEN_CAST_COMMENT)) {
+				$value->setAttribute(self::WRITTEN_CAST_ATTRIBUTE, true);
+			}
+		}
+
+		return null;
 	}
 
 	/**
@@ -110,14 +137,15 @@ final class EscapingEliminator extends EliminatorVisitor
 		$method = $node->name->toString();
 		$patterns = $this->patterns();
 
-		if ($patterns->isStaticCall(self::ROLE_UNWRAP_VALUE, $class, $method) && count($node->args) === 1) {
-			return $this->argValue($node, 0);
-		}
-
 		if ($patterns->isStaticCall(self::ROLE_UNWRAP_CAST_VALUE, $class, $method) && count($node->args) === 1) {
 			$value = $this->argValue($node, 0);
+			if ($value instanceof String_ && $value->getAttribute(self::WRITTEN_CAST_ATTRIBUTE) !== true) {
+				return $value->expr;
+			}
+		}
 
-			return $value instanceof String_ ? $value->expr : null;
+		if ($patterns->isStaticCall(self::ROLE_UNWRAP_VALUE, $class, $method) && count($node->args) === 1) {
+			return $this->argValue($node, 0);
 		}
 
 		if ($patterns->isStaticCall(self::ROLE_UNWRAP_ATTRIBUTE_VALUE, $class, $method) && count($node->args) >= 2) {

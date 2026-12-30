@@ -141,7 +141,7 @@ final class FamilyPatterns
 				+ self::calls(self::LATTE_RUNTIME_HELPERS, ['escapeCss', 'escapeICal']),
 			EscapingEliminator::ROLE_UNWRAP_CAST_VALUE => self::calls(
 				self::LATTE_RUNTIME_HTML_HELPERS,
-				['convertHtmlToRcData', 'convertHtmlToRawText'],
+				['convertHtmlToRcData', 'convertHtmlToRawText', 'escapeAttr', 'escapeRcData'],
 			),
 			EscapingEliminator::ROLE_UNWRAP_ATTRIBUTE_VALUE => self::calls(
 				self::LATTE_RUNTIME_HTML_HELPERS,

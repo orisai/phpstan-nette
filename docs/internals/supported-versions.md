@@ -435,6 +435,8 @@ What a version does that the library follows, by package. A fact names the test 
   attributes already written (`usedNames:`): the eliminator drops every named argument.
 - 3.1.12: `|noescape` in `<script>` with data casts the value to a string as `<title>` does since 3.1.8; the cast goes
   with the conversion (`ROLE_UNWRAP_CAST_VALUE`). Without the cast the conversion takes a string only and is kept.
+- 3.1: Latte casts the value of `|noescape` in `srcdoc` and in `<svg>` too, inside `escapeAttr()` and `escapeRcData()`,
+  which also take a cast the template writes: `WrittenCastNode` prints that one behind a comment, so only Latte's goes.
 - 3.1.12: `{include}` hands on `$this->getNamedParameters()` instead of `$this->params`: a positional argument of a
   template no longer reaches the `{parameters}` of the templates it includes, which the analysis never assumed
   (`IncludeSemanticsParityTest`). A numeric name in the parameters of `render()` is dropped too.

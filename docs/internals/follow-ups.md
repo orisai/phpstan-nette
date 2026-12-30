@@ -199,10 +199,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   (`FormReadJudge::addedBefore()` reads `.php` files only), `TemplateAddCollector` in the judgement at the end.
 - **A name in a form one renderer lacks** — `{form edit}{input nmae}` where another renderer has no `edit` is possibly
   missing, though the `{form}` fails there first — the renderers of `MissingFormCollector` in `ReferenceJudge`.
-- **A cast generated for `|noescape` in `srcdoc` and in a `<script>` or `<style>` of `<svg>` (Latte 3.1)** — a string
-  there gives `cast.useless` with the strict rules; `escapeAttr((string) …)` and `escapeRcData((string) …)` also stand
-  for a cast the template wrote itself (`title="{(string) $x}"`), so telling them apart needs the tag's modifiers —
-  start at `EscapingEliminator::ROLE_UNWRAP_CAST_VALUE`.
 - **`{cache}` at level 9 on Latte 3** — the runtime of the tag is read from an untyped provider, so its four calls are
   `method.nonObject` on `mixed` — an eliminator of the tag's shell, keeping the key's expression.
 - **Templates handed to ublaboo/datagrid, what is left** — a bound template's other variables are possibly undefined
