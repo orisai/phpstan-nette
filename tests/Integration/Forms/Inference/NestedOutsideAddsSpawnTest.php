@@ -16,7 +16,8 @@ use function strpos;
 
 /**
  * What a method adds to a container below a form other code built is an add to that form: a read elsewhere may miss it
- * and is never told it does not exist, while the other names stay certain. The comment of each read is its finding.
+ * and is never told it does not exist, while the other names stay certain. What is removed from one row of a replicator
+ * any row may lack. The comment of each read is its finding.
  */
 final class NestedOutsideAddsSpawnTest extends BaseTestCase
 {
@@ -86,6 +87,28 @@ final class NestedOutsideAddsSpawnTest extends BaseTestCase
 		self::assertSame($this->expected('closed'), $this->findings(4, false));
 	}
 
+	public function testAnEditOfTheRemovalReanalysesTheReaders(): void
+	{
+		self::assertSame($this->expected('closed'), $this->findings(4, false));
+		$removing = FileSystem::read(self::FIXTURES . '/RemovedFieldsPresenter.php');
+
+		$this->project->write(
+			'src/RemovedFieldsPresenter.php',
+			str_replace("unset(\$row['stripped'])", "unset(\$row['renamed'])", $removing),
+		);
+		$expected = $this->expected('closed');
+		foreach ($expected['RemovalsPresenter.php'] as $read => $_) {
+			if (strpos($read, "'stripped'") !== false) {
+				$expected['RemovalsPresenter.php'][$read] = strpos($read, 'isset') === false ? 'none' : 'always';
+			}
+		}
+
+		self::assertSame($expected, $this->findings(4, false));
+
+		$this->project->write('src/RemovedFieldsPresenter.php', $removing);
+		self::assertSame($this->expected('closed'), $this->findings(4, false));
+	}
+
 	/**
 	 * @return array<string, array<string, string>> file => read => finding
 	 */
@@ -140,14 +163,23 @@ final class NestedOutsideAddsSpawnTest extends BaseTestCase
 		}
 
 		foreach ($result['messages'] as $message) {
-			if (preg_match("~^Form component '\w+' (does|may) not exist\.~", $message['message'], $match) !== 1) {
+			if (preg_match(
+				"~^Form component '\w+' (?:.* )?(does not exist|may not exist|always exists|never exists)\.~",
+				$message['message'],
+				$match,
+			) !== 1) {
 				continue;
 			}
 
 			$file = basename($message['file']);
 			foreach ($findings[$file] ?? [] as $read => $_) {
 				if ((int) $read === $message['line']) {
-					$findings[$file][$read] = $match[1] === 'does' ? 'missing' : 'possible';
+					$findings[$file][$read] = [
+						'does not exist' => 'missing',
+						'may not exist' => 'possible',
+						'always exists' => 'always',
+						'never exists' => 'never',
+					][$match[1]];
 
 					continue 2;
 				}

@@ -891,7 +891,10 @@ the access directly (`via`: the receiver of an `add*` call or the target of an o
   (`TracedFormShapes::openedAt()`), its reads decided by the instance judgement: a computed name (`$form[$name]`), a
   joined one (`$this['form-address']`), an iteration, a hand-over or an element write into the container, and what lies
   below a row or in a row `createOne()` gives, as the row factory belongs to another trace.
-- **Not seen**: an add to a component of `$this` under a computed name (`$this[$name]->addText()`).
+- **Not supported: a component reached under a name that is not constant and then changed**
+  (`$this[$name]->addText('x')`) is not followed, so a read of `x` is "does not exist". Opening every form of the class
+  an `instanceof` guard admits is rejected: the pattern is uncommon, `$name` may be `a` or `a-b`, so whole subtrees
+  would lose their certainty, and renderers walking the tree read components the same way.
 
 **One trace for every form.** What a mutating method adds to components of a name does not depend on the form asking:
 `TracedFormShapes::outsideAdds()` traces the method once and keeps, per component holding a child of that name, the
@@ -1442,13 +1445,17 @@ out of the validation scope of a button that may have submitted, an open shape).
   return type (native, PHPDoc) admits no null, and `offsetExists()` is not overridden. An override that may return null
   is what the check asks, so it is silent, and so is a replicator only a subclass of which creates rows. The field
   below follows the row shape: always, never or silent; `ReadPoint::maybeRemovedBefore()` is always asked for it, as
-  the row shape knows no removal. Silent too: a computed key (`-1` names no row), a joined path, a name an own child has on
+  a removal in another method of the file may come later. Silent too: a computed key (`-1` names no row), a joined path, a name an own child has on
   some paths, a decimal name the own children hold.
 - **What the code adds to one row, any row may have** (`$form['rows'][0]->addText('extra')`, a row read by a computed
   name, given by `createOne()` or iterated): the rows share one shape, so the name is optional in it
   (`FormShapeProjection::withAddsToRows()`, `ReplicatorRowGivenMore`). A row of a name the trace does not know is one
   stand-in object per replicator (`ComponentAdds::standsForUnnamed()`); a container the row factory gave the row is
-  no object of the trace, so an add below it opens that container. A field removed from one row stays in the shape.
+  no object of the trace, so an add below it opens that container.
+- **What the code removes from one row, any row may lack** (`unset($form['rows'][0]['x'])`, `removeComponent()`, a
+  removal in a loop over the rows or from a container below a row): the name is possible in every row, every name for
+  one the trace does not know. The rows are not told apart, as usual code does not know which row it changes
+  (`FormsTraceState::withRemoval()`, `FormShapeProjection::withRemovals()`, `NestedOutsideAddsSpawnTest`).
 - **On a replicator without such an override** (one that adds its rows when attached or told to, as contributte's
   multiplier does) the row is `possiblyNoSuchComponent` until it is checked (`isset()`, `??`, a checked `getComponent('0', false)`, an early
   return, a `try` catching the exception) or created before the read (`createOne('0')`, a write of the child). A row

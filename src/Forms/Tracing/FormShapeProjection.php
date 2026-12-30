@@ -27,6 +27,7 @@ use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use function array_key_exists;
+use function array_keys;
 use function array_pop;
 use function count;
 use function in_array;
@@ -45,6 +46,9 @@ final class FormShapeProjection
 
 	/** Where the stand-in for the rows of a replicator read under a name the trace does not know is allocated. */
 	public const ANY_ROW = 'row of ';
+
+	/** The name of a field removed under a name the trace does not know. */
+	public const ANY_FIELD = '*';
 
 	private const OPEN_REASONS = [
 		self::EXTENSION_ADD => UnknownReason::EXTENSION_METHOD,
@@ -365,6 +369,10 @@ final class FormShapeProjection
 		}
 
 		foreach ($rows as $id => $_) {
+			$row = self::withRemovals($state->getRemovals(), $id, $row);
+		}
+
+		foreach ($rows as $id => $_) {
 			if ($tree->tracks($id)) {
 				$row = self::openedBelow($tree, $id, $row)
 					->withLaterAdds($this->container($state, $id, $row->getClassName(), $depth + 2, true));
@@ -372,6 +380,71 @@ final class FormShapeProjection
 		}
 
 		return $row;
+	}
+
+	/**
+	 * The shape with the fields the code removes from the object, and from the containers below it, possibly absent.
+	 *
+	 * @param array<string, array<string, true>> $removals
+	 */
+	private static function withRemovals(array $removals, string $id, FormShape $shape): FormShape
+	{
+		if ($removals === []) {
+			return $shape;
+		}
+
+		$names = $removals[$id] ?? [];
+		$shape = $names === []
+			? $shape
+			: $shape->withMaybeAbsent(isset($names[self::ANY_FIELD]) ? null : $names);
+		foreach ($shape->getContainers() as $name => $container) {
+			$lacking = $container;
+			foreach ([(string) $name, null] as $one) {
+				$child = ComponentTree::childId($id, $one);
+				$lacking = $child === null ? $lacking : self::withRemovals($removals, $child, $lacking);
+			}
+
+			$shape = $shape->withContainer((string) $name, $lacking);
+		}
+
+		foreach ($shape->getReplicators() as $name => $replicator) {
+			$child = ComponentTree::childId($id, (string) $name);
+			$rows = $child === null ? [] : self::childrenOnTheWay($removals, $child);
+			if ($rows === []) {
+				continue;
+			}
+
+			$row = $replicator->getInner();
+			foreach ($rows as $nested) {
+				$row = self::withRemovals($removals, $nested, $row);
+			}
+
+			$shape = $shape->withReplicator((string) $name, new ReplicatorShape($row, $replicator->getOwn()));
+		}
+
+		return $shape;
+	}
+
+	/**
+	 * The children of the parent the objects are, or are below.
+	 *
+	 * @param array<string, mixed> $objects
+	 * @return list<string>
+	 */
+	private static function childrenOnTheWay(array $objects, string $parent): array
+	{
+		$children = [];
+		foreach ($objects as $id => $_) {
+			while (($child = ComponentTree::childOf($id)) !== null) {
+				if ($child[0] === $parent) {
+					$children[$id] = true;
+				}
+
+				$id = $child[0];
+			}
+		}
+
+		return array_keys($children);
 	}
 
 	/**

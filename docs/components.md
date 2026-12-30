@@ -245,6 +245,8 @@ child after the factory created it.
   has another component-typed parameter or a return of a component type other than a fluent `$this`); a dynamic call
   shows none. A value declared `mixed` is data, never a container: leave the type out, or declare `object` or the class,
   where any object may come.
+- The items of an array property without a documented item type (`private array $items`) may be containers unless every
+  value written to it is known data: document them (`@var array<string>`), or a read elsewhere is only possible.
 - Code of an installed package that does not depend on `nette/component-model` cannot work with components: handing a
   component to it adds nothing.
 - Nette's data getters (a control's `getValue()`, `getValues()`, `getHttpData()`, `Html` and HTTP request getters,
@@ -252,6 +254,8 @@ child after the factory created it.
 - A presenter is the root of the tree, a child of a form is a form control or container, and what `lookup()` finds is
   of the class it looks up. Attaching a presenter as a child, or an application control to something that is no form
   container, is not supported.
+- Changing a component reached under a name that is not constant (`$this[$name]->addText('x')`) is not supported: what
+  it adds is not seen. Reach it under a literal name.
 - Test code counts with `component.adds.fromTests`.
 
 Attachment is traced along the paths of the method holding the call, into the methods, classes and files it calls,

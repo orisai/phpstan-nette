@@ -6,6 +6,7 @@ use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeHolder;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Trace\Compose\ConvergingState;
 use OriPhpstan\Trace\Compose\DomainState;
+use function array_diff_key;
 use function assert;
 
 /**
@@ -20,13 +21,19 @@ final class FormsTraceState implements ConvergingState, ComponentTreeHolder
 	/** @var array<string, FieldRecord> */
 	private array $records;
 
+	/** @var array<string, array<string, true>> */
+	private array $removals;
+
 	/**
 	 * @param array<string, FieldRecord> $records
+	 * @param array<string, array<string, true>> $removals the names the code may have removed from a row of a
+	 *   replicator, or from a container below it, by its identity
 	 */
-	public function __construct(ComponentTreeState $tree, array $records = [])
+	public function __construct(ComponentTreeState $tree, array $records = [], array $removals = [])
 	{
 		$this->tree = $tree;
 		$this->records = $records;
+		$this->removals = $removals;
 	}
 
 	public function getComponentTree(): ComponentTreeState
@@ -36,7 +43,7 @@ final class FormsTraceState implements ConvergingState, ComponentTreeHolder
 
 	public function withComponentTree(ComponentTreeState $tree): self
 	{
-		return $tree === $this->tree ? $this : new self($tree, $this->records);
+		return $tree === $this->tree ? $this : new self($tree, $this->records, $this->removals);
 	}
 
 	public function record(string $id): ?FieldRecord
@@ -57,7 +64,27 @@ final class FormsTraceState implements ConvergingState, ComponentTreeHolder
 		$records = $this->records;
 		$records[$id] = $record;
 
-		return new self($this->tree, $records);
+		return new self($this->tree, $records, $this->removals);
+	}
+
+	public function withRemoval(string $id, string $name): self
+	{
+		if (isset($this->removals[$id][$name])) {
+			return $this;
+		}
+
+		$removals = $this->removals;
+		$removals[$id][$name] = true;
+
+		return new self($this->tree, $this->records, $removals);
+	}
+
+	/**
+	 * @return array<string, array<string, true>>
+	 */
+	public function getRemovals(): array
+	{
+		return $this->removals;
 	}
 
 	public function joinedWith(DomainState $other, string $reason): DomainState
@@ -82,7 +109,12 @@ final class FormsTraceState implements ConvergingState, ComponentTreeHolder
 			}
 		}
 
-		return new self($tree, $records);
+		$removals = $this->removals;
+		foreach ($other->removals as $id => $names) {
+			$removals[$id] = ($removals[$id] ?? []) + $names;
+		}
+
+		return new self($tree, $records, $removals);
 	}
 
 	public function covers(DomainState $other): bool
@@ -94,6 +126,12 @@ final class FormsTraceState implements ConvergingState, ComponentTreeHolder
 
 		if (!$this->tree->covers($other->tree)) {
 			return false;
+		}
+
+		foreach ($other->removals as $id => $names) {
+			if (array_diff_key($names, $this->removals[$id] ?? []) !== []) {
+				return false;
+			}
 		}
 
 		foreach ($other->records as $id => $record) {

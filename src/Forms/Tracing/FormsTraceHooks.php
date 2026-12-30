@@ -63,9 +63,11 @@ use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\Unset_;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\Reflection\ClassReflection;
@@ -487,6 +489,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		$state = $this->tree->leaf($stmt, $frame, $this->heldInProperties($stmt, $frame, $state));
 		if ($this->keepsHandedResults && $frame->getCaller() === null) {
 			$state = $this->handedResults($stmt, $frame, $state);
+		}
+
+		if ($stmt instanceof Unset_) {
+			return $this->unsetBelowRows($stmt, $frame, $state);
 		}
 
 		if (!$stmt instanceof Expression || !$stmt->expr instanceof Assign) {
@@ -1193,15 +1199,114 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	private function withAddsBelowRows(array $receivers, FormsTraceState $domain): FormsTraceState
 	{
 		foreach ($receivers as $id => $_) {
-			$root = $id;
-			while (($child = ComponentTree::childOf($root)) !== null) {
-				$root = $child[0];
-			}
-
+			$root = self::rootOf($id);
 			if ($root !== $id && FormShapeProjection::isRow($this->reflectionProvider, $root)) {
 				$domain = $domain->withComponentTree(
 					$domain->getComponentTree()->withParent($id, ComponentTreeState::ESCAPED),
 				);
+			}
+		}
+
+		return $domain;
+	}
+
+	/**
+	 * A container the row factory gives a row is of no class the trace knows, so unset() of its child is no call.
+	 */
+	private function unsetBelowRows(Unset_ $stmt, Frame $frame, PathState $state): PathState
+	{
+		$domain = $state->getDomain();
+		if (!$domain instanceof FormsTraceState) {
+			return $state; // @codeCoverageIgnore every state of a forms trace holds a FormsTraceState
+		}
+
+		foreach ($stmt->vars as $var) {
+			if ($var instanceof ArrayDimFetch && $var->dim !== null) {
+				$receivers = $this->containerBelow($var->var, $frame, $state);
+				$domain = $this->withRemovalsFromRows($receivers, $var->dim, true, $frame, $state, $domain);
+			}
+		}
+
+		return $state->withDomain($domain);
+	}
+
+	/**
+	 * What an expression reads, a child of what the trace does not know by its path.
+	 *
+	 * @return array<string, true>
+	 */
+	private function containerBelow(Expr $expr, Frame $frame, PathState $state): array
+	{
+		$ids = Values::of($expr, $frame, $state, $this);
+		unset($ids[ValueId::UNKNOWN]);
+		if ($ids !== [] || !$expr instanceof ArrayDimFetch || $expr->dim === null) {
+			return $ids;
+		}
+
+		$name = $this->literals->stringOf($expr->dim, $frame)
+			?? ($expr->dim instanceof Int_ ? (string) $expr->dim->value : null);
+		foreach ($this->containerBelow($expr->var, $frame, $state) as $parent => $_) {
+			$child = ComponentTree::childId($parent, $name);
+			if ($child !== null) {
+				$ids[$child] = true;
+			}
+		}
+
+		return $ids;
+	}
+
+	private static function rootOf(string $id): string
+	{
+		while (($child = ComponentTree::childOf($id)) !== null) {
+			$id = $child[0];
+		}
+
+		return $id;
+	}
+
+	/**
+	 * What the code removes from one row of a replicator, or from a container below it, any row may lack.
+	 *
+	 * @param array<string, true> $receivers
+	 * @param Expr $removed the name of the component, or the component
+	 */
+	private function withRemovalsFromRows(
+		array $receivers,
+		Expr $removed,
+		bool $isName,
+		Frame $frame,
+		PathState $state,
+		FormsTraceState $domain
+	): FormsTraceState
+	{
+		foreach ($receivers as $id => $_) {
+			if (!FormShapeProjection::isRow($this->reflectionProvider, self::rootOf($id))) {
+				continue;
+			}
+
+			$names = [];
+			if ($isName) {
+				$names[] = $this->literals->stringOf($removed, $frame);
+			} else {
+				foreach (Values::of($removed, $frame, $state, $this) as $component => $__) {
+					$child = ComponentTree::childOf($component);
+					$names[] = $child !== null && $child[0] === $id ? $child[1] : null;
+				}
+
+				if (
+					(
+						$names === []
+						|| $names === [null]
+					)
+					&& $removed instanceof ArrayDimFetch
+					&& $removed->dim !== null
+				) {
+					$names = [$this->literals->stringOf($removed->dim, $frame)];
+				}
+			}
+
+			foreach ($names === [] ? [null] : $names as $name) {
+				$domain = $domain->withRemoval($id, $name ?? FormShapeProjection::ANY_FIELD);
 			}
 		}
 
@@ -1260,6 +1365,14 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 					$this->adds->addToUnfollowed($id);
 				}
 			}
+		}
+
+		if ($method === 'offsetunset' || $method === 'removecomponent') {
+			$removed = $call->getArgs()[0]->value ?? null;
+			$domain = $removed === null
+				? $domain
+				: $this->withRemovalsFromRows($receivers, $removed, $method === 'offsetunset', $frame, $state, $domain);
+			$state = $state->withDomain($domain);
 		}
 
 		$disabler = false;

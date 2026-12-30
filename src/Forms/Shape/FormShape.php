@@ -364,6 +364,14 @@ final class FormShape
 		);
 	}
 
+	public function withReplicator(string $name, ReplicatorShape $replicator): self
+	{
+		$changed = clone $this;
+		$changed->replicators[$name] = $replicator;
+
+		return $changed;
+	}
+
 	public function withNameReason(string $reason): self
 	{
 		return new self(
@@ -475,6 +483,50 @@ final class FormShape
 			self::joinRenderer($this->renderer, $later->renderer),
 			$this->origin->joinedWith($later->origin->ofAddsOnly(), [], []),
 		);
+	}
+
+	/**
+	 * The shape where some of its components may have been removed.
+	 *
+	 * @param array<int|string, true>|null $names null for any of them
+	 */
+	public function withMaybeAbsent(?array $names): self
+	{
+		$held = $this->slots + $this->containers + $this->replicators + $this->componentTypes;
+		$names ??= $held;
+		if (array_intersect_key($held, $names) === []) {
+			return $this;
+		}
+
+		$lacking = clone $this;
+		foreach (array_intersect_key($this->slots, $names) as $name => $slot) {
+			$lacking->slots[$name] = $slot->withPresence(Certainty::join($slot->getPresence(), Certainty::MAYBE));
+		}
+
+		$lacking->containerPresence = self::maybeAbsent($this->containers, $this->containerPresence, $names);
+		$lacking->replicatorPresence = self::maybeAbsent($this->replicators, $this->replicatorPresence, $names);
+		$lacking->componentTypePresence = self::maybeAbsent(
+			$this->componentTypes,
+			$this->componentTypePresence,
+			$names,
+		);
+
+		return $lacking;
+	}
+
+	/**
+	 * @param array<int|string, mixed> $held
+	 * @param array<int|string, string> $presence
+	 * @param array<int|string, mixed> $names
+	 * @return array<int|string, string>
+	 */
+	private static function maybeAbsent(array $held, array $presence, array $names): array
+	{
+		foreach (array_intersect_key($held, $names) as $name => $_) {
+			$presence[$name] = Certainty::join($presence[$name] ?? Certainty::HAPPENS, Certainty::MAYBE);
+		}
+
+		return $presence;
 	}
 
 	/**

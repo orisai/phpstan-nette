@@ -61,8 +61,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 - **The class of a child of a child in the instance judgement** — an add to `$this['list']['form']` counts for `form` of
   every class a site names, also one the factory of `list` never creates (`possibly` where `never` is right) — resolve
   the classes of the path's hops for the token `c` of `Component\Adds\Instances::tokensOf()`.
-- **A field removed from a row of a replicator** (`unset($form['rows'][0]['x'])`, a removal in a loop over the rows) — the rows keep it, so `isset()` of it "always exists"; the stand-in for the rows holds no fields of the row factory a removal could take out — start from `FormShapeProjection::withAddsToRows()`, `ComponentTreeState::withMaybeAbsent()`.
-- **An add under a computed name of `$this`** (`$this[$name]->addText('x')`) — is no site of any form, so a read of `x` is "does not exist"; as a site it would open every form of the class — `RegistrationRecognizer::componentMutations()`.
 - **Items set outside the builder through a base class** — `$this['list']['form']['x']->setItems()` with `list` declared
   by its abstract base does not join the items of the subclass's control, so the read keys may be narrower than what is
   submitted — start from the stand-in of `ComponentTreeModel::standInFor()`.
@@ -122,7 +120,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 ### Adds through untyped parameters
 
 - **Two hops** — an untyped parameter passed on to another untyped parameter (`forward($h) { $this->drop($h); }`) opens the component it is given for any child, added or removed; following it would keep the other names certain; needs the collector to record arguments that are themselves fed parameters and a fixpoint at the end of the run — `ComponentAdds::passedOn()`, `ComponentArgumentCollector`, `ComponentAdds::resolvedFedGiven()`.
-- **An array without a documented element type kept in a property** (`__construct(array $items) { $this->items = $items; }`, `foreach ($this->items as $c) { $c->addComponent(…); }` elsewhere, an item pushed into a typed `array` property) — read straight from the parameter it is a reason for every class, through the property it is none and the finding stays certain; an untyped parameter kept in an untyped property is followed — `ComponentAdds::propertyMayHold()`, `propertyParameters()`.
 - **An array of components built in a variable before the call** (`$items = [$a, $b]; $helper->each($items);`) — seen by the typed tier only; the syntactic tier reads an array literal written in the call, so the gap shows where the index stands in for a file — `ComponentAdds::fedGiven()`.
 - **Instances of a fed add** — an untyped origin keeps an unknown token, so a fed add may act on any instance of the classes the call gives; narrowing needs the arguments' instance tokens in the collected data — `Instances::tokensOf()`, `ComponentArgumentCollector`.
 - **A call on a fed untyped receiver** (`$parent->attachChild($x)` where `attachChild()` adds) — stays a call the syntax cannot type and counts for any class with the method — `ComponentAdds`.
