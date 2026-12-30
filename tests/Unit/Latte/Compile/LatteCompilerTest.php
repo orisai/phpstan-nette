@@ -54,6 +54,45 @@ final class LatteCompilerTest extends BaseTestCase
 		);
 	}
 
+	public function testSandboxIsReportedWhereTheInstalledLatteDisablesIt(): void
+	{
+		$result = (new LatteCompiler())->compile(
+			"{sandbox 'a.latte'}\n{if \$x}\n{sandbox 'b.latte', y => 1}{/if}{include 'c.latte'}\n",
+			'LatteTpl_test',
+		);
+
+		self::assertNotNull($result->getPhpSource());
+		if (InstalledVersionsGuard::satisfies('latte/latte', '<2.11.8')) {
+			self::assertSame([], $result->getDiagnostics());
+
+			return;
+		}
+
+		$message = 'Tag {sandbox} always throws an exception, the installed Latte does not support it.';
+		self::assertSame(
+			[
+				['orisai.nette.latte.disabledSandbox', $message, 1],
+				['orisai.nette.latte.disabledSandbox', $message, 3],
+			],
+			self::describeDiagnostics($result),
+		);
+		self::assertSame(
+			'Latte 2 disables {sandbox} since 2.11.8 as insecure, Latte 3 supports it.',
+			$result->getDiagnostics()[0]->getTip(),
+		);
+	}
+
+	public function testASandboxTagOfTheProjectIsNotReported(): void
+	{
+		$loader = __DIR__ . '/../Customs/Fixtures/engine-loader-own-sandbox.php';
+		$result = (new LatteCompiler(null, TestAdapter::harvester(new EngineSource(null, $loader))))
+			->compile("{sandbox 'a.latte'}\n", 'LatteTpl_test');
+
+		self::assertNotNull($result->getPhpSource());
+		self::assertStringNotContainsString('createTemplate', $result->getPhpSource());
+		self::assertSame([], $result->getDiagnostics());
+	}
+
 	public function testUnparsableGeneratedCodeIsACompileErrorOnItsTemplateLine(): void
 	{
 		$result = (new LatteCompiler())->compile("a\n\n{php * }\n", 'LatteTpl_test');

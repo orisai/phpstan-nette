@@ -472,6 +472,7 @@ Open at the call:
 | Filter / function spelled in another case than registered | `orisai.nette.latte.filterCaseMismatch`, `orisai.nette.latte.functionCaseMismatch` | breaks on Latte 3 / 3.1 |
 | Template writing `$this->…` of the compiled class | `orisai.nette.latte.internalAccess` | |
 | Deprecation raised by Latte while compiling | `orisai.nette.latte.deprecated` | |
+| `{sandbox}` on Latte 2 from 2.11.8, which throws when rendered | `orisai.nette.latte.disabledSandbox` | upgrade to Latte 3 |
 | Broken invariant of the analysis | `orisai.nette.latte.internalError` | please report it |
 | Engine extension directory that cannot be read | `orisai.nette.latte.customsHarvest` | once |
 | Template class conflict / not statically resolvable (PHP) | `orisai.nette.latte.pairingConflict`, `orisai.nette.latte.pairingOpaque` | on the class |

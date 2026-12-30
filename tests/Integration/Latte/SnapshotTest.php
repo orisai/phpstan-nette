@@ -142,13 +142,18 @@ final class SnapshotTest extends BaseTestCase
 	}
 
 	/**
-	 * nette/application 3.2's Latte 3 {ifCurrent} compiles with a deprecation notice.
+	 * nette/application 3.2's Latte 3 {ifCurrent} compiles with a deprecation notice; Latte 2.11.8 disables {sandbox}.
 	 *
 	 * @return list<string>
 	 */
 	private static function toleratedDiagnostics(string $lattePath): array
 	{
-		return basename($lattePath) === 'ifcurrent.latte' ? ['orisai.nette.latte.deprecated'] : [];
+		$tolerated = [
+			'ifcurrent.latte' => ['orisai.nette.latte.deprecated'],
+			'probes.latte' => ['orisai.nette.latte.disabledSandbox'],
+		];
+
+		return $tolerated[basename($lattePath)] ?? [];
 	}
 
 	/**

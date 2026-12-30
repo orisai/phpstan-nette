@@ -24,6 +24,7 @@ use OriPhpstan\Nette\Latte\Compile\VendorErrorContainment;
 use OriPhpstan\Nette\Latte\Customs\CustomsHarvester;
 use OriPhpstan\Nette\Latte\Customs\HarvestedCustoms;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use Throwable;
 use function array_keys;
 use function array_merge;
@@ -37,6 +38,7 @@ use function preg_quote;
 use function sha1;
 use function sort;
 use function strpos;
+use function version_compare;
 use const E_USER_DEPRECATED;
 use const SORT_STRING;
 
@@ -46,6 +48,8 @@ final class LatteCompiler
 	private const MAX_UNKNOWN_MACRO_RETRIES = 20;
 
 	private const CACHE_NODE_ID = 'latte-compile';
+
+	private const SANDBOX_DISABLED_SINCE = '2.11.8';
 
 	/**
 	 * The macro set classes a harvested set is never reinstalled as: the built-ins and the vendor CacheMacro,
@@ -205,7 +209,12 @@ final class LatteCompiler
 				return CompileResult::success(
 					$phpSource,
 					$className,
-					array_merge($diagnostics, $deprecations, $caseMismatchDiagnostics),
+					array_merge(
+						$diagnostics,
+						$deprecations,
+						$caseMismatchDiagnostics,
+						self::disabledSandboxes($compiler),
+					),
 					self::tagUses($compiler, $passthroughNames),
 				);
 			} catch (CompileException $e) {
@@ -245,6 +254,29 @@ final class LatteCompiler
 			$className,
 			new Diagnostic('orisai.nette.latte.parseError', 'Too many unknown macros.', 1),
 		);
+	}
+
+	/**
+	 * @return list<Diagnostic>
+	 */
+	private static function disabledSandboxes(RecordingCompiler $compiler): array
+	{
+		$latte = NetteInstalledVersions::get()->getVersion('latte/latte');
+		if ($latte === null || version_compare($latte, self::SANDBOX_DISABLED_SINCE, '<')) {
+			return [];
+		}
+
+		$diagnostics = [];
+		foreach ($compiler->getSandboxLines() as $line) {
+			$diagnostics[] = new Diagnostic(
+				'orisai.nette.latte.disabledSandbox',
+				'Tag {sandbox} always throws an exception, the installed Latte does not support it.',
+				$line,
+				'Latte 2 disables {sandbox} since ' . self::SANDBOX_DISABLED_SINCE . ' as insecure, Latte 3 supports it.',
+			);
+		}
+
+		return $diagnostics;
 	}
 
 	/**

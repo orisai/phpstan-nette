@@ -438,6 +438,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`latte.engineLoader`, Latte 3 extensions harvested, filter loaders asked), from `{templateType}` customs and from
   render-time registrations; names spelled in another case and names only possibly defined have their own
   identifiers
+- Latte: `{sandbox}` on Latte 2 from 2.11.8, which always throws when rendered, is `orisai.nette.latte.disabledSandbox`
 - Latte: discovery linking templates to the presenters and controls rendering them, with the layouts `setLayout()` sets
   and nette/application 3.2's templates next to the presenter (`latte.discovery.*`, formulas for
   your own conventions, the configured `paths` being your code): template factory variables provided as the class the

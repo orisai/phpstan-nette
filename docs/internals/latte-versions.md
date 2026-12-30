@@ -67,6 +67,10 @@ compiler passes mutate it (`ExtractedFacts::eager()`). The engine harvest has a 
 `LatteEngineReader::read(Engine): HarvestedCustoms` (`Latte2EngineReader`, `Latte3\Latte3EngineReader`), see
 [latte.md](latte.md#latte-3-extension-harvest).
 
+Latte 2 from 2.11.8 compiles `{sandbox}` and throws wherever it is rendered: `LatteCompiler::disabledSandboxes()` reports
+each as `disabledSandbox`, by the installed version. A tag of that name the project registers itself is not reported, and
+the template the tag names stays an edge.
+
 Selection rules:
 
 - `LatteVersionAdapterFactory` is the one version switch. It reads installed versions only through
