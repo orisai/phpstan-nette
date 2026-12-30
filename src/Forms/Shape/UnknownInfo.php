@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Shape;
 
+use function array_diff;
 use function array_merge;
 use function array_unique;
 use function array_values;
@@ -60,6 +61,11 @@ final class UnknownInfo
 	public function withNameReason(string $reason): self
 	{
 		return new self($this->reasons, self::add($this->nameReasons, $reason));
+	}
+
+	public function withoutReason(string $reason): self
+	{
+		return new self(array_values(array_diff($this->reasons, [$reason])), $this->nameReasons);
 	}
 
 	public function merge(self $other): self

@@ -880,8 +880,18 @@ the access directly (`via`: the receiver of an `add*` call or the target of an o
   `MOutsideAddsArms`), the values never list a marked name (`withoutOutsideNames()` in `FormValuesProjector`), and a
   read of a marked name, or of a name a shape with marked names lacks, goes to the instance judgement.
 - The fold records the `mut:<name>` contributor fingerprint and every mutating file it read, so a site added or edited
-  re-analyses the readers (`ExternalMutationInvalidationTest`). A nested container mutated from outside
-  (`$ctrl['form']['address']->addText()`) is keyed to the container's name and not folded.
+  re-analyses the readers (`ExternalMutationInvalidationTest`).
+- **An add below the form** (`$this['form']['address']->addText()`, a row of a replicator) is a site of every component
+  on the path, which the fact keeps as `below` (`RegistrationFact::componentMutationsAlong()`). The recognizer reads the
+  path through locals, `foreach`, `??` and the methods of `$this` returning a component
+  (`RegistrationRecognizer::reached()`); a fact read through such methods names them (`getters`) and counts for a class
+  having those very methods (`TracedFormShapes::hasGetters()`). The trace adds the names at their path, in the row of a
+  replicator to any row, and the other names stay certain.
+- **Where the trace does not follow the path, the container at it opens** and nothing else
+  (`TracedFormShapes::openedAt()`), its reads decided by the instance judgement: a computed name (`$form[$name]`), a
+  joined one (`$this['form-address']`), an iteration, a hand-over or an element write into the container, and what lies
+  below a row or in a row `createOne()` gives, as the row factory belongs to another trace.
+- **Not seen**: an add to a component of `$this` under a computed name (`$this[$name]->addText()`).
 
 **One trace for every form.** What a mutating method adds to components of a name does not depend on the form asking:
 `TracedFormShapes::outsideAdds()` traces the method once and keeps, per component holding a child of that name, the
@@ -941,7 +951,10 @@ analysed.
   - `componentMutation`: a tree-mutating call or offset write in a method or its closures on a literal component access
     ([the mutation surface](latte-forms.md#the-mutation-surface)), with the mutating class and method, the owner as the
     syntax names it (`self` for `$this['x']`, `component` for `$this['ctrl']['x']`, `unknown`), the mutated name (`*`
-    where a getter hop names none), `via` and, for a hand-over, the callee key it depends on;
+    where a getter hop names none), `via`, the path `below` the mutated component and, for a hand-over, the callee key it
+    depends on;
+  - `componentGetter`: a component a method returns, by its path from `$this` or from another such method; the fold
+    replaces a site starting at a method's result by the paths the methods of that name return;
   - `paramMutation`: a parameter a method or a function mutates itself or hands on to another callee, keyed by the
     method name and the argument position (`RegistrationFact::calleeKey()`), not the class;
   - `traitUse`: a class or trait using a trait.

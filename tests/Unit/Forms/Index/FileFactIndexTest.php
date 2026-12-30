@@ -103,6 +103,9 @@ PHP);
 					'handOverCallee' => null,
 					'mutatingMethod' => 'attached',
 					'via' => RegistrationFact::VIA_DIRECT,
+					'below' => [],
+					'getters' => [],
+					'getter' => null,
 				],
 				[
 					'kind' => RegistrationFact::KIND_PARAM_MUTATION,
@@ -140,6 +143,9 @@ PHP);
 					'handOverCallee' => null,
 					'mutatingMethod' => 'attached',
 					'via' => RegistrationFact::VIA_DIRECT,
+					'below' => [],
+					'getters' => [],
+					'getter' => null,
 				],
 				[
 					'kind' => RegistrationFact::KIND_TRAIT_USE,

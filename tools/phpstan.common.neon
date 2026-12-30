@@ -57,6 +57,7 @@ parameters:
 			- ../tests/Integration/DeadCode/Fixtures
 			- ../tests/Integration/Dic/Inject/Fixtures
 			- ../tests/Integration/Component/Tree/Fixtures
+			- ../tests/Integration/Forms/Inference/Fixtures
 			- ../tests/Integration/Forms/Parity/Fixtures
 			- ../tests/Integration/Forms/Tracing/Fixtures
 			- ../tests/Integration/Tracing/Includes/Fixtures

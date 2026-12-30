@@ -28,6 +28,7 @@ use OriPhpstan\Nette\Forms\Graph\TemplateFormAccess;
 use OriPhpstan\Nette\Forms\Index\RegistrationFact;
 use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
 use OriPhpstan\Nette\Forms\Shape\ScopedSubmitter;
 use OriPhpstan\Nette\Forms\Shape\SlotInterner;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
@@ -2852,25 +2853,32 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$files = [];
-		$open = false;
+		$open = [];
 		$sites = [];
 		$laters = null;
 		$handedLaters = null;
 		$handed = [];
 		$adding = [];
+		$entries = [];
 		foreach ($this->index->componentMutationSites($name) as $entry) {
 			$fact = $entry['fact'];
+			if (!$this->hasGetters($class, $fact)) {
+				continue;
+			}
+
+			$entries[] = $entry;
 			if ($fact->isItemsMutation()) {
 				continue;
 			}
 
-			$adding[$fact->getMutatingClass() . '::' . strtolower($fact->getMutatingMethod())] = true;
+			$site = $fact->getMutatingClass() . '::' . strtolower($fact->getMutatingMethod());
+			$adding[$site][implode('-', $fact->getBelow())] = $fact->getBelow();
 			if (!$fact->isDirectMutation() && $fact->getMutatedComponent() === $name) {
-				$handed[$fact->getMutatingClass() . '::' . strtolower($fact->getMutatingMethod())] = true;
+				$handed[$site][implode('-', $fact->getBelow())] = $fact->getBelow();
 			}
 		}
 
-		foreach ($this->index->componentMutationSites($name) as $entry) {
+		foreach ($entries as $entry) {
 			$fact = $entry['fact'];
 			$mutating = $fact->getMutatingClass();
 			$actor = $this->reflectionProvider->hasClass($mutating)
@@ -2882,9 +2890,9 @@ final class TracedFormShapes implements FormShapes
 
 			$files[] = $entry['file'];
 			$methodName = $fact->getMutatingMethod();
-			$adds = isset($adding[$mutating . '::' . strtolower($methodName)]);
+			$adds = array_values($adding[$mutating . '::' . strtolower($methodName)] ?? []);
 			if ($actor === null) {
-				$open = $open || $adds;
+				$open = [...$open, ...$adds];
 
 				continue;
 			}
@@ -2896,7 +2904,7 @@ final class TracedFormShapes implements FormShapes
 			}
 
 			if ($fact->getMutatedComponent() !== $name) {
-				$open = true;
+				$open[] = [];
 
 				continue;
 			}
@@ -2915,24 +2923,32 @@ final class TracedFormShapes implements FormShapes
 				continue;
 			}
 
-			$outside = !$method->isAbstract() && !$method->isStatic()
-				&& (isset($handed[$mutating . '::' . strtolower($methodName)]) || $this->writesChildOf($method, $name));
+			$outside = [];
+			if (!$method->isAbstract() && !$method->isStatic()) {
+				$outside = array_values($handed[$mutating . '::' . strtolower($methodName)] ?? []);
+				if ($this->writesChildOf($method, $name)) {
+					$outside[] = [];
+				}
+			}
+
 			$sites[$methodKey] = [$on, $method, $adds, $outside];
 		}
 
 		if ($this->isWithoutOutside()) {
-			$shape = $open || $sites !== []
-				? $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED)
-				: $shape;
+			foreach ($sites as [, , $adds]) {
+				$open = [...$open, ...($adds === [] ? [[]] : $adds)];
+			}
+
+			$shape = self::openedAt($shape, $open);
 
 			return [$this->withDeclaredOutside($class, [$name], $shape), $files];
 		}
 
 		foreach ($this->outsideAddsOf($sites, $class, $name) as $methodKey => $added) {
 			[, , $adds, $outside] = $sites[$methodKey];
-			$open = $open || $outside;
+			$open = [...$open, ...$outside];
 			if ($added === null) {
-				$open = $open || $adds;
+				$open = [...$open, ...$adds];
 
 				continue;
 			}
@@ -2943,10 +2959,21 @@ final class TracedFormShapes implements FormShapes
 				continue;
 			}
 
-			$open = $open || ($adds && $added['holders'] === []);
+			foreach ($adds as $below) {
+				if (
+					$added['holders'] === []
+					|| in_array(RegistrationFact::STEP_CHILD, $below, true)
+					|| in_array(RegistrationFact::STEP_ANY, $below, true)
+					|| in_array(RegistrationFact::STEP_JOINED, $below, true)
+					|| self::isBeyondRow($shape, $below)
+				) {
+					$open[] = $below;
+				}
+			}
+
 			foreach ($added['holders'] as [$holderClass, $later, $escaped, $read, $extended, $standIn]) {
 				if ($holderClass === null) {
-					$open = $open || ($adds && $escaped);
+					$open = $escaped ? [...$open, ...$adds] : $open;
 
 					continue;
 				}
@@ -2960,9 +2987,9 @@ final class TracedFormShapes implements FormShapes
 					$later = $standIn ?? $later;
 				}
 
-				$open = $open || ($adds && $escaped);
+				$open = $escaped ? [...$open, ...$adds] : $open;
 				if ($later !== null) {
-					if ($outside) {
+					if ($outside !== []) {
 						$handedLaters = $handedLaters === null ? $later : $handedLaters->joinBranch($later);
 					} else {
 						$laters = $laters === null ? $later : $laters->joinBranch($later);
@@ -2976,16 +3003,133 @@ final class TracedFormShapes implements FormShapes
 		$shape = $laters === null ? $shape : $shape->withLaterAdds($laters);
 		$shape = $handedLaters === null ? $shape : $shape->withLaterAdds($handedLaters, true);
 
-		$shape = $open ? $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED) : $shape;
+		$shape = self::openedAt($shape, $open);
 
 		return [$this->withDeclaredOutside($class, [$name], $shape), $files];
+	}
+
+	/**
+	 * Whether the methods the site reaches the component through are the ones the class has.
+	 */
+	private function hasGetters(ClassReflection $class, RegistrationFact $fact): bool
+	{
+		if ($fact->getGetters() === []) {
+			return true;
+		}
+
+		if (!$this->reflectionProvider->hasClass($fact->getMutatingClass())) {
+			return false;
+		}
+
+		$on = $this->reflectionProvider->getClass($fact->getMutatingClass());
+		$on = $class->is($on->getName()) ? $class : $on;
+		foreach ($fact->getGetters() as $getter) {
+			[$declaring, $method] = explode('::', $getter);
+			if (
+				!$on->hasNativeMethod($method)
+				|| $on->getNativeMethod($method)->getDeclaringClass()->getName() !== $declaring
+			) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * The shape open where a site adds, at each path from the form.
+	 *
+	 * @param list<list<string>> $paths
+	 */
+	private static function openedAt(FormShape $shape, array $paths): FormShape
+	{
+		foreach ($paths as $path) {
+			$shape = self::openedAlong($shape, $path);
+		}
+
+		return $shape;
+	}
+
+	/**
+	 * @param list<string> $path a path the shape does not hold opens nothing
+	 */
+	private static function openedAlong(FormShape $shape, array $path): FormShape
+	{
+		$step = $path[0] ?? null;
+		$below = array_slice($path, 1);
+		if ($step === RegistrationFact::STEP_JOINED) {
+			return self::openedAlong($shape, $below);
+		}
+
+		$isAny = $step === RegistrationFact::STEP_ANY || $step === RegistrationFact::STEP_RETURNED;
+		if ($step === null || $isAny) {
+			$shape = $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED);
+		}
+
+		if ($step === null) {
+			return $shape;
+		}
+
+		$rest = $isAny ? [RegistrationFact::STEP_ANY] : $below;
+		$opens = static fn (string $name): bool => $isAny || $step === RegistrationFact::STEP_CHILD || $step === $name;
+		$containers = $shape->getContainers();
+		foreach ($containers as $name => $container) {
+			if ($opens((string) $name)) {
+				$containers[$name] = self::openedAlong($container, $rest);
+			}
+		}
+
+		$replicators = $shape->getReplicators();
+		foreach ($replicators as $name => $replicator) {
+			if ($opens((string) $name)) {
+				// The first name below a replicator is the one of a row.
+				$isRowNamed = !in_array(
+					$rest[0] ?? null,
+					[RegistrationFact::STEP_ANY, RegistrationFact::STEP_RETURNED, RegistrationFact::STEP_JOINED],
+					true,
+				);
+				$replicators[$name] = new ReplicatorShape(
+					$rest === [] ? $replicator->getInner() : self::openedAlong(
+						$replicator->getInner(),
+						$isRowNamed ? array_slice($rest, 1) : $rest,
+					),
+					self::openedAlong($replicator->getOwn(), $rest),
+				);
+			}
+		}
+
+		return $shape->withComponents($shape->getSlots(), $containers, $replicators);
+	}
+
+	/**
+	 * Whether the path leads past a row of a replicator, or to a row by no name: a trace of another method than the one
+	 * giving the row factory does not know what the rows hold.
+	 *
+	 * @param list<string> $path
+	 */
+	private static function isBeyondRow(FormShape $shape, array $path): bool
+	{
+		foreach ($path as $depth => $step) {
+			if (isset($shape->getReplicators()[$step])) {
+				$rest = array_slice($path, $depth + 1);
+
+				return count($rest) > 1 || $rest === [RegistrationFact::STEP_RETURNED];
+			}
+
+			$shape = $shape->getContainers()[$step] ?? null;
+			if ($shape === null) {
+				return false;
+			}
+		}
+
+		return false;
 	}
 
 	/**
 	 * What each method adds to components of that name, first of the methods no other process is tracing; null for a
 	 * method no trace runs.
 	 *
-	 * @param array<string, array{ClassReflection, ReflectionMethod, bool, bool}> $sites
+	 * @param array<string, array{ClassReflection, ReflectionMethod, list<list<string>>, list<list<string>>}> $sites
 	 * @return array<string, OutsideAdds|null>
 	 */
 	private function outsideAddsOf(array $sites, ClassReflection $class, string $name): array

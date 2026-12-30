@@ -90,6 +90,14 @@ final class ShapeOrigin
 	}
 
 	/**
+	 * The one of a container other methods add to: which of them ran is no variant of its creator.
+	 */
+	public function ofAddsOnly(): self
+	{
+		return new self([], $this->adds);
+	}
+
+	/**
 	 * @param array<int|string, mixed> $held the children of this one
 	 * @param array<int|string, mixed> $otherHeld the children of the other
 	 */

@@ -432,6 +432,19 @@ final class FormShape
 			}
 		}
 
+		$replicators = $this->replicators;
+		foreach ($replicators as $name => $replicator) {
+			if (isset($later->replicators[$name])) {
+				$inner = clone $later->replicators[$name]->getInner();
+				// The rows held here are of the row factory already.
+				$inner->unknown = $inner->unknown->withoutReason(UnknownReason::UNRESOLVED_ROW_FACTORY);
+				$replicators[$name] = new ReplicatorShape(
+					$replicator->getInner()->withLaterAdds($inner, $outside),
+					$replicator->getOwn()->withLaterAdds($later->replicators[$name]->getOwn(), $outside),
+				);
+			}
+		}
+
 		$slots = $this->slots;
 		foreach ($slots as $name => $slot) {
 			if (isset($later->slots[$name])) {
@@ -450,7 +463,7 @@ final class FormShape
 			$this->className,
 			$slots + $added->slots,
 			$containers + $added->containers,
-			$this->replicators + $added->replicators,
+			$replicators + $added->replicators,
 			$this->unknown->merge($later->unknown),
 			$this->originNodeIds,
 			$this->containerPresence + $added->containerPresence,
@@ -460,7 +473,7 @@ final class FormShape
 			$this->mappedTypes,
 			$marked,
 			self::joinRenderer($this->renderer, $later->renderer),
-			$this->origin->joinedWith($later->origin, [], []),
+			$this->origin->joinedWith($later->origin->ofAddsOnly(), [], []),
 		);
 	}
 

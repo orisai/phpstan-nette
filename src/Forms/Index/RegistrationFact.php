@@ -2,7 +2,9 @@
 
 namespace OriPhpstan\Nette\Forms\Index;
 
+use function array_slice;
 use function assert;
+use function in_array;
 use function is_int;
 use function is_string;
 
@@ -16,6 +18,8 @@ final class RegistrationFact
 	public const KIND_PARAM_MUTATION = 'paramMutation';
 
 	public const KIND_COMPONENT_FACTORY = 'componentFactory';
+
+	public const KIND_COMPONENT_GETTER = 'componentGetter';
 
 	/**
 	 * Owners of a mutated component as syntax names them: the mutating class, one of its own components, or nothing
@@ -32,6 +36,18 @@ final class RegistrationFact
 	 * component of the resolved owner is a candidate.
 	 */
 	public const MUTATED_ANY = '*';
+
+	/**
+	 * Steps of a path that are no name of a component: one child, the component or anything below it, what a method of
+	 * the component returns, and the component itself where the names before it are one path (`a-b`), which no trace reads.
+	 */
+	public const STEP_CHILD = '?';
+
+	public const STEP_ANY = '*';
+
+	public const STEP_RETURNED = '~';
+
+	public const STEP_JOINED = '!';
 
 	/**
 	 * How the mutating statement reaches the access: as its receiver or offset-write target (direct), or through a
@@ -65,6 +81,10 @@ final class RegistrationFact
 	 * @param string|null $handOverCallee the callee key a hand-over site is conditional on, null for a
 	 *                                    mutation spelled at the site itself
 	 * @param self::VIA_* $via
+	 * @param list<string> $below the path from the mutated component to the container the add lands in
+	 * @param list<string> $getters the methods (class::method) the site reaches the component through
+	 * @param string|null $getter the method of `$this` whose returned component $below starts at, until the index
+	 *                            resolves it
 	 */
 	public static function componentMutation(
 		string $mutatingClass,
@@ -73,7 +93,10 @@ final class RegistrationFact
 		string $mutatedComponent,
 		?string $handOverCallee = null,
 		string $mutatingMethod = '',
-		string $via = self::VIA_INDIRECT
+		string $via = self::VIA_INDIRECT,
+		array $below = [],
+		array $getters = [],
+		?string $getter = null
 	): self
 	{
 		return new self(self::KIND_COMPONENT_MUTATION, [
@@ -84,6 +107,25 @@ final class RegistrationFact
 			'handOverCallee' => $handOverCallee,
 			'mutatingMethod' => $mutatingMethod,
 			'via' => $via,
+			'below' => $below,
+			'getters' => $getters,
+			'getter' => $getter,
+		]);
+	}
+
+	/**
+	 * A component a method of a class returns.
+	 *
+	 * @param string|null $getter the method of `$this` whose returned component the path starts at, null for `$this`
+	 * @param list<string> $path
+	 */
+	public static function componentGetter(string $className, string $method, ?string $getter, array $path): self
+	{
+		return new self(self::KIND_COMPONENT_GETTER, [
+			'className' => $className,
+			'method' => $method,
+			'getter' => $getter,
+			'below' => $path,
 		]);
 	}
 
@@ -134,6 +176,50 @@ final class RegistrationFact
 		unset($data['kind']);
 
 		return new self($kind, $data);
+	}
+
+	/**
+	 * The mutation of a component by every component on the path to it, whose tree it changes too.
+	 *
+	 * @param bool $fromThis whether the path starts at `$this`, otherwise at an object syntax does not name
+	 * @param list<string> $path
+	 * @param self::VIA_* $via
+	 * @param list<string> $getters
+	 * @return list<self>
+	 */
+	public static function componentMutationsAlong(
+		string $mutatingClass,
+		bool $fromThis,
+		array $path,
+		?string $handOverCallee,
+		string $mutatingMethod,
+		string $via,
+		array $getters = []
+	): array
+	{
+		$steps = [self::STEP_CHILD, self::STEP_ANY, self::STEP_RETURNED, self::STEP_JOINED];
+		$facts = [];
+		foreach ($path as $depth => $name) {
+			if (in_array($name, $steps, true)) {
+				continue;
+			}
+
+			$owner = $depth === 1 && $fromThis && !in_array($path[0], $steps, true) ? $path[0] : '';
+			$scope = $owner === '' ? self::OWNER_UNKNOWN : self::OWNER_COMPONENT;
+			$facts[] = self::componentMutation(
+				$mutatingClass,
+				$depth === 0 && $fromThis ? self::OWNER_SELF : $scope,
+				$owner,
+				$name,
+				$handOverCallee,
+				$mutatingMethod,
+				$via,
+				array_slice($path, $depth + 1),
+				$getters,
+			);
+		}
+
+		return $facts;
 	}
 
 	/**
@@ -208,6 +294,41 @@ final class RegistrationFact
 		assert($value === null || is_string($value));
 
 		return $value;
+	}
+
+	/**
+	 * @return list<string> the path from the component of the fact to the container the add lands in
+	 */
+	public function getBelow(): array
+	{
+		/** @var list<string> $below */
+		$below = $this->fields['below'];
+
+		return $below;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public function getGetters(): array
+	{
+		/** @var list<string> $getters */
+		$getters = $this->fields['getters'];
+
+		return $getters;
+	}
+
+	public function getGetter(): ?string
+	{
+		$value = $this->fields['getter'];
+		assert($value === null || is_string($value));
+
+		return $value;
+	}
+
+	public function getMethod(): string
+	{
+		return $this->stringField('method');
 	}
 
 	public function getParamKey(): string

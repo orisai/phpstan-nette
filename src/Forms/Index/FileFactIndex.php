@@ -186,6 +186,10 @@ final class FileFactIndex
 				foreach ($this->recognizer->paramMutations($method, $className) as $fact) {
 					$facts[] = $fact;
 				}
+
+				foreach ($this->recognizer->componentGetters($method, $className) as $fact) {
+					$facts[] = $fact;
+				}
 			}
 		}
 

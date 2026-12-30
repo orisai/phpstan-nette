@@ -382,6 +382,7 @@ The recording layer lives in the Forms registration index. A component counts as
    closed transitively.
 3. **Through a getter hop**: `$this['ctrl']->getForm()->addHidden('late')` names no component, so it is a wildcard
    mutation owned by the accessed control's class: every component of that class is a candidate, no other class.
+   An add below a component is one to every component on its path ([forms.md](forms.md#fields-added-from-outside-the-builder)).
 4. **By handing a `$this`-rooted access to a callee that provably registers on it**: `$this->decorate($this['ctrl']['form'])`
    counts when some `decorate()` in the analysed universe registers on its parameter 0, directly or by handing it on
    (two-step helper chains resolve, read-only self-recursion terminates). The callee may be a method or a first-party

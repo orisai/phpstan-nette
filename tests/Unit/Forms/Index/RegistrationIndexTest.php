@@ -23,8 +23,11 @@ use Tests\OriPhpstan\Nette\Toolkit\TestFileFinder;
 use Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\OrderedRegistrationIndex;
 use function array_map;
 use function getcwd;
+use function implode;
 use function is_dir;
+use function ksort;
 use function sha1;
+use function trim;
 
 final class RegistrationIndexTest extends BaseTestCase
 {
@@ -112,12 +115,119 @@ PHP);
 				'handOverCallee' => null,
 				'mutatingMethod' => 'attached',
 				'via' => RegistrationFact::VIA_DIRECT,
+				'below' => [],
+				'getters' => [],
+				'getter' => null,
 			],
 			$orderSites[0]['fact']->toArray(),
 		);
 
 		self::assertCount(1, $index->componentMutationSites('payment'));
 		self::assertSame([], $index->componentMutationSites('nonExistent'));
+	}
+
+	public function testAMutationBelowAComponentIsOneOfEveryComponentOnThePath(): void
+	{
+		$dir = $this->makeDir();
+		$this->write($dir, 'Nested.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace RegIdxFx;
+
+class Owner
+{
+
+	protected function rows()
+	{
+		$form = $this['form'];
+
+		return $form['rows'];
+	}
+
+	protected function lead()
+	{
+		return $this->rows()['lead'];
+	}
+
+	protected function cyclic()
+	{
+		return $this->cyclic()['form'];
+	}
+
+}
+
+class Nested extends Owner
+{
+
+	public function literal(): void
+	{
+		$this['ctrl']['form']['in']->addText('x');
+	}
+
+	public function joined(): void
+	{
+		$this['form-in']->addText('x');
+	}
+
+	public function computed(string $name): void
+	{
+		$this['form'][$name]->addText('x');
+	}
+
+	public function iterated(): void
+	{
+		foreach ($this['form']['rows']->getContainers() as $row) {
+			$row->addText('x');
+		}
+	}
+
+	public function returned(): void
+	{
+		$this->lead()->addText('x');
+	}
+
+	public function either(): void
+	{
+		$container = $this['form']['a'] ?? $this['form']['b'];
+		$container->addText('x');
+	}
+
+	public function unrelated(): void
+	{
+		$this['form']['in']->getControlPrototype()->addClass('x');
+		$this->cyclic()->addText('x');
+	}
+
+}
+
+PHP);
+
+		$sites = [];
+		foreach ($this->makeIndex([$dir])->componentMutationSites('form') as ['fact' => $fact]) {
+			if ($fact->getMutatedComponent() === RegistrationFact::MUTATED_ANY) {
+				continue;
+			}
+
+			$sites[$fact->getMutatingMethod()][] = trim(
+				$fact->getOwnerScope() . ' ' . $fact->getOwnerComponent() . ' ' . implode('-', $fact->getBelow())
+					. ' ' . implode(' ', $fact->getGetters()),
+			);
+		}
+
+		ksort($sites);
+		self::assertSame(
+			[
+				'computed' => ['self  ?'],
+				'either' => ['self  a', 'self  b'],
+				'iterated' => ['self  rows-*-?'],
+				'joined' => ['self  in-!'],
+				'literal' => ['component ctrl in'],
+				'returned' => [
+					'self  rows-lead ' . self::NS . '\Owner::rows ' . self::NS . '\Owner::lead',
+				],
+			],
+			$sites,
+		);
 	}
 
 	public function testAWorkerStoresTheFactsOfTheFirstFileOfASourceForThePrimingToRead(): void
@@ -254,6 +364,9 @@ PHP);
 					'handOverCallee' => null,
 					'mutatingMethod' => 'move',
 					'via' => RegistrationFact::VIA_INDIRECT,
+					'below' => [],
+					'getters' => [],
+					'getter' => null,
 				],
 			],
 			array_map(static fn (array $site): array => $site['fact']->toArray(), $sites),

@@ -1,0 +1,162 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\Forms\Inference;
+
+use Nette\Utils\FileSystem;
+use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use function basename;
+use function dirname;
+use function explode;
+use function glob;
+use function preg_match;
+use function str_replace;
+use function strpos;
+
+/**
+ * What a method adds to a container below a form other code built is an add to that form: a read elsewhere may miss it
+ * and is never told it does not exist, while the other names stay certain. The comment of each read is its finding.
+ */
+final class NestedOutsideAddsSpawnTest extends BaseTestCase
+{
+
+	private const FIXTURES = __DIR__ . '/Fixtures/NestedOutsideAdds';
+
+	private ScratchProject $project;
+
+	protected function setUp(): void
+	{
+		parent::setUp();
+		$this->project = ScratchProject::create('nested-outside-adds');
+		$files = glob(self::FIXTURES . '/*.php');
+		foreach ($files === false ? [] : $files as $file) {
+			$this->project->write('src/' . basename($file), FileSystem::read($file));
+		}
+	}
+
+	protected function tearDown(): void
+	{
+		$this->project->cleanup();
+		parent::tearDown();
+	}
+
+	/**
+	 * @dataProvider provideProcesses
+	 */
+	public function testEachReadIsJudgedByTheAddsBelowTheForm(int $processes): void
+	{
+		$expected = $this->expected('closed');
+		self::assertNotSame([], $expected);
+		self::assertSame($expected, $this->findings($processes, false));
+	}
+
+	/**
+	 * @return iterable<string, array{int}>
+	 */
+	public static function provideProcesses(): iterable
+	{
+		yield 'one process' => [1];
+		yield 'a process per file' => [4];
+	}
+
+	public function testCodeOutsideAScopeIsReadWhereTracedOnly(): void
+	{
+		self::assertSame($this->expected('traced'), $this->findings(4, true));
+	}
+
+	public function testAnEditOfTheAddingMethodReanalysesTheReaders(): void
+	{
+		self::assertSame($this->expected('closed'), $this->findings(4, false));
+		$sub = FileSystem::read(self::FIXTURES . '/SubControl.php');
+
+		$this->project->write('src/SubControl.php', str_replace("addText('sub')", "addText('renamed')", $sub));
+		$expected = $this->expected('closed');
+		foreach (['BaseControl.php', 'SubControl.php'] as $file) {
+			foreach ($expected[$file] as $read => $_) {
+				if (strpos($read, "'sub'") !== false) {
+					$expected[$file][$read] = 'missing';
+				}
+			}
+		}
+
+		self::assertSame($expected, $this->findings(4, false));
+
+		$this->project->write('src/SubControl.php', $sub);
+		self::assertSame($this->expected('closed'), $this->findings(4, false));
+	}
+
+	/**
+	 * @return array<string, array<string, string>> file => read => finding
+	 */
+	private function expected(string $mode): array
+	{
+		$expected = [];
+		$files = glob(self::FIXTURES . '/*.php');
+		foreach ($files === false ? [] : $files as $file) {
+			foreach (explode("\n", FileSystem::read($file)) as $index => $line) {
+				if (preg_match('~^\t\t(.+); // (\w+)(?:, traced (\w+))?$~', $line, $match) !== 1) {
+					continue;
+				}
+
+				$finding = $mode === 'traced' ? $match[3] ?? $match[2] : $match[2];
+				$expected[basename($file)][($index + 1) . ' ' . $match[1]] = $finding;
+			}
+		}
+
+		return $expected;
+	}
+
+	/**
+	 * @return array<string, array<string, string>>
+	 */
+	private function findings(int $processes, bool $traced): array
+	{
+		$result = $this->project->analyse(
+			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+				'level' => 5,
+				'bootstrapFiles' => [
+					dirname(__DIR__, 4) . '/tests/autoload.php',
+				],
+				'stubFiles' => [
+					dirname(__DIR__, 4) . '/tests/Unit/Forms/Component/Fixtures/ReplicatorRows/replicator.stub',
+				],
+				'projectType' => 'closed',
+				'parallel' => [
+					'maximumNumberOfProcesses' => $processes,
+					'jobSize' => 1,
+					'minimumNumberOfJobsPerProcess' => 1,
+				],
+				'orisai' => ['nette' => ['component' => ['scopes' => ['traceOutside' => $traced]]]],
+			],
+			['src'],
+		);
+		self::assertSame([], $result['errors'], $result['stderr']);
+		$findings = [];
+		foreach ($this->expected('closed') as $file => $reads) {
+			foreach ($reads as $read => $_) {
+				$findings[$file][$read] = 'none';
+			}
+		}
+
+		foreach ($result['messages'] as $message) {
+			if (preg_match("~^Form component '\w+' (does|may) not exist\.~", $message['message'], $match) !== 1) {
+				continue;
+			}
+
+			$file = basename($message['file']);
+			foreach ($findings[$file] ?? [] as $read => $_) {
+				if ((int) $read === $message['line']) {
+					$findings[$file][$read] = $match[1] === 'does' ? 'missing' : 'possible';
+
+					continue 2;
+				}
+			}
+
+			$findings[$file][$message['line'] . ' not expected'] = $message['message'];
+		}
+
+		return $findings;
+	}
+
+}

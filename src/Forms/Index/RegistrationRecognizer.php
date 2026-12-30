@@ -9,6 +9,8 @@ use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Cast;
@@ -18,6 +20,7 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
@@ -30,11 +33,15 @@ use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Function_;
 use function array_keys;
+use function array_merge;
+use function array_values;
 use function count;
+use function implode;
 use function in_array;
 use function is_string;
 use function spl_object_id;
 use function strtolower;
+use function substr;
 
 final class RegistrationRecognizer
 {
@@ -198,11 +205,295 @@ final class RegistrationRecognizer
 			}
 		}
 
+		$known = [];
+		foreach ($facts as $fact) {
+			$known[$fact->getOwnerScope() . "\0" . $fact->getMutatedComponent()] = !$fact->isItemsMutation();
+		}
+
 		foreach ($this->handedOverAccesses($nodes, $selfDispatchProperties) as $handOver) {
 			$facts[] = $this->mutationFact($className, $handOver['access'], $handOver['callee'], $methodName);
 		}
 
+		$bindings = self::bindings($nodes);
+		foreach ($this->addedTo($nodes, $selfDispatchProperties) as [$expr, $via, $callee, $handedOver]) {
+			foreach ($this->reached($expr, $bindings) as [$root, $path]) {
+				if ($root === null && $handedOver) {
+					continue;
+				}
+
+				if ($root !== null && $root !== '') {
+					$facts[] = RegistrationFact::componentMutation(
+						$className,
+						RegistrationFact::OWNER_UNKNOWN,
+						'',
+						'',
+						$callee,
+						$methodName,
+						$via,
+						$path,
+						[],
+						$root,
+					);
+
+					continue;
+				}
+
+				foreach (RegistrationFact::componentMutationsAlong(
+					$className,
+					$root === '',
+					$path,
+					$callee,
+					$methodName,
+					$via,
+				) as $fact) {
+					// The component itself is named by the facts above wherever they read the access.
+					$isNew = $fact->getOwnerScope() === RegistrationFact::OWNER_SELF
+						&& !($known[$fact->getOwnerScope() . "\0" . $fact->getMutatedComponent()] ?? false);
+					if ($fact->getBelow() !== [] || (!$handedOver && $isNew)) {
+						$facts[] = $fact;
+					}
+				}
+			}
+		}
+
 		return $facts;
+	}
+
+	/**
+	 * The components the method returns, by their paths from `$this` or from what another method of it returns.
+	 *
+	 * @return list<RegistrationFact>
+	 */
+	public function componentGetters(ClassMethod $method, string $className): array
+	{
+		$nodes = $this->nodesOf($method);
+		$bindings = null;
+		$facts = [];
+		foreach ($nodes->returns as $return) {
+			if ($return->expr === null || isset($nodes->innerIds[spl_object_id($return)])) {
+				continue;
+			}
+
+			$bindings ??= self::bindings($nodes);
+			foreach ($this->reached($return->expr, $bindings) as [$root, $path]) {
+				if ($root !== null && ($root !== '' || $path !== [])) {
+					$facts[] = RegistrationFact::componentGetter(
+						$className,
+						$method->name->toString(),
+						$root === '' ? null : $root,
+						$path,
+					);
+				}
+			}
+		}
+
+		return $facts;
+	}
+
+	/**
+	 * The expressions whose component the function adds to or hands over, with the via of the site, the callee a
+	 * hand-over depends on and whether it is one.
+	 *
+	 * @param array<string, true> $selfDispatchProperties
+	 * @return list<array{Expr, RegistrationFact::VIA_*, string|null, bool}>
+	 */
+	private function addedTo(FunctionNodes $nodes, array $selfDispatchProperties): array
+	{
+		$added = [];
+		foreach ($nodes->assigns as $assign) {
+			if ($assign->var instanceof ArrayDimFetch && !self::isNeverComponent($assign->expr)) {
+				$added[] = [$assign->var->var, RegistrationFact::VIA_INDIRECT, null, false];
+			}
+		}
+
+		foreach ($nodes->callLikes as $call) {
+			if ($call->isPartialFunctionApplication()) {
+				continue;
+			}
+
+			if ($call instanceof MethodCall && $call->name instanceof Identifier) {
+				$name = $call->name->toString();
+				$args = $call->getArgs();
+				if ($name === 'setParent' && isset($args[0])) {
+					$added[] = [$args[0]->value, RegistrationFact::VIA_INDIRECT, null, false];
+
+					continue;
+				}
+
+				if (self::isMutatingMethod($name)) {
+					$added[] = [$call->var, RegistrationFact::VIA_DIRECT, null, false];
+				}
+			}
+
+			$callee = $this->isSelfPropertyDispatch($call, $selfDispatchProperties) ? null : self::calleeKeyOf($call);
+			foreach ($call->getArgs() as $argIdx => $arg) {
+				foreach (self::argumentComponentExprs($arg->value) as $expr) {
+					$added[] = [
+						$expr,
+						RegistrationFact::VIA_INDIRECT,
+						$callee === null ? null : RegistrationFact::calleeKey($callee, (int) $argIdx),
+						true,
+					];
+				}
+			}
+		}
+
+		return $added;
+	}
+
+	/**
+	 * What each variable is bound to, an element of the expression for a foreach.
+	 *
+	 * @return array<string, list<array{Expr, bool}>>
+	 */
+	private static function bindings(FunctionNodes $nodes): array
+	{
+		$bindings = [];
+		foreach ($nodes->assignsAndForeaches as $node) {
+			$variable = $node instanceof Foreach_ ? $node->valueVar : $node->var;
+			if ($variable instanceof Variable && is_string($variable->name)) {
+				$bindings[$variable->name][] = [$node->expr, $node instanceof Foreach_];
+			}
+		}
+
+		return $bindings;
+	}
+
+	/**
+	 * The components an expression may be, by their paths from `$this` (an empty root), from what a method of `$this`
+	 * returns (its name) or from an object syntax does not name (null).
+	 *
+	 * @param array<string, list<array{Expr, bool}>> $bindings
+	 * @return list<array{string|null, list<string>}>
+	 */
+	private function reached(Expr $expr, array $bindings): array
+	{
+		if ($expr instanceof Variable) {
+			if ($expr->name === 'this') {
+				return [['', []]];
+			}
+
+			if (!is_string($expr->name) || !isset($bindings[$expr->name])) {
+				return [[null, []]];
+			}
+
+			$bound = $bindings[$expr->name];
+			$bindings[$expr->name] = [];
+			$reached = [];
+			foreach ($bound as [$value, $isElement]) {
+				if ($isElement && $value instanceof Array_) {
+					foreach ($value->items as $item) {
+						$reached[] = $this->reached($item->value, $bindings);
+					}
+				} else {
+					$reached[] = self::stepped(
+						$this->reached($value, $bindings),
+						$isElement ? [RegistrationFact::STEP_CHILD] : [],
+					);
+				}
+			}
+
+			return self::distinct(array_merge([], ...$reached));
+		}
+
+		if ($expr instanceof ArrayDimFetch) {
+			$name = ComponentPath::offsetName($expr->dim);
+
+			return self::stepped(
+				$this->reached($expr->var, $bindings),
+				self::stepsOf($name),
+			);
+		}
+
+		if ($expr instanceof Assign) {
+			return $this->reached($expr->expr, $bindings);
+		}
+
+		if ($expr instanceof Ternary || $expr instanceof Coalesce) {
+			$left = $expr instanceof Coalesce ? $expr->left : ($expr->if ?? $expr->cond);
+
+			return self::distinct(array_merge(
+				$this->reached($left, $bindings),
+				$this->reached($expr instanceof Coalesce ? $expr->right : $expr->else, $bindings),
+			));
+		}
+
+		if (
+			(!$expr instanceof MethodCall && !$expr instanceof NullsafeMethodCall)
+			|| !$expr->name instanceof Identifier
+			|| $expr->isPartialFunctionApplication()
+		) {
+			return [];
+		}
+
+		$method = $expr->name->toString();
+		// What an add returns is a new component, and a prototype is an element of HTML.
+		if (self::isMutatingMethod($method) || substr($method, -9) === 'Prototype') {
+			return [];
+		}
+
+		if (strtolower($method) === 'getcomponent' || strtolower($method) === 'offsetget') {
+			$args = $expr->getArgs();
+			$name = ComponentPath::offsetName($args[0]->value ?? null);
+
+			return self::stepped(
+				$this->reached($expr->var, $bindings),
+				self::stepsOf($name),
+			);
+		}
+
+		if ($this->isThis($expr->var) && strtolower($method) !== 'getcomponents') {
+			return [[$method, []]];
+		}
+
+		return self::stepped(
+			$this->reached($expr->var, $bindings),
+			[in_array(strtolower($method), ['getcomponents', 'getcontainers'], true)
+				? RegistrationFact::STEP_ANY
+				: RegistrationFact::STEP_RETURNED],
+		);
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private static function stepsOf(?string $name): array
+	{
+		if ($name === null) {
+			return [RegistrationFact::STEP_CHILD];
+		}
+
+		$names = ComponentPath::split($name);
+
+		return count($names) === 1 ? $names : [...$names, RegistrationFact::STEP_JOINED];
+	}
+
+	/**
+	 * @param list<array{string|null, list<string>}> $reached
+	 * @param list<string> $steps
+	 * @return list<array{string|null, list<string>}>
+	 */
+	private static function stepped(array $reached, array $steps): array
+	{
+		foreach ($reached as $i => [$root, $path]) {
+			$reached[$i] = [$root, array_merge($path, $steps)];
+		}
+
+		return $reached;
+	}
+
+	/**
+	 * @param list<array{string|null, list<string>}> $reached
+	 * @return list<array{string|null, list<string>}>
+	 */
+	private static function distinct(array $reached): array
+	{
+		$distinct = [];
+		foreach ($reached as [$root, $path]) {
+			$distinct[($root ?? '-') . "\0" . implode("\0", $path)] = [$root, $path];
+		}
+
+		return array_values($distinct);
 	}
 
 	/**

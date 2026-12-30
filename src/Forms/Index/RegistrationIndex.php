@@ -21,6 +21,7 @@ use function ksort;
 use function sha1;
 use function sort;
 use function strcmp;
+use function strtolower;
 
 /**
  * The order-independent fold over the registration facts of every file of the declared paths: the sites mutating a
@@ -58,6 +59,9 @@ class RegistrationIndex implements FingerprintValidator
 
 	/** @var list<RegistrationFact> */
 	private array $pendingParamMutation = [];
+
+	/** @var array<string, list<RegistrationFact>> */
+	private array $pendingGetters = [];
 
 	/** @var array<string, list<string>> */
 	private array $traitUsers = [];
@@ -300,10 +304,9 @@ class RegistrationIndex implements FingerprintValidator
 			}
 
 			foreach ($this->targetClasses($fact->getMutatingClass()) as $class) {
-				$mutation[$fact->getMutatedComponent()][] = [
-					'file' => $entry['file'],
-					'fact' => $this->reKeyMutation($fact, $class),
-				];
+				foreach ($this->throughGetters($this->reKeyMutation($fact, $class)) as $resolved) {
+					$mutation[$resolved->getMutatedComponent()][] = ['file' => $entry['file'], 'fact' => $resolved];
+				}
 			}
 		}
 
@@ -354,6 +357,10 @@ class RegistrationIndex implements FingerprintValidator
 				break;
 			case RegistrationFact::KIND_COMPONENT_FACTORY:
 				$this->pendingFactories[] = $fact;
+
+				break;
+			case RegistrationFact::KIND_COMPONENT_GETTER:
+				$this->pendingGetters[strtolower($fact->getMethod())][] = $fact;
 
 				break;
 		}
@@ -442,7 +449,69 @@ class RegistrationIndex implements FingerprintValidator
 			$fact->getHandOverCallee(),
 			$fact->getMutatingMethod(),
 			$fact->getVia(),
+			$fact->getBelow(),
+			$fact->getGetters(),
+			$fact->getGetter(),
 		);
+	}
+
+	/**
+	 * The mutations of a site starting at what a method of `$this` returns, one per component any method of that name
+	 * returns; the reader of the fact knows which of them the class has.
+	 *
+	 * @return list<RegistrationFact>
+	 */
+	private function throughGetters(RegistrationFact $fact): array
+	{
+		$getter = $fact->getGetter();
+		if ($getter === null) {
+			return [$fact];
+		}
+
+		$facts = [];
+		foreach ($this->returnedPaths($getter, []) as [$path, $getters]) {
+			foreach (RegistrationFact::componentMutationsAlong(
+				$fact->getMutatingClass(),
+				true,
+				array_merge($path, $fact->getBelow()),
+				$fact->getHandOverCallee(),
+				$fact->getMutatingMethod(),
+				$fact->getVia(),
+				$getters,
+			) as $along) {
+				$facts[] = $along;
+			}
+		}
+
+		return $facts;
+	}
+
+	/**
+	 * @param array<string, true> $asked the getters the path is asked beneath
+	 * @return list<array{list<string>, list<string>}> a path from `$this` and the methods it goes through
+	 */
+	private function returnedPaths(string $getter, array $asked): array
+	{
+		$getter = strtolower($getter);
+		if (isset($asked[$getter])) {
+			return [];
+		}
+
+		$asked[$getter] = true;
+		$paths = [];
+		foreach ($this->pendingGetters[$getter] ?? [] as $fact) {
+			$starts = $fact->getGetter() === null ? [[[], []]] : $this->returnedPaths($fact->getGetter(), $asked);
+			foreach ($this->targetClasses($fact->getClassName()) as $class) {
+				foreach ($starts as [$path, $getters]) {
+					$paths[] = [
+						array_merge($path, $fact->getBelow()),
+						array_merge($getters, [$class . '::' . $getter]),
+					];
+				}
+			}
+		}
+
+		return $paths;
 	}
 
 	/**
