@@ -450,6 +450,51 @@ PHP);
 		return $types;
 	}
 
+	/** The read a check narrows has the type before the check already, which does not make the check always true. */
+	public function testAnOffsetExistsCheckIsNotTakenForOneThatAlwaysHolds(): void
+	{
+		$this->project->write('src/Checks.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Control;
+
+final class Checks extends Control
+{
+
+	public function handleCheck(string $name): void
+	{
+		if ($this->offsetExists($name)) {
+			$this[$name]->getName();
+		}
+
+		if (!$this->offsetExists($name)) {
+			return;
+		}
+
+		if ($this->offsetExists('grid')) {
+			$this['grid']->getName();
+		}
+	}
+
+	protected function createComponentGrid(): self
+	{
+		return new self();
+	}
+
+}
+
+PHP);
+
+		$found = [];
+		foreach ($this->messages(null) as $message) {
+			if (basename($message['file']) === 'Checks.php') {
+				$found[] = $message['line'] . ' ' . $message['identifier'];
+			}
+		}
+
+		self::assertSame(['18 orisai.nette.component.constantExistenceCheck'], $found);
+	}
+
 	/**
 	 * @param bool|null $nativeFirst the order a rule before the others asks for the types in, null without the rule
 	 * @return list<array{file: string, line: int, message: string, identifier: string|null}>
