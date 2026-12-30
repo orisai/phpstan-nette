@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Cache\LatteRenderFactsValueExtension;
 use OriPhpstan\Nette\Latte\Contradictions\DeclaredTypeJudge;
 use OriPhpstan\Nette\Latte\Includes\FactoryProvidedVars;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
@@ -91,7 +92,7 @@ final class TemplateWriteTypeRule implements Rule
 			return [];
 		}
 
-		$scope->trackValueDependency(LatteRenderFactsValueExtension::class, $class->getName());
+		$scope->trackValueDependency(LatteRenderFactsValueExtension::class, SentText::encode($class->getName()));
 		$declared = $this->factoryProvidedVars->declaredVariablesOf($class->getName());
 		if (
 			$declared === null

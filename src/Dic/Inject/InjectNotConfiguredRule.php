@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Dic\Inject;
 
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;
@@ -43,13 +44,13 @@ final class InjectNotConfiguredRule implements Rule
 	 */
 	public function processNode(Node $node, Scope $scope): array
 	{
-		$declarations = $node->get(InjectDeclarationCollector::class);
+		$declarations = SentText::decode($node->get(InjectDeclarationCollector::class));
 		if ($declarations === []) {
 			return [];
 		}
 
 		$instantiations = [];
-		foreach ($node->get(InjectInstantiationCollector::class) as $file => $entries) {
+		foreach (SentText::decode($node->get(InjectInstantiationCollector::class)) as $file => $entries) {
 			foreach ($entries as [$names, $where]) {
 				$instantiations[] = [$names, $where, $file];
 			}

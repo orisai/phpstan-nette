@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Configuration\InvalidConfiguration;
 use OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry;
 use OriPhpstan\Nette\Dic\Metadata\ReceiverResolution;
 use OriPhpstan\Nette\Dic\Metadata\TypeLookupResult;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use PHPStan\Type\Type;
@@ -46,7 +47,10 @@ final class ContainerValueExtension implements ResultCacheValueExtension
 	 */
 	public static function key(string $query, array $arguments): string
 	{
-		return json_encode([$query, $arguments], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+		return json_encode(
+			SentText::encode([$query, $arguments]),
+			JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+		);
 	}
 
 	public function getValue(string $key): string
@@ -88,7 +92,7 @@ final class ContainerValueExtension implements ResultCacheValueExtension
 	 */
 	private function answer(string $key)
 	{
-		$decoded = json_decode($key, true, 512, JSON_THROW_ON_ERROR);
+		$decoded = SentText::decode(json_decode($key, true, 512, JSON_THROW_ON_ERROR));
 		if (!is_array($decoded) || !is_string($decoded[0] ?? null) || !is_array($decoded[1] ?? null)) {
 			return 'malformed';
 		}

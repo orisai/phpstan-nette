@@ -689,8 +689,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Components: the workers send which methods of their classes only a visible call can enter, the method names each
   file calls or names and the instances its calls hand, for the end-of-run judgement of outside adds by instance;
   an `add*()` call is a fact of its own (`ComponentAdd::FORMS_ADD`, counted only for a form container), and an
-  instance the trace created with `new` is judged without the reasons of subclasses (`ChildAnswer::isCreated()`); the
-  facts and the packed worker data of a name that is not valid UTF-8 travel base64-encoded
+  instance the trace created with `new` is judged without the reasons of subclasses (`ChildAnswer::isCreated()`)
+- A name that is not valid UTF-8 reaches PHPStan's main process whole: collected data and the keys of the value
+  dependencies pass `Support\SentText`, and the findings of the end of the run are printable (`CollectedDataTest`)
 - Forms: the reads of a form instance open only for outside mutations are pending entries judged at the end of the
   run (`Forms\Rule\FormExistencePendingJudgement`), and so is a template's form macro naming a control absent from such
   a form (`LatteForms\PendingFormMacroRule`, `FormMacroPendingJudgement`), so the Latte forms rule PHPStan runs on

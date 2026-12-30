@@ -16,6 +16,7 @@ use OriPhpstan\Nette\Latte\Cache\LatteRenderFactsValueExtension;
 use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Nette\NetteTracing\Lifecycle;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassNode;
@@ -99,7 +100,7 @@ final class LatteDiscoveryRule implements Rule
 
 		$walk = $this->renderWalk;
 		$className = $classReflection->getName();
-		$scope->trackValueDependency(LatteRenderFactsValueExtension::class, $className);
+		$scope->trackValueDependency(LatteRenderFactsValueExtension::class, SentText::encode($className));
 		$facts = $this->renderFactsCache->remember(
 			$className,
 			static fn (): PhpRenderFacts => $walk->factsFor($className),

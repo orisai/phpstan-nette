@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Dic\Inject;
 
+use OriPhpstan\Nette\Support\SentText;
 use function implode;
 use function in_array;
 use function json_encode;
@@ -129,7 +130,10 @@ final class InjectAnswer
 
 		sort($sites);
 
-		return json_encode($sites, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+		return json_encode(
+			SentText::encode($sites),
+			JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+		);
 	}
 
 }

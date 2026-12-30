@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Latte\Bridge\Qualification;
 use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Cache\LatteRenderFactsValueExtension;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassNode;
@@ -81,7 +82,7 @@ final class LattePairingRule implements Rule
 
 		$walk = $this->renderWalk;
 		$className = $classReflection->getName();
-		$scope->trackValueDependency(LatteRenderFactsValueExtension::class, $className);
+		$scope->trackValueDependency(LatteRenderFactsValueExtension::class, SentText::encode($className));
 		$facts = $this->renderFactsCache->remember(
 			$className,
 			static fn (): PhpRenderFacts => $walk->factsFor($className),

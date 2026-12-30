@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\RerunValueExtension;
 use PhpParser\Node;
@@ -186,13 +187,13 @@ final class LatteSiteScopeWriterRule implements Rule
 		$entries = [];
 
 		// An analysed includer with no anchor left must still clear its entries, so analysed is not read from captures.
-		foreach ($node->get(LatteAnalyzedFileMarkerCollector::class) as $perFile) {
+		foreach (SentText::decode($node->get(LatteAnalyzedFileMarkerCollector::class)) as $perFile) {
 			foreach ($perFile as $relPath) {
 				$includers[$relPath] = true;
 			}
 		}
 
-		foreach ($node->get(LatteEdgeScopeCollector::class) as $perFile) {
+		foreach (SentText::decode($node->get(LatteEdgeScopeCollector::class)) as $perFile) {
 			foreach ($perFile as $captured) {
 				$includerRel = $this->includerRel($captured['key']);
 				if ($includerRel === null) {

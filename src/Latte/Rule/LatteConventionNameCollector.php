@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Rule;
 
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
@@ -77,7 +78,7 @@ final class LatteConventionNameCollector implements Collector
 			$sites[] = ['class' => $className, 'name' => $name];
 		}
 
-		return $sites === [] ? null : $sites;
+		return $sites === [] ? null : SentText::encode($sites);
 	}
 
 }

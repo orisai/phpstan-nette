@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\FileNode;
@@ -97,7 +98,7 @@ final class LatteDependencyRule implements Rule
 				LatteRenderFactsValueExtension::class,
 				LatteRenderFactsValueExtension::sitelessKey($rendererClass),
 			);
-			$scope->trackValueDependency(OutsideTemplateWritesValueExtension::class, $rendererClass);
+			$scope->trackValueDependency(OutsideTemplateWritesValueExtension::class, SentText::encode($rendererClass));
 		}
 
 		// An includer's arguments reach every template below it, through any number of include hops.

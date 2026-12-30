@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Dic\Inject\InjectAnswer;
 use OriPhpstan\Nette\Dic\Inject\InjectionValueExtension;
 use OriPhpstan\Nette\Dic\Inject\InjectMembers;
 use OriPhpstan\Nette\NetteTracing\SmartObjectEvents;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
@@ -169,7 +170,7 @@ final class FrameworkUsageProvider implements MemberUsageProvider
 		// @codeCoverageIgnoreStart runs only in spawned analyses, which compile assertions out
 		assert($scope instanceof DependencyTracker);
 		// @codeCoverageIgnoreEnd
-		$scope->trackValueDependency(InjectionValueExtension::class, $class->getName());
+		$scope->trackValueDependency(InjectionValueExtension::class, SentText::encode($class->getName()));
 
 		return $this->injections->answerFor($class->getName());
 	}

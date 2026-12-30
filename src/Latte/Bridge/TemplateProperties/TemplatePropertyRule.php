@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Bridge\TemplateProperties;
 
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassNode;
@@ -73,7 +74,7 @@ final class TemplatePropertyRule implements Rule
 		}
 
 		$name = $class->getName();
-		$scope->trackValueDependency(TemplatePropertiesValueExtension::class, $name);
+		$scope->trackValueDependency(TemplatePropertiesValueExtension::class, SentText::encode($name));
 		$errors = [];
 		foreach ($this->store->findingsAt($name) as $finding) {
 			$line = $finding['line'] ?? $node->getStartLine();

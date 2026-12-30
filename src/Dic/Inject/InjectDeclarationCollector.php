@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Dic\Inject;
 
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Collectors\Collector;
@@ -50,7 +51,7 @@ final class InjectDeclarationCollector implements Collector
 
 		$own = self::ownMembers($class);
 
-		$scope->trackValueDependency(InjectionValueExtension::class, $class->getName());
+		$scope->trackValueDependency(InjectionValueExtension::class, SentText::encode($class->getName()));
 
 		$answer = $this->injections->answerFor($class->getName());
 		if (
@@ -77,7 +78,7 @@ final class InjectDeclarationCollector implements Collector
 			}
 		}
 
-		return $members === [] ? null : [$class->getName(), $members];
+		return $members === [] ? null : SentText::encode([$class->getName(), $members]);
 	}
 
 	/**

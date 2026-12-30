@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\LatteForms;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\ExistenceProof;
+use OriPhpstan\Nette\Support\SentText;
 use PHPStan\Node\CollectedDataNode;
 use function array_column;
 use function array_intersect_key;
@@ -95,7 +96,7 @@ final class TagChecks
 	public static function collected(CollectedDataNode $node): array
 	{
 		$collected = [];
-		foreach ($node->get(FormTagCheckCollector::class) as $perFile) {
+		foreach (SentText::decode($node->get(FormTagCheckCollector::class)) as $perFile) {
 			foreach ($perFile as $tag) {
 				$collected[$tag[0]][] = $tag;
 			}

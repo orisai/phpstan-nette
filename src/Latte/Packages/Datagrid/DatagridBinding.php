@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Packages\Datagrid;
 
 use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
+use OriPhpstan\Nette\Support\SentText;
 use function array_values;
 use function is_array;
 use function is_bool;
@@ -70,7 +71,10 @@ final class DatagridBinding
 	 */
 	public static function encode(array $edges): string
 	{
-		return json_encode($edges, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+		return json_encode(
+			SentText::encode($edges),
+			JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+		);
 	}
 
 	/**
@@ -78,7 +82,7 @@ final class DatagridBinding
 	 */
 	public static function decode(string $payload): array
 	{
-		$decoded = json_decode($payload, true);
+		$decoded = SentText::decode(json_decode($payload, true));
 		if (!is_array($decoded)) {
 			return [];
 		}

@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
 use OriPhpstan\Nette\Component\Tree\OffsetGetOverride;
 use OriPhpstan\Nette\Component\Tree\PendingJudgement;
+use OriPhpstan\Nette\Support\SentText;
 use PHPStan\Node\CollectedDataNode;
 use function array_keys;
 use function implode;
@@ -30,7 +31,7 @@ final class FormMacroPendingJudgement implements PendingJudgement
 		/** @var list<Pending> $pending */
 		$pending = $entries;
 		usort($pending, static fn (array $a, array $b): int => [$a[0], $a[2], $a[1]] <=> [$b[0], $b[2], $b[1]]);
-		$passed = new PassedTags($collected->get(FormTagCheckCollector::class)[$file] ?? []);
+		$passed = new PassedTags(SentText::decode($collected->get(FormTagCheckCollector::class)[$file] ?? []));
 		$errors = [];
 		$seen = [];
 		foreach ($pending as $entry) {

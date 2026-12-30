@@ -71,6 +71,20 @@ Add an entry with every new workaround, and remove it with the code. Test-harnes
 - **Gone when.** `ResultCacheMetaExtension` is removed (the classes stop compiling) or a pre-analysis hook appears.
   Move the builds there and delete the classes and their `phpstan.resultCacheMetaExtension` tags in `config/*.neon`.
 
+### Workers lose bytes that are not valid UTF-8
+
+- **Does.** Every collector returns its data through `SentText::encode()` and every rule reads them through
+  `SentText::decode()`, as do the keys of the library's own value dependencies that name a class, a service, a link or
+  an action; `CollectedDataTest` checks every collector, emitted data and read in the source. `LatteProvenanceTipRule`
+  drops such bytes from what a rule reports at the end of the run (`SentText::printable()`).
+- **Because.** `WorkerRunner` and `ParallelAnalyser` encode everything a worker sends as JSON with
+  `JSON_INVALID_UTF8_IGNORE`: a class `Caf\xE9` arrives as `Caf`, which the main process then reflects, or keeps the
+  value of. Findings of the main process keep the bytes, on which the JSON formatter throws.
+- **Needs.** A transport that keeps the bytes, and a formatter that takes them.
+- **Cost.** A printed name lacks the bytes. PHPStan's own values stay cut: a dependency on a class so named does not
+  re-analyse its readers, and a file whose path is not valid UTF-8 is not found by a worker.
+- **Gone when.** `UnprintableNamesSpawnTest` passes without the encoding.
+
 ## Result cache
 
 ### `CollectedDataNode` rules must never be reused

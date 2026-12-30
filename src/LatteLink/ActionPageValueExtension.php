@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\LatteLink;
 
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use function explode;
@@ -19,11 +20,12 @@ final class ActionPageValueExtension implements ResultCacheValueExtension
 
 	public static function key(string $className, string $name, string $action): string
 	{
-		return $className . "\0" . $name . "\0" . $action;
+		return SentText::encode($className . "\0" . $name . "\0" . $action);
 	}
 
 	public function getValue(string $key): string
 	{
+		$key = SentText::decode($key);
 		PhpstanRuntimeStubs::ensureLoaded();
 
 		[$className, $name, $action] = explode("\0", $key, 3) + ['', '', ''];

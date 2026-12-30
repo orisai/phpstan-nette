@@ -4,6 +4,8 @@ namespace OriPhpstan\Nette\NetteTracing;
 
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use function get_class;
+use function rawurldecode;
+use function rawurlencode;
 use function sha1;
 use function strrpos;
 use function substr;
@@ -28,7 +30,7 @@ final class EventHandlerValues implements ResultCacheValueExtension
 
 	public static function key(string $className, string $event): string
 	{
-		return $className . '::' . $event;
+		return rawurlencode($className) . '::' . rawurlencode($event);
 	}
 
 	/**
@@ -51,7 +53,11 @@ final class EventHandlerValues implements ResultCacheValueExtension
 			return '';
 		}
 
-		return self::of($this->sources, substr($key, 0, $separator), substr($key, $separator + 2));
+		return self::of(
+			$this->sources,
+			rawurldecode(substr($key, 0, $separator)),
+			rawurldecode(substr($key, $separator + 2)),
+		);
 	}
 
 	public function keyToResultCache(string $key): string

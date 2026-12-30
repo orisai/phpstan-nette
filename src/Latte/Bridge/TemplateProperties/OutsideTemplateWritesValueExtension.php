@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Bridge\TemplateProperties;
 
 use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
+use OriPhpstan\Nette\Support\SentText;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use function array_intersect_key;
 use function serialize;
@@ -37,6 +38,8 @@ final class OutsideTemplateWritesValueExtension implements ResultCacheValueExten
 
 	public function getValue(string $key): string
 	{
+		$key = SentText::decode($key);
+
 		if (strncmp($key, self::TEMPLATE_PREFIX, strlen(self::TEMPLATE_PREFIX)) === 0) {
 			return $this->templateValue(substr($key, strlen(self::TEMPLATE_PREFIX)));
 		}

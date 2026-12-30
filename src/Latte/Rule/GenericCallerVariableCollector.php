@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Latte\Rule;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\RendererVariables;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Expr\Variable;
 use PHPStan\Analyser\Scope;
@@ -71,7 +72,7 @@ final class GenericCallerVariableCollector implements Collector
 			}
 		}
 
-		return $lacking === [] ? null : $lacking;
+		return $lacking === [] ? null : SentText::encode($lacking);
 	}
 
 }

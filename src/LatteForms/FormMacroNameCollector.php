@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -86,12 +87,12 @@ final class FormMacroNameCollector implements Collector
 
 		$line = $node->getStartLine();
 
-		return [
+		return SentText::encode([
 			$this->universe->relativePath($scope->getFile()),
 			$line > 0 ? $line : $value->getStartLine(),
 			$pattern,
 			$rowKeys,
-		];
+		]);
 	}
 
 	/**

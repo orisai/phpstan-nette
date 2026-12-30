@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Bridge\Callers;
 
 use Nette\Application\UI\Component as UiComponent;
 use OriPhpstan\Nette\NetteTracing\Lifecycle;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Support\TestCode;
 use OriPhpstan\Trace\VendorBoundary;
@@ -263,7 +264,7 @@ final class PossibleCallers
 			return null;
 		}
 
-		$dependencies[] = [MethodCallsValueExtension::class, strtolower($name)];
+		$dependencies[] = [MethodCallsValueExtension::class, SentText::encode(strtolower($name))];
 		$declaring = $this->reflectionProvider->getClass($method->getDeclaringClass()->getName());
 		$reflection = $this->reflectionProvider->getClass(ReflectionClass::class);
 		foreach ($this->index->callsOf(self::REFLECTED_METHODS, $files) as [, $receivers]) {

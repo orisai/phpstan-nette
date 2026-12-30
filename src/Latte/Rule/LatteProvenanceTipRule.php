@@ -5,9 +5,11 @@ namespace OriPhpstan\Nette\Latte\Rule;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Postprocess\FilterRewriter;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
+use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\FileDependenciesRuleError;
 use PHPStan\Rules\FileRuleError;
 use PHPStan\Rules\FixableNodeRuleError;
@@ -28,7 +30,7 @@ use function sprintf;
 
 /**
  * Wraps every rule: drops the fixes of an error a template would receive, words an error on a template by the template
- * and appends the tip naming what generated the code.
+ * and appends the tip naming what generated the code; an error reported at the end of a run is valid UTF-8.
  *
  * @template TNodeType of Node
  * @implements Rule<TNodeType>
@@ -74,8 +76,10 @@ final class LatteProvenanceTipRule implements Rule
 		}
 
 		if (!TemplatePath::is($scope->getFile())) {
+			// PHPStan drops the bytes that are not valid UTF-8 from what a worker reports, but not in the main process.
+			$isAtEnd = $this->rule->getNodeType() === CollectedDataNode::class;
 			foreach ($errors as $i => $error) {
-				if (self::fixReachesTemplate($error)) {
+				if (self::fixReachesTemplate($error) || ($isAtEnd && !self::isPrintable($error))) {
 					$errors[$i] = self::rebuild($error, null, $scope);
 				}
 			}
@@ -190,6 +194,13 @@ final class LatteProvenanceTipRule implements Rule
 		return false;
 	}
 
+	private static function isPrintable(IdentifierRuleError $error): bool
+	{
+		$text = $error->getMessage() . ($error instanceof TipRuleError ? $error->getTip() : '');
+
+		return SentText::printable($text) === $text;
+	}
+
 	private static function namesCompiledCode(IdentifierRuleError $error): bool
 	{
 		return TemplateWording::concerns($error->getMessage())
@@ -219,6 +230,7 @@ final class LatteProvenanceTipRule implements Rule
 			&& $wording === null
 			&& $helperWording === null
 			&& !$error instanceof FixableNodeRuleError
+			&& self::isPrintable($error)
 		) {
 			return $error;
 		}
@@ -241,13 +253,12 @@ final class LatteProvenanceTipRule implements Rule
 			}
 		}
 
-		$builder = RuleErrorBuilder::message($message)
+		$builder = RuleErrorBuilder::message(SentText::printable($message))
 			->identifier($error->getIdentifier());
 
-		if ($tip !== null) {
-			$builder->tip($existingTip !== null ? $existingTip . "\n" . $tip : $tip);
-		} elseif ($existingTip !== null) {
-			$builder->tip($existingTip);
+		$tips = $tip !== null && $existingTip !== null ? $existingTip . "\n" . $tip : $tip ?? $existingTip;
+		if ($tips !== null) {
+			$builder->tip(SentText::printable($tips));
 		}
 
 		if ($error instanceof LineRuleError) {

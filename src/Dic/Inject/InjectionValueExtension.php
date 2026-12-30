@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Dic\Inject;
 
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 
@@ -21,6 +22,7 @@ final class InjectionValueExtension implements ResultCacheValueExtension
 
 	public function getValue(string $key): string
 	{
+		$key = SentText::decode($key);
 		PhpstanRuntimeStubs::ensureLoaded();
 
 		return $this->injections->answerFor($key)->value();

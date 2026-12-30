@@ -23,6 +23,7 @@ use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\FuncCall;
@@ -287,7 +288,7 @@ final class LatteDebugDumpRule implements Rule
 			return $this->error("class: {$className}\nno render facts: RenderFactsAssembler not wired", $node);
 		}
 
-		$scope->trackValueDependency(LatteRenderFactsValueExtension::class, $className);
+		$scope->trackValueDependency(LatteRenderFactsValueExtension::class, SentText::encode($className));
 		$facts = $this->renderFactsCache !== null
 			? $this->renderFactsCache->remember(
 				$className,
@@ -498,7 +499,7 @@ final class LatteDebugDumpRule implements Rule
 			return $this->error("class: {$className}\nno pairing: PairingJudge not wired", $node);
 		}
 
-		$scope->trackValueDependency(LatteRenderFactsValueExtension::class, $className);
+		$scope->trackValueDependency(LatteRenderFactsValueExtension::class, SentText::encode($className));
 		$facts = $this->renderFactsCache !== null
 			? $this->renderFactsCache->remember(
 				$className,
@@ -596,7 +597,7 @@ final class LatteDebugDumpRule implements Rule
 			return $this->error("class: {$className}\nno discovery: RenderFactsAssembler not wired", $node);
 		}
 
-		$scope->trackValueDependency(LatteRenderFactsValueExtension::class, $className);
+		$scope->trackValueDependency(LatteRenderFactsValueExtension::class, SentText::encode($className));
 		$facts = $this->renderFactsCache !== null
 			? $this->renderFactsCache->remember(
 				$className,

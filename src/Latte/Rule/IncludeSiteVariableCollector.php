@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Latte\Compile\BlockMethodName;
 use OriPhpstan\Nette\Latte\Includes\ContextResolver;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Expr\Variable;
 use PHPStan\Analyser\Scope;
@@ -75,7 +76,7 @@ final class IncludeSiteVariableCollector implements Collector
 			$entries[] = [$includer, $line, $target, $node->name, $template];
 		}
 
-		return $entries === [] ? null : $entries;
+		return $entries === [] ? null : SentText::encode($entries);
 	}
 
 }

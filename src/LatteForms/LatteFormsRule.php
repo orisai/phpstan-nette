@@ -16,6 +16,7 @@ use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\ReachingRenderers;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Rule\LatteAnalyzedFileMarkerCollector;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Support\RerunValueExtension;
 use PhpParser\Node;
 use PHPStan\Analyser\DependencyTracker;
@@ -177,7 +178,7 @@ final class LatteFormsRule implements Rule
 		$tags = TagChecks::collected($node);
 		$this->judge = $this->judge->withValues(self::values($node));
 		$missing = [];
-		foreach ($node->get(MissingFormCollector::class) as $perFile) {
+		foreach (SentText::decode($node->get(MissingFormCollector::class)) as $perFile) {
 			foreach ($perFile as [$template, $line, $name, $renderers]) {
 				$missing[$template][$line][$name] = [...($missing[$template][$line][$name] ?? []), ...$renderers];
 			}
@@ -937,7 +938,7 @@ final class LatteFormsRule implements Rule
 	{
 		$names = [];
 		$unknown = [];
-		foreach ($node->get(TemplateAddCollector::class) as $perFile) {
+		foreach (SentText::decode($node->get(TemplateAddCollector::class)) as $perFile) {
 			foreach ($perFile as [$relPath, $segments]) {
 				if ($segments === null) {
 					$unknown[$relPath] = true;
@@ -991,7 +992,7 @@ final class LatteFormsRule implements Rule
 	private static function checkedForms(CollectedDataNode $node): array
 	{
 		$checked = [];
-		foreach ($node->get(FormOpeningCollector::class) as $perFile) {
+		foreach (SentText::decode($node->get(FormOpeningCollector::class)) as $perFile) {
 			foreach ($perFile as [$relPath, $line, $name, $isChecked, $shapes]) {
 				if ($shapes !== null) {
 					continue;
@@ -1014,7 +1015,7 @@ final class LatteFormsRule implements Rule
 		$found = [];
 		$names = [];
 		$unknown = [];
-		foreach ($node->get(FormOpeningCollector::class) as $perFile) {
+		foreach (SentText::decode($node->get(FormOpeningCollector::class)) as $perFile) {
 			foreach ($perFile as [$relPath, $line, $name, , $shapes]) {
 				if ($shapes === []) {
 					$unknown[$relPath][$line] = true;
@@ -1058,7 +1059,7 @@ final class LatteFormsRule implements Rule
 	private static function rowKeyLines(CollectedDataNode $node): array
 	{
 		$lines = [];
-		foreach ($node->get(FormMacroNameCollector::class) as $perFile) {
+		foreach (SentText::decode($node->get(FormMacroNameCollector::class)) as $perFile) {
 			foreach ($perFile as [$relPath, $line, $pattern, $rowKey]) {
 				$lines[$relPath][$line][$pattern] = ($lines[$relPath][$line][$pattern] ?? true) && $rowKey;
 			}
@@ -1076,7 +1077,7 @@ final class LatteFormsRule implements Rule
 	private function analysedTemplates(CollectedDataNode $node): array
 	{
 		$templates = [];
-		foreach ($node->get(LatteAnalyzedFileMarkerCollector::class) as $perFile) {
+		foreach (SentText::decode($node->get(LatteAnalyzedFileMarkerCollector::class)) as $perFile) {
 			foreach ($perFile as $relPath) {
 				$templates[$relPath] = true;
 			}

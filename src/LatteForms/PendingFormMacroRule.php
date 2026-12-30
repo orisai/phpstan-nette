@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\FileNode;
@@ -71,7 +72,7 @@ final class PendingFormMacroRule implements Rule
 				$this->existence->profile($class, $scope);
 			}
 
-			$scope->emitCollectedData(PendingFormMacroCollector::class, $entry);
+			$scope->emitCollectedData(PendingFormMacroCollector::class, SentText::encode($entry));
 		}
 
 		return [];

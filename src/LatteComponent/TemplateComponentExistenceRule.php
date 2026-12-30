@@ -17,6 +17,7 @@ use OriPhpstan\Nette\Latte\Includes\ReachingRenderers;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Rule\LatteProvenanceTipRule;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -235,7 +236,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 			|| PassedReads::isPassed($receiver, $nameExpr, $byOffset, $scope, $this->overridden)
 			|| ($node instanceof StaticCall && $this->passedOnPresenter($nameExpr, $byOffset, $scope));
 		if ($isForm && !$caught) {
-			$scope->emitCollectedData(MissingFormCollector::class, [
+			$scope->emitCollectedData(MissingFormCollector::class, SentText::encode([
 				$this->renderers->templateOf($scope),
 				$line,
 				$name,
@@ -243,11 +244,11 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 					$answers,
 					static fn (array $answer): bool => $answer[0] !== Certainty::HAPPENS,
 				)),
-			]);
+			]));
 		}
 
 		if ($pending) {
-			$scope->emitCollectedData(PendingTemplateExistenceCollector::class, [
+			$scope->emitCollectedData(PendingTemplateExistenceCollector::class, SentText::encode([
 				$name,
 				$owner,
 				$read->getVariable(),
@@ -258,7 +259,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 				$override,
 				$this->renderers->isPossible($scope),
 				$isForm,
-			]);
+			]));
 
 			return [];
 		}

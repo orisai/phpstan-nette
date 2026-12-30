@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Rule;
 
 use OriPhpstan\Nette\Latte\Bridge\Callers\MethodCallIndex;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Support\FileReplacement;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
@@ -55,7 +56,7 @@ final class GenericCallerVariableRule implements Rule
 	public function processNode(Node $node, Scope $scope): array
 	{
 		$lacking = [];
-		foreach ($node->get(GenericCallerVariableCollector::class) as $entries) {
+		foreach (SentText::decode($node->get(GenericCallerVariableCollector::class)) as $entries) {
 			foreach ($entries as $nodeEntries) {
 				foreach ($nodeEntries as $entry) {
 					$lacking[serialize($entry)] = $entry;

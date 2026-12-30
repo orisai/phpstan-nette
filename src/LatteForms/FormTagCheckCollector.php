@@ -17,6 +17,7 @@ use OriPhpstan\Nette\Latte\Postprocess\FormCheckMarker;
 use OriPhpstan\Nette\Latte\Postprocess\FormTagMarker;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Support\ConditionTerm;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -139,7 +140,7 @@ final class FormTagCheckCollector implements Collector
 
 		$line = $node->getStartLine();
 
-		return [
+		return SentText::encode([
 			$this->universe->relativePath($scope->getFile()),
 			$line > 0 ? $line : $name->value->getStartLine(),
 			$node->getAttribute(FormTagMarker::TAG_ATTRIBUTE) === FormTagMarker::LABEL,
@@ -150,7 +151,7 @@ final class FormTagCheckCollector implements Collector
 				? ControlReference::KIND_CONTAINER
 				: self::KINDS[$node->getAttribute(FormTagMarker::TAG_ATTRIBUTE)] ?? null,
 			$reads instanceof TagReads ? $this->passed($reads, $name->value, $pattern, $scope) : 0,
-		];
+		]);
 	}
 
 	private function passed(TagReads $reads, Expr $name, string $pattern, Scope $scope): int

@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -88,26 +89,26 @@ final class FormOpeningCollector implements Collector
 
 		$line = $node->getStartLine();
 		if ($node->name->toString() === 'formObject') {
-			return [
+			return SentText::encode([
 				$this->universe->relativePath($scope->getFile()),
 				$line > 0 ? $line : $name->getStartLine(),
 				$this->printer->printExpr($name),
 				false,
 				$node->hasAttribute(Helpers::FORM_SCOPE_ATTRIBUTE) ? [] : self::shapes($scope->getType($name)),
-			];
+			]);
 		}
 
 		if (!$name instanceof String_) {
 			return null; // @codeCoverageIgnore as above, by its name
 		}
 
-		return [
+		return SentText::encode([
 			$this->universe->relativePath($scope->getFile()),
 			$line > 0 ? $line : $name->getStartLine(),
 			$name->value,
 			self::isChecked(new String_($name->value), $scope),
 			null,
-		];
+		]);
 	}
 
 	/**

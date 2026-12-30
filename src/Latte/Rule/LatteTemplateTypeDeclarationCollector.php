@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Collectors\Collector;
@@ -61,11 +62,11 @@ final class LatteTemplateTypeDeclarationCollector implements Collector
 			return null;
 		}
 
-		return [
+		return SentText::encode([
 			'path' => $this->universe->relativePath($file),
 			'class' => $declarations->getTemplateTypeClass(),
 			'line' => $declarations->getTemplateTypeLine() ?? 1,
-		];
+		]);
 	}
 
 }

@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Latte\Rule;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Collectors\Collector;
@@ -51,7 +52,7 @@ final class LatteAnalyzedFileMarkerCollector implements Collector
 			return null;
 		}
 
-		return $this->universe->relativePath($file);
+		return SentText::encode($this->universe->relativePath($file));
 	}
 
 }

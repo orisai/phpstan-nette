@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Rule;
 
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Support\RerunValueExtension;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
@@ -84,7 +85,7 @@ final class LatteTemplateGraphRule implements Rule
 	private function analysedTemplates(CollectedDataNode $node): array
 	{
 		$templates = [];
-		foreach ($node->get(LatteAnalyzedFileMarkerCollector::class) as $perFile) {
+		foreach (SentText::decode($node->get(LatteAnalyzedFileMarkerCollector::class)) as $perFile) {
 			foreach ($perFile as $relPath) {
 				$templates[] = $relPath;
 			}
@@ -99,7 +100,7 @@ final class LatteTemplateGraphRule implements Rule
 	private function templateTypeDeclarations(CollectedDataNode $node): array
 	{
 		$declarations = [];
-		foreach ($node->get(LatteTemplateTypeDeclarationCollector::class) as $perFile) {
+		foreach (SentText::decode($node->get(LatteTemplateTypeDeclarationCollector::class)) as $perFile) {
 			foreach ($perFile as $declaration) {
 				$declarations[] = $declaration;
 			}
@@ -114,7 +115,7 @@ final class LatteTemplateGraphRule implements Rule
 	private function conventionNameSites(CollectedDataNode $node): array
 	{
 		$sites = [];
-		foreach ($node->get(LatteConventionNameCollector::class) as $perFile) {
+		foreach (SentText::decode($node->get(LatteConventionNameCollector::class)) as $perFile) {
 			foreach ($perFile as $perCall) {
 				foreach ($perCall as $site) {
 					$sites[] = $site;

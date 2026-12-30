@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Dic\DeadCode;
 
 use OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
@@ -70,7 +71,7 @@ final class DicUsageProvider implements MemberUsageProvider
 		$className = $classReflection->getName();
 		// shipmonk's collector passes its own analysis scope through under the plain Scope type.
 		assert($scope instanceof DependencyTracker);
-		$scope->trackValueDependency(DicUsageValueExtension::class, $className);
+		$scope->trackValueDependency(DicUsageValueExtension::class, SentText::encode($className));
 		$calledMethodNames = $this->calledMethodNames($className);
 
 		if ($calledMethodNames === []) {

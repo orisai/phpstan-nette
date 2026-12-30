@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\TemplateProperties;
 
+use OriPhpstan\Nette\Support\SentText;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use function serialize;
 use function sha1;
@@ -22,6 +23,8 @@ final class TemplatePropertiesValueExtension implements ResultCacheValueExtensio
 
 	public function getValue(string $key): string
 	{
+		$key = SentText::decode($key);
+
 		return sha1(serialize([$this->store->propertiesOf($key), $this->store->findingsAt($key)]));
 	}
 

@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\Callers;
 
+use OriPhpstan\Nette\Support\SentText;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 
 /**
@@ -20,6 +21,8 @@ final class MethodCallsValueExtension implements ResultCacheValueExtension
 
 	public function getValue(string $key): string
 	{
+		$key = SentText::decode($key);
+
 		return $this->index->valueOf($key);
 	}
 

@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
@@ -62,11 +63,12 @@ final class LatteRenderFactsValueExtension implements ResultCacheValueExtension
 	 */
 	public static function sitelessKey(string $className): string
 	{
-		return self::SITELESS_PREFIX . $className;
+		return SentText::encode(self::SITELESS_PREFIX . $className);
 	}
 
 	public function getValue(string $key): string
 	{
+		$key = SentText::decode($key);
 		PhpstanRuntimeStubs::ensureLoaded();
 
 		$siteless = strncmp($key, self::SITELESS_PREFIX, strlen(self::SITELESS_PREFIX)) === 0;

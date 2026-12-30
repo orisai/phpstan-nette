@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Rule;
 
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Support\FileReplacement;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
@@ -50,7 +51,7 @@ final class IncludeSiteVariableRule implements Rule
 	public function processNode(Node $node, Scope $scope): array
 	{
 		$reads = [];
-		foreach ($node->get(IncludeSiteVariableCollector::class) as $entries) {
+		foreach (SentText::decode($node->get(IncludeSiteVariableCollector::class)) as $entries) {
 			foreach ($entries as $nodeEntries) {
 				foreach ($nodeEntries as [$includer, $line, $target, $name, $template]) {
 					$key = sprintf("%s\0%09d\0%s\0%s", $includer, $line, $target, $name);

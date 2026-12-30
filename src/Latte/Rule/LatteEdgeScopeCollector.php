@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
 use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\Array_;
@@ -69,7 +70,7 @@ final class LatteEdgeScopeCollector implements Collector
 		}
 
 		try {
-			return $this->capture($node, $scope);
+			return SentText::encode($this->capture($node, $scope));
 		} catch (Throwable $e) {
 			// A capture failure must never stop the analysis: this anchor is just not captured.
 			return null;

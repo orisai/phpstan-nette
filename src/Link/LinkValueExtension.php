@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Link;
 
 use OriPhpstan\Nette\Link\Mapping\PresenterMappings;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use function json_encode;
@@ -32,21 +33,22 @@ final class LinkValueExtension implements ResultCacheValueExtension
 
 	public static function classKey(string $presenter): string
 	{
-		return self::CLASS_PREFIX . $presenter;
+		return SentText::encode(self::CLASS_PREFIX . $presenter);
 	}
 
 	public static function nameKey(string $class): string
 	{
-		return self::NAME_PREFIX . $class;
+		return SentText::encode(self::NAME_PREFIX . $class);
 	}
 
 	public static function aliasKey(string $alias): string
 	{
-		return self::ALIAS_PREFIX . $alias;
+		return SentText::encode(self::ALIAS_PREFIX . $alias);
 	}
 
 	public function getValue(string $key): string
 	{
+		$key = SentText::decode($key);
 		PhpstanRuntimeStubs::ensureLoaded();
 		$mappings = $this->mappings->get();
 		if ($mappings === null) {
@@ -64,7 +66,7 @@ final class LinkValueExtension implements ResultCacheValueExtension
 			}
 		}
 
-		return json_encode($answers, JSON_THROW_ON_ERROR);
+		return json_encode(SentText::encode($answers), JSON_THROW_ON_ERROR);
 	}
 
 	public function keyToResultCache(string $key): string

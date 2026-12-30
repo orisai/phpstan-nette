@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Dic\Inject;
 
 use Nette\DI\Container;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Support\TestCode;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
@@ -69,7 +70,7 @@ final class InjectInstantiationCollector implements Collector
 			$where = $scope->getClassReflection()->getDisplayName() . '::' . $scope->getFunctionName() . '()';
 		}
 
-		return [$names, $where];
+		return SentText::encode([$names, $where]);
 	}
 
 	private function created(New_ $new, Scope $scope): ?ClassReflection
