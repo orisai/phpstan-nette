@@ -23,6 +23,7 @@ use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentAdds;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceHooks;
 use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
@@ -86,6 +87,7 @@ use function is_array;
 use function is_int;
 use function is_string;
 use function max;
+use function sha1;
 use function strlen;
 use function strncmp;
 use function strtolower;
@@ -911,7 +913,23 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 
 	public function iterated(Expr $expr, Frame $frame, PathState $state): array
 	{
-		return $this->tree->iterated($expr, $frame, $state);
+		$ids = $this->tree->iterated($expr, $frame, $state);
+		if (
+			!($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall)
+			|| !$expr->name instanceof Identifier
+			|| !in_array($expr->name->toLowerString(), ['getcontainers', 'getcomponents'], true)
+		) {
+			return $ids;
+		}
+
+		foreach (Values::of($expr->var, $frame, $state, $this) as $id => $_) {
+			$row = $this->adds->unnamedOf($id);
+			if ($row !== null && ComponentTreeModel::tree($state)->tracks($row)) {
+				$ids[$row] = true;
+			}
+		}
+
+		return $ids;
 	}
 
 	public function iteratedItems(Expr $expr, Frame $frame): ?array
@@ -1139,7 +1157,55 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		}
 
 		// A replicator's record keeps the row factory setFactory() replaces on each path.
-		return ($allocated ?? $state)->withDomain($domain->withRecord($id, new FieldRecord()));
+		return ($allocated ?? $state)->withDomain($this->withAnyRow(
+			$domain->withRecord($id, new FieldRecord()),
+			$id,
+			$class->getName(),
+		));
+	}
+
+	/**
+	 * The object standing in for the rows of a replicator the code reads under a name the trace does not know.
+	 */
+	public static function anyRow(string $replicator, string $class): string
+	{
+		return ValueId::allocation($class, FormShapeProjection::ANY_ROW . sha1($replicator), 0);
+	}
+
+	private function withAnyRow(FormsTraceState $domain, string $replicator, string $class): FormsTraceState
+	{
+		$row = self::anyRow(
+			$replicator,
+			ReplicatorRowClass::ofReplicator($this->reflectionProvider, $class, null) ?? Container::class,
+		);
+		$this->adds->standsForUnnamed($replicator, $row);
+
+		return $domain->withComponentTree(
+			$domain->getComponentTree()->withParent($row, ComponentTreeState::UNREAD_CREATOR),
+		);
+	}
+
+	/**
+	 * A container the row factory gives a row is no object of the trace: what the code adds to it opens it.
+	 *
+	 * @param array<string, true> $receivers
+	 */
+	private function withAddsBelowRows(array $receivers, FormsTraceState $domain): FormsTraceState
+	{
+		foreach ($receivers as $id => $_) {
+			$root = $id;
+			while (($child = ComponentTree::childOf($root)) !== null) {
+				$root = $child[0];
+			}
+
+			if ($root !== $id && FormShapeProjection::isRow($this->reflectionProvider, $root)) {
+				$domain = $domain->withComponentTree(
+					$domain->getComponentTree()->withParent($id, ComponentTreeState::ESCAPED),
+				);
+			}
+		}
+
+		return $domain;
 	}
 
 	/**
@@ -1186,6 +1252,11 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		}
 
 		$receivers = Values::of($call->var, $frame, $state, $this);
+		if (strncmp($method, 'add', 3) === 0 || $method === 'offsetset') {
+			$domain = $this->withAddsBelowRows($receivers, $domain);
+			$state = $state->withDomain($domain);
+		}
+
 		$disabler = false;
 		foreach ($receivers as $id => $_) {
 			$class = $id === ValueId::ENTRY
@@ -1341,6 +1412,9 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 
 			$existing = $domain->record($id);
 			$domain = $domain->withRecord($id, $existing === null ? $record : $existing->joinedWith($record));
+			if ($this->catalog->replicatorMetaForContainerType(new ObjectType($class)) !== null) {
+				$domain = $this->withAnyRow($domain, $id, $class);
+			}
 		}
 
 		return $state->withDomain($domain);

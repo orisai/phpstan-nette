@@ -22,6 +22,9 @@ final class ComponentAdds
 	/** @var array<string, true> */
 	private array $standIns = [];
 
+	/** @var array<string, string> */
+	private array $unnamed = [];
+
 	private bool $standingIn = false;
 
 	public function add(string $container, string $name, Frame $frame, CallLike $call): void
@@ -60,6 +63,17 @@ final class ComponentAdds
 	public function isStandIn(string $container): bool
 	{
 		return isset($this->standIns[$container]);
+	}
+
+	/** Has a read of a child under a name the trace does not know give the object, where the tree follows it. */
+	public function standsForUnnamed(string $container, string $child): void
+	{
+		$this->unnamed[$container] = $child;
+	}
+
+	public function unnamedOf(string $container): ?string
+	{
+		return $this->unnamed[$container] ?? null;
 	}
 
 	/**

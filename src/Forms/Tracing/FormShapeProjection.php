@@ -19,6 +19,7 @@ use OriPhpstan\Nette\Forms\Shape\ScopedSubmitter;
 use OriPhpstan\Nette\Forms\Shape\ShapeOrigin;
 use OriPhpstan\Nette\Forms\Shape\UnknownInfo;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Trace\Compose\ValueId;
 use PHPStan\Reflection\ReflectionProvider;
@@ -41,6 +42,9 @@ final class FormShapeProjection
 	public const STORED_CALLBACK = 'a handler stored on an event the trace does not run may add a child later';
 
 	public const EXTENSION_ADD = 'an add method the container does not declare may add other children';
+
+	/** Where the stand-in for the rows of a replicator read under a name the trace does not know is allocated. */
+	public const ANY_ROW = 'row of ';
 
 	private const OPEN_REASONS = [
 		self::EXTENSION_ADD => UnknownReason::EXTENSION_METHOD,
@@ -179,6 +183,8 @@ final class FormShapeProjection
 			if ($holders === 0) {
 				return null;
 			}
+
+			$row = $row === null ? null : $this->withAddsToRows($state, $id, $row, 0);
 		}
 
 		return $row === null ? null : TypeCanonicalizer::canonicalizeShape($row);
@@ -331,27 +337,90 @@ final class FormShapeProjection
 	 */
 	private function kdybyRows(array $held): bool
 	{
-		if ($held === [] || !$this->reflectionProvider->hasClass(KdybyReplicatorContainer::class)) {
-			return false;
-		}
-
-		$file = $this->reflectionProvider->getClass(KdybyReplicatorContainer::class)->getFileName();
-		if ($file === null) {
-			return false; // @codeCoverageIgnore the replicator is a vendor class declared in a file
-		}
-
 		foreach ($held as $child => $_) {
-			if (!ValueId::isAllocation($child) || strpos($child, '@' . $file . ':') === false) {
+			if (!self::isRow($this->reflectionProvider, $child)) {
 				return false;
 			}
 		}
 
-		return true;
+		return $held !== [];
 	}
 
 	/**
-	 * @param bool $replicatorOwn the own children of a replicator, which leave out the rows Kdyby's own code created
-	 *     (a row read by a name its own children lack, a default row)
+	 * The row with what the code adds to one row beside the row factory, which another row may lack.
+	 */
+	private function withAddsToRows(FormsTraceState $state, string $replicator, FormShape $row, int $depth): FormShape
+	{
+		$tree = $state->getComponentTree();
+		$class = ReplicatorRowClass::ofReplicator(
+			$this->reflectionProvider,
+			ValueId::allocatedClass($replicator),
+			null,
+		);
+		$rows = [FormsTraceHooks::anyRow($replicator, $class ?? Container::class) => true];
+		foreach ($tree->children($replicator) as [$presence, $held]) {
+			if ($presence !== Certainty::NEVER && $this->kdybyRows($held)) {
+				$rows += $held;
+			}
+		}
+
+		foreach ($rows as $id => $_) {
+			if ($tree->tracks($id)) {
+				$row = self::openedBelow($tree, $id, $row)
+					->withLaterAdds($this->container($state, $id, $row->getClassName(), $depth + 2, true));
+			}
+		}
+
+		return $row;
+	}
+
+	/**
+	 * The shape with the containers the code adds to below the object open.
+	 */
+	private static function openedBelow(ComponentTreeState $tree, string $id, FormShape $shape): FormShape
+	{
+		foreach ($shape->getContainers() as $name => $container) {
+			$child = ComponentTree::childId($id, (string) $name);
+			if ($child === null) {
+				continue; // @codeCoverageIgnore a row is not nested as deep as childId() goes
+			}
+
+			$opened = self::openedBelow($tree, $child, $container);
+			$opened = $tree->tracks($child) ? $opened->withUnknownReason(UnknownReason::UNFOLLOWED_CALL) : $opened;
+			$shape = $opened === $container ? $shape : $shape->withContainer((string) $name, $opened);
+		}
+
+		return $shape;
+	}
+
+	public static function isAnyRow(string $id): bool
+	{
+		return strpos($id, '@' . self::ANY_ROW) !== false;
+	}
+
+	/**
+	 * Whether the object is a row of a replicator: one Kdyby's own code creates, or the stand-in for any row.
+	 */
+	public static function isRow(ReflectionProvider $reflectionProvider, string $id): bool
+	{
+		if (!ValueId::isAllocation($id)) {
+			return false;
+		}
+
+		if (self::isAnyRow($id)) {
+			return true;
+		}
+
+		$file = $reflectionProvider->hasClass(KdybyReplicatorContainer::class)
+			? $reflectionProvider->getClass(KdybyReplicatorContainer::class)->getFileName()
+			: null;
+
+		return $file !== null && strpos($id, '@' . $file . ':') !== false;
+	}
+
+	/**
+	 * @param bool $replicatorOwn the own children of a replicator or what is added to one of its rows, which leave out the
+	 *     rows Kdyby's own code created (a row read by a name its own children lack, a default row)
 	 */
 	private function container(
 		FormsTraceState $state,
@@ -367,7 +436,15 @@ final class FormShapeProjection
 		}
 
 		$unknown = new UnknownInfo();
+		$row = $replicatorOwn && $this->catalog->replicatorMetaForContainerType(
+			new ObjectType(ValueId::allocatedClass($id)),
+		) === null;
 		foreach ($tree->openReasons($id) as $reason) {
+			// What the row factory adds to a row is its shape.
+			if ($row && $reason === ComponentTreeState::UNREAD_CREATOR) {
+				continue;
+			}
+
 			$mapped = self::OPEN_REASONS[$reason] ?? null;
 			if ($mapped === UnknownReason::DYNAMIC_NAME) {
 				$unknown = $unknown->withNameReason($mapped);
@@ -432,6 +509,7 @@ final class FormShapeProjection
 							$row = $row === null ? $one : $row->joinBranch($one);
 						}
 
+						$row = $this->withAddsToRows($state, $child, $row, $depth);
 						$replicators[$name] = isset($replicators[$name])
 							? new ReplicatorShape(
 								$replicators[$name]->getInner()->joinBranch($row),

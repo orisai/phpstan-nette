@@ -1396,6 +1396,11 @@ out of the validation scope of a button that may have submitted, an open shape).
   below follows the row shape: always, never or silent; `ReadPoint::maybeRemovedBefore()` is always asked for it, as
   the row shape knows no removal. Silent too: a computed key (`-1` names no row), a joined path, a name an own child has on
   some paths, a decimal name the own children hold.
+- **What the code adds to one row, any row may have** (`$form['rows'][0]->addText('extra')`, a row read by a computed
+  name, given by `createOne()` or iterated): the rows share one shape, so the name is optional in it
+  (`FormShapeProjection::withAddsToRows()`, `ReplicatorRowGivenMore`). A row of a name the trace does not know is one
+  stand-in object per replicator (`ComponentAdds::standsForUnnamed()`); a container the row factory gave the row is
+  no object of the trace, so an add below it opens that container. A field removed from one row stays in the shape.
 - **On a replicator without such an override** (one that adds its rows when attached or told to, as contributte's
   multiplier does) the row is `possiblyNoSuchComponent` until it is checked (`isset()`, `??`, a checked `getComponent('0', false)`, an early
   return, a `try` catching the exception) or created before the read (`createOne('0')`, a write of the child). A row

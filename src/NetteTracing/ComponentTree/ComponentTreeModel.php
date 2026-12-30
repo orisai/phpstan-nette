@@ -1207,7 +1207,8 @@ final class ComponentTreeModel
 				}
 			}
 
-			$child = ComponentTree::childId($parent, $name);
+			$unnamed = $name === null && $this->adds !== null ? $this->adds->unnamedOf($parent) : null;
+			$child = $unnamed !== null && $tree->tracks($unnamed) ? $unnamed : ComponentTree::childId($parent, $name);
 			if ($child !== null) {
 				$ids[$child] = true;
 			}

@@ -284,7 +284,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 			],
 			'LatteForms/TagChecks.php' => array_fill_keys(['tags', 'labels'], self::INPUT_ONLY),
 			'NetteTracing/ComponentTree/ComponentAdds.php' => array_fill_keys(
-				['adds', 'creators', 'standIns'],
+				['adds', 'creators', 'standIns', 'unnamed'],
 				self::PER_TRACE,
 			),
 			'NetteTracing/ComponentTree/ComponentTreeModel.php' => array_fill_keys(

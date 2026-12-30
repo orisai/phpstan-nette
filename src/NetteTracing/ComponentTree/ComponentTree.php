@@ -17,6 +17,7 @@ use function sort;
 use function strlen;
 use function strncmp;
 use function strpos;
+use function strrpos;
 use function strtolower;
 use function substr;
 use function substr_count;
@@ -113,6 +114,24 @@ final class ComponentTree
 			: 0;
 
 		return $depth >= self::MAX_DEPTH ? null : self::CHILD_PREFIX . $parent . '/' . ($name ?? self::ANY_NAME);
+	}
+
+	/**
+	 * @return array{string, string|null}|null the parent and the name of a childId(), the name null for an unknown one
+	 */
+	public static function childOf(string $id): ?array
+	{
+		$at = self::isChild($id) ? strrpos($id, '/') : false;
+		if ($at === false) {
+			return null;
+		}
+
+		$name = substr($id, $at + 1);
+
+		return [
+			substr($id, strlen(self::CHILD_PREFIX), $at - strlen(self::CHILD_PREFIX)),
+			$name === self::ANY_NAME ? null : $name,
+		];
 	}
 
 	public static function isChild(string $id): bool

@@ -180,6 +180,17 @@ final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 		]);
 	}
 
+	public function testAFieldGivenToOneRowIsNotCertain(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/RowGivenMoreCheck.php'], [
+			[
+				"Form component 'nope' in isset() never exists.",
+				21,
+				'The form declares no createComponentNope(), so the check cannot build one either.',
+			],
+		]);
+	}
+
 	public function testARowTheReplicatorMayNotCreateIsNotJudged(): void
 	{
 		$this->analyse([__DIR__ . '/Fixtures/Rule/UncreatedRowExistenceCheck.php'], []);

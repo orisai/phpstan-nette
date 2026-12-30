@@ -136,7 +136,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 49;
+	private const FORMAT_VERSION = 50;
 
 	private const QUESTION = "forms\0";
 
@@ -1476,7 +1476,7 @@ final class TracedFormShapes implements FormShapes
 			$held = false;
 			$other = false;
 			foreach ($state->local($activation, $variable) as $id => $_) {
-				if (!ValueId::isAllocation($id)) {
+				if (!ValueId::isAllocation($id) || FormShapeProjection::isAnyRow($id)) {
 					$unknown = true;
 				} elseif ($this->isA(ValueId::allocatedClass($id), Container::class)) {
 					$forms[$id] = true;
