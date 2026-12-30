@@ -1038,6 +1038,9 @@ final class ComponentTreeModel
 				&& in_array(strtolower($call->class->toString()), ['parent', 'self', 'static'], true)
 				? Values::thisOf($frame, $state)
 				: [];
+		} elseif (self::writesArrayProperty($call, $frame)) {
+			// The offset of an array of components is written, no child of one of them.
+			return [];
 		} else {
 			$ids = Values::of($call->var, $frame, $state, $hooks);
 		}
@@ -1055,6 +1058,31 @@ final class ComponentTreeModel
 		}
 
 		return $parents;
+	}
+
+	/**
+	 * Whether the call stands for a write of an offset of a property declared an array.
+	 *
+	 * @param MethodCall|NullsafeMethodCall $call
+	 */
+	private static function writesArrayProperty($call, Frame $frame): bool
+	{
+		if (
+			!$call->name instanceof Identifier
+			|| !in_array($call->name->toLowerString(), ['offsetset', 'offsetunset'], true)
+			|| !$call->var instanceof PropertyFetch
+			|| !$call->var->var instanceof Variable
+			|| $call->var->var->name !== 'this'
+			|| !$call->var->name instanceof Identifier
+		) {
+			return false;
+		}
+
+		$class = $frame->getLexicalClass();
+		$name = $call->var->name->toString();
+
+		return $class->hasNativeProperty($name)
+			&& $class->getNativeProperty($name)->getReadableType()->isArray()->yes();
 	}
 
 	/**
