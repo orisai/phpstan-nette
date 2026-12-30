@@ -15,9 +15,8 @@ use function str_replace;
 use function strpos;
 
 /**
- * What a method adds to a container below a form other code built is an add to that form: a read elsewhere may miss it
- * and is never told it does not exist, while the other names stay certain. What is removed from one row of a replicator
- * any row may lack. The comment of each read is its finding.
+ * What a method adds below a form other code built, and what is removed from a row of a replicator, is possible, the
+ * other names certain. The comment of each read is its finding.
  */
 final class NestedOutsideAddsSpawnTest extends BaseTestCase
 {
