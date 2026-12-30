@@ -290,7 +290,11 @@ final class FormReadJudge
 	{
 		$shape = $this->resolvedShape($receiver, $read, $base, $scope);
 
-		return $shape !== null && $this->capturedByClosure($receiver, $read, $scope)
+		return $shape !== null
+			&& $this->capturedByClosure($receiver, $read, $scope)
+			&& !($receiver instanceof Variable
+				&& FormShapeType::joinedShape($base) !== null
+				&& $this->model->isReadInPlace($receiver, $scope))
 			? $shape->withUnknownReason(UnknownReason::DEFERRED_READ)
 			: $shape;
 	}
@@ -521,7 +525,7 @@ final class FormReadJudge
 
 		// An open shape may hold the name, so an explicit read of it is possibly missing; an add that certainly ran before the
 		// read in its own code proves the name whatever the shape held before.
-		if ($this->addedBefore($node, $name, $displayName, $scope)) {
+		if (!$this->isAbsentInPlace($shape, $node, $scope) && $this->addedBefore($node, $name, $displayName, $scope)) {
 			return FormReadVerdict::none();
 		}
 
@@ -552,6 +556,20 @@ final class FormReadJudge
 				->line($node->getStartLine())
 				->build(),
 		);
+	}
+
+	/**
+	 * Whether a form lacking the name lacks it at each run of the closure reading it: a removal between the creation of
+	 * the closure and its run is in the shape, not in the statements before the read.
+	 */
+	private function isAbsentInPlace(FormShape $shape, Expr $node, Scope $scope): bool
+	{
+		$receiver = $node instanceof ArrayDimFetch || $node instanceof MethodCall ? $node->var : null;
+
+		return $receiver instanceof Variable
+			&& !$shape->getUnknown()->hasUnknown()
+			&& !$shape->getUnknown()->hasNameUnknown()
+			&& $this->model->isReadInPlace($receiver, $scope);
 	}
 
 	/**

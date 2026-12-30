@@ -28,6 +28,41 @@ final class InferenceTracedLocalFormRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testAClosureRunningInPlaceReadsTheFormAsItIsThere(): void
+	{
+		$somePaths = 'The form holds it on some paths only. Check it with isset() or getComponent($name, false) first.';
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/ClosuresInPlace.php'],
+			[
+				["Form component 'a' does not exist.", 21],
+				["Form component 'a' does not exist.", 40],
+				["Form component 'a' does not exist.", 49],
+				["Form component 'a' does not exist.", 79],
+				["Form component 'a' does not exist.", 89],
+				["Form component 'a' may not exist.", 112, $somePaths],
+				["Form component 'a' may not exist.", 124, $somePaths],
+				["Form component 'a' does not exist.", 136],
+				["Form component 'a' may not exist.", 150, $somePaths],
+				["Form component 'a' does not exist.", 173],
+				["Form component 'a' does not exist.", 184],
+				["Form component 'a' does not exist.", 249],
+				["Form component 'a' may not exist.", 260, $somePaths],
+				["Form component 'a' may not exist.", 277, $somePaths],
+				["Form component 'a' may not exist.", 290, $somePaths],
+				["Form component 'a' does not exist.", 361],
+				["Form component 'a' does not exist.", 417],
+			],
+		);
+	}
+
+	public function testAClosureRunningInPlaceInAScriptReadsTheFormAsItIsThere(): void
+	{
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/closures-in-place-script.php'],
+			[["Form component 'a' does not exist.", 7]],
+		);
+	}
+
 	public function testExistenceChecks(): void
 	{
 		// EC-21, EC-23 and EC-24 report nothing: the trace follows the button chained onto the replicator. EC-32 and EC-33

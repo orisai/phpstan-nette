@@ -42,6 +42,42 @@ final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testAClosureRunningInPlaceChecksTheFormAsItIsThere(): void
+	{
+		$noFactoryTip = 'The form declares no createComponentA(), so the check cannot build one either.';
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/ClosuresInPlace.php'],
+			[
+				["Form component 'a' in isset() never exists.", 20, $noFactoryTip],
+				["Form component 'a' in isset() always exists.", 31],
+				["Form component 'a' in isset() never exists.", 39, $noFactoryTip],
+				["Form component 'a' in isset() never exists.", 48, $noFactoryTip],
+				["Form component 'a' in isset() always exists.", 58],
+				["Form component 'a' in isset() always exists.", 68],
+				["Form component 'a' in isset() never exists.", 78, $noFactoryTip],
+				["Form component 'a' in isset() never exists.", 88, $noFactoryTip],
+				["Form component 'a' in isset() always exists.", 99],
+				["Form component 'a' in isset() never exists.", 135, $noFactoryTip],
+				["Form component 'a' in isset() always exists.", 161],
+				["Form component 'a' in isset() never exists.", 172, $noFactoryTip],
+				["Form component 'a' in isset() never exists.", 183, $noFactoryTip],
+				["Form component 'a' in isset() always exists.", 211],
+				["Form component 'a' in isset() always exists.", 221],
+				["Form component 'a' in isset() always exists.", 225],
+				["Form component 'a' in isset() always exists.", 237],
+				["Form component 'a' in isset() never exists.", 248, $noFactoryTip],
+				["Form component 'a' in isset() never exists.", 320, $noFactoryTip],
+				["Form component 'a' in isset() always exists.", 325],
+				["Form component 'a' in isset() never exists.", 334, $noFactoryTip],
+				["Form component 'b' in isset() always exists.", 348],
+				["Form component 'a' in isset() never exists.", 349, $noFactoryTip],
+				["Form component 'a' in isset() never exists.", 360, $noFactoryTip],
+				["Form component 'a' in isset() never exists.", 362, $noFactoryTip],
+				["Form component 'a' in isset() never exists.", 416, $noFactoryTip],
+			],
+		);
+	}
+
 	public function testConstantExistenceChecks(): void
 	{
 		$noFactoryTip = 'The form declares no createComponentNope(), so the check cannot build one either.';

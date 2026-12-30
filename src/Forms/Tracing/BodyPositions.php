@@ -13,7 +13,7 @@ use PhpParser\Node\Stmt;
 
 /**
  * The paths of one trace reaching each statement and call of a body and leaving it, with the activation whose locals
- * they hold there; a closure's body is left out (the trace runs a stored callback where it is stored).
+ * they hold there; the runs of the closures written in the body are told apart (ClosureRuns).
  */
 final class BodyPositions implements PathObserver
 {
@@ -32,6 +32,8 @@ final class BodyPositions implements PathObserver
 	/** @var array<string, array{CallLike, list<array{string, PathState}>}> */
 	private array $results = [];
 
+	private ClosureRuns $closures;
+
 	/** @var list<array{string, PathState}> */
 	private array $returned = [];
 
@@ -49,6 +51,7 @@ final class BodyPositions implements PathObserver
 		$this->node = $node;
 		$this->start = $start;
 		$this->end = $end;
+		$this->closures = new ClosureRuns($file, $node, $start, $end);
 	}
 
 	/**
@@ -56,6 +59,7 @@ final class BodyPositions implements PathObserver
 	 */
 	public function reached($node, Frame $frame, PathState $state): void
 	{
+		$this->closures->reached($node, $frame, $state);
 		$start = $node->getStartFilePos();
 		$end = $node->getEndFilePos();
 		if (
@@ -90,6 +94,7 @@ final class BodyPositions implements PathObserver
 
 	public function left(Frame $frame, PathState $state, bool $returning): void
 	{
+		$this->closures->left($frame, $state, $returning);
 		if ($frame->getFile() !== $this->file || $frame->getNode()->getStartFilePos() !== $this->node) {
 			return;
 		}
@@ -99,6 +104,11 @@ final class BodyPositions implements PathObserver
 		} else {
 			$this->thrown[] = [$frame->activation(), $state];
 		}
+	}
+
+	public function getClosures(): ClosureRuns
+	{
+		return $this->closures;
 	}
 
 	/**

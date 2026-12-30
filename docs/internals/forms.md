@@ -216,8 +216,8 @@ without a visibility concept in Nette's component model.
 - **A certain `noSuchComponent` needs a shape complete for the object read**: the builder at the time it runs, a
   component read, or the handler of a `createComponent<Name>()` factory returning the form (other code's adds folded
   in). A handler registered by any other method (a factory method returning the form, `addComponent()`, a property)
-  gets `registered_outside_factory`, a read in a closure capturing the form `deferred_read` (the rule's own copy of
-  the shape): both are at most `possiblyNoSuchComponent` and `possiblyMissingValue`.
+  gets `registered_outside_factory`, a read in a closure capturing the form and not certainly running in place
+  `deferred_read` (the rule's own copy of the shape): both are at most `possiblyNoSuchComponent` and `possiblyMissingValue`.
 - A form class building itself is read with what its parent's constructor adds (Nette's own constructors add nothing
   but the `_form_` tracker of a named form, never reported) and with its buttons (`componentTypes`).
 - Every certain finding of the fixtures is pinned with its reason by `CertainMissingComponentGuardTest`.
@@ -309,7 +309,8 @@ installs component-model 3.2 with forms 3.3, so that row is untested. `CmGetComp
   `first` does not exist).
 - **What is answered** (`TracedFormShapes::reads()`): every variable occurrence but `$this` and the parameters (a
   method's parameter is the handler's or helper's answer; a reassigned parameter is never answered). Inside a closure
-  only a captured local, with the form where the body is left; the target of a statement-level `=`/`=&` or an
+  only a captured local, with the form at the closure's runs where it certainly runs in place
+  ([below](#a-closure-running-in-place)), else with the form where the body is left; the target of a statement-level `=`/`=&` or an
   `offsetSet()` receiver also with the form where the body is left (`writtenAt()`); any other occurrence with the
   core's ids at the reached statement (`BodyPositions::at()`).
 - **A local that may hold an object the body did not create is open** (`UNRESOLVED_ORIGIN`): a parameter or an
@@ -341,6 +342,33 @@ installs component-model 3.2 with forms 3.3, so that row is untested. `CmGetComp
 - Pinned by `InferenceTracedLocalFormRuleTest`, `MScriptFormAtRead`, `MNoLocalFormInFile` (a factory-created form in a
   file with no `new Form()`, parameters, properties, a script), `MLocalAliasesShareTheObject`, `ReplicatorLocalRows`
   (Kdyby 3), `ReplicatorGetComponentsRows`, `AddIndexSaltTest` and `TracedShapeCostTest`.
+
+### A closure running in place
+
+A read of a captured local in a closure that certainly runs in place takes the form at that point
+(`Forms\Tracing\ClosureRuns`, `ClosureUses`):
+
+```php
+array_map(static function () use ($form): void { isset($form['a']); }, [1]); // never exists
+$form->addText('a');
+```
+
+- **In place** is what PHPStan takes as immediately invoked (a function's callable parameter unless
+  `@param-later-invoked-callable`, a method's only with `@param-immediately-invoked-callable`), a closure called where it
+  is written, and a local closure called in the same body or in a closure itself in place. The core answers it
+  (`Frame::isInPlace()`); no list of functions is kept here.
+- Every run counts: the read is judged on the join of the forms at the runs, so a name one run holds and another does
+  not is possible. A run of a call whose body the trace follows to the invocation is taken there, with what the callee
+  added before it.
+- A callback and a recursive closure may run again: the join holds what the run left too (`if (!isset($form['a']))
+  { $form->addText('a'); }` in an `array_map()` is no constant check).
+- **Anything else done with the closure keeps the form where the body is left**: an event, a property, a return, an
+  array, a later-invoked parameter, a closure written in such a closure. One both called and kept is judged on the join
+  of both.
+- An in-place read of the body's own form is no `deferred_read`: a name absent at every run is `noSuchComponent`, also
+  where an add before the closure's creation would prove it, as a removal may stand between the creation and the run.
+- A method's parameter captured by the closure stays the handler's or helper's answer.
+- Pinned by `Fixtures/Rule/ClosuresInPlace.php` and `ClosureInPlaceInvalidationTest`.
 
 ## A name held on some paths only, at the read
 

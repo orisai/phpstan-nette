@@ -21,6 +21,8 @@ final class LocalAnswer
 	/** @var list<FormShape> */
 	private array $handed;
 
+	private bool $inPlace;
+
 	/**
 	 * @param array<string, string> $dependencies
 	 * @param list<FormShape> $handed
@@ -31,7 +33,8 @@ final class LocalAnswer
 		bool $created = false,
 		?FormShape $rows = null,
 		?string $control = null,
-		array $handed = []
+		array $handed = [],
+		bool $inPlace = false
 	)
 	{
 		$this->shape = $shape;
@@ -40,6 +43,15 @@ final class LocalAnswer
 		$this->rows = $rows;
 		$this->control = $control;
 		$this->handed = $handed;
+		$this->inPlace = $inPlace;
+	}
+
+	/**
+	 * Whether the read is in a closure running only where the body stands, the form taken at its runs.
+	 */
+	public function isInPlace(): bool
+	{
+		return $this->inPlace;
 	}
 
 	/**

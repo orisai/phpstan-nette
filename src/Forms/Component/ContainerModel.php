@@ -17,6 +17,7 @@ use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Catalog\WizardMeta;
 use OriPhpstan\Nette\Forms\Graph\ClosureScope;
 use OriPhpstan\Nette\Forms\Index\RegistrationRecognizer;
+use OriPhpstan\Nette\Forms\Inference\BodyReads;
 use OriPhpstan\Nette\Forms\Inference\EventContextLocator;
 use OriPhpstan\Nette\Forms\Inference\EventPropertyName;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
@@ -662,6 +663,18 @@ final class ContainerModel
 		$this->cache->recorder()->replay($answer->getDependencies());
 
 		return $answer->getControl() === null ? $answer->getShape() : null;
+	}
+
+	/**
+	 * Whether a captured local is a form of the body itself, taken at the runs of a closure certainly running in place.
+	 */
+	public function isReadInPlace(Variable $node, Scope $scope): bool
+	{
+		$answer = is_string($node->name)
+			? (new BodyReads($this->shapes, $this->cache))->read($node->name, $node->getStartFilePos(), $scope)
+			: null;
+
+		return $answer !== null && $answer->isInPlace() && $answer->isCreated();
 	}
 
 	private function isComponentAccessCall(MethodCall $call): bool

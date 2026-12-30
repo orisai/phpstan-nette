@@ -138,6 +138,11 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				['reached', 'results', 'returned', 'thrown'],
 				self::PER_TRACE,
 			),
+			'Forms/Tracing/ClosureRuns.php' => array_fill_keys(
+				['runs', 'reached', 'returned', 'handed'],
+				self::PER_TRACE,
+			),
+			'Forms/Tracing/ClosureUses.php' => ['handedTo' => self::PER_TRACE],
 			'Forms/Tracing/FieldRecord.php' => array_fill_keys(
 				['factories', 'written', 'filtered', 'items', 'rules', 'enums', 'variables', 'clicks', 'handlers', 'calls', 'someCalls'],
 				'a value of the forms domain\'s state',
