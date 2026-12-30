@@ -170,6 +170,12 @@ factory's (*The template factory's variables*); every other variable is undefine
   narrows `$x` to `T`. A variable the head assigns unconditionally is defined in every block, as Latte hands the blocks
   the head's variables (Latte 3's `prepare()`, Latte 2's main() up to its extends guard), typed as the layout edge types
   it: the declared type, else the literal's kind (`DeclarationInjector::withHeadVariables()`, `HeadVariablesSpawnTest`).
+  A variable assigned after the head is defined in a block placed later, as Latte hands `renderBlock()` the
+  `get_defined_vars()` of the place: `BlockEntryScopes` walks the compiled main() and the blocks it renders, a variable
+  every place of the block has is its parameter, one some places have (or assigned on some ways only) is possibly
+  undefined. A snippet and a `{define}` with parameters get none, nor does any block of a template with a layout, which
+  renders the blocks in place of main(); a block another template renders too has them on some ways. Such a parameter
+  has the declared type, that of its literal where it is assigned once, else `mixed`.
 - **`{parameters T $a = default, ...}`**: the extraction becomes a typed parameter list with defaults, checked like a
   function signature. It replaces the extraction of every variable on both Latte lines (`$a = $this->params['a'] ??
   …`), so the main body of such a template sees the parameters only, from every edge and every render: `latteMain`

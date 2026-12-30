@@ -9,9 +9,11 @@ use function sort;
 use function str_replace;
 use function strpos;
 
-/** The variables a template's head assigns are defined in its blocks, as Latte hands them the head's variables. */
+/** The variables a template assigns before the place of a block are defined in it, as Latte hands the block all of them. */
 final class HeadVariablesSpawnTest extends BaseTestCase
 {
+
+	private const SOME_WAYS = 'The template assigns it on some ways to the block only.';
 
 	private ScratchProject $project;
 
@@ -72,6 +74,75 @@ final class HeadVariablesSpawnTest extends BaseTestCase
 			],
 			$this->analyse(),
 		);
+	}
+
+	public function testVariablesAssignedAfterTheHead(): void
+	{
+		$this->project->write(
+			'src/page.latte',
+			"{block first}{/block}{var \$x = 1}\n"
+			. "{block second}{\$x}{block nested}{\$x}{/block}{/block}\n"
+			. "{foreach [1, 2] as \$i}{block row}{\$i}{/block}{/foreach}\n"
+			. "{define item}{\$x}{/define}{include item}\n"
+			. "{capture \$text}a{/capture}{block captured}{\$text}{/block}\n",
+		);
+
+		self::assertSame([], $this->analyse());
+	}
+
+	public function testVariablesAssignedOnSomeWaysToTheBlock(): void
+	{
+		$this->project->write(
+			'src/page.latte',
+			"{block twice}{\$x}{/block}{var \$x = 1}{include twice}\n"
+			. "{if date('N') === '1'}{var \$y = 1}{/if}\n"
+			. "{block conditional}{\$y}{/block}\n"
+			. "{block before}{\$z}{/block}{var \$z = 1}\n",
+		);
+
+		self::assertSame(
+			[
+				'page.latte:1 variable.undefined Variable $x might not be defined. | ' . self::SOME_WAYS,
+				'page.latte:3 variable.undefined Variable $y might not be defined. | ' . self::SOME_WAYS,
+				'page.latte:4 variable.undefined Undefined variable: $z',
+			],
+			$this->analyse(),
+		);
+	}
+
+	public function testALayoutRendersTheBlockWithoutTheLaterVariables(): void
+	{
+		$this->project->write(
+			'src/page.latte',
+			"{layout 'layout.latte'}\n{block first}{/block}{var \$x = 1}\n{block content}{\$x}{/block}\n",
+		);
+		$this->project->write('src/layout.latte', "{include content}\n");
+
+		self::assertSame(['page.latte:3 variable.undefined Undefined variable: $x'], $this->analyse());
+	}
+
+	public function testABlockAnotherTemplateRendersToo(): void
+	{
+		$this->project->write(
+			'src/page.latte',
+			"{block first}{/block}{var \$x = 1}\n{block shared}{\$x}{/block}\n",
+		);
+		$this->project->write('src/other.latte', "{include shared from 'page.latte'}\n");
+
+		self::assertSame(
+			['page.latte:2 variable.undefined Variable $x might not be defined. | ' . self::SOME_WAYS],
+			$this->analyse(),
+		);
+	}
+
+	public function testAHeadVariableAssignedAgainKeepsNoTypeInTheBlocks(): void
+	{
+		$this->project->write(
+			'src/page.latte',
+			"{var \$x = 'a'}\n{block first}{/block}{var \$x = 1}\n{block second}{=abs(\$x)}{/block}\n",
+		);
+
+		self::assertSame([], $this->analyse());
 	}
 
 	/**

@@ -59,8 +59,11 @@ use PHPStan\PhpDocParser\Ast\Type\NullableTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\ObjectShapeNode;
 use PHPStan\PhpDocParser\Ast\Type\TypeNode;
 use PHPStan\PhpDocParser\Ast\Type\UnionTypeNode;
+use function array_column;
+use function array_count_values;
 use function array_filter;
 use function array_intersect_key;
+use function array_key_exists;
 use function array_map;
 use function array_merge;
 use function array_pop;
@@ -85,6 +88,9 @@ use function substr;
 use function usort;
 use const SORT_STRING;
 
+/**
+ * @phpstan-import-type State from BlockEntryScopes
+ */
 final class DeclarationInjector
 {
 
@@ -119,6 +125,9 @@ final class DeclarationInjector
 
 	/** @var array<string, true> */
 	private array $headVariables = [];
+
+	/** @var array<string, true> the variables every place of the block has */
+	private array $entryVariables = [];
 
 	/** @var array{maybe: array<string, string>, late: array<string, string>, open: string|null} */
 	private array $blockPathVariables = ['maybe' => [], 'late' => [], 'open' => null];
@@ -214,17 +223,31 @@ final class DeclarationInjector
 		}
 
 		$defineMethodMap = $this->buildDefineMethodMap($declarations->getDefineParams());
+		$entries = $this->blockEntries($class, $defineMethodMap, $relativePath);
+		foreach ($class->getMethods() as $method) {
+			if ($this->isBlockMethod($method)) {
+				$this->dropBlockProlog($method);
+			}
+		}
+
+		$needed = $this->neededVariables($class);
+		$fixed = $this->fixedTypes($class, $headerParams, $declarations, $relativePath);
 		$blockNameMap = $this->buildBlockNameMap($declarations->getDefineParams());
 		foreach ($class->stmts as $stmt) {
 			if (!$stmt instanceof ClassMethod || !$this->isBlockMethod($stmt)) {
 				continue;
 			}
 
-			$this->dropBlockProlog($stmt);
 			$methodName = $stmt->name->toString();
 			$ownParams = $defineMethodMap[$methodName] ?? [];
 			$blockName = $blockNameMap[$methodName] ?? null;
 			[$blockParams, $this->blockPathVariables] = $blockScopes[$methodName] ?? $scope;
+			$blockParams = $this->withEntryVariables(
+				$blockParams,
+				$entries[$methodName],
+				$needed[$methodName],
+				$fixed,
+			);
 			$this->applyBlockParams($stmt, $blockParams, $ownParams, $blockName, $relativePath);
 		}
 
@@ -594,6 +617,178 @@ final class DeclarationInjector
 			$this->headVariables[$name] = true;
 			$params[] = [$name, $type];
 			unset($this->blockPathVariables['maybe'][$name], $this->blockPathVariables['late'][$name]);
+		}
+
+		return $params;
+	}
+
+	/**
+	 * The variables the template assigns before the place of each of its blocks.
+	 *
+	 * @param array<string, array<int, array{string|null, string}>> $defineParams
+	 * @return array<string, State>
+	 */
+	private function blockEntries(Class_ $class, array $defineParams, string $relativePath): array
+	{
+		$ownParams = [];
+		foreach ($defineParams as $methodName => $params) {
+			$ownParams[$methodName] = array_column($params, 1);
+		}
+
+		$isMainRun = true;
+		$layouts = [];
+		foreach ($this->edgeIndex->outgoingSites($relativePath) as $site) {
+			if (EdgeScope::isLayoutTag($site->getTag())) {
+				$layout = $site->getKind() === IncludeTarget::KIND_STATIC_FILE ? $site->getResolvedPath() : null;
+				$isMainRun = $layout === null ? null : false;
+				$layouts[] = $layout;
+			}
+		}
+
+		$auto = $this->edgeIndex->autoLayoutAncestors($relativePath);
+		if ($auto !== []) {
+			$isMainRun = null;
+			$layouts = [...$layouts, ...$auto];
+		}
+
+		$elsewhere = [];
+		foreach ($layouts as $layout) {
+			$blocks = $layout === null ? [] : $this->edgeIndex->fileBlockOrigins($layout)['origins'];
+			foreach ($blocks as $block => $_) {
+				$elsewhere[] = BlockMethodName::of(sprintf('%s', $block));
+			}
+		}
+
+		foreach ($this->edgeIndex->incomingEdges($relativePath) as $edge) {
+			$site = $edge['site'];
+			if ($site->getBlock() !== null) {
+				$elsewhere[] = BlockMethodName::of($site->getBlock());
+			} elseif ($site->getTag() === 'import') {
+				foreach ($this->edgeIndex->outgoingSites($edge['includer']) as $rendered) {
+					if ($rendered->getKind() === IncludeTarget::KIND_STATIC_BLOCK) {
+						$elsewhere[] = BlockMethodName::of($rendered->getRawTarget());
+					}
+				}
+			}
+		}
+
+		return BlockEntryScopes::of(
+			$class,
+			$this->findMethod($class, 'main')->stmts ?? [],
+			$ownParams,
+			$isMainRun,
+			$elsewhere,
+		);
+	}
+
+	/**
+	 * The variables each block names, or a block it renders does, so has to be handed.
+	 *
+	 * @return array<string, array<string, true>|null> by the method, null where it names one dynamically
+	 */
+	private function neededVariables(Class_ $class): array
+	{
+		$needed = [];
+		$rendered = [];
+		foreach ($class->getMethods() as $method) {
+			$name = $method->name->toString();
+			$needed[$name] = self::readVariables($method);
+			$rendered[$name] = BlockEntryScopes::renderedIn($method->stmts ?? []);
+		}
+
+		do {
+			$grown = false;
+			foreach ($rendered as $name => $blocks) {
+				foreach ($blocks as $block) {
+					if ($needed[$name] === null || !array_key_exists($block, $needed)) {
+						continue;
+					}
+
+					$all = $needed[$block] === null ? null : $needed[$name] + $needed[$block];
+					if ($all !== $needed[$name]) {
+						$needed[$name] = $all;
+						$grown = true;
+					}
+				}
+			}
+		} while ($grown);
+
+		return $needed;
+	}
+
+	/**
+	 * The type of each variable the template assigns that holds at every block: declared, or of its only assignment;
+	 * null for another one.
+	 *
+	 * @param array<int, array{string, string|null}> $declaredParams
+	 * @return array<string, string|null>
+	 */
+	private function fixedTypes(
+		Class_ $class,
+		array $declaredParams,
+		Declarations $declarations,
+		string $relativePath
+	): array
+	{
+		$assigned = array_count_values(BlockEntryScopes::namesIn($class->stmts));
+		$absolute = $this->absoluteFor($relativePath);
+		$topLevel = $relativePath !== '' && $this->universe->contains($absolute)
+			? $this->edgeIndex->factsFor($absolute)->getTopLevelVars()
+			: [];
+		$types = [];
+		foreach ($assigned as $name => $count) {
+			$types[$name] = $count === 1 ? $topLevel[$name] ?? null : null;
+		}
+
+		foreach ($declarations->getTypedVars() as [$name, $type]) {
+			$types[$name] = $type;
+		}
+
+		foreach ($declaredParams as [$name, $type]) {
+			$types[$name] = $type;
+		}
+
+		return $types;
+	}
+
+	/**
+	 * The block variables with those the template assigns before the place of the block.
+	 *
+	 * @param array<int, array{string, string|null}> $blockParams
+	 * @param State $entry
+	 * @param array<string, true>|null $needed
+	 * @param array<string, string|null> $types
+	 * @return array<int, array{string, string|null}>
+	 */
+	private function withEntryVariables(array $blockParams, array $entry, ?array $needed, array $types): array
+	{
+		$this->entryVariables = [];
+		$params = [];
+		$passed = [];
+		$assigned = $entry['certain'] + $entry['maybe'];
+		foreach ($blockParams as [$name, $type]) {
+			$passed[$name] = true;
+			$isAssigned = isset($assigned[$name]) || isset($this->headVariables[$name]);
+			$params[] = [$name, $isAssigned ? $types[$name] ?? 'mixed' : $type];
+			if (isset($entry['certain'][$name])) {
+				$this->entryVariables[$name] = true;
+				unset($this->blockPathVariables['maybe'][$name]);
+			}
+		}
+
+		foreach ($assigned as $name => $_) {
+			if ($name === self::THIS || isset($passed[$name]) || ($needed !== null && !isset($needed[$name]))) {
+				continue;
+			}
+
+			unset($this->blockPathVariables['late'][$name]);
+			if (isset($entry['certain'][$name])) {
+				$this->entryVariables[$name] = true;
+				$params[] = [$name, $types[$name] ?? 'mixed'];
+			} else {
+				$this->blockPathVariables['maybe'][$name] = 'the template assigns it on some ways to the block only';
+				$params[] = [$name, $types[$name] ?? 'mixed'];
+			}
 		}
 
 		return $params;
@@ -996,7 +1191,7 @@ final class DeclarationInjector
 		[$params, $docLines] = $this->buildParamsAndDocs($filteredHeaderParams);
 		foreach ($params as $param) {
 			$name = $param->var instanceof Variable ? $param->var->name : null;
-			if (is_string($name) && isset($this->headVariables[$name])) {
+			if (is_string($name) && (isset($this->headVariables[$name]) || isset($this->entryVariables[$name]))) {
 				$param->setAttribute(BlockDispatchEliminator::HEAD_VARIABLE, true);
 			}
 		}

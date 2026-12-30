@@ -450,6 +450,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   orphan finding, with the uncalled method rendering it, syntax, unknown tags and includes, and what its own
   declarations type), a template an include with a computed target
   may name (`{include "_field.$type.latte"}`) checked against the including template's renderers with possible findings, and unavailable providers reported, and `setView()` and `changeAction()` naming a view or an action that does not exist
+- Latte: a variable a template assigns before the place of a `{block}` or of an `{include block}` is defined in the
+  block, one assigned on some ways to it only possibly undefined
 - Latte: template variables and files a presenter sets up only on paths that redirect or send another response
   reported where they are written
 - Latte: template variables, files, filters, functions and tags a renderer assigns or registers in PHP are traced
