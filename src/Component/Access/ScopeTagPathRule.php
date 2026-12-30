@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Component\ExistencePendingJudgement;
 use OriPhpstan\Nette\Component\PendingExistenceCollector;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Nette\Support\Tag\TagOperands;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
@@ -72,14 +73,14 @@ final class ScopeTagPathRule implements Rule
 			[$reasons, $tip] = $this->existence->openness($class->getName(), $path, $scope);
 			$partial = $this->existence->partial($class->getName(), $path, $reasons, $scope, $tip);
 			if ($partial !== null) {
-				$scope->emitCollectedData(PendingExistenceCollector::class, [
+				$scope->emitCollectedData(PendingExistenceCollector::class, SentText::encode([
 					ExistencePendingJudgement::TAG,
 					$path,
 					$class->getDisplayName(),
 					$node->getStartLine(),
 					[$partial],
 					$operands,
-				]);
+				]));
 			}
 		}
 

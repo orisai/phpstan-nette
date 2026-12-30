@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Access;
 
+use OriPhpstan\Nette\Support\SentText;
 use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
@@ -66,7 +67,7 @@ final class ScopeUses
 	public function emit(Scope $scope): void
 	{
 		foreach ($this->take() as $use) {
-			$scope->emitCollectedData(ScopeUseCollector::class, $use);
+			$scope->emitCollectedData(ScopeUseCollector::class, SentText::encode($use));
 		}
 	}
 

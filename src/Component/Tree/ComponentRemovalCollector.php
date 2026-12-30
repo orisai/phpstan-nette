@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Component\Tree;
 use OriPhpstan\Nette\Component\Adds\ComponentAddExtractor;
 use OriPhpstan\Nette\Component\Adds\ComponentAdds;
 use OriPhpstan\Nette\Component\Adds\TypedAddSites;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\TestCode;
 use PhpParser\Node;
@@ -140,7 +141,7 @@ final class ComponentRemovalCollector implements Collector
 			}
 		}
 
-		return $removals;
+		return SentText::encode($removals);
 	}
 
 	/**

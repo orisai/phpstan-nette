@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 use OriPhpstan\Nette\Component\Tree\ComponentArgumentCollector;
 use OriPhpstan\Nette\Component\Tree\ComponentRemovals;
 use OriPhpstan\Nette\Support\ConfiguredCalls;
+use OriPhpstan\Nette\Support\SentText;
 use PHPStan\Node\CollectedDataNode;
 use function array_fill_keys;
 use function in_array;
@@ -90,7 +91,7 @@ final class CollectedAddFacts implements AddFacts
 		$this->index = $index;
 		$this->judgesInstances = $judgesInstances;
 		$this->configured = $configured;
-		foreach ($node->get(TypedAddsCollector::class) as $collectedFile => $data) {
+		foreach (SentText::decode($node->get(TypedAddsCollector::class)) as $collectedFile => $data) {
 			$file = $index->nameOf($collectedFile);
 			if ($data[0] === []) {
 				$this->collected[$file] = ['', [], []];
@@ -123,7 +124,7 @@ final class CollectedAddFacts implements AddFacts
 			}
 		}
 
-		foreach ($node->get(TypedAddsSiteCollector::class) as $collectedFile => $data) {
+		foreach (SentText::decode($node->get(TypedAddsSiteCollector::class)) as $collectedFile => $data) {
 			$file = $index->nameOf($collectedFile);
 			foreach ($data as $typed) {
 				[$key, $classes, $component, $packed] = $typed;
@@ -147,7 +148,7 @@ final class CollectedAddFacts implements AddFacts
 			}
 		}
 
-		foreach ($node->get(ComponentArgumentCollector::class) as $file => $entries) {
+		foreach (SentText::decode($node->get(ComponentArgumentCollector::class)) as $file => $entries) {
 			foreach ($entries as $entry) {
 				foreach ($entry as $argument) {
 					$this->arguments[ComponentRemovals::argumentKey($argument[1], $argument[2])][] = [$argument, $file];
@@ -160,7 +161,7 @@ final class CollectedAddFacts implements AddFacts
 			$this->arguments[$key] = $list;
 		}
 
-		foreach ($node->get(PendingClassCollector::class) as $data) {
+		foreach (SentText::decode($node->get(PendingClassCollector::class)) as $data) {
 			foreach ($data as [$class, $profile]) {
 				$this->pending[$class] ??= $profile;
 			}

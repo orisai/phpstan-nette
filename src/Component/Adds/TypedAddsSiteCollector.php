@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Component\Adds;
 
 use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -152,7 +153,7 @@ final class TypedAddsSiteCollector implements Collector
 
 		$packed = $profiles === [] && $summaries === [] ? '' : Packed::pack([$profiles, $summaries]);
 		if ($key === null) {
-			return [...$items, $packed];
+			return SentText::encode([...$items, $packed]);
 		}
 
 		$typed = [$key, $classes, TypedAddSites::mayBeComponent($type), $packed];
@@ -160,7 +161,7 @@ final class TypedAddsSiteCollector implements Collector
 			$typed[] = $items;
 		}
 
-		return $typed;
+		return SentText::encode($typed);
 	}
 
 	/**

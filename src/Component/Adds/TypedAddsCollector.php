@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
 use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
 use OriPhpstan\Trace\Support\TestCode;
@@ -271,12 +272,12 @@ final class TypedAddsCollector implements Collector
 			$packed[5] = $instances;
 		}
 
-		return [
+		return SentText::encode([
 			$facts,
 			self::encodeDeclarations($declarations),
 			$keptSites,
 			Packed::pack($packed),
-		];
+		]);
 	}
 
 	/**

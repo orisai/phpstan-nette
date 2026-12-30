@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Component\Adds\ComponentAdds;
 use OriPhpstan\Nette\Component\Adds\ComponentAddsValueExtension;
 use OriPhpstan\Nette\Component\Tree\PendingJudgement;
 use OriPhpstan\Nette\Support\ConfiguredCalls;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Support\RerunValueExtension;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
@@ -61,7 +62,7 @@ final class ComponentAddsJudgementRule implements Rule
 	{
 		$pending = [];
 		foreach ($this->judgements as $index => $judgement) {
-			foreach ($node->get($judgement->collectorType()) as $file => $entries) {
+			foreach (SentText::decode($node->get($judgement->collectorType())) as $file => $entries) {
 				$pending[$index][$file] = $entries;
 			}
 		}

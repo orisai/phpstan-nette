@@ -6,6 +6,7 @@ use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Adds\ComponentAdds;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Name;
@@ -98,7 +99,14 @@ final class ComponentAddsDumpRule implements Rule
 		$this->existence->profile($class, $scope);
 		$scope->emitCollectedData(
 			PendingExistenceCollector::class,
-			[ExistencePendingJudgement::DUMP, $names[0]->getValue(), $classes[0]->getValue(), $node->getStartLine(), [], null],
+			SentText::encode([
+				ExistencePendingJudgement::DUMP,
+				$names[0]->getValue(),
+				$classes[0]->getValue(),
+				$node->getStartLine(),
+				[],
+				null,
+			]),
 		);
 
 		return [];

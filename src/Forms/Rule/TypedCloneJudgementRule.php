@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Forms\Rule;
 
 use Nette\NotImplementedException;
 use OriPhpstan\Nette\Component\Tree\ClonedChildren;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;
@@ -36,7 +37,7 @@ final class TypedCloneJudgementRule implements Rule
 	 */
 	public function processNode(Node $node, Scope $scope): array
 	{
-		$clones = $node->get(PendingTypedCloneCollector::class);
+		$clones = SentText::decode($node->get(PendingTypedCloneCollector::class));
 		if ($clones === []) {
 			return [];
 		}

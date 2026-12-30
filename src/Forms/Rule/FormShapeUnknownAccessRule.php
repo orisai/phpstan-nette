@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\Effects\ScopedBodies;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -122,14 +123,14 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			$partials[] = $partial;
 		}
 
-		$scope->emitCollectedData(FormPendingExistenceCollector::class, [
+		$scope->emitCollectedData(FormPendingExistenceCollector::class, SentText::encode([
 			$caught ? FormExistencePendingJudgement::CAUGHT_READ : FormExistencePendingJudgement::READ,
 			$name,
 			$node->getStartLine(),
 			$partials,
 			ReadFollowUpNodeVisitor::followUp($node, $scope),
 			...($override === null ? [] : [$override]),
-		]);
+		]));
 	}
 
 }

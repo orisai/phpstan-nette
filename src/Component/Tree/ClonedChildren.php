@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Tracing\AttachmentTrace;
 use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Hierarchy\HierarchyAnswer;
 use PhpParser\Node;
@@ -634,7 +635,7 @@ final class ClonedChildren
 	public static function removals(CollectedDataNode $node): array
 	{
 		$arguments = [];
-		foreach ($node->get(ComponentArgumentCollector::class) as $file => $entries) {
+		foreach (SentText::decode($node->get(ComponentArgumentCollector::class)) as $file => $entries) {
 			foreach ($entries as $entry) {
 				foreach ($entry as $argument) {
 					$arguments[ComponentRemovals::argumentKey($argument[1], $argument[2])][] = [$argument, $file];
@@ -657,7 +658,7 @@ final class ClonedChildren
 		}
 
 		$removals = [];
-		foreach ($node->get(ComponentRemovalCollector::class) as $file => $entries) {
+		foreach (SentText::decode($node->get(ComponentRemovalCollector::class)) as $file => $entries) {
 			foreach ($entries as $entry) {
 				foreach ($entry as $removal) {
 					$at = $removal[4] ?? $file;

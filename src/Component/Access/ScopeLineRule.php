@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Component\Access;
 
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassNode;
@@ -66,7 +67,10 @@ final class ScopeLineRule implements Rule
 		}
 
 		if ($lines !== []) {
-			$scope->emitCollectedData(ScopeLineCollector::class, [$class->getName(), $node->getStartLine(), $lines]);
+			$scope->emitCollectedData(
+				ScopeLineCollector::class,
+				SentText::encode([$class->getName(), $node->getStartLine(), $lines]),
+			);
 		}
 
 		return [];

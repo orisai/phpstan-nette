@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Component\Adds\TypedAddSites;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Hierarchy\HierarchyAnswer;
 use PHPStan\Analyser\CollectedDataEmitter;
@@ -77,7 +78,7 @@ final class ChildExistence
 
 		$profile = ($this->profiles[$className] ??= [$this->adds->pendingProfile($className)])[0];
 		if ($profile !== null) {
-			$scope->emitCollectedData(PendingClassCollector::class, [$className, $profile]);
+			$scope->emitCollectedData(PendingClassCollector::class, SentText::encode([$className, $profile]));
 		}
 	}
 

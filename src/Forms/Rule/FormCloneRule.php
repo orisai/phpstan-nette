@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Forms\Analyzer\CalleeShapeResolver;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\Effects\Selection;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Facts\Reason;
 use OriPhpstan\Trace\Facts\Tier;
 use OriPhpstan\Trace\Facts\VariableEffects;
@@ -159,7 +160,14 @@ final class FormCloneRule implements MultipleNodeTypesRule
 			if ($scope instanceof CollectedDataEmitter) {
 				$scope->emitCollectedData(
 					PendingGuardedCloneCollector::class,
-					[$node->getStartLine(), $described, $waiting[0], $waiting[1], $waiting[2], $verdict !== null],
+					SentText::encode([
+						$node->getStartLine(),
+						$described,
+						$waiting[0],
+						$waiting[1],
+						$waiting[2],
+						$verdict !== null,
+					]),
 				);
 			}
 
@@ -274,7 +282,7 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		[$forms, $between] = $constructed;
 		$scope->emitCollectedData(
 			PendingTypedCloneCollector::class,
-			[
+			SentText::encode([
 				$node->getStartLine(),
 				$described,
 				$forms,
@@ -282,7 +290,7 @@ final class FormCloneRule implements MultipleNodeTypesRule
 				$this->clonedChildren->described([...$classes, ...$between]),
 				$this->clonedChildren->described([...$forms, ...$between]),
 				$classes === [] ? [] : $this->clonedChildren->constructionTips($classes, $scope),
-			],
+			]),
 		);
 	}
 

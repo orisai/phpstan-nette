@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Component\PendingExistenceCollector;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Support\ConfiguredCalls;
 use OriPhpstan\Nette\Support\DeclaredNames;
+use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Nette\Support\Tag\TagFiles;
 use OriPhpstan\Trace\Support\PackageType;
 use OriPhpstan\Trace\Support\RerunValueExtension;
@@ -103,7 +104,8 @@ final class UnusedScopeTagRule implements Rule
 		// The rules on templates judge form tags at the end of the run and leave their uses here.
 		$scope->trackValueDependency(RerunValueExtension::class, self::class);
 		$used = [];
-		foreach ([$this->uses->take(), ...array_values($node->get(ScopeUseCollector::class))] as $uses) {
+		$collected = array_values(SentText::decode($node->get(ScopeUseCollector::class)));
+		foreach ([$this->uses->take(), ...$collected] as $uses) {
 			foreach ($uses as [$class, $operands, $parts]) {
 				$used[$class . ' ' . $operands] = ($used[$class . ' ' . $operands] ?? []) + array_fill_keys(
 					$parts,
@@ -136,7 +138,7 @@ final class UnusedScopeTagRule implements Rule
 	 */
 	private function declared(CollectedDataNode $node): array
 	{
-		$declared = $node->get(ScopeLineCollector::class);
+		$declared = SentText::decode($node->get(ScopeLineCollector::class));
 		foreach ($this->files->getTaggedStubs(false) as $file => $nodes) {
 			foreach ((new NodeFinder())->findInstanceOf($nodes, ClassLike::class) as $classLike) {
 				$name = DeclaredNames::ofClass($classLike);
@@ -226,7 +228,7 @@ final class UnusedScopeTagRule implements Rule
 		$unknown = [];
 		$adds = null;
 		foreach ($node->iterate(PendingExistenceCollector::class) as $file => $entries) {
-			foreach ($entries as $entry) {
+			foreach (SentText::decode($entries) as $entry) {
 				$key = $file . ' ' . $entry[3] . ' ' . $entry[5];
 				if ($entry[0] !== ExistencePendingJudgement::TAG || !isset($errors[$key])) {
 					continue;

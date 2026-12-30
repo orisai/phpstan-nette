@@ -20,6 +20,7 @@ use OriPhpstan\Nette\Component\Tree\MultiplierRows;
 use OriPhpstan\Nette\Component\Tree\OffsetGetOverride;
 use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -493,7 +494,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 				$entry[] = $override;
 			}
 
-			$scope->emitCollectedData(PendingExistenceCollector::class, $entry);
+			$scope->emitCollectedData(PendingExistenceCollector::class, SentText::encode($entry));
 		}
 	}
 
