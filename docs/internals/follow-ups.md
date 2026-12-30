@@ -185,8 +185,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   (`FormReadJudge::addedBefore()` reads `.php` files only), `TemplateAddCollector` in the judgement at the end.
 - **A name in a form one renderer lacks** — `{form edit}{input nmae}` where another renderer has no `edit` is possibly
   missing, though the `{form}` fails there first — the renderers of `MissingFormCollector` in `ReferenceJudge`.
-- **`{cache}` at level 9 on Latte 3** — the runtime of the tag is read from an untyped provider, so its four calls are
-  `method.nonObject` on `mixed` — an eliminator of the tag's shell, keeping the key's expression.
 - **Templates handed to ublaboo/datagrid, what is left** — a bound template's other variables are possibly undefined
   (the edge's opener): type the grid's renders from `DataGrid::render()` and the factory's variables of the grid class
   (`$control` is the grid, a subclass included) and drop the opener; until then `$control` stays possibly undefined, as

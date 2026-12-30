@@ -45,6 +45,16 @@ final class UiMacroEliminator extends EliminatorVisitor
 
 	private const HELPERS_CLASS = Helpers::class;
 
+	private const CACHE_MACRO_CLASS = 'Nette\Bridges\CacheLatte\CacheMacro';
+
+	/** Of a call of nette/caching a {cache} compiles to, on Latte 3 and on Latte 2. */
+	private const CACHE_HELPERS = [
+		'createCache' => 'startCache',
+		'end' => 'endCache',
+		'endCache' => 'endCache',
+		'rollback' => 'endCache',
+	];
+
 	private const RENDERABLE_CLASS = 'Nette\Application\UI\Renderable';
 
 	public function describePattern(): string
@@ -55,6 +65,8 @@ final class UiMacroEliminator extends EliminatorVisitor
 			. '(already unwrapped of its escapeHtmlAttr(...) by EscapingEliminator) -> Helpers::uiLink|uiPresenterLink(<dest>, [<args>]); '
 			. '{ifCurrent dest[, args]}/{ifCurrent} if ($this->global->uiPresenter->isLinkCurrent(<dest>[, <args>])'
 			. '|getLastCreatedRequestFlag("current")) {body} -> if (Helpers::uiIsLinkCurrent(<dest>[, <args>]|null)) {body}, '
+			. '{cache args} $this->global->cache->createCache|end|rollback(...) or CacheMacro::createCache|endCache(...) '
+			. '-> Helpers::startCache(args) | endCache(); '
 			. 'named <args> (Latte 3.0) -> Helpers::uiIsLinkCurrentNamed([<names>], <dest>, ...[<values>]): '
 			. $this->patterns()->describe();
 	}
@@ -86,7 +98,42 @@ final class UiMacroEliminator extends EliminatorVisitor
 			}
 		}
 
-		return null;
+		return $this->cacheCall($node);
+	}
+
+	/**
+	 * The call of nette/caching's runtime a {cache} compiles to, the arguments kept at its start only.
+	 */
+	private function cacheCall(Node $node): ?StaticCall
+	{
+		if ($node instanceof MethodCall && $node->name instanceof Identifier) {
+			$method = $node->name->toString();
+			$given = array_slice($node->args, 1);
+			if (!GlobalPropertyFetchMatcher::matches($node->var, 'cache')) {
+				return null;
+			}
+		} elseif (
+			$node instanceof StaticCall
+			&& $node->name instanceof Identifier
+			&& $node->class instanceof Name
+			&& $node->class->toString() === self::CACHE_MACRO_CLASS
+		) {
+			$method = $node->name->toString();
+			$given = array_slice($node->args, 3);
+		} else {
+			return null;
+		}
+
+		$helper = self::CACHE_HELPERS[$method] ?? null;
+
+		return $helper === null
+			? null
+			: new StaticCall(
+				new FullyQualified(self::HELPERS_CLASS),
+				new Identifier($helper),
+				$helper === 'startCache' ? $given : [],
+				$node->getAttributes(),
+			);
 	}
 
 	/**

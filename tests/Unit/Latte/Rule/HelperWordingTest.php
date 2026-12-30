@@ -74,6 +74,7 @@ final class HelperWordingTest extends BaseTestCase
 	{
 		$plumbing = [
 			'capturedString', // takes no argument
+			'endCache',
 			'filterInfo',
 			'oneOf', // takes anything
 			'unknownFilter',
@@ -82,6 +83,7 @@ final class HelperWordingTest extends BaseTestCase
 			'analyzed',
 			'edgeScope', // called by the compiled code with values of its own
 			'blockArgument',
+			'startCache',
 			'templateTypeInstance',
 		];
 		$callables = ['presenterIsLinkCurrent', 'presenterIsModuleCurrent', 'hasBlock', 'hasTemplate', 'modifyDate', 'absoluteUrl', 'slice', 'limit'];

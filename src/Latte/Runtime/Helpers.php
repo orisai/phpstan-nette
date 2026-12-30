@@ -50,6 +50,19 @@ final class Helpers
 	}
 
 	/**
+	 * @param array<mixed>|null $args
+	 */
+	public static function startCache(?array $args = null): bool
+	{
+		throw new LogicException('never executed');
+	}
+
+	public static function endCache(): void
+	{
+		throw new LogicException('never executed');
+	}
+
+	/**
 	 * @param string $destination
 	 * @param array<mixed> $args
 	 */

@@ -84,7 +84,8 @@ The rules a pattern table does not show:
   `{block |f}` IIFE to the inline body, so the filtered-block capture shell is the same on every line;
   `{include parent}`'s `get_defined_vars()` is flattened like an unresolvable block dispatch.
 - `{cache}` compiles through `DeterministicCacheNode` (Latte 2: `DeterministicCacheMacro`), keyed by tag position
-  instead of random bytes; `createCache()/end()/rollback()` stay analysed.
+  instead of random bytes; it is analysed as `if (Helpers::startCache(args)) try …`, its arguments once, as the runtime
+  the generated code calls comes from an untyped provider (Latte 3) or answers no boolean (Latte 2).
 - Forms follow the forms bridge, not the Latte line ([latte-versions.md](latte-versions.md#shape-families)); all
   bridges reduce to `Helpers::form('x')`/`formObject($var)`/`formContainer('c')`/`formField('x')`. A dynamic name goes
   through `formField($name)` too, and the `$latteInput` temp it binds stands for the field in the label and input
