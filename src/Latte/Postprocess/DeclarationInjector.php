@@ -230,8 +230,15 @@ final class DeclarationInjector
 			}
 		}
 
-		$needed = $this->neededVariables($class);
-		$fixed = $this->fixedTypes($class, $headerParams, $declarations, $relativePath);
+		$isAnyAssigned = false;
+		foreach ($entries as $entry) {
+			$isAnyAssigned = $isAnyAssigned || $entry['certain'] !== [] || $entry['maybe'] !== [];
+		}
+
+		$needed = $isAnyAssigned ? $this->neededVariables($class) : [];
+		$fixed = $isAnyAssigned || ($entries !== [] && $this->headVariables !== [])
+			? $this->fixedTypes($class, $headerParams, $declarations, $relativePath)
+			: [];
 		$blockNameMap = $this->buildBlockNameMap($declarations->getDefineParams());
 		foreach ($class->stmts as $stmt) {
 			if (!$stmt instanceof ClassMethod || !$this->isBlockMethod($stmt)) {
@@ -245,7 +252,7 @@ final class DeclarationInjector
 			$blockParams = $this->withEntryVariables(
 				$blockParams,
 				$entries[$methodName],
-				$needed[$methodName],
+				$needed[$methodName] ?? null,
 				$fixed,
 			);
 			$this->applyBlockParams($stmt, $blockParams, $ownParams, $blockName, $relativePath);
@@ -630,6 +637,15 @@ final class DeclarationInjector
 	 */
 	private function blockEntries(Class_ $class, array $defineParams, string $relativePath): array
 	{
+		$hasBlock = false;
+		foreach ($class->getMethods() as $method) {
+			$hasBlock = $hasBlock || $this->isBlockMethod($method);
+		}
+
+		if (!$hasBlock) {
+			return [];
+		}
+
 		$ownParams = [];
 		foreach ($defineParams as $methodName => $params) {
 			$ownParams[$methodName] = array_column($params, 1);
@@ -745,7 +761,7 @@ final class DeclarationInjector
 		}
 
 		// An include of a block may give the name a value of another type.
-		foreach (BlockEntryScopes::argumentsIn($class->stmts) as $name) {
+		foreach ($types === [] ? [] : BlockEntryScopes::argumentsIn($class->stmts) as $name) {
 			if (array_key_exists($name, $types)) {
 				$types[$name] = null;
 			}

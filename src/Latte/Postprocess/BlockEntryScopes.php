@@ -62,6 +62,9 @@ final class BlockEntryScopes
 	/** @var array<string, ClassMethod> */
 	private array $methods = [];
 
+	/** @var array<string, list<string>> the methods of the blocks each block renders by name */
+	private array $rendered = [];
+
 	/** @var array<int|string, list<string>> the methods of the blocks of an {embed}, by its layer */
 	private array $layers = [];
 
@@ -132,7 +135,9 @@ final class BlockEntryScopes
 			$scopes->settle();
 		}
 
-		$assigned = array_fill_keys(self::namesIn([$class, ...$main]), true);
+		$assigned = $scopes->someArguments === []
+			? []
+			: array_fill_keys(self::namesIn([$class, ...$main]), true);
 		$entries = [];
 		foreach ($scopes->entries as $method => $entry) {
 			$entries[$method] = $entry + [
@@ -163,7 +168,7 @@ final class BlockEntryScopes
 		$unreached = array_diff_key($this->methods, $this->entries);
 		$rendered = [];
 		foreach ($unreached as $name => $method) {
-			foreach (self::renderedIn($method->stmts ?? []) as $inside) {
+			foreach ($this->rendered[$name] ??= self::renderedIn($method->stmts ?? []) as $inside) {
 				if ($inside !== $name) {
 					$rendered[$inside] = true;
 				}
@@ -443,7 +448,10 @@ final class BlockEntryScopes
 			return;
 		}
 
-		$this->someArguments[$method] = ($this->someArguments[$method] ?? []) + $arguments;
+		if ($arguments !== []) {
+			$this->someArguments[$method] = ($this->someArguments[$method] ?? []) + $arguments;
+		}
+
 		$this->arguments[$method] = array_intersect_key($this->arguments[$method] ?? $arguments, $arguments);
 		$known = $this->entries[$method] ?? null;
 		$joined = self::possibly(self::joined($known, $state) ?? $state, array_keys($this->anywhere));
@@ -605,24 +613,42 @@ final class BlockEntryScopes
 	public static function namesIn(array $nodes): array
 	{
 		$names = [];
+		self::addNamesIn($nodes, $names);
+
+		return $names;
+	}
+
+	/**
+	 * @param array<Node> $nodes
+	 * @param list<string> $names
+	 */
+	private static function addNamesIn(array $nodes, array &$names): void
+	{
 		foreach ($nodes as $node) {
+			$added = [];
 			if ($node instanceof Closure || $node instanceof ArrowFunction) {
 				continue;
 			}
 
 			if ($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp) {
-				$names = [...$names, ...self::targets($node->var)];
+				$added = self::targets($node->var);
 			} elseif ($node instanceof Foreach_) {
-				$names = [...$names, ...self::targets($node->valueVar)];
-				$names = $node->keyVar === null ? $names : [...$names, ...self::targets($node->keyVar)];
+				$added = [
+					...self::targets($node->valueVar),
+					...($node->keyVar === null ? [] : self::targets($node->keyVar)),
+				];
 			} elseif ($node instanceof FuncCall) {
-				$names = [...$names, ...self::extracted($node)];
+				$added = self::extracted($node);
 			}
 
-			$names = [...$names, ...self::namesIn(self::children($node))];
-		}
+			foreach ($added as $name) {
+				$names[] = $name;
+			}
 
-		return $names;
+			if (!$node instanceof Variable && !$node instanceof Name && !$node instanceof Node\Scalar) {
+				self::addNamesIn(self::children($node), $names);
+			}
+		}
 	}
 
 	/**
