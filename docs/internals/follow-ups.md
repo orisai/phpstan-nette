@@ -35,10 +35,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 - **`$form->renderer` is not typed by the renderer** — the `@property-read` of `Form` declares `FormRenderer`; answer
   it from `FormShape::getRenderer()` as `getRenderer()` is (`FormGetRendererDynamicReturnTypeExtension`), by a property
   reflection or a type-specifying extension.
-- **A receiver's assignment typed at the read** — `FormReadJudge::resolvedShape()` asks the form of `$f = <expr>; …
-  $f['x']` from `<expr>` under the read's scope, where a variable of `<expr>` may have been rebound between; guard it
-  as `ValuesOrigin::shape()` does (`sameBetween()`), with a fixture reaching it (a receiver typed as a container
-  without a shape).
 - **An `ImageButton` inherits the read type `string|null`** — a submission gives it `array{int, int}|null`
   (`ImageButton::loadHttpData()`); no read uses the tag (the button is omitted), but a subclass declaring its true
   read type is reported incompatible with `Button`'s, which has no bound — decide how the stub states an

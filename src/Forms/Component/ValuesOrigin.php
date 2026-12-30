@@ -21,6 +21,7 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
+use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
 use function count;
 use function in_array;
@@ -193,38 +194,25 @@ final class ValuesOrigin
 	 */
 	public static function sameBetween(ContainerModel $model, Expr $expr, Expr $from, Expr $to, Scope $scope): bool
 	{
-		$body = self::bodyAt($model, $to, $scope);
-		$flow = $body === null ? null : $body->flow();
-		if ($flow === null || !$flow->knows($from)) {
-			return false;
-		}
-
 		$root = $expr;
 		while ($root instanceof ArrayDimFetch || $root instanceof MethodCall || $root instanceof PropertyFetch) {
 			$root = $root->var;
 		}
 
-		if (!$root instanceof Variable || !is_string($root->name)) {
-			return false;
-		}
-
 		$chain = $root !== $expr;
 		if (
-			$flow->changedBetween(
-				$from,
-				$to,
-				$root->name,
-				$chain,
-				self::assumptions($model, $body, $root->name, $scope),
-			) !== Tier::NEVER
+			!$root instanceof Variable
+			|| !self::variableKeptBetween($model, $root, $chain, $from, $to, $scope)
 		) {
 			return false;
 		}
 
-		if (!$chain) {
+		$body = $chain ? self::bodyAt($model, $to, $scope) : null;
+		if ($body === null) {
 			return true;
 		}
 
+		$flow = $body->flow();
 		foreach ($body->calls() as $call) {
 			if (
 				$flow->reaches($from, $call->getNode()) !== Tier::NEVER
@@ -235,6 +223,62 @@ final class ValuesOrigin
 		}
 
 		return true;
+	}
+
+	/**
+	 * Whether no variable the expression reads is rebound between $from and $to, nor an item of an array it reads.
+	 */
+	public static function variablesKeptBetween(
+		ContainerModel $model,
+		Expr $expr,
+		Expr $from,
+		Expr $to,
+		Scope $scope
+	): bool
+	{
+		foreach ((new NodeFinder())->findInstanceOf($expr, Variable::class) as $variable) {
+			if (
+				$variable->name !== 'this'
+				&& !self::variableKeptBetween(
+					$model,
+					$variable,
+					!$scope->getType($variable)->isObject()->yes(),
+					$from,
+					$to,
+					$scope,
+				)
+			) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * @param bool $through whether a write into its value counts too
+	 */
+	private static function variableKeptBetween(
+		ContainerModel $model,
+		Variable $variable,
+		bool $through,
+		Expr $from,
+		Expr $to,
+		Scope $scope
+	): bool
+	{
+		$body = self::bodyAt($model, $to, $scope);
+
+		return $body !== null
+			&& is_string($variable->name)
+			&& $body->flow()->knows($from)
+			&& $body->flow()->changedBetween(
+				$from,
+				$to,
+				$variable->name,
+				$through,
+				self::assumptions($model, $body, $variable->name, $scope),
+			) === Tier::NEVER;
 	}
 
 	private static function assumptions(

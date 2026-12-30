@@ -313,7 +313,10 @@ final class FormReadJudge
 
 		$assign = ValuesOrigin::assignAt($this->model, $receiver, $read, $scope);
 
-		return $assign === null ? null : $this->model->resolveFormShapeFromExpression($assign->expr, $scope);
+		return $assign !== null
+			&& ValuesOrigin::variablesKeptBetween($this->model, $assign->expr, $assign, $read, $scope)
+			? $this->model->resolveFormShapeFromExpression($assign->expr, $scope)
+			: null;
 	}
 
 	private function capturedByClosure(Expr $receiver, Expr $read, Scope $scope): bool

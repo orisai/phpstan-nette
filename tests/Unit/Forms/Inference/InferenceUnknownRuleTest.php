@@ -117,4 +117,12 @@ final class InferenceUnknownRuleTest extends InferenceRuleTest
 		$this->analyse([__DIR__ . '/Fixtures/Rule/PropertyWriteUnmodelledAccess.php'], []);
 	}
 
+	/** A variable the receiver was assigned from may hold another form by the time the receiver is read. */
+	public function testAReceiverIsWhatItsAssignmentGaveIt(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/RenamedSourceReads.php'], [
+			["Form component 'two' does not exist.", 49],
+		]);
+	}
+
 }
