@@ -45,7 +45,7 @@ final class ArgumentJudge
 	private bool $checkBenevolentUnionTypes;
 
 	/**
-	 * @param bool $enumsConvert whether a scalar converts to a backed enum case (nette/application 3.3)
+	 * @param bool $enumsConvert {@see ApplicationVersion::convertsEnums()}
 	 * @param bool $checkExplicitMixed PHPStan's parameter of the same name: an explicit mixed is judged, else it fits
 	 * @param bool $checkImplicitMixed PHPStan's parameter of the same name: an implicit mixed is judged, else it fits
 	 * @param bool $checkBenevolentUnionTypes PHPStan's parameter of the same name: a benevolent union is judged

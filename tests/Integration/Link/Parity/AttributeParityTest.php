@@ -110,7 +110,7 @@ final class AttributeParityTest extends LinkParityTestCase
 	public function testBackedEnumParameter(): void
 	{
 		$source = $this->source();
-		$from33 = InstalledVersionsGuard::satisfies('nette/application', '>=3.3');
+		$converts = InstalledVersionsGuard::satisfies('nette/application', '>=3.3.1');
 		$typeName = InstalledVersionsGuard::satisfies('nette/application', '>=3.2') ? 'int' : 'integer';
 		// Older routers leave the object to http_build_query(), which PHP versions write differently.
 		$enum = InstalledVersionsGuard::satisfies('nette/routing', '>=3.1.5')
@@ -118,13 +118,13 @@ final class AttributeParityTest extends LinkParityTestCase
 			: Status::Active;
 
 		self::assertSame(
-			$from33
+			$converts
 				? 'ok: /?status=active&action=show&presenter=Enum'
 				: 'ok: /?' . http_build_query(['status' => $enum]) . '&action=show&presenter=Enum',
 			self::outcome(static fn () => $source->link('Enum:show', [Status::Active])),
 		);
 		self::assertSame(
-			$from33
+			$converts
 				? 'ok: /?status=active&action=show&presenter=Enum'
 				: InvalidLinkException::class . ': Argument $status passed to EnumPresenter::actionShow() must be Status, string given.',
 			self::outcome(static fn () => $source->link('Enum:show', ['active'])),

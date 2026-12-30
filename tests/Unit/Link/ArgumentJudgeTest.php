@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Link;
 
 use DateTimeImmutable;
 use DateTimeInterface;
+use OriPhpstan\Nette\Link\ApplicationVersion;
 use OriPhpstan\Nette\Link\Target\ArgumentJudge;
 use OriPhpstan\Nette\Link\Target\NetteLinkRuntime;
 use PHPStan\Reflection\ReflectionProvider;
@@ -25,7 +26,7 @@ use PHPStan\Type\Type;
 use PHPStan\Type\UnionType;
 use PHPStan\Type\VerbosityLevel;
 use stdClass;
-use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\Status;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_sum;
 use function count;
@@ -86,7 +87,7 @@ final class ArgumentJudgeTest extends PHPStanTestCase
 	{
 		$judge = new ArgumentJudge(
 			self::getContainer()->getByType(ReflectionProvider::class),
-			InstalledVersionsGuard::satisfies('nette/application', '>=3.3'),
+			ApplicationVersion::convertsEnums(),
 			true,
 			true,
 		);
@@ -175,6 +176,26 @@ final class ArgumentJudgeTest extends PHPStanTestCase
 		self::assertSame(
 			[ArgumentJudge::POSSIBLE, ArgumentJudge::POSSIBLE, ArgumentJudge::POSSIBLE],
 			self::verdicts(new ArgumentJudge($reflectionProvider, false, true, true), [$explicit, $implicit, $union]),
+		);
+	}
+
+	/**
+	 * @requires PHP >= 8.1
+	 */
+	public function testAScalarConvertsToAnEnumWhereTheInstalledNetteConvertsIt(): void
+	{
+		$converts = NetteLinkRuntime::converts('active', Status::class);
+		self::assertSame($converts, ApplicationVersion::convertsEnums());
+
+		$judge = new ArgumentJudge(
+			self::getContainer()->getByType(ReflectionProvider::class),
+			ApplicationVersion::convertsEnums(),
+			true,
+			true,
+		);
+		self::assertSame(
+			$converts ? ArgumentJudge::POSSIBLE : ArgumentJudge::INCOMPATIBLE,
+			$judge->judge(new ConstantStringType('active'), Status::class),
 		);
 	}
 

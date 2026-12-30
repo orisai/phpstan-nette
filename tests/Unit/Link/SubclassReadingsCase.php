@@ -44,7 +44,7 @@ abstract class SubclassReadingsCase extends RuleTestCase
 			new LinkReadings(new LinkJudge(
 				new DestinationGrammar(ApplicationVersion::get()),
 				new LinkTargets(),
-				new ArgumentJudge($reflectionProvider, ApplicationVersion::atLeast('3.3.0'), false, false),
+				new ArgumentJudge($reflectionProvider, ApplicationVersion::convertsEnums(), false, false),
 				$reflectionProvider,
 				true,
 				new ParameterReads(

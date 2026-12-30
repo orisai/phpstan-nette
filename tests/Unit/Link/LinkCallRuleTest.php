@@ -84,7 +84,7 @@ final class LinkCallRuleTest extends RuleTestCase
 				new LinkTargets(),
 				new ArgumentJudge(
 					$reflectionProvider,
-					ApplicationVersion::atLeast('3.3.0'),
+					ApplicationVersion::convertsEnums(),
 					$this->checkExplicitMixed,
 					$this->checkImplicitMixed,
 				),

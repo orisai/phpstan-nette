@@ -25,4 +25,12 @@ final class ApplicationVersion
 		return version_compare(self::get(), $version, '>=');
 	}
 
+	/**
+	 * Whether a scalar argument converts to a backed enum case.
+	 */
+	public static function convertsEnums(): bool
+	{
+		return self::atLeast('3.3.1');
+	}
+
 }

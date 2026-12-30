@@ -20,7 +20,7 @@ services:
 			grammar: OriPhpstan\Nette\Link\Destination\DestinationGrammar(OriPhpstan\Nette\Link\ApplicationVersion::get())
 			targets: OriPhpstan\Nette\Link\Target\LinkTargets()
 			arguments: OriPhpstan\Nette\Link\Target\ArgumentJudge(
-				enumsConvert: OriPhpstan\Nette\Link\ApplicationVersion::atLeast('3.3.0')
+				enumsConvert: OriPhpstan\Nette\Link\ApplicationVersion::convertsEnums()
 				checkExplicitMixed: %checkExplicitMixed%
 				checkImplicitMixed: %checkImplicitMixed%
 				checkBenevolentUnionTypes: %checkBenevolentUnionTypes%
