@@ -699,6 +699,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Tracing: a `foreach` over a few literal items, or over the items the component tree knows of a class constant or a
   local (`ComponentTreeModel::iteratedItems()`, the core's `TraceHooks::iteratedItems()`), is unrolled (the items bound
   to the loop's variables in the body's frame, `Frame::withBoundLocals()`)
+- Tests: the profile `latte31-lowest` installs the lowest supported Latte 3.1; it, `latte2`, `latte2-nette32` and
+  `latte30` run the suite `versions`, the tests depending on an installed version
 - Tests: the render context tracer's work is pinned by the paths entering a body instead of CPU seconds
 
 - Components: what the workers resolve of outside adds depends on which installed packages relate to the component
