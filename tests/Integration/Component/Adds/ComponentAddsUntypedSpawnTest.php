@@ -6,10 +6,12 @@ use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function array_filter;
+use function array_keys;
 use function array_map;
 use function array_values;
 use function dirname;
 use function implode;
+use function in_array;
 use function ksort;
 use function sort;
 use function sprintf;
@@ -1444,6 +1446,53 @@ PHP);
 				)],
 				$this->reads('TwicePresenter', $only),
 			);
+		}
+	}
+
+	/** What an array property of unknown items holds stays uncertain, unless a type or its writes say it is data. */
+	public function testTheItemsOfAnUndocumentedArrayPropertyAreUncertain(): void
+	{
+		$given = 'public function __construct(array $items) { $this->items = $items; }';
+		$kept = [
+			'untyped' => 'private $items; ' . $given,
+			'typed' => 'private array $items; ' . $given,
+			'nullable' => 'private ?array $items; ' . $given,
+			'promoted' => 'public function __construct(private array $items) {}',
+			'pushed' => 'private array $items = []; public function push($item) { $this->items[] = $item; }',
+			'pushedByCall' => 'private array $items = []; public function push($item) { array_push($this->items, $item); }',
+			'pushedComponent' => 'private array $items = []; '
+				. 'public function push(Nette\Application\UI\Control $item) { $this->items[] = $item; }',
+			'public' => 'public array $items = [];',
+			'scalars' => 'private array $items = []; public function push(string $item) { $this->items[] = $item; }',
+			'documented' => '/** @var array<string> */ private array $items; ' . $given,
+			'mixed' => '/** @var array<mixed> */ private array $items; ' . $given,
+			'documentedParameter' => 'private array $items; /** @param array<string> $items */ ' . $given,
+		];
+		if (PHP_VERSION_ID < 80_000) {
+			unset($kept['promoted']);
+		}
+
+		$certain = ['scalars', 'documented', 'mixed', 'documentedParameter'];
+		$calls = [];
+		$expected = [];
+		$line = 8;
+		foreach ($kept as $name => $members) {
+			$class = 'Kept' . ucfirst($name);
+			$calls[$class] = ['attach'];
+			$this->project->write('src/' . $class . '.php', "<?php declare(strict_types = 1);\n\nfinal class " . $class
+				. "\n{\n\n\tprivate object \$child;\n\n\t" . $members . "\n\n\tpublic function attach(): void\n\t{\n"
+				. "\t\tforeach (\$this->items as \$item) {\n\t\t\t\$item['" . $name . "'] = \$this->child;\n\t\t}\n\t}\n\n}\n");
+			$expected[] = in_array($name, $certain, true)
+				? self::certain('KeptPresenter', $line, $name)
+				: self::possible('KeptPresenter', $line, $name, $class . '::attach() adds it');
+			$line++;
+		}
+
+		$this->project->writeCalls('src/calls.php', $calls);
+		$this->project->write('src/autoload.php', self::AUTOLOAD);
+		$this->writeReads('KeptPresenter', array_keys($kept));
+		foreach ([[], [$this->project->path('src/KeptPresenter.php')]] as $only) {
+			self::assertSame($expected, $this->reads('KeptPresenter', $only));
 		}
 	}
 

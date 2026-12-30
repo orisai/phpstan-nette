@@ -463,6 +463,7 @@ final class ComponentAddExtractor
 						-1,
 						self::parameterOf($property, $context),
 					];
+					$this->unknownItemsWritten(self::WRITE_VALUE, $param->var, $context);
 				}
 			}
 
@@ -484,6 +485,9 @@ final class ComponentAddExtractor
 							? self::parameterOf($node->expr->name, $context)
 							: null,
 					];
+				if (!$node instanceof AssignRef) {
+					$this->unknownItemsWritten($target, $node->expr, $context);
+				}
 			}
 
 			if ($node->var instanceof List_ || $node->var instanceof Array_) {
@@ -535,6 +539,21 @@ final class ComponentAddExtractor
 
 		if ($node instanceof CallLike && !$node->isFirstClassCallable()) {
 			$this->writingCall($node, $context, $property);
+		}
+	}
+
+	/**
+	 * An item no declaration types: one of a parameter declared an array of unknown items, an untyped parameter
+	 * written as an element.
+	 */
+	private function unknownItemsWritten(string $target, Expr $value, AddContext $context): void
+	{
+		foreach ($this->origins($value, $context, 0) as $origin) {
+			if (self::isUnknownItems($origin) || ($target === self::WRITE_ELEMENT && $origin[0] === 'untyped')) {
+				$this->writes[] = [$context->getClass(), $context->getMember(), self::WRITE_UNKNOWN_ELEMENT, [], -1, null];
+
+				return;
+			}
 		}
 	}
 
@@ -602,6 +621,9 @@ final class ComponentAddExtractor
 							-1,
 							null,
 						];
+					if ($value !== null) {
+						$this->unknownItemsWritten(self::WRITE_ELEMENT, $value->value, $context);
+					}
 				}
 
 				continue;

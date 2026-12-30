@@ -826,6 +826,13 @@ component context is likely irrelevant; inside an `IComponent` it may matter. Bo
      `ComponentAddsUntypedSpawnTest::testAnUntypedPropertyIsDataUnlessItsWritesShowAComponent` and
      `InferenceFormCloneRuleTest::testAnUntypedPropertyIsDataUnlessItsWritesShowAComponent`,
      `testAnUntypedPromotedPropertyOfAComponentCounts`.
+   - **The items of an undocumented array property are uncertain**: a property declared `array` or `iterable`, or whose
+     inferred type is one, that no type says the items of is judged as an untyped one for what it holds. Beside the
+     writes that prove a component, an item no declaration types counts: one of an undocumented array parameter
+     (`__construct(array $items) { $this->items = $items; }`), an untyped parameter written as an element. Items its
+     writes show as data, and documented ones (`array<string>`, `array<mixed>`), do not count. What could be typed and
+     is not stays uncertain: nothing more is traced only to make up for a missing type, the fix is to type it. Pinned by
+     `ComponentAddsUntypedSpawnTest::testTheItemsOfAnUndocumentedArrayPropertyAreUncertain`.
    - **An untyped parameter** of the body, other than a constructor's, is what the callers pass (origin `untyped`). It
      counts where the body shows component evidence (`ComponentAdds::untypedEvidence()`, both tiers): the body creates
      a component (`new` of an `IComponent` class), calls a method or function whose declared return type, PHPDoc

@@ -3028,6 +3028,7 @@ final class ComponentAdds implements ChildAdds
 			}
 
 			return $type instanceof MixedType
+				|| (($inner[0] === 'property' || $inner[0] === 'prop') && self::hasUnknownItems($type))
 				? $this->componentContext($inner, $add, $elements || ($kind !== 'call' && $kind !== 'prop'))
 				: (new ObjectType(IComponent::class))->isSuperTypeOf($type)->yes();
 		}
@@ -4340,9 +4341,18 @@ final class ComponentAdds implements ChildAdds
 		return $feds;
 	}
 
+	/** Whether the type is an array or an iterable that says nothing of its items. */
+	private static function hasUnknownItems(Type $type): bool
+	{
+		$type = TypeCombinator::removeNull($type);
+		$item = $type->isIterable()->yes() && $type->isObject()->no() ? $type->getIterableValueType() : null;
+
+		return $item instanceof MixedType && !$item instanceof TemplateType && !$item->isExplicitMixed();
+	}
+
 	/**
 	 * Whether an untyped property of objects of these classes may hold a component, or with $elements an element of it
-	 * at any depth may be one.
+	 * at any depth, also of a property declared an array of unknown items, may be one.
 	 *
 	 * @param list<string> $classes
 	 * @return bool|null null where it is not a property this judges: not declared on one of the classes, typed, static,
@@ -4366,7 +4376,11 @@ final class ComponentAdds implements ChildAdds
 			}
 
 			$type = $class->getNativeProperty($property)->getReadableType();
-			if (!$type instanceof MixedType || $type instanceof TemplateType || $type->isExplicitMixed()) {
+			$collection = $elements && self::hasUnknownItems($type);
+			if (
+				!$collection
+				&& (!$type instanceof MixedType || $type instanceof TemplateType || $type->isExplicitMixed())
+			) {
 				return null;
 			}
 
@@ -4376,7 +4390,7 @@ final class ComponentAdds implements ChildAdds
 			}
 
 			$reflection = $native->getProperty($property);
-			if ($reflection->isStatic() || $reflection->hasType()) {
+			if ($reflection->isStatic() || (!$collection && $reflection->hasType())) {
 				return null;
 			}
 
