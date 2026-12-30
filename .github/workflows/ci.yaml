@@ -240,7 +240,8 @@ jobs:
       || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name
 
     # lowest: composer.json's lowest dependencies (--prefer-lowest --prefer-stable) on the lowest PHP; php74: the newest set
-    # PHP 7.4 resolves.
+    # PHP 7.4 resolves. The version profiles (latte*) run the version-dependent tests only, the suite "versions" of
+    # tools/phpunit.xml.
     strategy:
       fail-fast: false
       matrix:
@@ -263,6 +264,10 @@ jobs:
             experimental: false
           - operating-system: "ubuntu-latest"
             profile: "latte30"
+            php-version: "8.4"
+            experimental: false
+          - operating-system: "ubuntu-latest"
+            profile: "latte31-lowest"
             php-version: "8.4"
             experimental: false
           # The newest set on the PHPs above orisai/coding-standard's ceiling (8.4), which php-next ignores there.
@@ -335,6 +340,9 @@ jobs:
             php-version: "8.3"
           - operating-system: "ubuntu-latest"
             profile: "latte30"
+            php-version: "8.4"
+          - operating-system: "ubuntu-latest"
+            profile: "latte31-lowest"
             php-version: "8.4"
 
     steps:

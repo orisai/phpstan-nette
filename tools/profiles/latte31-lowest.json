@@ -1,0 +1,15 @@
+{
+	"testsuite": "versions",
+	"require": {
+		"latte/latte": "~3.1.4"
+	},
+	"update-flags": [
+		"--with=latte/latte:3.1.4"
+	],
+	"ignore-platform-req": [],
+	"audit-ignore": {
+		"PKSA-fh4w-qdj7-qqmq": "latte/latte below 3.1.12: the lowest release of the line the profile tests",
+		"PKSA-pdyp-y1vy-nf5s": "latte/latte below 3.1.10: the lowest release of the line the profile tests",
+		"PKSA-n14g-49dw-18kp": "latte/latte below 3.1.10: the lowest release of the line the profile tests"
+	}
+}

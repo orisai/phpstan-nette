@@ -63,7 +63,7 @@ for profile in default latte2 latte2-nette32 latte30; do
 	tool "php tools/installed.php $vendor orisai/phpstan-trace"
 done
 
-for profile in default latte2 latte2-nette32 latte30 php74 lowest php-next; do
+for profile in default latte2 latte2-nette32 latte30 latte31-lowest php74 lowest php-next; do
 	php=php8.4
 	pre=$php84
 	if [ "$profile" = php74 ] || [ "$profile" = lowest ]; then
