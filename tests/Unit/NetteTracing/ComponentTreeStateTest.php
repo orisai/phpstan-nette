@@ -8,7 +8,6 @@ use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use PHPUnit\Framework\TestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
-use function str_repeat;
 
 final class ComponentTreeStateTest extends TestCase
 {
@@ -56,7 +55,14 @@ final class ComponentTreeStateTest extends TestCase
 	{
 		self::assertSame('cmp:@this/a', ComponentTree::childId('@this', 'a'));
 		self::assertSame('cmp:@this/*', ComponentTree::childId('@this', null));
-		self::assertNull(ComponentTree::childId('cmp:@this' . str_repeat('/a', ComponentTree::MAX_DEPTH), 'a'));
+		foreach (['@this', '@new:Form@/a/b/c/d/e/f/g/h/i/j.php:1'] as $id) {
+			for ($depth = 0; $depth < ComponentTree::MAX_DEPTH; $depth++) {
+				$id = ComponentTree::childId($id, 'a');
+				self::assertNotNull($id);
+			}
+
+			self::assertNull(ComponentTree::childId($id, 'a'));
+		}
 	}
 
 }

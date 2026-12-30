@@ -20,7 +20,6 @@ use function strpos;
 use function strrpos;
 use function strtolower;
 use function substr;
-use function substr_count;
 use function trait_exists;
 
 /**
@@ -109,9 +108,15 @@ final class ComponentTree
 	 */
 	public static function childId(string $parent, ?string $name): ?string
 	{
-		$depth = strncmp($parent, self::CHILD_PREFIX, strlen(self::CHILD_PREFIX)) === 0
-			? substr_count($parent, '/')
-			: 0;
+		// The slashes of an identity are no measure: an allocation names its file.
+		$depth = 0;
+		while (substr(
+			$parent,
+			$depth * strlen(self::CHILD_PREFIX),
+			strlen(self::CHILD_PREFIX),
+		) === self::CHILD_PREFIX) {
+			$depth++;
+		}
 
 		return $depth >= self::MAX_DEPTH ? null : self::CHILD_PREFIX . $parent . '/' . ($name ?? self::ANY_NAME);
 	}
