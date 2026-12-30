@@ -12,6 +12,7 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use function count;
+use function in_array;
 use function ltrim;
 
 final class FormShapeProjector
@@ -52,12 +53,34 @@ final class FormShapeProjector
 	public static function childType(FormShape $shape, string $name): ?Type
 	{
 		if (ShapePath::hasShapedChild($shape, $name)) {
-			return self::offset($shape, $name);
+			$child = self::offset($shape, $name);
+			$other = self::valuelessOther($shape, $name);
+
+			return $other === null || $child instanceof MixedType
+				? $child
+				: TypeCombinator::union($child, $other);
 		}
 
 		$componentTypes = $shape->getComponentTypes();
 
 		return isset($componentTypes[$name]) ? new ObjectType($componentTypes[$name]) : null;
+	}
+
+	/**
+	 * The control without a value (a button) another path holds under the name of a field.
+	 */
+	public static function valuelessOther(FormShape $shape, string $name): ?Type
+	{
+		$class = $shape->getComponentTypes()[$name] ?? null;
+		$slot = $shape->getSlots()[$name] ?? null;
+
+		return $class === null
+			|| $slot === null
+			|| isset($shape->getContainers()[$name])
+			|| isset($shape->getReplicators()[$name])
+			|| in_array($class, $slot->getControlClasses() ?? [$class], true)
+			? null
+			: new ObjectType($class);
 	}
 
 	/**

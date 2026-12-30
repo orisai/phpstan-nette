@@ -821,7 +821,9 @@ final class ContainerModel
 		}
 
 		if ($slotType !== null) {
-			return $slotType;
+			$other = FormShapeProjector::valuelessOther($current, $leaf);
+
+			return $other === null ? $slotType : TypeCombinator::union($slotType, $other);
 		}
 
 		$replicatorsAtLeaf = $current->getReplicators();
