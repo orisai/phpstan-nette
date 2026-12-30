@@ -177,6 +177,11 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 			}
 		}
 
+		$ofEach = $this->childOfEach($name, $methodCall, $receiverType, $scope);
+		if ($ofEach !== null) {
+			return $ofEach;
+		}
+
 		$resolved = $this->model->resolveFromStore($methodCall, $scope);
 		if ($resolved !== null) {
 			$declared = self::factoriesReturn($receiverType, $methodCall, $scope);
@@ -188,6 +193,38 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 
 		return $this->visible($fallback ?? new ObjectType(IComponent::class), $receiverType, $methodCall, $scope)
 			?? $fallback;
+	}
+
+	/**
+	 * The child of a receiver that is one of several forms, each known: that of any of them holding it.
+	 *
+	 * @return Type|null null where the receiver may be anything else, or a form may hold a child not known
+	 */
+	private function childOfEach(string $name, MethodCall $methodCall, Type $receiverType, Scope $scope): ?Type
+	{
+		if (!$receiverType instanceof UnionType) {
+			return null;
+		}
+
+		$children = [];
+		$missing = null;
+		foreach ($receiverType->getTypes() as $form) {
+			$child = $form instanceof FormShapeType
+				? $this->model->resolveFromFormShapeReceiver($form, $methodCall, $scope)
+				: null;
+			if ($child === null || $child instanceof MixedType) {
+				return null;
+			}
+
+			$child = self::withPresence($form, $name, $methodCall, $child, $scope);
+			if ($child instanceof ErrorType) {
+				$missing = $child;
+			} else {
+				$children[] = $child;
+			}
+		}
+
+		return $children === [] ? $missing : TypeCombinator::union(...$children);
 	}
 
 	/**

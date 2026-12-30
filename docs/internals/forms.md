@@ -36,6 +36,8 @@ names](principles.md#enum-names).
   own children included).
 - **A name that is a field on one path and a button on another** is read as either (`FormShapeProjector::valuelessOther()`),
   though each is held on some paths only, so the read is possibly missing.
+- **A child of a value that is one of several forms** is that of any of them holding it, each read on its own
+  (`ComponentModelAccessDynamicReturnTypeExtension::childOfEach()`): their shapes joined say only what may exist.
 - **Unknown reasons.** An open shape carries `UnknownReason`s (`getUnknown()`); the `...<mixed>` tail of the rendered
   type has no room for them, so a finding's tip names them. `UnknownReason::LOST_FIELD_UNKNOWN_REASONS` are the
   reasons whose unread write may have removed or replaced a listed name as easily as added one: on such a shape a
