@@ -209,6 +209,29 @@ final class FormOpeningsSpawnTest extends BaseTestCase
 			[],
 		];
 
+		yield 'a form on one of them, checked to be one through a variable' => [
+			[
+				'panel' => "{var \$a = \$control['grid']}{if \$a $isForm}{form grid}{input name}{/form}{/if}\n"
+					. "{var \$b = \$control->getComponent('grid', false)}{if \$b $isForm}{form grid}{input name}{/form}{/if}\n",
+			],
+			[],
+		];
+
+		yield 'a form on one of them, a variable checked that may hold another component' => [
+			[
+				'panel' => "{var \$a = \$control['grid']}{if \$a $isForm}{/if}{form grid}{input name}{/form}\n"
+					. "{var \$b = \$control['grid']}{var \$b = new Nette\Forms\Form}{if \$b $isForm}{form grid}{input name}{/form}{/if}\n"
+					. "{var \$c = \$control['other']}{if \$c $isForm}{form grid}{input name}{/form}{/if}\n",
+			],
+			[
+				'panel:1 ' . self::NOT_A_FORM,
+				'panel:2 ' . self::NOT_A_FORM,
+				"panel:3 noSuchComponent Component 'other' does not exist on Nette\\Application\\UI\\Control. | "
+					. self::NO_FACTORY . ' The template is rendered by Panel, Table.',
+				'panel:3 ' . self::NOT_A_FORM,
+			],
+		];
+
 		yield 'a form on one of them, checked to exist only or around another tag' => [
 			[
 				'panel' => "{ifset \$control['grid']}{form grid}{input name}{/form}{/ifset}\n"

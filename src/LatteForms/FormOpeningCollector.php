@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
+use OriPhpstan\Nette\Latte\Postprocess\FormCheckMarker;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Nette\Support\SentText;
@@ -106,7 +107,7 @@ final class FormOpeningCollector implements Collector
 			$this->universe->relativePath($scope->getFile()),
 			$line > 0 ? $line : $name->getStartLine(),
 			$name->value,
-			self::isChecked(new String_($name->value), $scope),
+			self::isChecked(new String_($name->value), self::holders($node), $scope),
 			null,
 		]);
 	}
@@ -160,21 +161,39 @@ final class FormOpeningCollector implements Collector
 		return $shapes;
 	}
 
-	/** In a presenter's template `$presenter` is `$control`. */
-	private static function isChecked(String_ $name, Scope $scope): bool
+	/**
+	 * @return array<string, list<string>> the variables holding the component, by the variable it is read from
+	 */
+	private static function holders(StaticCall $opening): array
+	{
+		/** @var array<string, list<string>> $holders */
+		$holders = $opening->getAttribute(FormCheckMarker::HOLDERS_ATTRIBUTE) ?? [];
+
+		return $holders;
+	}
+
+	/**
+	 * In a presenter's template `$presenter` is `$control`.
+	 *
+	 * @param array<string, list<string>> $holders
+	 */
+	private static function isChecked(String_ $name, array $holders, Scope $scope): bool
 	{
 		$control = new Variable('control');
 		$presenter = new Variable('presenter');
 
-		return self::isCheckedOn($control, $name, $scope)
+		return self::isCheckedOn($control, $name, $holders['control'] ?? [], $scope)
 			|| (
 				$scope->hasVariableType('presenter')->yes()
 				&& $scope->getType($presenter)->equals($scope->getType($control))
-				&& self::isCheckedOn($presenter, $name, $scope)
+				&& self::isCheckedOn($presenter, $name, $holders['presenter'] ?? [], $scope)
 			);
 	}
 
-	private static function isCheckedOn(Variable $receiver, String_ $name, Scope $scope): bool
+	/**
+	 * @param list<string> $holders
+	 */
+	private static function isCheckedOn(Variable $receiver, String_ $name, array $holders, Scope $scope): bool
 	{
 		$getComponent = new Identifier('getComponent');
 		$reads = [
@@ -189,6 +208,15 @@ final class FormOpeningCollector implements Collector
 		];
 		foreach ($reads as $read) {
 			if (self::isForm($read, $scope)) {
+				return true;
+			}
+		}
+
+		foreach ($holders as $holder) {
+			if (
+				$scope->hasVariableType($holder)->yes()
+				&& (new ObjectType(Form::class))->isSuperTypeOf($scope->getType(new Variable($holder)))->yes()
+			) {
 				return true;
 			}
 		}

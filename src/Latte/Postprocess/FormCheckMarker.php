@@ -19,6 +19,7 @@ use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Else_;
@@ -53,6 +54,12 @@ final class FormCheckMarker extends NodeVisitorAbstract
 	 */
 	public const CHECKS_ATTRIBUTE = 'latte.formChecks';
 
+	/**
+	 * Node attribute of the call of a `{form x}`: the variables holding the component it names, by the variable they
+	 * read it from.
+	 */
+	public const HOLDERS_ATTRIBUTE = 'latte.formHolders';
+
 	/** The Helpers methods the tags reading a component of a form compile to. */
 	public const REFERENCES = ['formField', 'formFieldPart', 'formInput', 'formLabel', 'formContainer'];
 
@@ -73,8 +80,14 @@ final class FormCheckMarker extends NodeVisitorAbstract
 	/** @var list<array{Expr, non-empty-list<ConditionTerm>}> */
 	private array $reads = [];
 
-	/** @var array<string, true> */
+	/** @var array<string, int<1, max>> how often each variable is assigned */
 	private array $written = [];
+
+	/** @var array<string, array{string, string}> the receiver and the name of the component each variable is given */
+	private array $held = [];
+
+	/** @var list<array{StaticCall, string, array<string, array{string, string}>}> */
+	private array $openings = [];
 
 	/**
 	 * @param array<Stmt> $stmts
@@ -89,6 +102,7 @@ final class FormCheckMarker extends NodeVisitorAbstract
 		$traverser->traverse($stmts);
 		$marker->markReads();
 		$marker->markChecks();
+		$marker->markHolders();
 	}
 
 	/**
@@ -121,6 +135,7 @@ final class FormCheckMarker extends NodeVisitorAbstract
 		} elseif ($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp) {
 			if (!self::isReference($node->expr, 'form', 'formObject', 'formContainer')) {
 				$this->write($node->var);
+				$this->hold($node);
 			}
 		} elseif ($node instanceof Foreach_) {
 			$this->write($node->valueVar);
@@ -135,6 +150,11 @@ final class FormCheckMarker extends NodeVisitorAbstract
 		} elseif ($node instanceof StaticCall && self::isReference($node, ...self::REFERENCES)) {
 			$this->keepConditions($node);
 			$this->references[] = $node;
+		} elseif ($node instanceof StaticCall && $this->held !== [] && self::isReference($node, 'form')) {
+			$name = $node->getArgs()[0]->value ?? null;
+			if ($name instanceof String_) {
+				$this->openings[] = [$node, $name->value, $this->held];
+			}
 		}
 
 		return null;
@@ -220,7 +240,51 @@ final class FormCheckMarker extends NodeVisitorAbstract
 	private function write(Expr $target): void
 	{
 		foreach (WrittenVariables::of($target) as $variable) {
-			$this->written[$variable] = true;
+			$this->written[$variable] = ($this->written[$variable] ?? 0) + 1;
+		}
+	}
+
+	/**
+	 * Keeps the component a variable is given.
+	 *
+	 * @param Assign|AssignRef|AssignOp $assignment
+	 */
+	private function hold(Expr $assignment): void
+	{
+		$read = $assignment->expr;
+		if (
+			!$assignment instanceof Assign
+			|| !$assignment->var instanceof Variable
+			|| !is_string($assignment->var->name)
+			|| (!$read instanceof ArrayDimFetch && !$read instanceof MethodCall)
+			|| !$read->var instanceof Variable
+		) {
+			return;
+		}
+
+		$receiver = self::receiverOf($read);
+		$name = $read instanceof ArrayDimFetch ? $read->dim : $read->getArgs()[0]->value ?? null;
+		if ($receiver !== null && $name instanceof String_) {
+			$this->held[$assignment->var->name] = [$receiver, $name->value];
+		}
+	}
+
+	/**
+	 * Marks each `{form x}` with the variables given its component before, by their only assignment.
+	 */
+	private function markHolders(): void
+	{
+		foreach ($this->openings as [$opening, $form, $held]) {
+			$holders = [];
+			foreach ($held as $variable => [$receiver, $name]) {
+				if ($name === $form && $this->written[$variable] === 1 && !isset($this->written[$receiver])) {
+					$holders[$receiver][] = $variable;
+				}
+			}
+
+			if ($holders !== []) {
+				$opening->setAttribute(self::HOLDERS_ATTRIBUTE, $holders);
+			}
 		}
 	}
 

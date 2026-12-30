@@ -178,8 +178,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   finding on the compiled call, not `containerAsControl` — `MacroVerdict::of()` exempts a guarded reference.
 - **An `instanceof` around an `{include}` or a `{block}`** — it proves no control to the tags inside, as only `isset()`
   is read as written — `Latte\Forms\ExistenceGuard::checkedBy()`.
-- **A component checked through a variable** — `{var $g = $control['grid']}{if $g instanceof Form}{form grid}` reports
-  `{form grid}` — `FormOpeningCollector::isChecked()` looks up reads of the component, not variables holding it.
 - **A control the template adds, read by an offset** — `{do $form->addText('late')}{$form['late']}` reports `late`, and so
   does a tag in a named form judged at the end of the run — the adds of a template as those of PHP code
   (`FormReadJudge::addedBefore()` reads `.php` files only), `TemplateAddCollector` in the judgement at the end.

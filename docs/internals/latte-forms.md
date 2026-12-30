@@ -91,7 +91,9 @@ would delete correct markup.
   call (`Helpers::FORM_SCOPE_ATTRIBUTE`), and it stays `formOpaque`.
 - **A check that the component is a form** (`$control['x'] instanceof Form`, of `$presenter` or `getComponent()` too)
   silences `unknownForm` and `possiblyUnknownForm` of the `{form x}` it stands around: `FormOpeningCollector` reads it
-  from the scope of the compiled call. `{ifset}` proves the component, not that it is a form, and silences neither. The
+  from the scope of the compiled call. The check may be on a variable given the component before
+  (`{var $g = $control['x']}{if $g instanceof Form}`) by its only assignment in the template, which
+  `FormCheckMarker::HOLDERS_ATTRIBUTE` names on the call. `{ifset}` proves the component, not that it is a form, and silences neither. The
   collected data are per line: of two `{form x}` on one line both count as unchecked unless both are checked.
 
 ## Scopes and references
