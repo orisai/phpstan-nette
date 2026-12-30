@@ -1755,7 +1755,9 @@ the component tree's answers and the scope passes.
   process, any other for wherever the questions and guards it read, those of the values beneath it included, are cut as
   they were and form the same cycles (`OpenQuestions::lastConditions()`,
   [why it is the value computed there](https://github.com/orisai/phpstan-trace/blob/v1.x/docs/internals/tracing.md)),
-  and taking it asks the questions again so the asking frame records the cuts as a fresh computation would. A scope pass
+  and taking it asks the questions again so the asking frame records the cuts as a fresh computation would, and replays
+  what the value was computed from (`DependencyRecorder::replay()`), or the second answer resting on it is stored
+  without a file it depends on (`AnswersAcrossProcessesTest`). A scope pass
   is taken by the same rule: comparing everything open around it instead walks a body once more for every question
   opened on the way to it, and comparing only the cuts recorded beneath it once for every read of the form a helper fills
   (`RepeatedScopePassSpawnTest`, which also holds the types the same in either order of two forms and by workers). Every

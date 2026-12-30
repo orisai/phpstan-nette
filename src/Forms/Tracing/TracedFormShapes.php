@@ -1761,15 +1761,18 @@ final class TracedFormShapes implements FormShapes
 		[$memo, $other] = $this->questions->isCut(OutsideStratum::QUESTION)
 			? [$this->memoWithoutOutside, $this->memo]
 			: [$this->memo, $this->memoWithoutOutside];
-		[$found, $value] = $other->take($key);
+		$recorder = $this->cache->recorder();
+		[$found, $kept] = $other->take($key);
 		if ($found) {
-			return $value;
+			$recorder->replay($kept[1]);
+
+			return $kept[0];
 		}
 
-		$value = $memo->remember($key, function () use ($key, $compute) {
+		[$value, $recorded] = $memo->remember($key, function () use ($key, $compute, $recorder): array {
 			$this->questions->enter(self::STRATUM, false);
 			try {
-				return $compute();
+				return $recorder->capture($compute);
 			} finally {
 				[, $consulted] = $this->questions->leave();
 				foreach ($consulted as $question => $_) {
@@ -1784,6 +1787,8 @@ final class TracedFormShapes implements FormShapes
 		if (isset($this->withOutside[$key]) && !$this->questions->isCut(OutsideStratum::QUESTION)) {
 			$this->questions->ask(OutsideStratum::QUESTION);
 		}
+
+		$recorder->replay($recorded);
 
 		return $value;
 	}

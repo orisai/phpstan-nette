@@ -97,6 +97,18 @@ final class AnswersAcrossProcessesTest extends PHPStanTestCase
 		self::assertSame($alone[0], array_sum($computed));
 	}
 
+	/** The handler rests on the trace of the form it is registered on, which the form's own answer rests on too. */
+	public function testAnAnswerHasTheSameDependenciesWhicheverIsAskedFirst(): void
+	{
+		$formFirst = $this->shapes('form-first');
+		$form = $formFirst->shapeOf(TracedOwner::class, 'modifiers');
+		$handler = $formFirst->handlerParam(TracedOwner::class, 'succeeded', 0);
+		$handlerFirst = $this->shapes('handler-first');
+
+		self::assertEquals($handler, $handlerFirst->handlerParam(TracedOwner::class, 'succeeded', 0));
+		self::assertEquals($form, $handlerFirst->shapeOf(TracedOwner::class, 'modifiers'));
+	}
+
 	/**
 	 * @return array{int, list<ShapeAnswer>} how many answers were computed, and the answers asked for
 	 */
