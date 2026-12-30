@@ -939,6 +939,12 @@ component context is likely irrelevant; inside an `IComponent` it may matter. Bo
     `function () use ($cb) { $args = func_get_args(); $cb(...$args); }` passed to a vendor grid's `setCondition()` gives
     no reason; with `$args[] = new Form()` in the body it does.
 
+**An item read from a local array, or iterated**, is what the body puts into the array under that key, or under one the
+syntax does not know: its literals, `$list['a'] = …`, `$list[] = …`, `array_push()`, an array copied from another local
+or given back by `array_filter()`, `array_merge()` and alike (`ComponentAddExtractor::elementOrigins()`, `contents()`).
+An array an item of which is written from another of its items counts every item under every key. What the body puts
+into a parameter is no evidence of what the parameter is.
+
 **A variable whose assignments read itself** (`$values = $values['filter']`, a loop reassigning it) is not followed
 around its cycle until the six assignments run out (`ComponentAddExtractor::selfDependent()`): a cycle reaching the
 variable again through element reads and iterations only, with at least one other known origin, is any number of them
@@ -1516,8 +1522,7 @@ Of the existence judgement and the outside adds (those of attachment and the tre
   to it is untyped, so the read stays possible; whether the filter adds a child is not read.
 - The items of an array whose type names none (`function run(callable $callback, array $args) { $callback(...$args); }`)
   are unknown, which outside component context is data.
-- An element read of a local array and an iteration over one (`$list = [$a]; foreach ($list as $c) { … }`) give nothing
-  the syntax follows: an add on `$c` and `$c` handed on are not counted.
+- What a local array holds is followed two locals deep: an item copied through a third array gives nothing.
 - By instance: a read through a variable holding the child (`$grid = $this['grid']; $grid['x']`) is judged per class,
   every instance's adds counting; a first-party interface's implementations are not enumerated, so a child handed to
   `$this->decorator->decorate($grid)` is open and the tip names no site; the tree's open reasons name no site; a handler

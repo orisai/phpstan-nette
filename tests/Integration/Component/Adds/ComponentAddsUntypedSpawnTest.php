@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Component\Adds;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use function array_filter;
 use function array_values;
 use function dirname;
 use function implode;
@@ -14,6 +15,7 @@ use function sprintf;
 use function str_replace;
 use function strpos;
 use function strtolower;
+use function ucfirst;
 use const PHP_VERSION_ID;
 
 /**
@@ -22,6 +24,17 @@ use const PHP_VERSION_ID;
  */
 final class ComponentAddsUntypedSpawnTest extends BaseTestCase
 {
+
+	private const AUTOLOAD = <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP;
 
 	private ScratchProject $project;
 
@@ -1187,6 +1200,136 @@ PHP);
 		self::assertSame($expected, $this->findings([], 'open'));
 		$this->project->writeCalls('src/calls.php', ['HopCaller' => []]);
 		self::assertSame($expected, $this->findings([], 'open'));
+	}
+
+	/** An item read from a local array, or iterated, is what the body puts into the array. */
+	public function testAnItemOfALocalArrayIsWhatTheBodyPutsIntoIt(): void
+	{
+		$this->project->writeCalls('src/calls.php', ['LocalAttacher' => ['run']]);
+		$this->project->write('src/autoload.php', self::AUTOLOAD);
+		$this->writeReads(
+			'LocalPresenter',
+			['iterated', 'literal', 'keyed', 'appended', 'copied', 'either', 'kept', 'moved', 'paired', 'other'],
+		);
+		$this->project->write('src/LocalAttacher.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Control;
+
+final class LocalAttacher
+{
+
+	public function run(LocalPresenter $presenter, bool $some): void
+	{
+		$list = [$presenter];
+		foreach ($list as $item) {
+			$item['iterated'] = new Control();
+		}
+
+		foreach ([$presenter] as $item) {
+			$item['literal'] = new Control();
+		}
+
+		$keyed = ['a' => $presenter];
+		$keyed['a']['keyed'] = new Control();
+		$appended = [];
+		$appended[] = $presenter;
+		$appended[0]->addComponent(new Control(), 'appended');
+		$copied = $keyed['a'];
+		$copied['copied'] = new Control();
+		$either = $some ? [$presenter] : [];
+		foreach ($either as $item) {
+			$item['either'] = new Control();
+		}
+
+		foreach (array_filter([$presenter, null]) as $item) {
+			$item['kept'] = new Control();
+		}
+
+		$moved = ['a' => $presenter];
+		$moved['b'] = $moved['a'];
+		$moved['c'] = $moved['b'];
+		$moved['c']['moved'] = new Control();
+		$pair = ['a' => $presenter, 'b' => new Control()];
+		$pair['b']['paired'] = new Control();
+		$others = [new Control()];
+		foreach ($others as $another) {
+			$another['other'] = new Control();
+		}
+	}
+
+}
+
+PHP);
+		$expected = [];
+		foreach (['iterated', 'literal', 'keyed', 'appended', 'copied', 'either', 'kept', 'moved'] as $index => $name) {
+			$expected[] = self::possible('LocalPresenter', 8 + $index, $name, 'LocalAttacher::run() adds it');
+		}
+
+		$expected[] = self::certain('LocalPresenter', 16, 'paired');
+		$expected[] = self::certain('LocalPresenter', 17, 'other');
+		self::assertSame($expected, $this->reads('LocalPresenter', []));
+		self::assertSame(
+			$expected,
+			$this->reads('LocalPresenter', [$this->project->path('src/LocalPresenter.php')]),
+		);
+	}
+
+	/**
+	 * @param list<string> $only
+	 * @return list<string> the findings of the presenter
+	 */
+	private function reads(string $class, array $only): array
+	{
+		return array_values(array_filter(
+			$this->findings($only),
+			static fn (string $finding): bool => strpos($finding, $class . '.php:') === 0,
+		));
+	}
+
+	/**
+	 * A presenter reading the children, the first on line 8.
+	 *
+	 * @param list<string> $names
+	 */
+	private function writeReads(string $class, array $names): void
+	{
+		$reads = '';
+		foreach ($names as $name) {
+			$reads .= "\t\t\$this['" . $name . "']->getName();\n";
+		}
+
+		$this->project->write('src/' . $class . '.php', "<?php declare(strict_types = 1);\n\nfinal class " . $class
+			. " extends Nette\\Application\\UI\\Presenter\n{\n\tpublic function actionDefault(): void\n\t{\n\n"
+			. $reads . "\t}\n\n}\n");
+	}
+
+	private static function possible(string $class, int $line, string $name, string $reason): string
+	{
+		return sprintf(
+			"%s.php:%d Component '%s' may not exist on %s. | The container may hold children the analysis does not name:"
+				. " %s. Check isset(\$container['%s']) before reading it.",
+			$class,
+			$line,
+			$name,
+			$class,
+			$reason,
+			$name,
+		);
+	}
+
+	private static function certain(string $class, int $line, string $name): string
+	{
+		return sprintf(
+			"%s.php:%d Component '%s' does not exist on %s. | No path holds it here, and %s declares no"
+				. ' createComponent%s().',
+			$class,
+			$line,
+			$name,
+			$class,
+			$class,
+			ucfirst($name),
+		);
 	}
 
 	/**

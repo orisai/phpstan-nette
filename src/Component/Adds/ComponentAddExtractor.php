@@ -44,6 +44,7 @@ use PhpParser\Node\Name;
 use PhpParser\Node\NullableType;
 use PhpParser\Node\Param;
 use PhpParser\Node\Scalar;
+use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\StaticVar;
 use PhpParser\Node\Stmt\Catch_;
@@ -68,6 +69,7 @@ use function array_merge;
 use function array_pop;
 use function array_reverse;
 use function array_slice;
+use function array_unshift;
 use function array_values;
 use function assert;
 use function count;
@@ -93,6 +95,7 @@ use function substr;
  * The facts ComponentAddIndex keeps of one file's syntax tree.
  *
  * @phpstan-type Receiver array{string|null, string, list<list<string>>, array{string, int}|null, list<array{string, int}>}
+ * @phpstan-type Held array{list<list<string>>, string, Expr, list<string|null>}
  * @phpstan-type PropertyWrite array{string|null, string, self::WRITE_*, list<list<string>>, int, array{string, int}|null}
  * @phpstan-type References array{array<string, true>, array<string, array<string, true>>, list<array{string, string, list<list<string>>, string|null}>, array<string, true>}
  * @phpstan-import-type AddData from ComponentAdd
@@ -106,6 +109,9 @@ final class ComponentAddExtractor
 	 * property, an element).
 	 */
 	private const MAX_DEPTH = 6;
+
+	/** The most locals whose items are read from one another. */
+	private const MAX_HOLDING = 2;
 
 	private const MAX_ORIGIN = 32;
 
@@ -171,6 +177,17 @@ final class ComponentAddExtractor
 
 	/** An element of the property handed to a call that may take it by reference. */
 	public const WRITE_ELEMENT_ARGUMENT = 'element-argument';
+
+	/** The functions giving an array of the items of the arrays they take. */
+	private const KEEPING_ITEMS = [
+		'array_filter',
+		'array_merge',
+		'array_replace',
+		'array_reverse',
+		'array_slice',
+		'array_unique',
+		'array_values',
+	];
 
 	/** The PHPDoc type names no object can be. */
 	private const SCALAR_DOC_TYPES = [
@@ -261,7 +278,7 @@ final class ComponentAddExtractor
 	/** @var SplObjectStorage<AddContext, array{array<string, list<Node>>, array<string, bool>|true}> */
 	private SplObjectStorage $memo;
 
-	/** @var SplObjectStorage<AddContext, array<string, list<Expr>>> */
+	/** @var SplObjectStorage<AddContext, array<string, list<array{Expr, list<string|null>}>>> */
 	private SplObjectStorage $contentWrites;
 
 	/** @var array<string, list<list<string>>> */
@@ -281,6 +298,18 @@ final class ComponentAddExtractor
 	 * @var array<string, true>
 	 */
 	private array $following = [];
+
+	/** @var array<string, list<Held>> */
+	private array $held = [];
+
+	/** @var array<string, true> the locals whose contents are being read */
+	private array $holding = [];
+
+	/** @var array<string, true> the locals an item of which is written from another one */
+	private array $holdingItself = [];
+
+	/** Whether the contents being read leave out those of a local being read already. */
+	private bool $holdingCut = false;
 
 	/** @var array<int, true> */
 	private array $widening = [];
@@ -332,6 +361,7 @@ final class ComponentAddExtractor
 		$this->memo = new SplObjectStorage();
 		$this->contentWrites = new SplObjectStorage();
 		$this->variables = [];
+		$this->held = [];
 		$this->targets = [];
 		$this->siting = $sites;
 		$this->sites = [];
@@ -1969,8 +1999,8 @@ final class ComponentAddExtractor
 	 * What a value holds that the code it is handed to may reach: the items of an array written there, what a local
 	 * holding it holds (heldBy()).
 	 *
-	 * @return list<array{list<list<string>>, string, Expr}> the origins with the expression giving them, whose type
-	 *   PHPStan knows (`a`) or whose items' (`i`)
+	 * @return list<Held> the origins with the expression giving them, whose type
+	 *   PHPStan knows (`a`) or whose items' (`i`), and the keys it is held under, null for one not known
 	 */
 	private function contents(Expr $value, AddContext $context, int $depth): array
 	{
@@ -1982,24 +2012,52 @@ final class ComponentAddExtractor
 		if ($value instanceof Array_) {
 			foreach ($value->items as $item) {
 				$contents[] = $item->unpack
-					? [$this->unpackedOrigins($item->value, $context, $depth + 1), 'i', $item->value]
-					: [$this->origins($item->value, $context, 0), 'a', $item->value];
-				foreach ($item->unpack ? [] : $this->contents($item->value, $context, $depth + 1) as $nested) {
+					? [$this->unpackedOrigins($item->value, $context, $depth + 1), 'i', $item->value, [null]]
+					: [$this->origins($item->value, $context, 0), 'a', $item->value, [self::keyOf($item->key)]];
+				foreach (
+					$item->unpack ? [] : self::held(
+						$this->contents($item->value, $context, $depth),
+						[self::keyOf($item->key)],
+					) as $nested
+				) {
 					$contents[] = $nested;
 				}
 			}
 		} elseif ($value instanceof Variable && is_string($value->name) && $value->name !== 'this') {
 			$contents = $this->heldBy($value->name, $context, $depth);
+		} elseif ($value instanceof ArrayDimFetch) {
+			$contents = self::readAt($this->contents($value->var, $context, $depth), self::keyOf($value->dim));
+		} elseif ($value instanceof Ternary) {
+			$contents = [
+				...$this->contents($value->if ?? $value->cond, $context, $depth),
+				...$this->contents($value->else, $context, $depth),
+			];
+		} elseif ($value instanceof Coalesce) {
+			$contents = [
+				...$this->contents($value->left, $context, $depth),
+				...$this->contents($value->right, $context, $depth),
+			];
+		}
+
+		if (
+			$value instanceof FuncCall
+			&& $value->name instanceof Name
+			&& in_array($value->name->toLowerString(), self::KEEPING_ITEMS, true)
+		) {
+			foreach (self::arguments($value) as $arg) {
+				$given = $arg === null || $arg->unpack ? [] : $this->contents($arg->value, $context, $depth);
+				$contents = [...$contents, ...$given];
+			}
 		}
 
 		$kept = [];
-		foreach ($contents as [$origins, $kind, $site]) {
+		foreach ($contents as [$origins, $kind, $site, $keys]) {
 			$origins = array_values(array_filter(
 				$origins,
 				static fn (array $origin): bool => $origin !== ['none'] && $origin[0] !== self::ARGUMENTS,
 			));
 			if ($origins !== []) {
-				$kept[] = [$origins, $kind, $site];
+				$kept[] = [$origins, $kind, $site, $keys];
 			}
 		}
 
@@ -2007,10 +2065,65 @@ final class ComponentAddExtractor
 	}
 
 	/**
+	 * @param list<Held> $contents
+	 * @param list<string|null> $keys
+	 * @return list<Held> what a value holding the holder of the contents under the keys holds
+	 */
+	private static function held(array $contents, array $keys): array
+	{
+		foreach ($contents as $index => $_) {
+			$contents[$index][3] = [...$keys, ...$contents[$index][3]];
+		}
+
+		return $contents;
+	}
+
+	/**
+	 * @param list<Held> $contents
+	 * @param string|null $key null for any item
+	 * @return list<Held> what the item under the key holds
+	 */
+	private static function readAt(array $contents, ?string $key): array
+	{
+		$read = [];
+		foreach ($contents as [$origins, $kind, $site, $keys]) {
+			if (count($keys) > 1 && self::mayBeSameKey($keys[0], $key)) {
+				$read[] = [$origins, $kind, $site, array_slice($keys, 1)];
+			}
+		}
+
+		return $read;
+	}
+
+	/**
+	 * @param list<Held> $contents
+	 * @return list<Held> the contents where any item may be under any key
+	 */
+	private static function underAnyKey(array $contents): array
+	{
+		$any = [];
+		foreach ($contents as [$origins, $kind, $site, $keys]) {
+			$any[] = [$origins, $kind, $site, $keys === [] ? [] : [null, ...array_slice($keys, 1)]];
+		}
+
+		return $any;
+	}
+
+	private static function mayBeSameKey(?string $left, ?string $right): bool
+	{
+		return $left === null || $right === null || $left === $right;
+	}
+
+	private static function keyOf(?Expr $key): ?string
+	{
+		return $key instanceof String_ || $key instanceof Int_ ? (string) $key->value : null;
+	}
+
+	/**
 	 * What a local holds as elements or properties: the items of the arrays assigned to it, what the body writes into
 	 * it, and what a local assigned to it holds.
 	 *
-	 * @return list<array{list<list<string>>, string, Expr}> as contents()
+	 * @return list<Held> as contents()
 	 */
 	private function heldBy(string $name, AddContext $context, int $depth): array
 	{
@@ -2018,21 +2131,80 @@ final class ComponentAddExtractor
 			return [];
 		}
 
+		$local = spl_object_id($context) . ' ' . $name;
+		$key = $local . ' ' . $depth . ($this->evidencing ? ' e' : '');
+		if (isset($this->held[$key])) {
+			return $this->held[$key];
+		}
+
+		// An item written from an item of the same local (`$a['x'] = $a['y']`) asks for what the local holds again.
+		if (isset($this->holding[$local]) || count($this->holding) >= self::MAX_HOLDING) {
+			$this->holdingCut = true;
+			if (isset($this->holding[$local])) {
+				$this->holdingItself[$local] = true;
+			}
+
+			return [];
+		}
+
+		$this->holding[$local] = true;
+		try {
+			$held = $this->computeHeldBy($name, $context, $depth);
+		} finally {
+			unset($this->holding[$local]);
+		}
+
+		$held = isset($this->holdingItself[$local]) ? self::underAnyKey($held) : $held;
+		unset($this->holdingItself[$local]);
+
+		if ($this->holding === []) {
+			$this->holdingCut = false;
+		}
+
+		foreach ($held as [$origins]) {
+			foreach ($origins as $origin) {
+				if (in_array(self::SELF, $origin, true)) {
+					return $held;
+				}
+			}
+		}
+
+		return $this->holdingCut ? $held : $this->held[$key] = $held;
+	}
+
+	/**
+	 * @return list<Held> as contents()
+	 */
+	private function computeHeldBy(string $name, AddContext $context, int $depth): array
+	{
 		$held = [];
 		foreach ($this->memoOf($context)[0][$name] ?? [] as $node) {
 			if (
 				($node instanceof Assign || $node instanceof AssignOp\Coalesce)
 				&& $node->var instanceof Variable
 				&& $node->var->name === $name
-				&& ($node->expr instanceof Array_ || ($node->expr instanceof Variable && $node->expr->name !== $name))
+				&& (
+					$node->expr instanceof Array_
+					|| $node->expr instanceof Ternary
+					|| $node->expr instanceof Coalesce
+					|| $node->expr instanceof FuncCall
+					|| $node->expr instanceof ArrayDimFetch
+					|| ($node->expr instanceof Variable && $node->expr->name !== $name)
+				)
 			) {
 				$held[] = $this->contents($node->expr, $context, $depth + 1);
+			} elseif (
+				$node instanceof Foreach_
+				&& $node->valueVar instanceof Variable
+				&& $node->valueVar->name === $name
+			) {
+				$held[] = self::readAt($this->contents($node->expr, $context, $depth + 1), null);
 			}
 		}
 
-		foreach ($this->contentWritesOf($context)[$name] ?? [] as $written) {
-			$held[] = [[$this->origins($written, $context, 1), 'a', $written]];
-			$held[] = $this->contents($written, $context, $depth + 1);
+		foreach ($this->contentWritesOf($context)[$name] ?? [] as [$written, $keys]) {
+			$held[] = [[$this->origins($written, $context, 1), 'a', $written, $keys]];
+			$held[] = self::held($this->contents($written, $context, $depth + 1), $keys);
 		}
 
 		return array_merge(...$held);
@@ -2042,7 +2214,7 @@ final class ComponentAddExtractor
 	 * The values the body writes into an element or a property of a local, by the local, nested function-likes and
 	 * classes left out.
 	 *
-	 * @return array<string, list<Expr>>
+	 * @return array<string, list<array{Expr, list<string|null>}>> each with the keys it is written under
 	 */
 	private function contentWritesOf(AddContext $context): array
 	{
@@ -2066,12 +2238,14 @@ final class ComponentAddExtractor
 				)
 			) {
 				$root = $node->var;
+				$keys = [];
 				while ($root instanceof ArrayDimFetch || $root instanceof PropertyFetch) {
+					array_unshift($keys, $root instanceof ArrayDimFetch ? self::keyOf($root->dim) : null);
 					$root = $root->var;
 				}
 
 				if ($root instanceof Variable && is_string($root->name) && $root->name !== 'this') {
-					$writes[$root->name][] = $node->expr;
+					$writes[$root->name][] = [$node->expr, $keys];
 				}
 			} elseif (
 				$node instanceof FuncCall
@@ -2083,7 +2257,7 @@ final class ComponentAddExtractor
 				if ($target !== null && $target->value instanceof Variable && is_string($target->value->name)) {
 					foreach ($args as $index => $arg) {
 						if ($index > 0 && $arg !== null) {
-							$writes[$target->value->name][] = $arg->value;
+							$writes[$target->value->name][] = [$arg->value, [null]];
 						}
 					}
 				}
@@ -2303,7 +2477,7 @@ final class ComponentAddExtractor
 				return [['child', $path]];
 			}
 
-			return self::wrapped('dim', [], $this->origins($expr->var, $context, $depth));
+			return $this->elementOrigins('dim', $expr->var, self::keyOf($expr->dim), $context, $depth);
 		}
 
 		if (
@@ -2408,6 +2582,37 @@ final class ComponentAddExtractor
 	}
 
 	/**
+	 * What an item read from a collection (`dim`) or iterated (`iter`) may be: an item of what gives the collection, and
+	 * what the body puts into it.
+	 *
+	 * @param string|null $key null for any item
+	 * @return list<list<string>>
+	 */
+	private function elementOrigins(
+		string $kind,
+		Expr $collection,
+		?string $key,
+		AddContext $context,
+		int $depth
+	): array
+	{
+		$held = [];
+		// What the body puts into a parameter shows nothing of what the parameter is.
+		foreach ($this->evidencing ? [] : $this->contents($collection, $context, 0) as [$contained, , , $keys]) {
+			if (count($keys) === 1 && self::mayBeSameKey($keys[0], $key)) {
+				$held = self::union($held, $contained);
+			}
+		}
+
+		$origins = self::wrapped($kind, [], $this->origins($collection, $context, $depth));
+
+		return $held === [] ? $origins : self::union(
+			array_values(array_filter($origins, static fn (array $origin): bool => $origin !== ['none'])),
+			$held,
+		);
+	}
+
+	/**
 	 * @return list<list<string>>
 	 */
 	private function variableOrigins(string $name, AddContext $context, int $depth): array
@@ -2440,7 +2645,7 @@ final class ComponentAddExtractor
 			}
 		}
 
-		return $this->variables[$key] = $origins;
+		return $this->holdingCut ? $origins : $this->variables[$key] = $origins;
 	}
 
 	/**
@@ -2617,7 +2822,7 @@ final class ComponentAddExtractor
 				$assigned = true;
 				$origins = self::union(
 					$origins,
-					self::wrapped('iter', [], $this->origins($node->expr, $context, $depth + 1)),
+					$this->elementOrigins('iter', $node->expr, null, $context, $depth + 1),
 				);
 			} elseif ($node instanceof Catch_ && $node->var !== null && $node->var->name === $name) {
 				$assigned = true;

@@ -130,6 +130,7 @@ final class ObjectIdentityTest extends BaseTestCase
 				'callback' => 'b',
 				'callbackOrigins' => 'bb',
 				'evidenceOf' => 'a',
+				'heldBy' => 'b',
 				'reference' => 'b',
 				'sites' => 'b',
 				'targets' => 'b',

@@ -167,7 +167,7 @@ final class TypedAddSites
 	 * @param bool $items whether the type is of the items of the expression
 	 * @return list<string>|self::OBJECT|self::COMPONENT_MIXED|self::UNRELATED|null the classes an object the expression
 	 *   may be is one of ([] where it is no object), an object of no known class, or `mixed` given by a component or by
-	 *   anything else; null where a variable holds `mixed`, or it or a function gives
+	 *   anything else; null where a variable or an element of one holds `mixed`, or it or a function gives
 	 *   items of it, whose origin the syntax follows
 	 */
 	public static function describe(
@@ -214,25 +214,28 @@ final class TypedAddSites
 			return self::UNRELATED;
 		}
 
-		if ($expr instanceof Variable) {
+		$collection = $expr;
+		while ($collection instanceof ArrayDimFetch) {
+			$collection = $collection->var;
+		}
+
+		if (
+			$collection instanceof Variable
+			&& ($collection === $expr || !$scope->getType($collection)->isObject()->yes())
+		) {
 			return null;
 		}
 
 		// A declared untyped property, and an element of it, is data unless its writes show a component.
-		$property = $expr;
-		while ($property instanceof ArrayDimFetch) {
-			$property = $property->var;
-		}
-
 		if (
 			$adds !== null
-			&& ($property instanceof PropertyFetch || $property instanceof NullsafePropertyFetch)
-			&& $property->name instanceof Identifier
+			&& ($collection instanceof PropertyFetch || $collection instanceof NullsafePropertyFetch)
+			&& $collection->name instanceof Identifier
 		) {
 			$holds = $adds->propertyMayHold(
-				TypeCombinator::removeNull($scope->getType($property->var))->getObjectClassNames(),
-				$property->name->toString(),
-				$items || $property !== $expr,
+				TypeCombinator::removeNull($scope->getType($collection->var))->getObjectClassNames(),
+				$collection->name->toString(),
+				$items || $collection !== $expr,
 			);
 			if ($holds !== null) {
 				return $holds ? self::COMPONENT_MIXED : self::UNRELATED;

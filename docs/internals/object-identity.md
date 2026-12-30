@@ -47,6 +47,7 @@ table below and in the test.
 | `Component/Adds/ComponentAddExtractor::callback`, `callbackOrigins` ×2 | closure node | one `extract()` | b: `$ast` |
 | `Component/Adds/ComponentAddExtractor::reference`, `sites`, `targets` | `Array_`/`List_` node | one `extract()` | b: `$ast` |
 | `Component/Adds/ComponentAddExtractor::variableOrigins` ×2 | context | one call (`$following`), one `extract()` (`$variables`) | c; b: `$memo` (`memoOf()` before the store) |
+| `Component/Adds/ComponentAddExtractor::heldBy` | context | one `extract()` (`$held`, `$holding`, `$holdingItself`) | b: `$memo` (`memoOf()` before the store) |
 | `Component/Adds/ComponentAddExtractor::evidenceOf` | context | one `extract()` | a: the entry keeps the context |
 | `Component/Model/EventSenders::sites` ×6 | expressions of the class | one call | c |
 | `Component/Tracing/AttachmentTraceHooks::leaf` | statement | trace | a (`$leaves`) |

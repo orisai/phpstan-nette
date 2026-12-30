@@ -39,7 +39,7 @@ use const JSON_UNESCAPED_UNICODE;
 final class ComponentAddIndex implements AddFacts
 {
 
-	public const FORMAT_VERSION = 19;
+	public const FORMAT_VERSION = 20;
 
 	private const CACHE_KEY = 'orisai-nette-component-add-facts';
 
