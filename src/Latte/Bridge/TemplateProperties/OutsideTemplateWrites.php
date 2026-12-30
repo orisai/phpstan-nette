@@ -21,7 +21,8 @@ use function unserialize;
  * by each renderer class the object may be, or passed to a render that may be of any template.
  *
  * @phpstan-type Writes array<string, array<string, array{string, string}>>
- * @phpstan-type Data array{key: string|null, writes: Writes, anywhere: array<string, string>, openRender: string|null}
+ * @phpstan-type Customs array<'filter'|'function'|'tag', array<string, string>>
+ * @phpstan-type Data array{key: string|null, writes: Writes, anywhere: array<string, string>, openRender: string|null, customs: Customs}
  */
 final class OutsideTemplateWrites
 {
@@ -50,10 +51,17 @@ final class OutsideTemplateWrites
 	 * @param Writes $writes renderer class => variable => [the class of the value written through, the first site]
 	 * @param array<string, string> $anywhere variable => why any template may have it
 	 * @param string|null $openRender a render that may be of any template, in words
+	 * @param Customs $customs the filters, functions and tags any template may have => why
 	 */
-	public function replace(string $key, array $writes, array $anywhere, ?string $openRender): void
+	public function replace(string $key, array $writes, array $anywhere, ?string $openRender, array $customs = []): void
 	{
-		$this->loaded = ['key' => $key, 'writes' => $writes, 'anywhere' => $anywhere, 'openRender' => $openRender];
+		$this->loaded = [
+			'key' => $key,
+			'writes' => $writes,
+			'anywhere' => $anywhere,
+			'openRender' => $openRender,
+			'customs' => $customs,
+		];
 		if (!is_dir($this->directory) && !@mkdir($this->directory, 0777, true) && !is_dir($this->directory)) {
 			return;
 		}
@@ -86,6 +94,16 @@ final class OutsideTemplateWrites
 	}
 
 	/**
+	 * The filters, functions and tags any template may have.
+	 *
+	 * @return Customs by the name => why
+	 */
+	public function customsAnywhere(): array
+	{
+		return $this->enabled ? $this->load()['customs'] : [];
+	}
+
+	/**
 	 * A render that may be of any template, in words.
 	 *
 	 * @return string|null null where the file of every render is known
@@ -112,8 +130,15 @@ final class OutsideTemplateWrites
 			|| !is_array($data['writes'] ?? null)
 			|| !is_array($data['anywhere'] ?? null)
 			|| !array_key_exists('openRender', $data)
+			|| !is_array($data['customs'] ?? null)
 		) {
-			return $this->loaded = ['key' => null, 'writes' => [], 'anywhere' => [], 'openRender' => null];
+			return $this->loaded = [
+				'key' => null,
+				'writes' => [],
+				'anywhere' => [],
+				'openRender' => null,
+				'customs' => [],
+			];
 		}
 
 		/** @var Data $data */

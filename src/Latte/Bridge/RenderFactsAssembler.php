@@ -52,6 +52,7 @@ use ReflectionNamedType;
 use Throwable;
 use function array_key_exists;
 use function array_keys;
+use function array_map;
 use function array_merge;
 use function array_pop;
 use function array_unique;
@@ -672,6 +673,18 @@ final class RenderFactsAssembler
 				'file' => $site['file'] ?? null,
 				'line' => $site['line'] ?? null,
 			];
+			$customs = [];
+			foreach (['filter', 'function', 'tag'] as $type) {
+				$names = array_map('strval', array_keys($context->getRegistrations($type)));
+				if ($names !== []) {
+					$customs[$type] = $names;
+				}
+			}
+
+			if ($customs !== []) {
+				$render['customs'] = $customs;
+			}
+
 			$renders[serialize($render)] = $render;
 		}
 

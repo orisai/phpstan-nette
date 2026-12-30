@@ -11,7 +11,7 @@ use const SORT_STRING;
 
 /**
  * @phpstan-type ProbeShape array{path: string, kind: self::PROBE_*, result: bool|string}
- * @phpstan-type OpenRender array{by: string, variables: list<string>, reason: string|null, file: string|null, line: int|null}
+ * @phpstan-type OpenRender array{by: string, variables: list<string>, reason: string|null, file: string|null, line: int|null, customs?: array<'filter'|'function'|'tag', non-empty-list<string>>}
  * @phpstan-type DiscoveryShape array{viewCandidates: array<array-key, list<CandidateShape>>, layoutCandidates: list<CandidateShape>, opaques: list<array{reason: string, line: int|null}>, existenceSet: list<ProbeShape>, missing: list<array{path: string, file: string, line: int, reason: string}>, uncalledRenders: array<string, list<string>>, bindings?: list<array{path: string, binding: string}>, openRenders?: list<OpenRender>}
  * @phpstan-import-type CandidateShape from CandidatePath
  */

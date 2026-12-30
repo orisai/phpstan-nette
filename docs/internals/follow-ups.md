@@ -192,10 +192,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   `setItemsDetail()` returns (`getItemsDetail()`). A template locator for a modelled call adds a render of its own —
   `DatagridModel`, `TemplateEffects::recordBindings()`, `RenderFactsAssembler::withBindings()`,
   `TemplateEdgeIndex::bindingEdges()`.
-- **Filters, functions and tags of a render of an unknown file** — an engine that registers a filter and renders a file
-  no path names gives the filter to no template, so a template a known render renders without it reports the filter as
-  certainly unknown; give it as possibly known by its name, as the variables are
-  ([latte.md](latte.md#template-variables-assigned-in-php)) — `RenderTimeCustoms`, `DiscoveryFact::getOpenRenders()`.
 - **A pattern matching more than 64 templates links none and says nothing** — its render is neither reported nor open —
   `RenderFactsAssembler::withRenderTargets()`, `openRenders()`.
 - **A class whose only engine render or `createTemplate()` call is inherited is no renderer** — the qualification reads

@@ -86,6 +86,78 @@ PHP);
 		self::assertSame($expected, $this->analyse());
 	}
 
+	public function testATagRegisteredForARenderOfAnUnknownFileMayExist(): void
+	{
+		$register = InstalledVersionsGuard::satisfies('latte/latte', '>=3.0')
+			? '$latte->addExtension(new NoteExtension());'
+			: "\$latte->addMacro('note', new Latte\\Macros\\MacroSet(\$latte->getCompiler()));";
+		$this->project->write('src/Mails.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Mails
+{
+
+	public function known(): string
+	{
+		return (new Latte\Engine())->renderToString(__DIR__ . '/known.latte');
+	}
+
+}
+
+PHP);
+		$this->project->write('src/Files.php', <<<PHP
+<?php declare(strict_types = 1);
+
+final class Files
+{
+
+	public function unknown(string \$file): string
+	{
+		\$latte = new Latte\\Engine();
+		$register
+
+		return \$latte->renderToString(\$file);
+	}
+
+}
+
+PHP);
+		if (InstalledVersionsGuard::satisfies('latte/latte', '>=3.0')) {
+			$this->project->write('src/NoteExtension.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class NoteExtension extends Latte\Extension
+{
+
+	public static function create(Latte\Compiler\Tag $tag): Latte\Compiler\Node
+	{
+		return new Latte\Compiler\Nodes\NopNode();
+	}
+
+	public function getTags(): array
+	{
+		return ['note' => [self::class, 'create']];
+	}
+
+}
+
+PHP);
+		}
+
+		$this->project->write('src/known.latte', "{note}\n{other}\n");
+
+		self::assertSame(
+			[
+				'Files.php:11 orisai.nette.latte.fileDiscoveryOpaque Template file discovery is opaque. | render argument of a'
+					. ' Latte engine is not statically resolvable.',
+				"known.latte:1 orisai.nette.latte.possiblyUnknownMacro Latte macro or attribute 'note' might not exist. | It is"
+					. ' registered when Files::unknown() renders a template whose path is not known.',
+				"known.latte:2 orisai.nette.latte.unknownMacro Unknown Latte macro or attribute 'other'.",
+			],
+			$this->analyse(),
+		);
+	}
+
 	public function testAnExtensionIsReadFromItsOwnGetterOfALineHoldingAnotherOne(): void
 	{
 		if (!InstalledVersionsGuard::satisfies('latte/latte', '>=3.0')) {

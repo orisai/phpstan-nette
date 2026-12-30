@@ -12,11 +12,13 @@ use function array_map;
 use function array_pop;
 use function array_values;
 use function explode;
+use function file_get_contents;
 use function implode;
 use function ksort;
 use function serialize;
 use function sha1;
 use function sort;
+use function stripos;
 use const SORT_STRING;
 
 /**
@@ -105,6 +107,16 @@ final class TemplateNeighbourhood
 	public function mentionedVariables(string $relativePath): ?array
 	{
 		return $this->mentioned->forTemplate($relativePath);
+	}
+
+	/**
+	 * Whether the text of the template holds the name, in any case.
+	 */
+	public function mentions(string $relativePath, string $name): bool
+	{
+		$source = @file_get_contents($this->universe->absolutePath($relativePath));
+
+		return $source === false || stripos($source, $name) !== false;
 	}
 
 	/**

@@ -274,6 +274,7 @@ final class AnalysisPipeline
 					? null
 					: $customs->availability('filter', $relativePath, $name, true),
 				$this->renderTimeVariants($filters),
+				static fn (string $name): ?string => $customs->anywhere('filter', $name, $caseSensitive),
 			),
 			new RenderTimeCallableSet(
 				$this->renderTimeEntries($functions),
@@ -286,6 +287,7 @@ final class AnalysisPipeline
 					? null
 					: $customs->availability('function', $relativePath, $name, true),
 				$this->renderTimeVariants($functions),
+				static fn (string $name): ?string => $customs->anywhere('function', $name, $caseSensitive),
 			),
 		];
 	}

@@ -64,8 +64,9 @@ would delete correct markup.
   absent.
 - The macro a `containerAsControl` or `controlAsContainer` finding names is typed as PHPStan's error type
   (`FormMacroTypeResolver::isUnfitAt()`) from the rule's own per-reference verdict (`MacroVerdict::of()`; a nameless
-  reference and a pending absence have none, a guarded one of the wrong kind only, as the check proves it to exist), so PHPStan adds nothing on it and an error type never stands
-  without the finding (`LatteFormsRuleTest::testAnUnfitMacrosErrorTypeAgreesWithTheRulesFinding`, both Latte lines).
+  reference and a pending absence have none, a guarded one of the wrong kind only, as the check proves it to exist), so
+  PHPStan adds nothing on it and an error type never stands without the finding
+  (`LatteFormsRuleTest::testAnUnfitMacrosErrorTypeAgreesWithTheRulesFinding`, both Latte lines).
 - **An override of `offsetGet()`**: Nette reads the form of `{form x}` from the renderer, and a control or a
   `{formContainer}` from the form or container above it, by an offset. Where the renderer, the form or a container on the
   path overrides `offsetGet()`, a reference that would be a finding is one `orisai.nette.component.childReadOpaque`
@@ -91,10 +92,11 @@ would delete correct markup.
   call (`Helpers::FORM_SCOPE_ATTRIBUTE`), and it stays `formOpaque`.
 - **A check that the component is a form** (`$control['x'] instanceof Form`, of `$presenter` or `getComponent()` too)
   silences `unknownForm` and `possiblyUnknownForm` of the `{form x}` it stands around: `FormOpeningCollector` reads it
-  from the scope of the compiled call. The check may be on a variable given the component before
-  (`{var $g = $control['x']}{if $g instanceof Form}`) by its only assignment in the template, which
-  `FormCheckMarker::HOLDERS_ATTRIBUTE` names on the call. `{ifset}` proves the component, not that it is a form, and silences neither. The
-  collected data are per line: of two `{form x}` on one line both count as unchecked unless both are checked.
+  from the scope of the compiled call. The check may be on a variable given the component before (`{var $g =
+  $control['x']}{if $g instanceof Form}`) by its only assignment in the template, which
+  `FormCheckMarker::HOLDERS_ATTRIBUTE` names on the call. `{ifset}` proves the component, not that it is a form, and
+  silences neither. The collected data are per line: of two `{form x}` on one line both count as unchecked unless both
+  are checked.
 
 ## Scopes and references
 

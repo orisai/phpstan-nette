@@ -203,15 +203,18 @@ final class FilterRewriter extends NodeVisitorAbstract
 			}
 
 			// A name no table knows and PHP does not declare is a function call PHPStan reports as missing;
-			// with the render-time functions open it may be registered after all.
+			// with the render-time functions open, or a render of a file not known registering it, it may exist after all.
 			$openSite = $this->renderTimeFunctions !== null ? $this->renderTimeFunctions->firstOpenSite() : null;
-			if ($openSite !== null && !$this->renderTimeFunctions->hasFunction($literalName)) {
-				$this->diagnostics[] = self::possiblyUnknownDiagnostic(
-					'function',
-					$literalName,
-					$node->getStartLine(),
-					$openSite,
-				);
+			$diagnostic = $this->elsewhereDiagnostic($literalName, 'function', $node->getStartLine())
+				?? ($openSite === null
+					? null
+					: self::possiblyUnknownDiagnostic('function', $literalName, $node->getStartLine(), $openSite));
+			if (
+				$diagnostic !== null
+				&& $this->renderTimeFunctions !== null
+				&& !$this->renderTimeFunctions->hasFunction($literalName)
+			) {
+				$this->diagnostics[] = $diagnostic;
 				$call = new StaticCall(
 					new FullyQualified(Helpers::class),
 					new Identifier('unknownFilter'),
@@ -626,6 +629,24 @@ final class FilterRewriter extends NodeVisitorAbstract
 		return $otherwise === null ? $witness : null;
 	}
 
+	/**
+	 * What a name only a render of a file not known registers gets.
+	 */
+	private function elsewhereDiagnostic(string $name, string $kind, int $line): ?Diagnostic
+	{
+		$renderTime = $kind === 'filter' ? $this->renderTimeFilters : $this->renderTimeFunctions;
+		$anywhere = $renderTime === null ? null : $renderTime->anywhere($name);
+
+		return $anywhere === null
+			? null
+			: new Diagnostic(
+				$kind === 'filter' ? self::POSSIBLY_UNKNOWN_FILTER : self::POSSIBLY_UNKNOWN_FUNCTION,
+				sprintf("Latte %s '%s' might not exist.", $kind, $name),
+				$line,
+				ucfirst($anywhere) . '.',
+			);
+	}
+
 	private function unresolvedDiagnostic(string $name, int $line, string $kind): Diagnostic
 	{
 		if ($kind === 'filter') {
@@ -655,6 +676,11 @@ final class FilterRewriter extends NodeVisitorAbstract
 				$line,
 				"Latte 3 resolves $kind names case-sensitively.",
 			);
+		}
+
+		$elsewhere = $this->elsewhereDiagnostic($name, $kind, $line);
+		if ($elsewhere !== null) {
+			return $elsewhere;
 		}
 
 		$openSite = $kind === 'filter' && $this->renderTimeFilters !== null

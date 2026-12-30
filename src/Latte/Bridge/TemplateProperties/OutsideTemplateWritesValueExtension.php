@@ -65,10 +65,20 @@ final class OutsideTemplateWritesValueExtension implements ResultCacheValueExten
 			$anywhere = $mentioned === null ? $anywhere : array_intersect_key($anywhere, $mentioned);
 		}
 
+		$customs = [];
+		foreach ($this->writes->customsAnywhere() as $type => $names) {
+			foreach ($names as $name => $reason) {
+				if ($this->neighbourhood->mentions($relativePath, (string) $name)) {
+					$customs[$type][$name] = $reason;
+				}
+			}
+		}
+
 		$openRender = $this->writes->openRender();
 
 		return sha1(serialize([
 			$anywhere,
+			$customs,
 			$openRender !== null && $this->neighbourhood->renderingRecordsReaching($relativePath) === []
 				? $openRender
 				: null,

@@ -11,16 +11,20 @@ use OriPhpstan\Nette\Latte\Bridge\Qualification;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
 use OriPhpstan\Nette\Latte\Bridge\TemplateParameterJoin;
+use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\OutsideTemplateWrites;
 use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
 use PhpParser\Node\Name\FullyQualified;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
+use function array_keys;
+use function array_map;
 use function array_values;
 use function ksort;
 use function ltrim;
 use function serialize;
 use function sprintf;
+use function strcasecmp;
 use function usort;
 use const SORT_STRING;
 
@@ -42,6 +46,8 @@ final class RenderTimeCustoms
 
 	private TemplateNeighbourhood $neighbourhood;
 
+	private OutsideTemplateWrites $outsideWrites;
+
 	private bool $enabled;
 
 	private ?DiscoveryRecordSource $recordSource = null;
@@ -51,8 +57,14 @@ final class RenderTimeCustoms
 	/** @var array<string, Resolved> */
 	private array $memo = [];
 
-	public function __construct(Container $container, TemplateNeighbourhood $neighbourhood, bool $enabled)
+	public function __construct(
+		Container $container,
+		TemplateNeighbourhood $neighbourhood,
+		OutsideTemplateWrites $outsideWrites,
+		bool $enabled
+	)
 	{
+		$this->outsideWrites = $outsideWrites;
 		$this->container = $container;
 		$this->neighbourhood = $neighbourhood;
 		$this->enabled = $enabled;
@@ -110,10 +122,44 @@ final class RenderTimeCustoms
 	}
 
 	/**
+	 * Why any template may have the name: a render of a file the analysis does not know registers it.
+	 *
+	 * @param 'filter'|'function'|'tag' $type
+	 */
+	public function anywhere(string $type, string $name, bool $caseSensitive = true): ?string
+	{
+		$customs = $this->outsideWrites->customsAnywhere()[$type] ?? [];
+		foreach (array_map('strval', array_keys($customs)) as $registered) {
+			if ($caseSensitive ? $registered === $name : strcasecmp($registered, $name) === 0) {
+				return $customs[$registered];
+			}
+		}
+
+		return null;
+	}
+
+	/**
 	 * @param 'filter'|'function'|'tag' $type
 	 * @return array{certain: bool, reason: string|null}|null
 	 */
 	public function availability(string $type, string $projectRelativePath, string $name, bool $configured): ?array
+	{
+		$availability = $this->availabilityOnKnownWays($type, $projectRelativePath, $name, $configured);
+		$anywhere = $availability !== null && $availability['certain'] ? $this->anywhere($type, $name) : null;
+
+		return $anywhere === null ? $availability : ['certain' => false, 'reason' => $anywhere];
+	}
+
+	/**
+	 * @param 'filter'|'function'|'tag' $type
+	 * @return array{certain: bool, reason: string|null}|null
+	 */
+	private function availabilityOnKnownWays(
+		string $type,
+		string $projectRelativePath,
+		string $name,
+		bool $configured
+	): ?array
 	{
 		$contexts = $this->resolved($projectRelativePath)['contexts'];
 		if ($contexts === []) {

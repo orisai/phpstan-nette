@@ -31,7 +31,7 @@ use const SORT_STRING;
 final class OutsideTemplateWriteIndex
 {
 
-	private const FORMAT_VERSION = 3;
+	private const FORMAT_VERSION = 4;
 
 	private OutsideTemplateWrites $store;
 
@@ -127,11 +127,18 @@ final class OutsideTemplateWriteIndex
 		}
 
 		$anywhere = [];
+		$customs = [];
 		$openRender = null;
 		foreach ($openRenders as $render) {
 			$openRender ??= $render['by'];
 			foreach ($render['variables'] as $variable) {
 				$anywhere[$variable] ??= 'it is assigned when ' . $render['by'];
+			}
+
+			foreach ($render['customs'] ?? [] as $type => $names) {
+				foreach ($names as $name) {
+					$customs[$type][$name] ??= 'it is registered when ' . $render['by'];
+				}
 			}
 		}
 
@@ -151,6 +158,7 @@ final class OutsideTemplateWriteIndex
 			self::byRenderer($byOwner, $classes),
 			$anywhere,
 			$openRender,
+			$customs,
 		);
 	}
 

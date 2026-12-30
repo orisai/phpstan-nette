@@ -243,6 +243,43 @@ PHP);
 		);
 	}
 
+	public function testAnEngineRenderOfAnUnknownFileMayHaveTheFiltersAndFunctionsItRegisters(): void
+	{
+		$this->project->write('src/OpenRenderer.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class OpenRenderer
+{
+
+	public function show(string $file): string
+	{
+		$latte = new Latte\Engine();
+		$latte->addFilter('shout', static function (string $value): string {
+			return $value . '!';
+		});
+		$latte->addFunction('shouted', static function (string $value): string {
+			return $value . '!';
+		});
+
+		return $latte->renderToString($file);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/shared.latte', "{='a'|shout}\n{=shouted('a')}\n{='a'|whisper}\n");
+
+		$reason = ' might not exist. | It is registered when OpenRenderer::show() renders a template whose path is not known.';
+		self::assertSame(
+			[
+				"shared.latte:1 orisai.nette.latte.possiblyUnknownFilter Latte filter 'shout'" . $reason,
+				"shared.latte:2 orisai.nette.latte.possiblyUnknownFunction Latte function 'shouted'" . $reason,
+				"shared.latte:3 orisai.nette.latte.unknownFilter Unknown Latte filter 'whisper'.",
+			],
+			$this->analyse('OpenRenderer.php'),
+		);
+	}
+
 	/**
 	 * @return list<string>
 	 */

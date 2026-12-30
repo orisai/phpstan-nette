@@ -44,6 +44,9 @@ final class RenderTimeCallableSet
 	/** @var (BaseClosure(string): (array{certain: bool, reason: string|null}|null))|null */
 	private ?BaseClosure $configuredAvailability;
 
+	/** @var (BaseClosure(string): (string|null))|null */
+	private ?BaseClosure $anywhere;
+
 	/**
 	 * @param array<string, array{string, string, bool, bool, Closure|null}> $entries
 	 * @param list<OpenSite> $openSites
@@ -52,6 +55,7 @@ final class RenderTimeCallableSet
 	 * @param array<string, string> $late
 	 * @param (BaseClosure(string): (array{certain: bool, reason: string|null}|null))|null $configuredAvailability
 	 * @param array<string, list<array{array{string, string, bool, bool, Closure|null}, list<string>}>> $variants
+	 * @param (BaseClosure(string): (string|null))|null $anywhere why a render of a file not known may give the name
 	 */
 	public function __construct(
 		array $entries,
@@ -61,9 +65,11 @@ final class RenderTimeCallableSet
 		array $witnesses = [],
 		array $late = [],
 		?BaseClosure $configuredAvailability = null,
-		array $variants = []
+		array $variants = [],
+		?BaseClosure $anywhere = null
 	)
 	{
+		$this->anywhere = $anywhere;
 		foreach ($variants as $name => $callables) {
 			$key = $caseSensitive ? $name : strtolower($name);
 			$this->variants[$key] = isset($this->variants[$key]) && $this->variants[$key] !== $callables
@@ -154,6 +160,14 @@ final class RenderTimeCallableSet
 	public function lateRegistration(string $writtenName): ?string
 	{
 		return $this->late[$this->caseSensitive ? $writtenName : strtolower($writtenName)] ?? null;
+	}
+
+	/**
+	 * @return string|null why a name no known render registers may exist: a render of a file not known does
+	 */
+	public function anywhere(string $writtenName): ?string
+	{
+		return $this->anywhere === null ? null : ($this->anywhere)($writtenName);
 	}
 
 	/**

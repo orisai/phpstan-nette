@@ -1678,6 +1678,10 @@ and takes nothing away from what the known renders give; it only gives what it n
   (`RendererVariables::withWritesAnywhere()`, a possibly defined variable's type being `mixed`), unless its own renders
   leave its set open already; every other variable keeps its answer, also where the render passes an array it does not
   spell out;
+- a filter, function or tag it registers may exist in every template no known render registers it for: the finding is
+  `possiblyUnknownFilter`, `possiblyUnknownFunction` or `possiblyUnknownMacro` with the tip `It is registered when
+  X::show() renders a template whose path is not known.` (`OutsideTemplateWrites::customsAnywhere()`,
+  `RenderTimeCustoms::anywhere()`); one it registers under a dynamic name opens nothing;
 - a template no renderer has a record for, itself or through a template above it, has an open variable set: nothing else
   tells what it gets. An orphan loses its variable findings anyway;
 - a template object's render counts only where the discovery has an opaque: without one the class's convention or the

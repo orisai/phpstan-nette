@@ -1047,6 +1047,7 @@ services:
 		class: OriPhpstan\Nette\Latte\Includes\RenderTimeCustoms
 		arguments:
 			neighbourhood: @latteTemplateNeighbourhood
+			outsideWrites: @latteOutsideTemplateWrites
 			enabled: @orisai.nette.configuration::get(latte.discovery.enabled)
 		autowired: false
 

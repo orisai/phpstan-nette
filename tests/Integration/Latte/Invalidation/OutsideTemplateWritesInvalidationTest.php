@@ -81,7 +81,7 @@ final class OutsideTemplateWritesInvalidationTest extends LatteInvalidationMatri
 		$undefined = 'child.latte:1 :: variable.undefined :: Undefined variable: $fromFactory';
 		$possibly = 'child.latte:1 :: variable.undefined :: Variable $fromFactory might not be defined.'
 			. ' | It is assigned when ' . self::OPEN . '::show() renders a template whose path is not known.';
-		$opaque = self::OPEN . '.php:9 :: orisai.nette.latte.fileDiscoveryOpaque :: Template file discovery is opaque.'
+		$opaque = self::OPEN . '.php:11 :: orisai.nette.latte.fileDiscoveryOpaque :: Template file discovery is opaque.'
 			. ' | render argument of a Latte engine is not statically resolvable.';
 		$this->assertScenario(
 			'open-render',
@@ -120,7 +120,43 @@ final class OutsideTemplateWritesInvalidationTest extends LatteInvalidationMatri
 		);
 	}
 
-	private static function openSource(string $parameters): string
+	public function testARenderOfAnUnknownFileRegisteringAFilter(): void
+	{
+		$unknown = "child.latte:1 :: orisai.nette.latte.unknownFilter :: Unknown Latte filter 'shout'.";
+		$possibly = "child.latte:1 :: orisai.nette.latte.possiblyUnknownFilter :: Latte filter 'shout' might not exist."
+			. ' | It is registered when ' . self::OPEN . '::show() renders a template whose path is not known.';
+		$opaque = self::OPEN . '.php:11 :: orisai.nette.latte.fileDiscoveryOpaque :: Template file discovery is opaque.'
+			. ' | render argument of a Latte engine is not statically resolvable.';
+		$this->assertScenario(
+			'open-render-filter',
+			[
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						self::OPEN . '.php',
+						self::openSource('[]', " \$latte->addFilter('shout', 'strtoupper');"),
+					),
+					'expect' => [$opaque, $possibly],
+					'reanalysed' => [self::OPEN . '.php', 'child.latte'],
+				],
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						self::OPEN . '.php',
+						self::openSource('[]'),
+					),
+					'expect' => [$opaque, $unknown],
+					'reanalysed' => [self::OPEN . '.php', 'child.latte'],
+				],
+			],
+			static function (InvalidationScenario $scenario): void {
+				$scenario->write(self::CHILD . '.php', self::childSource());
+				$scenario->write(self::OPEN . '.php', self::openSource('[]'));
+				$scenario->write('child.latte', "{='a'|shout}\n");
+			},
+			[$opaque, $unknown],
+		);
+	}
+
+	private static function openSource(string $parameters, string $setup = ''): string
 	{
 		$open = self::OPEN;
 		$engine = '\\' . Engine::class;
@@ -134,7 +170,9 @@ final class $open
 
 	public function show(string \$file): string
 	{
-		return (new $engine())->renderToString(\$file, $parameters);
+		\$latte = new $engine();$setup
+
+		return \$latte->renderToString(\$file, $parameters);
 	}
 
 }

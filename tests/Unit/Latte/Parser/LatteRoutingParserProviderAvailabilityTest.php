@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
 use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
+use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\OutsideTemplateWrites;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
@@ -113,6 +114,7 @@ final class LatteRoutingParserProviderAvailabilityTest extends PHPStanTestCase
 						),
 						new LatteUniverse([$root], $root),
 					),
+					new OutsideTemplateWrites($dir . '/outside', true, true),
 					false,
 				),
 			);
