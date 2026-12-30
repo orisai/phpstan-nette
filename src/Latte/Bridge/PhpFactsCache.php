@@ -34,7 +34,7 @@ final class PhpFactsCache
 {
 
 	/** The version of the facts' shape and meaning: an envelope of any other version is stale. */
-	public const FORMAT_VERSION = 87;
+	public const FORMAT_VERSION = 88;
 
 	private const NAMESPACE_PREFIX = 'phpfacts|';
 
