@@ -1255,6 +1255,11 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		if (strncmp($method, 'add', 3) === 0 || $method === 'offsetset') {
 			$domain = $this->withAddsBelowRows($receivers, $domain);
 			$state = $state->withDomain($domain);
+			foreach ($receivers as $id => $_) {
+				if (ComponentTree::isChild($id) && !$domain->getComponentTree()->tracks($id)) {
+					$this->adds->addToUnfollowed($id);
+				}
+			}
 		}
 
 		$disabler = false;

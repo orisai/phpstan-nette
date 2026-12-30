@@ -63,11 +63,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 - **An add before a read below the child is not seen** — `$rows->createOne('5'); $rows['5']['name']` and any `$c['x']['y']` after a certain add of `x`: the core's `Structure::knows()` is false for the inner offset of a chain, so `ReadPoint::point()` finds no position (`$rows['5']->…` is found) — the core has to note the inner nodes of an offset chain.
 - **A check of a row the own children hold** (`addContainer('5')`, a row the trace saw an own `createComponent()` override create, so a second check of it too) is silent, as the type of the read is still the row — start from `ExistenceCheckHop::presence()` and `FormReplicatorType::pathType()`.
 - **Dynamic forms: a processor's required `TextInput`** is not a `string` (a text control holds any scalar or `Stringable` written to it, `isRequired()` cannot narrow; only the shape knows the control's provenance); a union receiver is not narrowed by `isFilled()` (PHPStan asks a type-specifying extension on one class only) — start from `Type\ControlClassValues`, `ControlFilledTypeSpecifyingExtension`, `stubs/forms-control-value-types.stub`.
-- **An outside add to a child of unknown or several classes beside one to a known child** — a method adding to
-  `$this['known']['form']` and to `$this['loose']['form']`, `loose` declared as `Control` or as a union, gives a holder
-  for the first only, so the shape of the second's class stays closed and a read of the added name is certainly missing;
-  alone the second add opens the shape — the trace has to note a read by the name on a receiver it does not follow
-  (`ComponentTreeModel::boundaryCall()`, `parents()`), and `TracedFormShapes::outsideHolders()` a holder of no class.
 - **The class of a child of a child in the instance judgement** — an add to `$this['list']['form']` counts for `form` of
   every class a site names, also one the factory of `list` never creates (`possibly` where `never` is right) — resolve
   the classes of the path's hops for the token `c` of `Component\Adds\Instances::tokensOf()`.

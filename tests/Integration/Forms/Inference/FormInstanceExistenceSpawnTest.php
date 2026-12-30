@@ -214,7 +214,7 @@ PHP);
 		);
 	}
 
-	/** The class of a child of a child is not known to the judgement, so every class it may be of is possible. */
+	/** The trace knows the classes the factory of the child creates: the form of another subclass gets no add. */
 	public function testAnAddToAChildReachesTheFormOfEachClassItMayBe(): void
 	{
 		$this->project->write('src/ListControl.php', <<<'PHP'
@@ -284,7 +284,7 @@ PHP);
 			[
 				'FirstControl.php:8' . $possible,
 				'SecondControl.php:8' . $possible,
-				'ThirdControl.php:8' . $possible,
+				'ThirdControl.php:8 Form component \'either\' does not exist. | ',
 			],
 			array_values(array_filter(
 				$this->findings([]),

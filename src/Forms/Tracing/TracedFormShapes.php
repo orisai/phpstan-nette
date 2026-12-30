@@ -34,6 +34,7 @@ use OriPhpstan\Nette\Forms\Shape\UnknownReason;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Forms\Shapes\LocalAnswer;
 use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
@@ -136,7 +137,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 50;
+	private const FORMAT_VERSION = 51;
 
 	private const QUESTION = "forms\0";
 
@@ -2926,6 +2927,8 @@ final class TracedFormShapes implements FormShapes
 			$open = $open || ($adds && $added['holders'] === []);
 			foreach ($added['holders'] as [$holderClass, $later, $escaped, $read, $extended, $standIn]) {
 				if ($holderClass === null) {
+					$open = $open || ($adds && $escaped);
+
 					continue;
 				}
 
@@ -3137,8 +3140,37 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$this->rowFiles = $pending;
+		foreach ($hooks->getAdds()->unfollowed() as $child) {
+			$path = ComponentTree::childOf($child);
+			if ($path !== null && $path[1] === $name) {
+				$holders[] = [
+					$this->unfollowedClass($on, $path[0]),
+					null,
+					true,
+					[],
+					!ValueId::isAllocation($path[0]) || $hooks->getAdds()->mayBeOfSubclass($path[0]),
+					null,
+				];
+			}
+		}
 
 		return [$holders, $files];
+	}
+
+	/**
+	 * The class the container the tree does not follow is of or extends, as its factory declares it.
+	 */
+	private function unfollowedClass(ClassReflection $on, string $container): ?string
+	{
+		if (ValueId::isAllocation($container)) {
+			return ValueId::allocatedClass($container);
+		}
+
+		$path = ComponentTree::childOf($container);
+
+		return $path === null || $path[0] !== ValueId::ENTRY || $path[1] === null
+			? null
+			: $this->declaredComponentClass($on->getName(), $path[1], []);
 	}
 
 	/**

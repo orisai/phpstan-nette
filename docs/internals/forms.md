@@ -864,6 +864,9 @@ shape store with its own read files and recorded dependencies, which every reade
   stand-in: what the method adds, without the fields of the base's factory and without its removals, as for every
   removal by other code. An object the trace saw created is of that very class and reaches no subclass. Where the
   factory declares no one container class the shape opens. `MBaseAdds` pins the arms.
+- **A holder the trace does not follow** (`$this['two']['form']->addText('x')`, `two` one of two classes or of an
+  unknown origin): the read keeps the path of the child (`ComponentAdds::addToUnfollowed()`), and the form of every
+  class the holder may be of opens, beside what the method adds elsewhere (`UnfollowedOutsideAdds`).
 - **Two strata.** The traced method may read the very form it adds to. Beneath the trace every form question is another
   one, without what methods add from outside (`WITHOUT_OUTSIDE` in its key): the form is open
   (`external_mutation_unmodelled`) wherever some site could add to it, and no method is traced for it. So the trace

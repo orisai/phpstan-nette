@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\NetteTracing\ComponentTree;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\ValueId;
 use PhpParser\Node\Expr\CallLike;
+use function array_keys;
 use function spl_object_id;
 
 /**
@@ -24,6 +25,9 @@ final class ComponentAdds
 
 	/** @var array<string, string> */
 	private array $unnamed = [];
+
+	/** @var array<string, true> */
+	private array $unfollowed = [];
 
 	private bool $standingIn = false;
 
@@ -63,6 +67,25 @@ final class ComponentAdds
 	public function isStandIn(string $container): bool
 	{
 		return isset($this->standIns[$container]);
+	}
+
+	/** Whether a read of a child of a container the tree does not follow is kept, for what the code adds to the child. */
+	public function followsUnknown(): bool
+	{
+		return $this->standingIn;
+	}
+
+	public function addToUnfollowed(string $child): void
+	{
+		$this->unfollowed[$child] = true;
+	}
+
+	/**
+	 * @return list<string> the children of containers the tree does not follow the code adds to, by their childId()
+	 */
+	public function unfollowed(): array
+	{
+		return array_keys($this->unfollowed);
 	}
 
 	/** Has a read of a child under a name the trace does not know give the object, where the tree follows it. */

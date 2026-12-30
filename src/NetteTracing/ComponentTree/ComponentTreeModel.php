@@ -1187,14 +1187,21 @@ final class ComponentTreeModel
 		}
 
 		$ids = [];
-		foreach (Values::of($receiver, $frame, $state, $hooks) as $parent => $_) {
+		$parents = Values::of($receiver, $frame, $state, $hooks);
+		$unfollowed = $name !== null && $this->adds !== null && $this->adds->followsUnknown();
+		foreach ($parents === [] && $unfollowed ? [ValueId::UNKNOWN => true] : $parents as $parent => $_) {
+			$child = $unfollowed ? ComponentTree::childId($parent, $name) : null;
 			if (!$tree->tracks($parent)) {
+				if ($child !== null) {
+					$ids[$child] = true;
+				}
+
 				continue;
 			}
 
 			if ($name !== null) {
 				if ($tree->presence($parent, $name) === Certainty::NEVER) {
-					$ids[ValueId::UNKNOWN] = true;
+					$ids[$child ?? ValueId::UNKNOWN] = true;
 
 					continue;
 				}
