@@ -71,7 +71,7 @@ final class ProfileScriptTest extends BaseTestCase
 	public function testAVersionProfileNamesItsTestSuite(): void
 	{
 		self::assertSame("--testsuite=versions\n", $this->runProfileScript(['latte30', '--tests']));
-		self::assertSame("\n", $this->runProfileScript(['lowest', '--tests']));
+		self::assertSame("--testsuite=all\n", $this->runProfileScript(['lowest', '--tests']));
 
 		$merged = Json::decode($this->runProfileScript(['latte30', '--stdout']), Json::FORCE_ARRAY);
 		self::assertArrayNotHasKey('testsuite', $merged);

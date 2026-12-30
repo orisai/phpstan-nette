@@ -16,7 +16,8 @@ PROFILE ?=
 ifeq ($(PROFILE),)
 VENDOR_DIR=vendor
 PROFILE_ENV=
-TESTS=
+# ParaTest does not read defaultTestSuite: without a suite it runs every one.
+TESTS=--testsuite=all
 PHPCS_CONFIG=tools/phpcs.xml
 PHPCS_PREPARE=true
 else
@@ -109,7 +110,7 @@ coverage: ## Run all tests with pcov, the PHPStan processes they spawn included,
 	rm -rf $(COVERAGE_DIR)/ini $(COVERAGE_DIR)/parts
 	mkdir -p $(COVERAGE_DIR)/ini $(COVERAGE_DIR)/parts var/tools/PHPUnit var/tests
 	$(PRE_PHP) tools/coverage/ini.php $(COVERAGE_DIR)/ini/coverage.ini
-	$(PROFILE_ENV) COVERAGE_INI_DIR="$(CURDIR)/$(COVERAGE_DIR)/ini" COVERAGE_PARTS_DIR="$(CURDIR)/$(COVERAGE_DIR)/parts" $(PRE_PHP) tools/tests/run.php "$(VENDOR_DIR)/phpstan/phpstan/phpstan.phar" env $(PRE_PHP) $(PHPUNIT_COMMAND) --no-test-tokens $(ARGS)
+	$(PROFILE_ENV) COVERAGE_INI_DIR="$(CURDIR)/$(COVERAGE_DIR)/ini" COVERAGE_PARTS_DIR="$(CURDIR)/$(COVERAGE_DIR)/parts" $(PRE_PHP) tools/tests/run.php "$(VENDOR_DIR)/phpstan/phpstan/phpstan.phar" env $(PRE_PHP) $(PHPUNIT_COMMAND) --no-test-tokens --testsuite=all $(ARGS)
 	$(PRE_PHP) tools/coverage/collect.php $(COVERAGE_DIR)/parts $(COVERAGE_ID) $(COVERAGE_DIR)/executed-$(COVERAGE_ID).json
 	rm -rf $(COVERAGE_DIR)/parts
 

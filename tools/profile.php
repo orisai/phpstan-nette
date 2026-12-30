@@ -34,7 +34,7 @@ $decode = static function (string $file) use ($fail): array {
 $profile = $decode($profileFile);
 
 if ($mode === '--tests') {
-	echo isset($profile['testsuite']) ? '--testsuite=' . $profile['testsuite'] : '', "\n";
+	echo '--testsuite=', $profile['testsuite'] ?? 'all', "\n";
 	exit(0);
 }
 
