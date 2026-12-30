@@ -162,7 +162,7 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 
 	/**
 	 * A field macro naming a container on every form, or {formContainer} naming a control, is typed as an error by
-	 * LatteFormsRule's own verdict; a labelless, fit or guarded macro is not.
+	 * LatteFormsRule's own verdict, under an existence check too; a labelless or fit macro is not.
 	 */
 	public function testAnUnfitMacroIsTheRulesVerdict(): void
 	{
@@ -176,7 +176,7 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 		self::assertTrue($resolver->isUnfitAt(self::TYPES, 8, 'send', true));
 		self::assertFalse($resolver->isUnfitAt(self::TYPES, 9, 'name', false));
 		self::assertFalse($resolver->isUnfitAt(self::TYPES, 13, 'address', true));
-		self::assertFalse($resolver->isUnfitAt(self::TYPES, 14, 'address', false));
+		self::assertTrue($resolver->isUnfitAt(self::TYPES, 14, 'address', false));
 		self::assertFalse($resolver->isUnfitAt(self::CONTAINERS, 2, 'address', true));
 		self::assertFalse($resolver->isUnfitAt('nope.latte', 2, 'address', false));
 	}

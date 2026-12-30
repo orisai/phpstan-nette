@@ -63,8 +63,8 @@ would delete correct markup.
   which the name is of the other kind; a name no form identifies, or one only open forms may hold, is at most possibly
   absent.
 - The macro a `containerAsControl` or `controlAsContainer` finding names is typed as PHPStan's error type
-  (`FormMacroTypeResolver::isUnfitAt()`) from the rule's own per-reference verdict (`MacroVerdict::of()`; a guarded or
-  nameless reference and a pending absence have none), so PHPStan adds nothing on it and an error type never stands
+  (`FormMacroTypeResolver::isUnfitAt()`) from the rule's own per-reference verdict (`MacroVerdict::of()`; a nameless
+  reference and a pending absence have none, a guarded one of the wrong kind only, as the check proves it to exist), so PHPStan adds nothing on it and an error type never stands
   without the finding (`LatteFormsRuleTest::testAnUnfitMacrosErrorTypeAgreesWithTheRulesFinding`, both Latte lines).
 - **An override of `offsetGet()`**: Nette reads the form of `{form x}` from the renderer, and a control or a
   `{formContainer}` from the form or container above it, by an offset. Where the renderer, the form or a container on the

@@ -509,10 +509,11 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 				"Component 'email' on form 'simpleForm' is a control, not a container" . $renderer,
 				"Component 'email' on form 'simpleForm' is a control, not a container" . $renderer,
 				"Component 'send' on form 'simpleForm' is a control, not a container" . $renderer,
+				"Component 'address' on form 'simpleForm' is a container, not a control" . $renderer,
 			],
 			$this->messages($errors),
 		);
-		self::assertSame([2, 3, 4, 5, 6, 7, 8], $this->lines($errors));
+		self::assertSame([2, 3, 4, 5, 6, 7, 8, 14], $this->lines($errors));
 	}
 
 	/** One ignorable, fixer-free identifier per mismatch, so each can be baselined without silencing the others. */
@@ -529,6 +530,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 				LatteFormsRule::CONTROL_AS_CONTAINER_IDENTIFIER,
 				LatteFormsRule::CONTROL_AS_CONTAINER_IDENTIFIER,
 				LatteFormsRule::CONTROL_AS_CONTAINER_IDENTIFIER,
+				LatteFormsRule::CONTAINER_AS_CONTROL_IDENTIFIER,
 			],
 			array_map(static fn (IdentifierRuleError $error): string => $error->getIdentifier(), $errors),
 		);
@@ -577,7 +579,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 			. ClosedRenderer::class . ', ' . TypeAgreeingRenderer::class . ').',
 			$this->messages($errors)[0],
 		);
-		self::assertCount(7, $errors);
+		self::assertCount(8, $errors);
 	}
 
 	/**
@@ -625,11 +627,11 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	/** One renderer that cannot say what its names are silences all seven findings the other renderer alone makes. */
+	/** One renderer that cannot say what its names are silences none of the findings the other renderer alone makes. */
 	public function testARendererWhoseRemovalIsUnnamedStillProvesTheKindOfWhatItHolds(): void
 	{
 		self::assertCount(
-			7,
+			8,
 			$this->reported([self::TYPES => [ClosedRenderer::class]], [self::TYPES]),
 			'the identifiable renderer alone reports every one of them',
 		);
@@ -646,6 +648,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 				"Component 'email' on form 'simpleForm' is a control, not a container" . $both,
 				"Component 'email' on form 'simpleForm' is a control, not a container" . $both,
 				"Component 'send' on form 'simpleForm' is a control, not a container" . $both,
+				"Component 'address' on form 'simpleForm' is a container, not a control" . $both,
 			],
 			$this->messages($this->reported(
 				[self::TYPES => [ClosedRenderer::class, LostFieldRenderer::class]],

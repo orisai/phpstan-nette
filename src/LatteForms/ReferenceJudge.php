@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Forms\Shape\ShapeOrigin;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\ExistenceProof;
+use function array_diff_key;
 use function array_filter;
 use function array_intersect_key;
 use function array_unique;
@@ -107,8 +108,8 @@ final class ReferenceJudge
 		}
 
 		$every = $this->groups($template, $opened, $reference, $rowKeyLines, $proofs, $passed);
-		$partly = $this->partly($every);
-		$groups = self::unguarded($every);
+		$groups = $this->judged($every);
+		$partly = $this->partly(array_diff_key($every, $groups));
 		$known = array_filter($groups, static fn (array $group): bool => !$group['form']->isPossible());
 		$certain = [];
 		$all = $known !== [] && !$opened->isChosenAtRuntime();
@@ -392,6 +393,31 @@ final class ReferenceJudge
 	private static function unguarded(array $groups): array
 	{
 		return array_filter($groups, static fn (array $group): bool => !$group['reference']->isGuarded());
+	}
+
+	/**
+	 * The groups a missing component fails on, and those of a checked one of the wrong kind, which the check proves only
+	 * to exist.
+	 *
+	 * @param array<string, Group> $groups
+	 * @return array<string, Group>
+	 */
+	private function judged(array $groups): array
+	{
+		$judged = [];
+		foreach ($groups as $path => $group) {
+			if ($group['reference']->isGuarded()) {
+				$group['reference'] = $group['reference']->asUnguarded();
+				$outcome = $this->certain($group);
+				if ($outcome === null || $outcome['kind'] !== self::MISMATCH) {
+					continue;
+				}
+			}
+
+			$judged[$path] = $group;
+		}
+
+		return $judged;
 	}
 
 	/**

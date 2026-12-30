@@ -95,6 +95,32 @@ LATTE;
 		];
 	}
 
+	public function testACheckedComponentOfTheWrongKind(): void
+	{
+		$box = "\$form->addText('name');\nif (rand(0, 1) === 1) {\n\$form->addContainer('box')->addText('street');\n}";
+		$template = <<<'LATTE'
+{form form}
+{ifset $form['box']}{input box}{/ifset}
+{ifset $form['box']}{label box /}{input box-street}{/ifset}
+{ifset $form['box']}{formContainer box}{/formContainer}{/ifset}
+{ifset $form['name']}{formContainer name}{/formContainer}{/ifset}
+{/form}
+LATTE;
+		$container = " orisai.nette.latteForms.containerAsControl Component 'box' on form 'form' is a container, not a control"
+			. ' (Widget).';
+
+		self::assertSame(
+			[
+				'2' . $container,
+				'3' . $container,
+				"5 orisai.nette.component.constantExistenceCheck Form component 'name' in isset() always exists.",
+				"5 orisai.nette.latteForms.controlAsContainer Component 'name' on form 'form' is a control, not a container"
+					. ' (Widget).',
+			],
+			$this->findingsOf(['Widget' => $box], $template),
+		);
+	}
+
 	/** A replicator creates the row a template reads; what is below it is judged on the row. */
 	public function testARowReadByALiteralName(): void
 	{
