@@ -143,6 +143,11 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Latte
 
+- **A variable naming a block is reported as never read in a dynamic snippet** — in `{snippetArea a}{foreach $rows as $r}
+  <div n:snippet="i-$r">{foreach $keys as $key}{var $col = "col-$key"}{ifset #$col}{include #$col}{/ifset}{/foreach}</div>
+  {/foreach}{/snippetArea}` PHPStan's rules of unused variables (bleeding edge) report `$col`, "is never read" or "Value
+  assigned to variable $col is never read", on Latte 2 and 3; outside a dynamic snippet they do not — compare the code
+  both give (`BlockDispatchEliminator`).
 - **A head variable of an imported template is defined in its blocks** — `{import 'i.latte'}` of `{var $m = 1}{define
   k}{$m}{/define}` renders `k` without `$m`, as Latte does not hand it the import's head, and nothing is reported —
   `DeclarationInjector::withHeadVariables()`, `TemplateEdgeIndex::incomingEdges()`.
