@@ -6,6 +6,7 @@ use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function array_filter;
+use function array_map;
 use function array_values;
 use function dirname;
 use function implode;
@@ -1273,6 +1274,177 @@ PHP);
 			$expected,
 			$this->reads('LocalPresenter', [$this->project->path('src/LocalPresenter.php')]),
 		);
+	}
+
+	/** A parameter declared an array of unknown items is what the calls give it, a constructor's too. */
+	public function testTheItemsOfAnUndocumentedArrayAreWhatTheCallsGive(): void
+	{
+		$this->project->writeCalls('src/calls.php', ['ArrayCaller' => ['run']]);
+		$this->project->write('src/autoload.php', self::AUTOLOAD);
+		$names = ['constructor', 'untyped', 'method', 'keyed', 'iterable', 'documented', 'data', 'uncalled'];
+		$this->writeReads('ArrayPresenter', $names);
+		$this->writeReads('PassedPresenter', ['passed']);
+		$this->writeReads('TwicePresenter', ['twice']);
+		$classes = [
+			'IntoConstructor' => ['__construct(array $items)', 'constructor'],
+			'IntoUntyped' => ['__construct($items)', 'untyped'],
+			'IntoMethod' => ['give(array $items)', 'method'],
+			'IntoIterable' => ['give(?iterable $items)', 'iterable'],
+			'IntoData' => ['give(array $items)', 'data'],
+			'IntoNothing' => ['give(array $items)', 'uncalled'],
+			'IntoLast' => ['__construct(array $items)', 'twice'],
+		];
+		foreach ($classes as $class => [$signature, $name]) {
+			$this->project->write('src/' . $class . '.php', str_replace(
+				['Into', 'SIGNATURE', 'NAME'],
+				[$class, $signature, $name],
+				<<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Into
+{
+
+	private object $child;
+
+	public function SIGNATURE
+	{
+		foreach ($items as $item) {
+			$item['NAME'] = $this->child;
+		}
+	}
+
+}
+
+PHP,
+			));
+		}
+
+		$this->project->write('src/IntoKeyed.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class IntoKeyed
+{
+
+	private object $child;
+
+	public function give(array $items): void
+	{
+		$items['a']['keyed'] = $this->child;
+	}
+
+	/**
+	 * @param array<string> $items
+	 */
+	public function documented(array $items): void
+	{
+		foreach ($items as $item) {
+			$item['documented'] = $this->child;
+		}
+	}
+
+}
+
+PHP);
+		$this->project->write('src/IntoPassing.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class IntoPassing
+{
+
+	private object $child;
+
+	public function __construct(array $items)
+	{
+		$this->give($items);
+	}
+
+	private function give(array $items): void
+	{
+		foreach ($items as $item) {
+			$item['passed'] = $this->child;
+		}
+	}
+
+}
+
+PHP);
+		$this->project->write('src/IntoFirst.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class IntoFirst
+{
+
+	public function __construct(array $items)
+	{
+		new IntoLast($items);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/ArrayCaller.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ArrayCaller
+{
+
+	public function run(ArrayPresenter $presenter, PassedPresenter $passed, TwicePresenter $twice): void
+	{
+		new IntoConstructor([$presenter]);
+		new IntoUntyped([$presenter]);
+		(new IntoMethod())->give([$presenter]);
+		(new IntoKeyed())->give(['a' => $presenter]);
+		(new IntoKeyed())->documented([$presenter]);
+		(new IntoIterable())->give([$presenter]);
+		new IntoPassing([$passed]);
+		new IntoFirst([$twice]);
+		(new IntoData())->give([1, 'two']);
+	}
+
+}
+
+PHP);
+		$given = ' (an untyped parameter given a collection of components in src/ArrayCaller.php)';
+		$unfollowed = ', which the analysis does not follow' . $given;
+		foreach ([[], ['src/ArrayPresenter.php', 'src/PassedPresenter.php', 'src/TwicePresenter.php']] as $only) {
+			$only = array_map(fn (string $file): string => $this->project->path($file), $only);
+			self::assertSame(
+				[
+					self::possible(
+						'ArrayPresenter',
+						8,
+						'constructor',
+						'IntoConstructor::__construct() adds it' . $given,
+					),
+					self::possible('ArrayPresenter', 9, 'untyped', 'IntoUntyped::__construct() adds it' . $given),
+					self::possible('ArrayPresenter', 10, 'method', 'IntoMethod::give() adds it' . $given),
+					self::possible('ArrayPresenter', 11, 'keyed', 'IntoKeyed::give() adds it' . $given),
+					self::possible('ArrayPresenter', 12, 'iterable', 'IntoIterable::give() adds it' . $given),
+					self::certain('ArrayPresenter', 13, 'documented'),
+					self::certain('ArrayPresenter', 14, 'data'),
+					self::certain('ArrayPresenter', 15, 'uncalled'),
+				],
+				$this->reads('ArrayPresenter', $only),
+			);
+			self::assertSame(
+				[self::possible(
+					'PassedPresenter',
+					8,
+					'passed',
+					'IntoPassing::__construct() passes it on to IntoPassing::give()' . $unfollowed,
+				)],
+				$this->reads('PassedPresenter', $only),
+			);
+			self::assertSame(
+				[self::possible(
+					'TwicePresenter',
+					8,
+					'twice',
+					'IntoFirst::__construct() passes it on to IntoLast::__construct()' . $unfollowed,
+				)],
+				$this->reads('TwicePresenter', $only),
+			);
+		}
 	}
 
 	/**

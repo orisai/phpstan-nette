@@ -488,7 +488,12 @@ final class ComponentAdds implements ChildAdds
 		if ($passedOn !== null) {
 			$taking = $passedOn[1] === null ? null : [];
 			foreach ($passedOn[1] ?? [] as [$target, $parameters]) {
-				$taking[] = [$target, self::selected($this->parameterSummary($parameters, null, $profiles), $add)];
+				$taking[] = [
+					$target,
+					self::takesUntyped($parameters, $add, true)
+						? true
+						: self::selected($this->parameterSummary($parameters, null, $profiles), $add),
+				];
 			}
 
 			$resolved[16] = [$passedOn[0], $taking, $passedOn[2]];
@@ -2735,7 +2740,7 @@ final class ComponentAdds implements ChildAdds
 		}
 
 		foreach ($targets ?? [] as [$target, $parameters]) {
-			if ($this->accepts($parameters, $add, $object)) {
+			if (self::takesUntyped($parameters, $add, true) || $this->accepts($parameters, $add, $object)) {
 				return $this->passesOn($add, $target) . $given;
 			}
 		}
@@ -3157,7 +3162,11 @@ final class ComponentAdds implements ChildAdds
 			&& ($passedOn || !$this->untypedEvidence($origin[$at + 1], $add))
 		) {
 			$parameters[] = [$add->getClass(), $origin[$at + 2], (int) $origin[$at + 3], $levels];
-		} elseif ($passedOn && ($origin[$at] ?? '') === 'param' && array_slice($origin, $at + 2) === ['unknown']) {
+		} elseif (
+			($passedOn || $levels > 0)
+			&& ($origin[$at] ?? '') === 'param'
+			&& array_slice($origin, $at + 2) === ['unknown']
+		) {
 			$parameters[] = [$add->getClass(), '__construct', (int) $origin[$at + 1], $levels];
 		}
 
@@ -3192,8 +3201,8 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	/**
-	 * The untyped parameters a call passes on, or what it reads from them, to first-party code taking them untyped or a
-	 * constructor's; a constructor passing its own to another one is followed (passedTo()).
+	 * The untyped parameters a call passes on, or what it reads from them, but an object a constructor passes on to
+	 * another one, which is followed (passedTo()).
 	 *
 	 * @return array{list<FedParameter>, list<array{string, list<ParameterReflection>}>|null, bool}|null the parameters,
 	 *   the code they are passed on to (null where it needs every file) and whether one is a constructor's, whose value
@@ -3215,12 +3224,9 @@ final class ComponentAdds implements ChildAdds
 				&& self::callsConstructor($add)
 				&& $origin[0] !== 'arr'
 				&& $add->getPosition() !== ComponentAdd::HELD;
-			if (
-				!$followed
-				&& ($ofConstructor || array_intersect(['untyped', 'property', 'prop'], $origin) !== [])
-			) {
-				$origins[] = $origin;
-				$constructed = $constructed || $ofConstructor;
+			if ($ofConstructor || array_intersect(['untyped', 'property', 'prop'], $origin) !== []) {
+				$origins[] = [$origin, $followed];
+				$constructed = $constructed || ($ofConstructor && !$followed);
 			}
 		}
 
@@ -3240,8 +3246,9 @@ final class ComponentAdds implements ChildAdds
 		}
 
 		$feds = [];
-		foreach ($origins as $origin) {
-			foreach ($this->passedOnOf($origin, $add) as $fed) {
+		foreach ($origins as [$origin, $followed]) {
+			// The items of a collection are not followed as an object is.
+			foreach (self::fedCollections($this->passedOnOf($origin, $add), $followed) as $fed) {
 				if (!in_array($fed, $feds, true)) {
 					$feds[] = $fed;
 				}
@@ -3357,16 +3364,33 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	/**
+	 * Whether the type of a parameter says nothing of what it, or an item of the collection it is, may be.
+	 *
+	 * @param bool $collection only where it is a collection
+	 */
+	private static function isUntyped(Type $type, bool $collection): bool
+	{
+		$type = TypeCombinator::removeNull($type);
+		if (!$type instanceof MixedType && $type->isIterable()->yes() && !$type->isObject()->yes()) {
+			$type = $type->getIterableValueType();
+		} elseif ($collection) {
+			return false;
+		}
+
+		return $type instanceof MixedType && !self::isData($type);
+	}
+
+	/**
 	 * Whether a parameter that may take the handed value is untyped.
 	 *
 	 * @param list<ParameterReflection> $parameters
+	 * @param bool $collection only where it is a collection of untyped items
 	 */
-	private static function takesUntyped(array $parameters, ComponentAdd $add): bool
+	private static function takesUntyped(array $parameters, ComponentAdd $add, bool $collection = false): bool
 	{
 		foreach ($parameters as $position => $parameter) {
 			if (
-				$parameter->getType() instanceof MixedType
-				&& !self::isData($parameter->getType())
+				self::isUntyped($parameter->getType(), $collection)
 				&& (
 					$add->getPosition() === $position
 					|| $add->getPosition() === ComponentAdd::UNPACKED

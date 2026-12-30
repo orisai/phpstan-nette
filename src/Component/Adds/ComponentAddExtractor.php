@@ -153,7 +153,10 @@ final class ComponentAddExtractor
 		'array_reduce' => [0 => 2],
 	];
 
-	/** A marker of func_get_args()'s array, whose elements are what follows it; never part of a fact. */
+	/**
+	 * A marker of the array of func_get_args() and of a parameter declared an array of unknown items, whose elements are
+	 * what follows it; never part of a fact.
+	 */
 	private const ARGUMENTS = 'args';
 
 	/** The most origins a value may have; beyond them it is unknown. */
@@ -456,7 +459,7 @@ final class ComponentAddExtractor
 						$context->getClass(),
 						$context->getMember(),
 						self::WRITE_VALUE,
-						$this->origins($param->var, $context, 0),
+						$this->objectOrigins($param->var, $context),
 						-1,
 						self::parameterOf($property, $context),
 					];
@@ -475,7 +478,7 @@ final class ComponentAddExtractor
 						$context->getClass(),
 						$context->getMember(),
 						$target,
-						$this->origins($node->expr, $context, 0),
+						$this->objectOrigins($node->expr, $context),
 						-1,
 						$node->expr instanceof Variable && is_string($node->expr->name)
 							? self::parameterOf($node->expr->name, $context)
@@ -829,7 +832,7 @@ final class ComponentAddExtractor
 		$this->receivers[$key] = [
 			$context->getClass(),
 			$context->getMember(),
-			$this->origins($variable, $context, 0),
+			$this->objectOrigins($variable, $context),
 			self::parameterOf($variable->name, $context),
 			$this->elementParametersOf($variable->name, $context),
 		];
@@ -856,9 +859,39 @@ final class ComponentAddExtractor
 			return $this->unpackedOrigins($arg->value, $context);
 		}
 
-		return $arg->value instanceof Array_
-			? $this->itemOrigins($arg->value, $context)
-			: $this->origins($arg->value, $context, 0);
+		if ($arg->value instanceof Array_) {
+			return $this->itemOrigins($arg->value, $context);
+		}
+
+		$origins = [];
+		foreach ($this->origins($arg->value, $context, 0) as $origin) {
+			$origins[] = self::isUnknownItems($origin) ? ['arr', ...array_slice($origin, 1)] : $origin;
+		}
+
+		return $origins;
+	}
+
+	/**
+	 * What objects a value may be: a parameter declared an array of unknown items is none.
+	 *
+	 * @return list<list<string>>
+	 */
+	private function objectOrigins(Expr $expr, AddContext $context): array
+	{
+		$origins = array_values(array_filter(
+			$this->origins($expr, $context, 0),
+			static fn (array $origin): bool => !self::isUnknownItems($origin),
+		));
+
+		return $origins === [] ? [['none']] : $origins;
+	}
+
+	/**
+	 * @param list<string> $origin
+	 */
+	private static function isUnknownItems(array $origin): bool
+	{
+		return $origin[0] === self::ARGUMENTS && ($origin[1] ?? '') === 'dim';
 	}
 
 	/**
@@ -2310,7 +2343,7 @@ final class ComponentAddExtractor
 		$origins = $this->origins($value, $context, 0);
 		$items = self::wrapped('iter', [], $origins);
 		foreach ($origins as $origin) {
-			if ($origin[0] !== self::ARGUMENTS) {
+			if ($origin[0] !== self::ARGUMENTS || self::isUnknownItems($origin)) {
 				$held = $this->spreadsUnknown($value, $context) ? [['unknown']] : [];
 				foreach ($this->contents($value, $context, $depth) as [$contained]) {
 					$held = self::union($held, $contained);
@@ -2736,9 +2769,23 @@ final class ComponentAddExtractor
 						]];
 					}
 
+					$itemsUnknown = !$param->variadic
+						&& !$param->byRef
+						&& $typeOrigins[0][0] !== 'declared'
+						&& self::isBareCollection($param->type)
+						&& !self::documentsItems($function, $name);
+
 					if (self::declaresData($function, $param, $name)) {
 						// Declared `mixed` explicitly: data, never a container.
 						$typeOrigins = [['none']];
+					} elseif ($itemsUnknown) {
+						// The collection is no object, its items are what the callers put into it.
+						$given = $constructor
+							? ['param', (string) $position, 'unknown']
+							: ($this->evidencing
+								? ['untyped']
+								: self::untypedOrigin($this->evidenceOf($context), $function, $position));
+						$typeOrigins = [[self::ARGUMENTS, 'dim', ...$given]];
 					} elseif ($constructor && !$param->variadic && !$param->byRef) {
 						$typeOrigins = self::wrapped('param', [(string) $position], $typeOrigins);
 					} elseif (
@@ -3066,6 +3113,14 @@ final class ComponentAddExtractor
 		}
 
 		return false;
+	}
+
+	/** Whether the type is `array` or `iterable`, which says nothing of the items. */
+	private static function isBareCollection(?Node $type): bool
+	{
+		$type = $type instanceof NullableType ? $type->type : $type;
+
+		return $type instanceof Identifier && in_array($type->toLowerString(), ['array', 'iterable'], true);
 	}
 
 	/** Whether every PHPDoc tag naming the parameter says what the items of its array are. */

@@ -967,7 +967,8 @@ as the removals do (`ComponentArgumentCollector`, registered with the component 
 for the clone proof). Matching: the method the call resolves to and its position, an override or an interface's
 implementation in the class holding the add through the declaring class's ancestors, a static method, a function, a
 setter's untyped parameter written to an untyped property, an element of the parameter (a foreach, `$p[0]`) given a
-collection of components or a component. The reason names both sites: "`Helper::attach()` adds it (an untyped
+collection of components or a component. A parameter declared `array` or `iterable` whose PHPDoc names no items is
+untyped in this sense, a constructor's too. The reason names both sites: "`Helper::attach()` adds it (an untyped
 parameter given a component in `src/Caller.php`)". A parameter no analysed call gives a component adds nothing; a value
 fed through an untyped variable, a framework callback or reflection is not seen; the fix is to type it.
 
@@ -1007,9 +1008,10 @@ fed through an untyped variable, a framework callback or reflection is not seen;
     [untyped values](#untyped-values) judge it; a constructor's typed parameter does count, as only its calls say what
     it takes), to PHP's functions, to the same parameter in a recursion, and a value a check gives a known class, which
     the call then gives as any argument.
-  - A constructor passing its parameter on to another constructor is followed for the adds (`passedTo()`); in a library
-    it may be any container, since any caller may construct the class (`componentContext()`), so passing it on to a
-    method opens every class there. The removals follow no constructor.
+  - A constructor passing a component on to another constructor is followed for the adds (`passedTo()`), one passing a
+    collection opens every child of its components; in a library it may be any container, since any caller may construct
+    the class (`componentContext()`), so passing it on to a method opens every class there. The removals follow no
+    constructor.
   - A child the tree holds stays existing: removals by other code count for the clone proof only
     ([C5](principles.md#c5-a-removal-by-code-the-analysis-does-not-read-is-ignored-assumes)).
 
