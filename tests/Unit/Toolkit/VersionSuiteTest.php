@@ -25,7 +25,7 @@ final class VersionSuiteTest extends BaseTestCase
 	private const SUITE = 'versions';
 
 	private const READS_A_VERSION = '~@group (?:latte|nette|componentModel)\d'
-		. '|\b(?:InstalledVersionsGuard|ApplicationVersion|ShapeFamily)::(?!class\b)|\bEngine::VERSION\b~';
+		. '|\b(?:InstalledVersionsGuard|DisabledSandbox|ApplicationVersion|ShapeFamily)::(?!class\b)|\bEngine::VERSION\b~';
 
 	public function testEveryTestReadingAnInstalledVersionIsInTheSuite(): void
 	{
