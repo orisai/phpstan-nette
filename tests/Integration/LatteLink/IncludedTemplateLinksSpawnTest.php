@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\LatteLink;
 
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\DisabledSandbox;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function basename;
 use function dirname;
@@ -155,7 +156,7 @@ final class IncludedTemplateLinksSpawnTest extends BaseTestCase
 			$expected[] = $name . '.latte:1 ' . self::missing('Panel');
 		}
 
-		self::assertSame($expected, $this->analyse());
+		self::assertSame([...$expected, ...DisabledSandbox::findingAt('panel.latte:4')], $this->analyse());
 	}
 
 	public function testAPartialReachedFromATemplateNoRendererIsKnownFor(): void
@@ -222,8 +223,10 @@ final class IncludedTemplateLinksSpawnTest extends BaseTestCase
 				'_boxed.latte:1 variable.undefined Undefined variable: $control',
 				'_part.latte:1 variable.undefined Variable $control might not be defined. | The {sandbox} in \'src/panel.latte\' does'
 					. ' not pass it, while the {include} in \'src/panel.latte\' does.',
+				...DisabledSandbox::findingAt('panel.latte:2'),
 				"panel.latte:2 orisai.nette.latte.includeMissingVariable Include target 'src/_part.latte' requires variable"
 					. " \$control that is not provided. | 'src/_part.latte' reads it without checking that it exists.",
+				...DisabledSandbox::findingAt('panel.latte:3'),
 			],
 			$this->analyse(),
 		);
@@ -259,6 +262,8 @@ final class IncludedTemplateLinksSpawnTest extends BaseTestCase
 			[
 				'_part.latte:2 orisai.nette.component.noSuchComponent Component \'gone\' does not exist on'
 					. ' Nette\Application\UI\Control.',
+				...DisabledSandbox::findingAt('box.latte:1'),
+				...DisabledSandbox::findingAt('panel.latte:1'),
 			],
 			$this->analyse(),
 		);

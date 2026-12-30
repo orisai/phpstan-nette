@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Integration;
 
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\DisabledSandbox;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function sort;
 use function str_replace;
@@ -116,7 +117,10 @@ final class ParametersEdgeSpawnTest extends BaseTestCase
 		$p->write('src/page.latte', "{varType string \$o}\n{sandbox 'card.latte', y: 'a'}\n");
 		$p->write('src/card.latte', "{parameters string \$y}\n{\$o}\n{\$y}\n{block b}{\$y}{/block}\n");
 
-		self::assertSame(['card.latte:2 variable.undefined Undefined variable: $o'], $this->analyse());
+		self::assertSame(
+			['card.latte:2 variable.undefined Undefined variable: $o', ...DisabledSandbox::findingAt('page.latte:2')],
+			$this->analyse(),
+		);
 	}
 
 	public function testAParameterWithADefaultIsNotRequired(): void

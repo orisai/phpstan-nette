@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Integration\LatteForms;
 use Generator;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\DisabledSandbox;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function basename;
@@ -130,7 +131,10 @@ final class FormsAcrossIncludesSpawnTest extends BaseTestCase
 
 		yield 'a sandbox' => [
 			['panel' => "{form edit}{sandbox '_part.latte'}{/form}", '_part' => '{input gone}'],
-			['_part:1 ' . self::unknown('gone', 'edit')],
+			[
+				'_part:1 ' . self::unknown('gone', 'edit'),
+				...DisabledSandbox::findingAt('panel:1', ' | ' . DisabledSandbox::TIP),
+			],
 		];
 
 		yield 'an embed and its block' => [
