@@ -547,6 +547,19 @@ reads the [outside adds](#outside-adds) decide.
   the traces count it as they count any code.
 - **A tag's path is checked at the end of the run** (`ScopeTagPathRule`, `ExistencePendingJudgement::TAG`), as other code
   may add the component; only a certain "never" is reported.
+- **A line is used where the judge asks for what it allows** (`ScopeUses`, noted by `AccessJudge` and
+  `ReplacedFactory`), so a part is unused exactly where removing it brings no finding. A forbidden action counts too: the
+  lines answering a part of it stay. What the analysis does not know counts as a use: a name chosen at runtime is any
+  name, and unread code given a component does every action to it and below it. The class of an `add` is not compared: a
+  wrong one is a finding at the add.
+- **Uses are credited to the class declaring the line**, so a line of a parent class is used through any subclass and
+  reported once. `any` and `anyone` are never narrowed: they name no part to take away.
+- **Nothing asks for a `subclass` to add, write, read or handle**, as it needs no line, so such a line counts as used
+  once the class has a subclass.
+- **Unused lines are judged at the end of the run** (`UnusedScopeTagRule`) from the lines and uses each file sends, so a
+  warm run sees a removed last use. It runs after `LatteFormsRule`, which judges form tags at the end of the run and
+  leaves their uses in memory; the order is the order of definition in `extension.neon`. A line reported for another
+  reason is not reported again, and a run over some files reports none.
 
 ## Outside adds
 

@@ -6,7 +6,6 @@ use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Support\Tag\TagOperands;
 use PHPStan\Analyser\NameScope;
 use PHPStan\Reflection\ClassReflection;
-use function in_array;
 use function strncmp;
 
 /**
@@ -26,6 +25,9 @@ final class ComponentScopes
 
 	/** @var array<string, list<ScopeLine>> by class */
 	private array $lines = [];
+
+	/** @var array<string, array<string, array{string, string, ScopeLine}>> by class */
+	private array $written = [];
 
 	/**
 	 * Whether what is inside a component of the class is its own.
@@ -111,14 +113,38 @@ final class ComponentScopes
 			return $this->lines[$name];
 		}
 
-		$lines = ScopeTag::linesOf(self::docCommentOf($class), self::namesOf($class));
-		foreach ($this->inheritedLinesOf($class) as $line) {
-			if (!in_array($line, $lines, true)) {
-				$lines[] = $line;
-			}
+		$lines = [];
+		foreach ($this->writtenLinesOf($class) as [, , $line]) {
+			$lines[] = $line;
 		}
 
 		return $this->lines[$name] = $lines;
+	}
+
+	/**
+	 * The same lines as they are written.
+	 *
+	 * @return array<string, array{string, string, ScopeLine}> each with the class declaring it and its operands
+	 */
+	public function writtenLinesOf(ClassReflection $class): array
+	{
+		$name = $class->getName();
+		if (isset($this->written[$name])) {
+			return $this->written[$name];
+		}
+
+		$lines = [];
+		foreach (ScopeTag::validOperands(self::docCommentOf($class)) as $operands) {
+			$lines[$name . ' ' . $operands] = [$name, $operands, ScopeTag::line($operands, self::namesOf($class))];
+		}
+
+		$parent = $class->getParentClass();
+		$lines += $parent === null ? [] : $this->writtenLinesOf($parent);
+		foreach ($class->getImmediateInterfaces() as $interface) {
+			$lines += $this->writtenLinesOf($interface);
+		}
+
+		return $this->written[$name] = $lines;
 	}
 
 	/**

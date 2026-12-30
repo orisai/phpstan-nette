@@ -42,21 +42,20 @@ final class ScopeTag
 	}
 
 	/**
-	 * The lines of a docblock that are valid.
+	 * What the lines of a docblock that are valid say.
 	 *
-	 * @param NameScope|null $names what the names of classes in it are relative to, null for none
-	 * @return list<ScopeLine>
+	 * @return list<string>
 	 */
-	public static function linesOf(string $docComment, ?NameScope $names): array
+	public static function validOperands(string $docComment): array
 	{
-		$lines = [];
+		$valid = [];
 		foreach (TagOperands::all(self::Name, $docComment) as $operands) {
 			if (self::violation($operands) === null) {
-				$lines[] = self::line($operands, $names);
+				$valid[] = $operands;
 			}
 		}
 
-		return $lines;
+		return $valid;
 	}
 
 	/**
@@ -126,7 +125,7 @@ final class ScopeTag
 	/**
 	 * @return list<string>
 	 */
-	private static function words(string $operands): array
+	public static function words(string $operands): array
 	{
 		$words = preg_split('~\s+~', $operands, -1, PREG_SPLIT_NO_EMPTY);
 

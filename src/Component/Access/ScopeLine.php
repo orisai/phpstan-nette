@@ -2,7 +2,10 @@
 
 namespace OriPhpstan\Nette\Component\Access;
 
+use function array_intersect;
+use function array_key_exists;
 use function array_slice;
+use function array_values;
 use function count;
 use function in_array;
 
@@ -90,6 +93,32 @@ final class ScopeLine
 	public function covers(array $path): bool
 	{
 		return array_slice($path, 0, count($this->path)) === $this->path;
+	}
+
+	/**
+	 * The actors and actions of the line that allow the actor to do the action.
+	 *
+	 * @param Actor::* $actor
+	 * @param Action::*|null $action null for one not known, which may also be done to what is below the path
+	 * @param list<string|null> $path null for a name the analysis does not know, which may be the one of the line
+	 * @return list<Actor::*|Action::*> none where the line does not say anything of it
+	 */
+	public function usedBy(string $actor, ?string $action, array $path): array
+	{
+		foreach ($this->path as $index => $name) {
+			if (!array_key_exists($index, $path)) {
+				if ($action !== null) {
+					return [];
+				}
+			} elseif ($path[$index] !== null && $path[$index] !== $name) {
+				return [];
+			}
+		}
+
+		$actors = array_intersect($this->actors, [$actor, Actor::ANYONE]);
+		$actions = $action === null ? $this->actions : array_intersect($this->actions, [$action, Action::ANY]);
+
+		return $actors === [] || $actions === [] ? [] : [...array_values($actors), ...array_values($actions)];
 	}
 
 	/**

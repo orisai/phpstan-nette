@@ -13,6 +13,7 @@ use function count;
 use function explode;
 use function in_array;
 use function is_array;
+use function rtrim;
 use function sort;
 use function str_replace;
 use function strlen;
@@ -56,7 +57,7 @@ final class InvalidationScenario
 	/** @var list<string> */
 	private array $analyseArguments = [];
 
-	private bool $commandLinePaths = false;
+	private ?string $commandLinePath = null;
 
 	/**
 	 * @param callable(list<string>, string): string $configFactory receives the analysed paths and
@@ -107,10 +108,14 @@ final class InvalidationScenario
 		return $this;
 	}
 
-	/** The analysed paths on the command line, relative to the working directory, besides the config's. */
-	public function pathsOnTheCommandLine(): self
+	/**
+	 * The analysed paths on the command line, relative to the working directory, besides the config's.
+	 *
+	 * @param string $part a directory of the sources, every one by default
+	 */
+	public function pathsOnTheCommandLine(string $part = ''): self
 	{
-		$this->commandLinePaths = true;
+		$this->commandLinePath = $part;
 
 		return $this;
 	}
@@ -281,7 +286,9 @@ final class InvalidationScenario
 				...$this->analyseArguments,
 				'-c',
 				$configPath,
-				...$this->commandLinePaths ? [substr($this->sourceDir, strlen($this->projectRoot) + 1)] : [],
+				...$this->commandLinePath === null ? [] : [
+					rtrim(substr($this->sourceDir, strlen($this->projectRoot) + 1) . '/' . $this->commandLinePath, '/'),
+				],
 			],
 			$this->projectRoot,
 			$log->env(),

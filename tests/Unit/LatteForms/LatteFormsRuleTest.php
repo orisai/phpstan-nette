@@ -7,6 +7,7 @@ use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Component\Access\AccessJudge;
 use OriPhpstan\Nette\Component\Access\AccessWording;
 use OriPhpstan\Nette\Component\Access\ComponentScopes;
+use OriPhpstan\Nette\Component\Access\ScopeUses;
 use OriPhpstan\Nette\Component\Access\ScopeWalk;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
@@ -877,7 +878,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 			true,
 			$scopes,
 			$walk,
-			new AccessJudge($scopes),
+			new AccessJudge($scopes, new ScopeUses($scopes)),
 			new AccessWording([__DIR__], true),
 			self::createReflectionProvider(),
 		);

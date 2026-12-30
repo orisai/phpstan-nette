@@ -129,6 +129,38 @@ final class ComponentTagChecks implements TagChecks
 		return [...$violations, ...self::ofCoveredLines($lines), ...$this->ofInheritedLines($lines, $class)];
 	}
 
+	/**
+	 * The lines of the docblock nothing else is reported of, each with its operands.
+	 *
+	 * @return list<array{string, ScopeLine}>
+	 */
+	public function linesInEffect(string $docComment, ClassReflection $class): array
+	{
+		if (!$this->scopes->isScope($class)) {
+			return [];
+		}
+
+		$lines = [];
+		foreach (ScopeTag::validOperands($docComment) as $operands) {
+			$lines[] = [$operands, ScopeTag::line($operands, ComponentScopes::namesOf($class))];
+		}
+
+		$inEffect = [];
+		$redundant = self::ofCoveredLines($lines) + $this->ofInheritedLines($lines, $class);
+		foreach ($lines as $index => [$operands, $line]) {
+			if (
+				!isset($redundant[$index])
+				&& $this->ofClassName($operands, $line) === []
+				&& self::ofLists($operands, $line) === []
+				&& $this->ofPath($operands, $line, $class) === []
+			) {
+				$inEffect[] = [$operands, $line];
+			}
+		}
+
+		return $inEffect;
+	}
+
 	public function methodViolations(
 		string $tag,
 		string $docComment,
@@ -207,16 +239,16 @@ final class ComponentTagChecks implements TagChecks
 
 	/**
 	 * @param list<array{string, ScopeLine}> $lines
-	 * @return list<TagViolation>
+	 * @return array<int, TagViolation> by line
 	 */
 	private function ofInheritedLines(array $lines, ClassReflection $class): array
 	{
 		$violations = [];
 		$inherited = $this->scopes->inheritedLinesOf($class);
-		foreach ($lines as [$operands, $line]) {
+		foreach ($lines as $index => [$operands, $line]) {
 			foreach ($inherited as $other) {
 				if ($line->isCoveredBy($other)) {
-					$violations[] = self::redundant(
+					$violations[$index] = self::redundant(
 						self::written($operands),
 						'a parent class or an interface allows it already',
 					);
@@ -231,7 +263,7 @@ final class ComponentTagChecks implements TagChecks
 
 	/**
 	 * @param list<array{string, ScopeLine}> $lines
-	 * @return list<TagViolation>
+	 * @return array<int, TagViolation> by line
 	 */
 	private static function ofCoveredLines(array $lines): array
 	{
@@ -243,7 +275,7 @@ final class ComponentTagChecks implements TagChecks
 					&& $line->isCoveredBy($other)
 					&& ($index > $otherIndex || !$other->isCoveredBy($line))
 				) {
-					$violations[] = self::redundant(
+					$violations[$index] = self::redundant(
 						self::written($operands),
 						sprintf("'%s' allows it already", $otherOperands),
 					);

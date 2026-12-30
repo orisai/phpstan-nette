@@ -16,12 +16,11 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 - **The sites still answering by the `final` keyword** — N5 `ComponentAdds::implementationsOf()`, N6 the fluent assumption of `ComponentAdds::returnsThis()`, N8 `ClassProfiles::noContainer()`, N14 the dead-code `possibleDescendant` (`TemplateUsageProvider`, `FrameworkUsageProvider`: `!isFinalByKeyword()`), N16 `MacroSuitability` (a non-final non-container could be reported), N17 `HandlerSenders` (subclass registrations not read) — ask `Finality` with a dependency; low value each.
 - **More users of the removal collector** — the construction children of the existence domain (`TracedComponentChildren`, a child present after the constructor, `LATER` open) could answer "present" for a final class no analysed code removes from; the trace's proofs of a property of `$this` holding a form could extend to a property typed as a final class; `ClonedChildren::formsConstructed()` could let a removal of another literal name keep the proof once the construction answers names; `monitor()` callbacks proving an ancestor through children could ask whether anything detaches them between — start at `ComponentRemovals`.
 
-- **Open question: stale allowances and test code** — a tag allowing something nothing outside uses can be proven stale
-  in a closed project only, as code nobody sees may use what a library declares. A closed project still has test code
-  that uses it, and an open project whose test code is marked knows as much as a closed one once the allowance has a
-  scope. Whether a use in test code keeps an allowance, and whether the judgement asks for the project type or for the
-  scope being known, belongs together with what counts as test code (principles.md, "Test doubles", "The project
-  type") — start from `Trace\Support\TestCode`, `Finality::isClosedProject()`.
+- **Open question: unused allowances of an open project** — `UnusedScopeTagRule` reports a closed project only, where a
+  use in test code keeps a line. An open project whose test code is marked knows as much as a closed one once the
+  allowance has a scope; whether the judgement then asks for the scope being known belongs together with what counts as
+  test code (principles.md, "Test doubles", "The project type") — start from `Trace\Support\TestCode`,
+  `Finality::isClosedProject()`.
 
 ## DI
 

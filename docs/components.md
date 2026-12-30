@@ -209,6 +209,16 @@ A tag that has no effect is reported at the class:
 | An unknown class, or one that is no component | `orisai.nette.component.invalidTagClass` |
 | A line another line or an inherited one allows already, `scope` beside `generic` | `orisai.nette.component.redundantTag` |
 | A path the class has no component at, or one leading into another scope | `orisai.nette.component.unknownTagPath` |
+| A `scope` line, or an actor or action of it, no code uses | `orisai.nette.component.unusedTag` |
+
+The last one is reported in a closed project only, as code using your package may need the line, and only by a run over
+every file:
+
+- Code of the tests counts, and so does code of any subclass for a line of its parent class.
+- `any` and `anyone` are used by one action or one actor, and a `subclass` allowed only what it may do anyway by any
+  subclass.
+- A component handed to code the analysis does not read may be used there in every way.
+- Used only by code the analysis does not see, such as a file outside your paths? Ignore the error at the line's class.
 
 ### What is not reported
 

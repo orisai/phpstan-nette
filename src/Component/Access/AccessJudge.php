@@ -12,8 +12,11 @@ final class AccessJudge
 
 	private ComponentScopes $scopes;
 
-	public function __construct(ComponentScopes $scopes)
+	private ScopeUses $uses;
+
+	public function __construct(ComponentScopes $scopes, ScopeUses $uses)
 	{
+		$this->uses = $uses;
 		$this->scopes = $scopes;
 	}
 
@@ -22,14 +25,27 @@ final class AccessJudge
 	 */
 	public function violation(Position $position, ?string $action, ?ClassReflection $added = null): ?Violation
 	{
+		$first = null;
 		foreach ($position->getCrossed() as $crossed) {
-			$violation = $this->at($crossed, Action::READ, null, true);
-			if ($violation !== null) {
-				return $violation;
-			}
+			$first ??= $this->at($crossed, Action::READ, null, true);
 		}
 
-		return $action === null ? null : $this->at($position, $action, $added, false);
+		// Judged behind a violation too: the line allowing it is used.
+		$violation = $action === null ? null : $this->at($position, $action, $added, false);
+
+		return $first ?? $violation;
+	}
+
+	/**
+	 * Notes that code the analysis does not read may do anything with the component.
+	 */
+	public function unseen(Position $position): void
+	{
+		$scope = $position->getScope();
+		$actor = $position->getActor();
+		if ($scope !== null && $actor !== Position::INSIDE) {
+			$this->uses->note($scope, $actor, null, $position->getPath());
+		}
 	}
 
 	/**
@@ -40,10 +56,13 @@ final class AccessJudge
 		$scope = $position->getScope();
 		$actor = $position->getActor();
 
-		return $scope === null
-			|| !$this->scopes->isScope($scope)
-			|| $actor === Position::INSIDE
-			|| $this->scopes->allows($scope, $actor, $action, $position->getPath(), $added)
+		if ($scope === null || $actor === Position::INSIDE || !$this->scopes->isScope($scope)) {
+			return null;
+		}
+
+		$this->uses->note($scope, $actor, $action, $position->getPath());
+
+		return $this->scopes->allows($scope, $actor, $action, $position->getPath(), $added)
 			? null
 			: new Violation($scope, $actor, $action, $position->getPath(), $crossing);
 	}

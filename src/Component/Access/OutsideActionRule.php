@@ -62,6 +62,8 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 
 	private TemplateActors $templates;
 
+	private ScopeUses $scopeUses;
+
 	/** @var array<string, true> the findings of the template analysed */
 	private array $reported = [];
 
@@ -78,7 +80,8 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 		ComponentChildren $children,
 		ScopeWalk $walk,
 		AccessWording $wording,
-		TemplateActors $templates
+		TemplateActors $templates,
+		ScopeUses $scopeUses
 	)
 	{
 		$guard->validate();
@@ -94,6 +97,7 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 		$this->walk = $walk;
 		$this->wording = $wording;
 		$this->templates = $templates;
+		$this->scopeUses = $scopeUses;
 	}
 
 	public function getNodeType(): string
@@ -119,10 +123,19 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		if ($this->templates->isTemplate($scope)) {
-			return $this->ofTemplate($node, $scope);
-		}
+		$errors = $this->templates->isTemplate($scope)
+			? $this->ofTemplate($node, $scope)
+			: $this->ofCode($node, $scope);
+		$this->scopeUses->emit($scope);
 
+		return $errors;
+	}
+
+	/**
+	 * @return list<IdentifierRuleError>
+	 */
+	private function ofCode(Node $node, Scope $scope): array
+	{
 		$sites = ActionSites::of($node);
 		$arguments = [];
 		foreach ($node instanceof Expr\CallLike ? ActionSites::arguments($node) : [] as $position => $argument) {
@@ -200,7 +213,7 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 		}
 
 		$positions = $this->positionsOf($receiver, $scope);
-		if ($positions === []) {
+		if ($positions === [] || $this->isReadLater($site, $scope)) {
 			return [];
 		}
 
@@ -230,15 +243,26 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 
 		foreach ($violations as $violation) {
 			if ($violation !== null) {
-				return !$this->templates->isTemplate($scope) && $this->bindings->at($scope)->isReadLater($site)
-					? []
-					: [$this->error($violation, $site, in_array(null, $violations, true), $scope)];
+				return [$this->error($violation, $site, in_array(null, $violations, true), $scope)];
 			}
 		}
 
 		$error = $this->ofInherited($site, $places, $scope);
 
 		return $error === null ? [] : [$error];
+	}
+
+	/**
+	 * Whether the site reads a component into a variable whose uses are judged instead.
+	 */
+	private function isReadLater(ActionSite $site, Scope $scope): bool
+	{
+		$read = $site->getRead();
+
+		return $read !== null
+			&& JudgedReadNodeVisitor::assignedTo($read) !== null
+			&& !$this->templates->isTemplate($scope)
+			&& $this->bindings->at($scope)->isReadLater($site);
 	}
 
 	/**
@@ -347,7 +371,12 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 
 		$definer = $this->definerOf($class, $path, $scope);
 		$parent = $class->getParentClass();
-		if ($definer === null || $parent === null || $this->scopes->allows($parent, Actor::SUBCLASS, $action, $path)) {
+		if ($definer === null || $parent === null) {
+			return null;
+		}
+
+		$this->scopeUses->note($parent, Actor::SUBCLASS, $action, $path);
+		if ($this->scopes->allows($parent, Actor::SUBCLASS, $action, $path)) {
 			return null;
 		}
 
@@ -454,7 +483,12 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 			];
 		}
 
-		foreach ($path === [] ? [] : [Action::ADD, Action::REMOVE, Action::CHANGE] as $action) {
+		if ($path === []) {
+			return null;
+		}
+
+		$this->scopeUses->note($holder, Actor::PARENT, null, $path);
+		foreach ([Action::ADD, Action::REMOVE, Action::CHANGE] as $action) {
 			if (!$this->scopes->allows($holder, Actor::PARENT, $action, $path)) {
 				return $this->opaque(
 					new Violation($holder, Actor::PARENT, $action, $path, false),
@@ -494,6 +528,7 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 		$uses = $callee === null
 			? [HandedUse::unseen()]
 			: ($isScopesOwn ? [] : $this->uses->of($callee, $index, $scope));
+		$found = null;
 		foreach ($uses as $use) {
 			$action = $use->getAction();
 			$site = $use->getSite();
@@ -511,12 +546,12 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 
 			$violation = $this->judge->violation($this->walk->below($position, $use->getPath(), $scope), $action);
 			if ($violation !== null) {
-				return $this->handed($violation, $position, $name, $use, $scope);
+				$found ??= $this->handed($violation, $position, $name, $use, $scope);
 			}
 		}
 
 		if ($own) {
-			return null;
+			return $found;
 		}
 
 		foreach ($uses as $use) {
@@ -524,12 +559,18 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 				continue;
 			}
 
+			$below = $this->walk->below($position, $use->getPath(), $scope);
+			$this->judge->unseen($below);
 			foreach ([Action::ADD, Action::REMOVE, Action::CHANGE] as $action) {
-				$violation = $this->judge->violation($this->walk->below($position, $use->getPath(), $scope), $action);
+				$violation = $this->judge->violation($below, $action);
 				if ($violation !== null) {
-					return $this->opaque($violation, $name, $scope);
+					$found ??= $this->opaque($violation, $name, $scope);
 				}
 			}
+		}
+
+		if ($found !== null) {
+			return $found;
 		}
 
 		$violation = $uses === [] && !$position->isGiven() ? $this->judge->violation($position, Action::READ) : null;

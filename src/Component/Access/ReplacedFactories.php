@@ -15,6 +15,8 @@ final class ReplacedFactories
 
 	private ComponentScopes $scopes;
 
+	private ScopeUses $uses;
+
 	private Positions $positions;
 
 	private VendorBoundary $boundary;
@@ -22,8 +24,14 @@ final class ReplacedFactories
 	/**
 	 * @param list<string> $firstPartyPaths
 	 */
-	public function __construct(ComponentScopes $scopes, Positions $positions, array $firstPartyPaths)
+	public function __construct(
+		ComponentScopes $scopes,
+		ScopeUses $uses,
+		Positions $positions,
+		array $firstPartyPaths
+	)
 	{
+		$this->uses = $uses;
 		$this->scopes = $scopes;
 		$this->positions = $positions;
 		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
@@ -41,7 +49,6 @@ final class ReplacedFactories
 			|| !$this->scopes->isScope($parent)
 			|| !$parent->hasNativeMethod($method)
 			|| $parent->getNativeReflection()->getMethod($method)->isAbstract()
-			|| $this->scopes->allows($parent, Actor::SUBCLASS, Action::REMOVE, [$name])
 			|| $this->givesParents($node, $name)
 		) {
 			return null;
@@ -52,6 +59,7 @@ final class ReplacedFactories
 
 		return new ReplacedFactory(
 			$this->scopes,
+			$this->uses,
 			$name,
 			$class,
 			$parent,

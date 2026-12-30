@@ -17,6 +17,8 @@ final class ReplacedFactory
 
 	private ComponentScopes $scopes;
 
+	private ScopeUses $uses;
+
 	private string $name;
 
 	private ClassReflection $class;
@@ -35,6 +37,7 @@ final class ReplacedFactory
 	 */
 	public function __construct(
 		ComponentScopes $scopes,
+		ScopeUses $uses,
 		string $name,
 		ClassReflection $class,
 		ClassReflection $parent,
@@ -44,6 +47,7 @@ final class ReplacedFactory
 	)
 	{
 		$this->scopes = $scopes;
+		$this->uses = $uses;
 		$this->name = $name;
 		$this->class = $class;
 		$this->parent = $parent;
@@ -71,15 +75,26 @@ final class ReplacedFactory
 	}
 
 	/**
+	 * Whether the parent class allows its component to be replaced so, asked where the replacement does it.
+	 *
 	 * @param Action::REMOVE|Action::CHANGE $action
 	 */
 	public function allows(string $action, string $path): bool
 	{
 		$names = explode('-', $path);
 
-		return $this->scopes->allows($this->parent, Actor::SUBCLASS, Action::REMOVE, $names)
-			|| ($action === Action::CHANGE
-				&& $this->scopes->allows($this->parent, Actor::SUBCLASS, Action::CHANGE, $names));
+		$this->uses->note($this->parent, Actor::SUBCLASS, $action, $names);
+		if ($this->scopes->allows($this->parent, Actor::SUBCLASS, $action, $names)) {
+			return true;
+		}
+
+		if ($action === Action::REMOVE) {
+			return false;
+		}
+
+		$this->uses->note($this->parent, Actor::SUBCLASS, Action::REMOVE, $names);
+
+		return $this->scopes->allows($this->parent, Actor::SUBCLASS, Action::REMOVE, $names);
 	}
 
 	/**

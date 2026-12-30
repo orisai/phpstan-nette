@@ -33,6 +33,8 @@ final class ReplacedFactoryRule implements Rule
 
 	private ComponentScopes $scopes;
 
+	private ScopeUses $uses;
+
 	private ComponentChildren $children;
 
 	private ReflectionProvider $reflectionProvider;
@@ -42,6 +44,7 @@ final class ReplacedFactoryRule implements Rule
 		bool $enabled,
 		ReplacedFactories $factories,
 		ComponentScopes $scopes,
+		ScopeUses $uses,
 		ComponentChildren $children,
 		ReflectionProvider $reflectionProvider
 	)
@@ -50,6 +53,7 @@ final class ReplacedFactoryRule implements Rule
 		$this->enabled = $enabled;
 		$this->factories = $factories;
 		$this->scopes = $scopes;
+		$this->uses = $uses;
 		$this->children = $children;
 		$this->reflectionProvider = $reflectionProvider;
 	}
@@ -78,7 +82,10 @@ final class ReplacedFactoryRule implements Rule
 		$expected->track($scope);
 		$given->track($scope);
 
-		return $this->compare($factory, $expected->getContents(), $given->getContents());
+		$errors = $this->compare($factory, $expected->getContents(), $given->getContents());
+		$this->uses->emit($scope);
+
+		return $errors;
 	}
 
 	/**

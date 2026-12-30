@@ -166,6 +166,44 @@ PHP;
 		);
 	}
 
+	public function testATagOnlyAFormTagUsesIsUsed(): void
+	{
+		$this->setParameter('projectType', 'closed');
+		$harness = [self::UNUSED_TYPE, 'ScratchOrder.php:7 :: shipmonk.deadMethod :: Unused ScratchOrder::title'];
+		$unused = 'ScratchOrderForm.php:4 :: orisai.nette.component.unusedTag :: @orisai-nette-component-scope parent'
+			. ' write|read note';
+		$this->assertScenario(
+			'template-scopes-unused',
+			[
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'page.latte',
+						"{form edit}{/form}\n",
+					),
+					'expect' => [
+						...$harness,
+						$unused . ' is unused, no code does what it allows with ScratchOrderForm.',
+					],
+				],
+			],
+			static function (InvalidationScenario $scenario): void {
+				self::seedPage($scenario);
+				$scenario->delete('menu.latte');
+				$scenario->delete('part.latte');
+				$scenario->write(
+					'ScratchMenu.php',
+					"<?php\n\nfinal class ScratchMenu extends \\Nette\\Application\\UI\\Control\n{\n\n}\n",
+				);
+				$scenario->write('ScratchOrderForm.php', sprintf(
+					self::ORDER_FORM,
+					'/** @orisai-nette-component-scope parent write|read note */',
+				));
+				$scenario->write('page.latte', "{form edit}{input note}{/form}\n");
+			},
+			[...$harness, $unused . ": 'write' is unused, no code does what it allows with ScratchOrderForm."],
+		);
+	}
+
 	public function testATemplateActsForEachOfItsRenderers(): void
 	{
 		$this->setParameter('projectType', 'closed');

@@ -203,7 +203,7 @@ services:
 		tags:
 			- phpstan.rules.rule
 
-	-
+	orisai.nette.component.existenceJudgement:
 		class: OriPhpstan\Nette\Component\ExistencePendingJudgement
 		arguments:
 			existence: @orisai.nette.component.childExistence
@@ -384,7 +384,24 @@ services:
 		class: OriPhpstan\Nette\Component\Access\ComponentScopes
 		autowired: false
 
+	# The parts of the lines the code uses, sent to the end of the run (UnusedScopeTagRule in extension.neon).
+	orisai.nette.component.scopeUses:
+		class: OriPhpstan\Nette\Component\Access\ScopeUses
+		arguments:
+			scopes: @orisai.nette.component.scopes
+		autowired: false
+
 	-
+		class: OriPhpstan\Nette\Component\Access\ScopeLineRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			enabled: @orisai.nette.configuration::get(component.enabled)
+			checks: @orisai.nette.component.tagChecks
+			uses: @orisai.nette.component.scopeUses
+		tags:
+			- phpstan.rules.rule
+
+	orisai.nette.component.tagChecks:
 		class: OriPhpstan\Nette\Component\Access\ComponentTagChecks
 		arguments:
 			guard: @orisai.nette.configurationGuard
@@ -443,6 +460,7 @@ services:
 		class: OriPhpstan\Nette\Component\Access\AccessJudge
 		arguments:
 			scopes: @orisai.nette.component.scopes
+			uses: @orisai.nette.component.scopeUses
 		autowired: false
 
 	orisai.nette.component.callees:
@@ -471,6 +489,7 @@ services:
 			walk: @orisai.nette.component.scopeWalk
 			wording: @orisai.nette.component.accessWording
 			templates: @latteComponentActors
+			scopeUses: @orisai.nette.component.scopeUses
 		tags:
 			- phpstan.rules.rule
 
@@ -478,6 +497,7 @@ services:
 		class: OriPhpstan\Nette\Component\Access\ReplacedFactories
 		arguments:
 			scopes: @orisai.nette.component.scopes
+			uses: @orisai.nette.component.scopeUses
 			positions: @orisai.nette.component.positions
 			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 		autowired: false
@@ -489,6 +509,7 @@ services:
 			enabled: @orisai.nette.configuration::get(component.enabled)
 			factories: @orisai.nette.component.replacedFactories
 			scopes: @orisai.nette.component.scopes
+			uses: @orisai.nette.component.scopeUses
 			children: @orisai.nette.component.children
 		tags:
 			- phpstan.rules.rule

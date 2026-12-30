@@ -101,3 +101,20 @@ services:
 		arguments:
 			guard: @orisai.nette.configurationGuard
 		tags: [phpstan.rules.rule]
+
+	# After every rule of the end of the run that judges reads of components, whose uses it takes from memory
+	# (LatteFormsRule); the rules run in the order of definition.
+	-
+		class: OriPhpstan\Nette\Component\Access\UnusedScopeTagRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			enabled: @orisai.nette.configuration::get(component.enabled)
+			packageType: @orisai.trace.packageType
+			uses: @orisai.nette.component.scopeUses
+			checks: @orisai.nette.component.tagChecks
+			files: @orisai.nette.tagFiles
+			index: @orisai.nette.component.addIndex
+			adds: @orisai.nette.component.adds
+			configured: @orisai.nette.configuredCalls
+			pending: @orisai.nette.component.existenceJudgement
+		tags: [phpstan.rules.rule]

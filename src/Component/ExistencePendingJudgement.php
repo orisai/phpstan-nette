@@ -16,6 +16,7 @@ use function usort;
 
 /**
  * @phpstan-import-type Pending from PendingExistenceCollector
+ * @phpstan-import-type Partial from ChildExistence
  */
 final class ExistencePendingJudgement implements PendingJudgement
 {
@@ -62,18 +63,8 @@ final class ExistencePendingJudgement implements PendingJudgement
 				continue;
 			}
 
-			$answers = [];
-			foreach ($partials as $partial) {
-				$answers[] = $this->existence->resolved($partial, $adds);
-			}
-
-			if ($answers === []) {
-				continue;
-			}
-
-			[$presence, $reasons] = ChildExistence::joined($answers);
 			if ($kind === self::TAG) {
-				if ($presence === Certainty::NEVER && $reasons === []) {
+				if ($this->isUnknownPath($partials, $adds)) {
 					$errors[] = ScopeTagPathRule::error($name, $owner, (string) $followUp)->file($file)->line(
 						$line,
 					)->build();
@@ -82,6 +73,12 @@ final class ExistencePendingJudgement implements PendingJudgement
 				continue;
 			}
 
+			$answers = $this->answers($partials, $adds);
+			if ($answers === []) {
+				continue;
+			}
+
+			[$presence, $reasons] = ChildExistence::joined($answers);
 			$error = $kind === self::READ || $kind === self::CAUGHT_READ
 				? ExistenceVerdict::read(
 					$name,
@@ -102,6 +99,37 @@ final class ExistencePendingJudgement implements PendingJudgement
 		}
 
 		return $errors;
+	}
+
+	/**
+	 * Whether the class of a tag holds no component at the path it names.
+	 *
+	 * @param list<Partial> $partials the answers of the pending entry of the tag
+	 */
+	public function isUnknownPath(array $partials, ChildAdds $adds): bool
+	{
+		$answers = $this->answers($partials, $adds);
+		if ($answers === []) {
+			return false;
+		}
+
+		[$presence, $reasons] = ChildExistence::joined($answers);
+
+		return $presence === Certainty::NEVER && $reasons === [];
+	}
+
+	/**
+	 * @param list<Partial> $partials
+	 * @return list<array{Certainty::*, list<string>}>
+	 */
+	private function answers(array $partials, ChildAdds $adds): array
+	{
+		$answers = [];
+		foreach ($partials as $partial) {
+			$answers[] = $this->existence->resolved($partial, $adds);
+		}
+
+		return $answers;
 	}
 
 }

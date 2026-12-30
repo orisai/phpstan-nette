@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Component\Access\Action;
 use OriPhpstan\Nette\Component\Access\ComponentScopes;
 use OriPhpstan\Nette\Component\Access\ReplacedFactories;
 use OriPhpstan\Nette\Component\Access\ReplacedFactory;
+use OriPhpstan\Nette\Component\Access\ScopeUses;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Shape\ComponentSlot;
@@ -35,6 +36,8 @@ final class ReplacedFormRule implements Rule
 
 	private ComponentScopes $scopes;
 
+	private ScopeUses $uses;
+
 	private FormShapes $shapes;
 
 	private ReflectionProvider $reflectionProvider;
@@ -45,6 +48,7 @@ final class ReplacedFormRule implements Rule
 		bool $forms,
 		ReplacedFactories $factories,
 		ComponentScopes $scopes,
+		ScopeUses $uses,
 		FormShapes $shapes,
 		ReflectionProvider $reflectionProvider
 	)
@@ -53,6 +57,7 @@ final class ReplacedFormRule implements Rule
 		$this->enabled = $component && $forms;
 		$this->factories = $factories;
 		$this->scopes = $scopes;
+		$this->uses = $uses;
 		$this->shapes = $shapes;
 		$this->reflectionProvider = $reflectionProvider;
 	}
@@ -77,9 +82,14 @@ final class ReplacedFormRule implements Rule
 			? null
 			: $this->shapes->exactShapeOf($factory->getClass()->getName(), $factory->getName())->getShape();
 
-		return $expected === null || $given === null
-			? []
-			: $this->compare($factory, $factory->getName(), $expected, $given);
+		if ($expected === null || $given === null) {
+			return [];
+		}
+
+		$errors = $this->compare($factory, $factory->getName(), $expected, $given);
+		$this->uses->emit($scope);
+
+		return $errors;
 	}
 
 	/**
@@ -98,14 +108,13 @@ final class ReplacedFormRule implements Rule
 			if (
 				$replacing === null
 				|| $slot->getPresence() !== Certainty::HAPPENS
-				|| $factory->allows(Action::CHANGE, $slotPath)
 				|| !$this->isOfTheClass($replacing, $slot)
 			) {
 				continue;
 			}
 
 			$error = self::ofSlot($factory, $slotPath, $slot, $replacing);
-			if ($error !== null) {
+			if ($error !== null && !$factory->allows(Action::CHANGE, $slotPath)) {
 				$errors[] = $error;
 			}
 		}

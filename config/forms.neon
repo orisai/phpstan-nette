@@ -187,6 +187,7 @@ services:
 			forms: @orisai.nette.configuration::get(forms.enabled)
 			factories: @orisai.nette.component.replacedFactories
 			scopes: @orisai.nette.component.scopes
+			uses: @orisai.nette.component.scopeUses
 			shapes: @orisai.nette.forms.tracedShapes
 		tags:
 			- phpstan.rules.rule
