@@ -185,6 +185,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				['inProcessCache', 'probedThisRun'],
 				'facts envelopes, not kept with a question cut beneath them (PhpFactsCache)',
 			),
+			'Latte/Bridge/RenderFactsAssembler.php' => ['widePatterns' => self::INPUT_ONLY],
 			'Latte/Bridge/TemplateProperties/AttachmentFlow.php' => array_fill_keys(
 				['pinned', 'renders'],
 				self::INPUT_ONLY,

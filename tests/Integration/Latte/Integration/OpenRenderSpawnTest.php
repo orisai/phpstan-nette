@@ -280,6 +280,51 @@ PHP);
 		);
 	}
 
+	public function testARenderOfAPatternMatchingTooManyTemplatesIsReported(): void
+	{
+		for ($i = 0; $i <= 64; $i++) {
+			$this->project->write("src/parts/part$i.latte", "a\n");
+		}
+
+		$this->project->write('src/OpenRenderer.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class OpenRenderer
+{
+
+	public function show(string $name): string
+	{
+		return (new Latte\Engine())->renderToString(__DIR__ . '/parts/part' . $name . '.latte', ['b' => 1]);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/shared.latte', "{\$a}{\$b}{\$c}\n");
+
+		$orphans = [];
+		$findings = [];
+		foreach ($this->analyse() as $finding) {
+			if (strpos($finding, 'orisai.nette.latte.orphanTemplate') === false) {
+				$findings[] = $finding;
+			} else {
+				$orphans[] = $finding;
+			}
+		}
+
+		self::assertCount(65, $orphans);
+		self::assertSame(
+			[
+				'OpenRenderer.php:8' . self::OPAQUE . "the path 'src/parts/part*.latte' matches more than 64 templates, so none"
+					. ' of them is known to be rendered.',
+				'shared.latte:1 variable.undefined Undefined variable: $c',
+				'shared.latte:1 variable.undefined Variable $b might not be defined. | It is assigned when OpenRenderer::show()'
+					. " renders one of the more than 64 templates 'src/parts/part*.latte' matches.",
+			],
+			$findings,
+		);
+	}
+
 	/**
 	 * @return list<string>
 	 */

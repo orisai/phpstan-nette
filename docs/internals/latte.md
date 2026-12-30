@@ -1266,7 +1266,8 @@ trace:
   unknown but for its suffix, leaves the file unknown);
 - every existing file a render names so is a chosen candidate of the view rendering it
   (`RenderFactsAssembler::withRenderTargets()`); a pattern links the files its directory lists that match, up to
-  `RenderFactsAssembler::MAX_PATTERN_FILES` (64), beyond which it links nothing. The probes (`is_file` of a literal,
+  `RenderFactsAssembler::MAX_PATTERN_FILES` (64), beyond which it links nothing and its render is one
+  of an unknown file, naming the pattern. The probes (`is_file` of a literal,
   the listing digest of a pattern's directory) join the facts' existence set, so creating or deleting a matching
   template recomputes the facts (`RendererVariablesInvalidationTest::testTemplateMatchingAPathPatternCreatedAndDeleted`).
   A render with an unknown alternative reaches every template of its renderer;
@@ -1673,6 +1674,7 @@ and takes nothing away from what the known renders give; it only gives what it n
 - it is reported as `fileDiscoveryOpaque`: a `setFile()` and a render of a template object as a channel of the class's
   discovery, a render through an engine as an open render (`DiscoveryFact::getOpenRenders()`), which says nothing of the
   class's own views and so leaves its per-view checks (`templateMissing`, layout reachability) on;
+- a pattern matching too many files is reported at the render the same way, by the pattern;
 - a variable it passes, or assigned on its template object, is possibly defined in every template no known render
   assigns it in, with the tip `It is assigned when X::show() renders a template whose path is not known.`
   (`RendererVariables::withWritesAnywhere()`, a possibly defined variable's type being `mixed`), unless its own renders

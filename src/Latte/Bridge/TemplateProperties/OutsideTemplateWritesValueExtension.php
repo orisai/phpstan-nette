@@ -6,6 +6,8 @@ use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
 use OriPhpstan\Nette\Support\SentText;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use function array_intersect_key;
+use function array_keys;
+use function array_map;
 use function serialize;
 use function sha1;
 use function strlen;
@@ -67,9 +69,9 @@ final class OutsideTemplateWritesValueExtension implements ResultCacheValueExten
 
 		$customs = [];
 		foreach ($this->writes->customsAnywhere() as $type => $names) {
-			foreach ($names as $name => $reason) {
-				if ($this->neighbourhood->mentions($relativePath, (string) $name)) {
-					$customs[$type][$name] = $reason;
+			foreach (array_map('strval', array_keys($names)) as $name) {
+				if ($this->neighbourhood->mentions($relativePath, $name)) {
+					$customs[$type][$name] = $names[$name];
 				}
 			}
 		}

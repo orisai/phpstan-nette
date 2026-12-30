@@ -192,8 +192,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   `setItemsDetail()` returns (`getItemsDetail()`). A template locator for a modelled call adds a render of its own —
   `DatagridModel`, `TemplateEffects::recordBindings()`, `RenderFactsAssembler::withBindings()`,
   `TemplateEdgeIndex::bindingEdges()`.
-- **A pattern matching more than 64 templates links none and says nothing** — its render is neither reported nor open —
-  `RenderFactsAssembler::withRenderTargets()`, `openRenders()`.
 - **A class whose only engine render or `createTemplate()` call is inherited is no renderer** — the qualification reads
   the calls of the class's own file, so a subclass naming the file for `abstract class Base { show() { $engine->
   renderToString($this->file()) } }` links nothing and its template is an orphan; the base class reports the render —

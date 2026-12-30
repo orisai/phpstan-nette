@@ -152,7 +152,8 @@ public function actionDetail(int $id): void
   write through a value of no known class makes its variable possibly defined in every template.
 - A class rendering through a Latte engine of its own (a mailer, a PDF builder) is a renderer too: its render's
   parameters are the variables, the engine's filters count. A partly literal file path (`__DIR__ . '/pdf/' . $type .
-  '.latte'`) links every existing template it matches (up to 64) as possibly rendered.
+  '.latte'`) links every existing template it matches as possibly rendered; one matching more than 64 links none and is
+  a render of an unknown file (below).
 - A render of a file the analysis cannot read (`renderToString($this->file, ['x' => 1])`) is
   `orisai.nette.latte.fileDiscoveryOpaque`. It links no template; `$x` is possibly defined in every template whose
   known renders do not assign it, and a filter, function or tag it registers is possibly unknown where they do not

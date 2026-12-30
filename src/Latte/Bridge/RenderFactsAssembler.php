@@ -122,6 +122,9 @@ final class RenderFactsAssembler
 
 	private FileReplacement $replacement;
 
+	/** @var array<string, true> the patterns of the last class matching more templates than it links */
+	private array $widePatterns = [];
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
@@ -430,7 +433,7 @@ final class RenderFactsAssembler
 
 		$discovery = $this->withRenderTargets($discovery, $presenter);
 		if (!$this->leavesItsRendersToSubclasses($classReflection)) {
-			$discovery = self::withOpenRenders($discovery, $renderContexts);
+			$discovery = self::withOpenRenders($discovery, $renderContexts, $this->widePatterns);
 		}
 
 		$discovery = $this->withBindings($this->withLocated($discovery, $classReflection->getName()))
@@ -522,6 +525,7 @@ final class RenderFactsAssembler
 				self::withOpenRenders(
 					$this->withRenderTargets(new DiscoveryFact([], [], [], []), false),
 					$renderContexts,
+					$this->widePatterns,
 				),
 				$name,
 			)),
@@ -582,6 +586,7 @@ final class RenderFactsAssembler
 	 */
 	private function withRenderTargets(DiscoveryFact $discovery, bool $presenter): DiscoveryFact
 	{
+		$this->widePatterns = [];
 		$added = [];
 		$probes = [];
 		$buckets = $discovery->getViewCandidates();
@@ -623,6 +628,8 @@ final class RenderFactsAssembler
 			}
 
 			if (count($matched) > self::MAX_PATTERN_FILES) {
+				$this->widePatterns[$this->discoveryResolver->relativize($target['path'])] = true;
+
 				continue;
 			}
 
@@ -648,28 +655,62 @@ final class RenderFactsAssembler
 	}
 
 	/**
-	 * Adds the renders of a file no path names whose callers are not all known. A template object's is one only where
-	 * the discovery has an opaque: without one its convention or the files set on its paths name the file.
+	 * Adds the renders of a file no path names whose callers are not all known, and those of a pattern matching too many
+	 * files.
 	 *
 	 * @param list<RenderContextFact> $contexts
+	 * @param array<string, true> $widePatterns
 	 */
-	private static function withOpenRenders(DiscoveryFact $discovery, array $contexts): DiscoveryFact
+	private static function withOpenRenders(
+		DiscoveryFact $discovery,
+		array $contexts,
+		array $widePatterns
+	): DiscoveryFact
 	{
 		$renders = [];
 		foreach ($contexts as $context) {
+			$pattern = null;
+			foreach ($context->getAlternatives() as $alternative) {
+				if (
+					$alternative['kind'] === TemplatePathResolver::PATTERN
+					&& isset($widePatterns[$alternative['path']])
+				) {
+					$pattern = $alternative['path'];
+				}
+			}
+
 			if (
-				!RenderContextSelection::rendersAnyFile($context)
-				|| $context->getCallers() !== null
-				|| (!$context->isEngine() && $discovery->getOpaques() === [])
+				$pattern === null
+				&& (
+					!RenderContextSelection::rendersAnyFile($context)
+					|| $context->getCallers() !== null
+					|| (!$context->isEngine() && $discovery->getOpaques() === [])
+				)
 			) {
 				continue;
 			}
 
+			$reason = $context->isEngine() ? self::ENGINE_FILE_REASON : null;
+			if ($pattern !== null) {
+				$reason = sprintf(
+					"the path '%s' matches more than %d templates, so none of them is known to be rendered",
+					$pattern,
+					self::MAX_PATTERN_FILES,
+				);
+			}
+
 			$site = $context->isEngine() ? $context->getSite() : null;
 			$render = [
-				'by' => $context->getLabel() . ' renders a template whose path is not known',
+				'by' => $pattern === null
+					? $context->getLabel() . ' renders a template whose path is not known'
+					: sprintf(
+						"%s renders one of the more than %d templates '%s' matches",
+						$context->getLabel(),
+						self::MAX_PATTERN_FILES,
+						$pattern,
+					),
 				'variables' => array_keys($context->getVariables()),
-				'reason' => $context->isEngine() ? self::ENGINE_FILE_REASON : null,
+				'reason' => $reason,
 				'file' => $site['file'] ?? null,
 				'line' => $site['line'] ?? null,
 			];
