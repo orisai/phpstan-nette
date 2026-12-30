@@ -234,6 +234,13 @@ universe hashes that key the stores, and the edge index's hydration. On the benc
 spawned workers read would save the hashing only. Forked workers each build the edge index once, read from the store
 one of them folds (0.6 s, the others wait on its lock).
 
+On a large application with 16 spawned workers the digests keying the stores take 4 s of CPU, 0.5 % of a first run:
+constructing the extensions whose files are part of the configuration's salt (1.3 s, which the worker needs anyway),
+the symbols the running PHP lacks stubs for looked up in the analysed files (1.6 s) and the sources of this library and
+the core (1.0 s). Handing the last two over from the main process would save at most 0.3 % of a first run, about 0.15 s
+of each worker's start and of the run after an edit of one file, and the workers would trust a digest they did not
+compute.
+
 ### Dependency recording
 
 `DependencyRecorder` turns what a Forms answer read into the file's result-cache dependencies. PHPStan records a value
@@ -699,6 +706,26 @@ expressions no such read reaches; the others need the full pass too.
 - **What a read reaches is wide**: references, by-reference arguments, what a condition narrows directly or through
   another variable, what differs between merged branches, assertions, names chosen at runtime. A rule missing one gives a
   wrong type, not a slower run, so a finer one needs a comparison with full passes over generated bodies.
+
+What is left is small. The passes run inside themselves are 243 of 955 and 1.8 % of the CPU of such a run, the upper
+bound of asking for fewer types. The forms trace asks them mostly for variables, method calls and property reads, whose
+types need the scope. Bodies asked only for `new` expressions, typed without one, are 0.06 %.
+
+### Members of a cycle computed again
+
+Not built: it saves 0.2 % of a first run of a large application (three interleaved pairs show no difference). The first
+attempt at a cycle computes some members before the cycle is known, and they are computed again once it is
+([forms.md](forms.md#no-answer-depends-on-which-ran-first), "Completing a cycle").
+
+- **Which attempts are right**: one that met no provisional answer, and for which every question it asked, the frames
+  beneath it that are no questions included, was cut exactly where it is one of the member's cycle as finally known.
+  Kept so, no attempt differed from the member computed alone, over all graphs of three questions and a sample of
+  graphs of four, asked in every order.
+- **Why it saves little**: only the member closing the cycle meets the condition. The members above it asked the next
+  one before the cycle was known, got its value where the answer has a cut, and have to be computed again. Of 59
+  members computed to complete a cycle 33 were spared, a third of the time of all 59, which is 0.7 % of the run.
+- **The first attempt itself** can only be spared by knowing the cycle before asking. Leaving it as soon as the cycle
+  closes would throw through PHPStan's walk of a body.
 
 ## Profiling with php-spx
 
