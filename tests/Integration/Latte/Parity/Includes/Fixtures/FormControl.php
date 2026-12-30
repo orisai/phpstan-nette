@@ -10,6 +10,7 @@ final class FormControl extends Control
 	protected function createComponentEdit(): DetachedForm
 	{
 		$form = new DetachedForm();
+		$form->setAction('/');
 		$form->addText('name');
 		$form->addContainer('address')->addText('street');
 
@@ -19,6 +20,7 @@ final class FormControl extends Control
 	protected function createComponentOther(): DetachedForm
 	{
 		$form = new DetachedForm();
+		$form->setAction('/');
 		$form->addText('title');
 
 		return $form;

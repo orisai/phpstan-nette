@@ -10,6 +10,7 @@ use Nette\Bridges\ApplicationLatte\UIExtension;
 use Nette\Bridges\FormsLatte\FormsExtension;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use Tests\OriPhpstan\Nette\Toolkit\UnderPresenter;
 
 /**
  * nette/forms 3.3: {form scope x} inside a form renders the enclosing form's container x, as the form sites read it.
@@ -22,17 +23,18 @@ final class FormScopeRuntimeParityTest extends BaseTestCase
 	public function testANestedFormScopeRendersTheEnclosingFormsContainer(): void
 	{
 		InstalledVersionsGuard::requireNetteLine('nette/forms', '^3.3');
-		$control = new class extends Control {
+		$control = UnderPresenter::attach(new class extends Control {
 
 			protected function createComponentUser(): Form
 			{
 				$form = new Form();
+				$form->setAction('/');
 				$form->addContainer('address')->addText('street');
 
 				return $form;
 			}
 
-		};
+		});
 
 		$engine = new Engine();
 		$engine->setLoader(new StringLoader());

@@ -87,10 +87,10 @@ final class RequestParameterParityTest extends LinkParityTestCase
 	/**
 	 * @requires PHP >= 8.0
 	 */
-	public function testParameterAttributeIsCheckedWhenTheRequestStartsAndRequiredFrom33(): void
+	public function testParameterAttributeIsCheckedWhenTheRequestStartsAndRequiredFrom331(): void
 	{
 		self::assertSame(
-			InstalledVersionsGuard::satisfies('nette/application', '>=3.3')
+			InstalledVersionsGuard::satisfies('nette/application', '>=3.3.1')
 				? BadRequestException::class . ": Missing parameter 'required' required by presenter AttributedRuntime. / "
 				: 'ok / required=uninitialized ; getParameter(required)=null',
 			$this->runAttributed([]),

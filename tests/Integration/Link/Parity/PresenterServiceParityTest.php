@@ -59,10 +59,15 @@ final class PresenterServiceParityTest extends LinkParityTestCase
 	public function testTwoChildServices(): void
 	{
 		$callback = $this->presenterCallback(['a' => ChildPresenter::class, 'b' => ChildPresenter::class]);
-		$multiple = 'Nette\Application\InvalidPresenterException: Multiple services of type ParentPresenter found: a, b.';
+		$expected = 'Nette\Application\InvalidPresenterException: Multiple services of type ParentPresenter found: a, b.';
+		if (InstalledVersionsGuard::satisfies('nette/application', '~3.2.0')) {
+			$expected = 'ok: ParentPresenter';
+		} elseif (InstalledVersionsGuard::satisfies('nette/application', '3.3.0')) {
+			$expected = 'Nette\Application\InvalidPresenterException: No services of type ParentPresenter found.';
+		}
 
 		self::assertSame(
-			InstalledVersionsGuard::satisfies('nette/application', '~3.2.0') ? 'ok: ParentPresenter' : $multiple,
+			$expected,
 			$this->created($callback, ParentPresenter::class),
 		);
 	}

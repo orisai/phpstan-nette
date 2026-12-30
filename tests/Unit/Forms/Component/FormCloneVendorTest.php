@@ -16,6 +16,7 @@ use Nette\UnexpectedValueException;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use Tests\OriPhpstan\Nette\Toolkit\UnderPresenter;
 use Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\CloneTyped\ConstructingFinal;
 use Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\CloneTyped\SkippingConstructor;
 use Throwable;
@@ -182,7 +183,7 @@ final class FormCloneVendorTest extends BaseTestCase
 
 		};
 
-		$control = $create();
+		$control = UnderPresenter::attach($create());
 		// @phpstan-ignore orisai.nette.forms.possiblyCloneNotSupported (the factory has not run, the clone completes)
 		$copy = clone $control;
 		self::assertCount(0, self::children($copy));
@@ -191,7 +192,7 @@ final class FormCloneVendorTest extends BaseTestCase
 		self::assertSame($form, $control->getComponent('form'));
 		self::assertCloneThrows($control);
 
-		$fetched = $create();
+		$fetched = UnderPresenter::attach($create());
 		$fetched->getComponent('form');
 		self::assertCloneThrows($fetched);
 
@@ -272,11 +273,11 @@ final class FormCloneVendorTest extends BaseTestCase
 
 		};
 
-		$checked = $create(new UiForm());
+		$checked = UnderPresenter::attach($create(new UiForm()));
 		self::assertTrue(isset($checked['form']));
 		self::assertCloneThrows($checked);
 
-		$nullable = $create(new UiForm());
+		$nullable = UnderPresenter::attach($create(new UiForm()));
 		self::assertNotNull($nullable->getComponent('form', false));
 		self::assertCloneThrows($nullable);
 
@@ -285,7 +286,7 @@ final class FormCloneVendorTest extends BaseTestCase
 			static fn (Control $c): bool => $c->getComponent('form', false) !== null,
 		] as $guard) {
 			try {
-				$guard($create(null));
+				$guard(UnderPresenter::attach($create(null)));
 				self::fail('The guard completed.');
 			} catch (UnexpectedValueException $e) {
 				self::assertStringContainsString('did not return or create the desired component', $e->getMessage());

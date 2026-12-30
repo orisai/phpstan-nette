@@ -29,7 +29,11 @@ final class ComponentBailoutsDumpTypeTest extends BatchedDumpTypeTestCase
 
 	protected static function skipReason(string $fixture): ?string
 	{
-		if ($fixture === 'CmIteratorChildren.php' || $fixture === 'CmReplicatorReceiverReads.php') {
+		if ($fixture === 'CmIteratorChildren.php') {
+			return InstalledVersionsGuard::unmetReason('nette/forms', '>=3.3.2');
+		}
+
+		if ($fixture === 'CmReplicatorReceiverReads.php') {
 			return InstalledVersionsGuard::skipReason(['componentModel4'])
 				?? InstalledVersionsGuard::unmetReason('nette/forms', '^3.3');
 		}

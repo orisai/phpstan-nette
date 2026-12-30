@@ -23,6 +23,7 @@ use function basename;
 use function dirname;
 use function glob;
 use function in_array;
+use function is_file;
 use function preg_replace;
 
 final class SnapshotTest extends BaseTestCase
@@ -72,9 +73,12 @@ final class SnapshotTest extends BaseTestCase
 		$directory = self::RAW_SNAPSHOT_DIRECTORIES[InstalledVersionsGuard::latteLine()] ?? null;
 		self::assertNotNull($directory);
 		$this->assertSnapshot(
-			dirname(__DIR__, 2) . '/Unit/Latte/Fixtures/__snapshots__/' . $directory . '/' . basename(
-				$lattePath,
-			) . '.php',
+			self::snapshotPath(
+				dirname(__DIR__, 2) . '/Unit/Latte/Fixtures/__snapshots__/',
+				$directory,
+				'raw',
+				basename($lattePath),
+			),
 			self::withoutPatchVersion($result->getPhpSource()),
 		);
 	}
@@ -100,11 +104,27 @@ final class SnapshotTest extends BaseTestCase
 		$directory = self::PROCESSED_SNAPSHOT_DIRECTORIES[InstalledVersionsGuard::latteLine()] ?? null;
 		self::assertNotNull($directory);
 		$this->assertSnapshot(
-			dirname(__DIR__, 2) . '/Unit/Latte/Fixtures/__snapshots__/' . $directory . '/' . basename(
-				$lattePath,
-			) . '.php',
+			self::snapshotPath(
+				dirname(__DIR__, 2) . '/Unit/Latte/Fixtures/__snapshots__/',
+				$directory,
+				'processed',
+				basename($lattePath),
+			),
 			self::withoutPatchVersion($processed),
 		);
+	}
+
+	/** The snapshot of the installed Latte release where it generates other code than the newest of its line. */
+	private static function snapshotPath(
+		string $snapshots,
+		string $lineDirectory,
+		string $kind,
+		string $template
+	): string
+	{
+		$ofRelease = $snapshots . 'latte' . InstalledVersionsGuard::latteRelease() . "/$kind/$template.php";
+
+		return is_file($ofRelease) ? $ofRelease : $snapshots . $lineDirectory . '/' . $template . '.php';
 	}
 
 	/** Latte 3 stamps its exact version into the generated code; a lock bump must not re-snapshot. */
@@ -164,11 +184,11 @@ final class SnapshotTest extends BaseTestCase
 
 		$snapshots = $fixtures . '/__snapshots__/';
 		$this->assertSnapshot(
-			$snapshots . 'raw/scoped-foreach.latte.php',
+			self::snapshotPath($snapshots, 'raw', 'raw', 'scoped-foreach.latte'),
 			self::withoutPatchVersion($result->getPhpSource()),
 		);
 		$this->assertSnapshot(
-			$snapshots . 'processed/scoped-foreach.latte.php',
+			self::snapshotPath($snapshots, 'processed', 'processed', 'scoped-foreach.latte'),
 			self::withoutPatchVersion(
 				PipelineFactory::create()->dump($result, $compiled->getFacts()->getDeclarations()),
 			),

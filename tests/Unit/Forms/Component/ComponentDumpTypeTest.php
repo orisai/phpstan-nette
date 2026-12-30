@@ -34,23 +34,23 @@ final class ComponentDumpTypeTest extends BatchedDumpTypeTestCase
 		}
 
 		if ($fixture === 'MEventFiredFormSecond33.php') {
-			return InstalledVersionsGuard::unmetReason('nette/forms', '^3.3');
+			return InstalledVersionsGuard::unmetReason('nette/forms', '>=3.3.1');
 		}
 
 		if ($fixture === 'MEventFiredFormSecond31.php') {
-			return InstalledVersionsGuard::unmetReason('nette/forms', '<3.3');
+			return InstalledVersionsGuard::unmetReason('nette/forms', '<3.3.1');
 		}
 
 		if ($fixture === 'MEventFiredButtonSecond33.php') {
-			return InstalledVersionsGuard::unmetReason('nette/forms', '^3.3');
+			return InstalledVersionsGuard::unmetReason('nette/forms', '>=3.3.1');
 		}
 
 		if ($fixture === 'MEventFiredButtonSecond31.php') {
-			return InstalledVersionsGuard::unmetReason('nette/forms', '<3.3');
+			return InstalledVersionsGuard::unmetReason('nette/forms', '<3.3.1');
 		}
 
 		if ($fixture === 'HandlerSenderFormSecond33.php') {
-			return InstalledVersionsGuard::unmetReason('nette/forms', '^3.3');
+			return InstalledVersionsGuard::unmetReason('nette/forms', '>=3.3.1');
 		}
 
 		if ($fixture === 'MFormFixedValue332.php') {
@@ -58,7 +58,7 @@ final class ComponentDumpTypeTest extends BatchedDumpTypeTestCase
 		}
 
 		if ($fixture === 'MFormEnumRuleNarrows33.php' || $fixture === 'MFormEnumRuleCaseWithoutValue33.php') {
-			return InstalledVersionsGuard::unmetReason('nette/forms', '^3.3');
+			return InstalledVersionsGuard::unmetReason('nette/forms', '>=3.3.1');
 		}
 
 		if ($fixture === 'MFormUploads31.php') {

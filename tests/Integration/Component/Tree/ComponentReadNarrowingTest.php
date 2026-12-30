@@ -99,7 +99,7 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		// not null where it holds it on every path.
 		'Doubles/Component/ReadTwice/ReadingControl.php:22:460-497' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form|null',
 		'Doubles/Component/ReadTwice/ReadingControl.php:24:528-565' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form|null',
-		'Integration/Component/Tree/ComponentTreeRuntimeParityTest.php:194:6539-6578' => '~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild|null',
+		'Integration/Component/Tree/ComponentTreeRuntimeParityTest.php:195:6854-6893' => '~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild|null',
 		'Integration/Component/Tree/Fixtures/TreeOwner.php:18:367-383' => 'Nette\\ComponentModel\\IComponent -> ~Integration\\Component\\Tree\\Fixtures\\TreeLeaf',
 		'Integration/Component/Tree/Fixtures/TreeOwner.php:59:1250-1262' => 'Nette\\Application\\UI\\Component -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild',
 		'Unit/Component/ClosedProjectExistence/HelperControl.php:18:354-367' => 'mixed~null -> ~Unit\\Component\\ClosedProjectExistence\\LoneControl',
@@ -133,8 +133,8 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/TwoHopResolvesThroughDeclaredClasses.php:83:1564-1598' => 'Nette\\ComponentModel\\IComponent -> HiddenField',
 		'Unit/Forms/Component/Fixtures/DumpTypePhp84/FactoryDeclaredNativeUnion.php:18:480-491' => 'Nette\\Application\\UI\\Form{}|TextInput -> Nette\\Application\\UI\\Form{}',
 		// A factory declaring a nullable return adds the child on some paths only.
-		'Unit/Forms/Component/FormCloneVendorTest.php:280:8686-8723' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form|null',
-		'Unit/Forms/Component/FormCloneVendorTest.php:285:8868-8898' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form|null',
+		'Unit/Forms/Component/FormCloneVendorTest.php:281:8833-8870' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form|null',
+		'Unit/Forms/Component/FormCloneVendorTest.php:286:9015-9045' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form|null',
 		// A factory declaring a form beside another class, its body returning the form alone (the subclass's override is
 		// read strictly in the suite's open project).
 		'Unit/Forms/Inference/Fixtures/ClosedCheckedNames/ClosedOverrideUnion.php:14:323-335' => 'Nette\\Application\\UI\\Form{}|TextInput -> Nette\\Application\\UI\\Form{}',

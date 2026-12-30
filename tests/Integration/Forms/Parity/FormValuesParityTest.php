@@ -129,10 +129,10 @@ final class FormValuesParityTest extends BaseTestCase
 	/**
 	 * @requires PHP >= 8.1
 	 */
-	public function testTheEnumRuleKeepsAValidValueUnconvertedOnForms33(): void
+	public function testTheEnumRuleKeepsAValidValueUnconvertedFromForms331(): void
 	{
-		if (!InstalledVersionsGuard::satisfies('nette/forms', '^3.3')) {
-			self::markTestSkipped('Form::Enum is new in nette/forms 3.3');
+		if (!InstalledVersionsGuard::satisfies('nette/forms', '>=3.3.1')) {
+			self::markTestSkipped('Form::Enum is new in nette/forms 3.3.1');
 		}
 
 		self::assertSame(

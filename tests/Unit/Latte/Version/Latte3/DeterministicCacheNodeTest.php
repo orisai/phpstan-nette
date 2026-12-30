@@ -12,8 +12,10 @@ use Latte\Compiler\Range;
 use Nette\Bridges\CacheLatte\Nodes\CacheNode;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Version\Latte3\DeterministicCacheNode;
+use ReflectionClass;
 use ReflectionProperty;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use function preg_replace;
 use function property_exists;
 use function str_replace;
@@ -36,10 +38,7 @@ final class DeterministicCacheNodeTest extends BaseTestCase
 		if (property_exists(CacheNode::class, 'endLine')) {
 			(new ReflectionProperty(CacheNode::class, 'endLine'))->setValue($vendor, new Position(3, 4));
 		} else {
-			$vendor->tagRanges = [new Range(new Position(2, 5), new Position(2, 12)), new Range(
-				new Position(3, 4),
-				new Position(3, 13),
-			)];
+			$vendor->tagRanges = [self::range(2, 5, 12), self::range(3, 4, 13)];
 		}
 
 		$deterministic = DeterministicCacheNode::of($vendor);
@@ -81,6 +80,16 @@ final class DeterministicCacheNodeTest extends BaseTestCase
 		yield 'nette/caching 3.2' => ['nette-caching-3.2.3.txt', 'VoFdv8w0pGMUdA=='];
 		yield 'nette/caching 3.3' => ['nette-caching-3.3.1.txt', '2NZ9gpJYaqMceA=='];
 		yield 'nette/caching 4.0' => ['nette-caching-4.0.0.txt', '29lReAT7PSYkIw=='];
+	}
+
+	/** Up to Latte 3.1.4 a range is its start and length. */
+	private static function range(int $line, int $column, int $endColumn): Range
+	{
+		$arguments = InstalledVersionsGuard::satisfies('latte/latte', '>=3.1.5')
+			? [new Position($line, $column), new Position($line, $endColumn)]
+			: [$line, $column, 0, $endColumn - $column];
+
+		return (new ReflectionClass(Range::class))->newInstanceArgs($arguments);
 	}
 
 	public function testAShapeWithoutACreateCacheKeyKeepsTheVendorPrint(): void

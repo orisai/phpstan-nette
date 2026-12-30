@@ -15,6 +15,7 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\Latte2\FormsEngine as Latte2FormsEngine;
 use Tests\OriPhpstan\Nette\Toolkit\Latte3\FormsEngine as Latte3FormsEngine;
+use Tests\OriPhpstan\Nette\Toolkit\UnderPresenter;
 use Throwable;
 use function assert;
 use function ob_end_clean;
@@ -174,7 +175,7 @@ final class FormAcrossIncludesParityTest extends BaseTestCase
 
 		});
 
-		$template = $factory->createTemplate(new FormControl());
+		$template = $factory->createTemplate(UnderPresenter::attach(new FormControl()));
 		assert($template instanceof DefaultTemplate);
 
 		$level = ob_get_level();

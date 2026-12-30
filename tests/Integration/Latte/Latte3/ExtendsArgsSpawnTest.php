@@ -5,12 +5,13 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Latte3;
 use Nette\Utils\FileSystem;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function basename;
 use function sort;
 
 /**
- * The args of Latte 3.1's `{extends file, args}` are checked against the parent's include contract.
+ * The args of `{extends file, args}` (Latte 3.1.5) are checked against the parent's include contract.
  *
  * @group latte31
  */
@@ -57,11 +58,21 @@ final class ExtendsArgsSpawnTest extends BaseTestCase
 
 		sort($findings);
 
+		$missing = [
+			"child-none.latte:1 orisai.nette.latte.includeMissingVariable Include target 'src/page.latte' requires variable \$n (int) that is not provided and has no default.",
+			"child-none.latte:1 orisai.nette.latte.includeMissingVariable Include target 'src/page.latte' requires variable \$x (string) that is not provided and has no default.",
+		];
+		if (!InstalledVersionsGuard::satisfies('latte/latte', '>=3.1.5')) {
+			$refused = "orisai.nette.latte.parseError Unexpected ',', expecting end of tag in {extends}";
+			self::assertSame(["child-bad.latte:1 $refused", ...$missing, "child.latte:1 $refused"], $findings);
+
+			return;
+		}
+
 		self::assertSame([
 			"child-bad.latte:1 orisai.nette.latte.includeTypeMismatch Variable \$n provided as string does not match declared type int in 'src/page.latte'.",
 			"child-bad.latte:1 orisai.nette.latte.includeTypeMismatch Variable \$x provided as int does not match declared type string in 'src/page.latte'.",
-			"child-none.latte:1 orisai.nette.latte.includeMissingVariable Include target 'src/page.latte' requires variable \$n (int) that is not provided and has no default.",
-			"child-none.latte:1 orisai.nette.latte.includeMissingVariable Include target 'src/page.latte' requires variable \$x (string) that is not provided and has no default.",
+			...$missing,
 			"child.latte:1 orisai.nette.latte.includeMissingVariable Include target 'src/page.latte' requires variable \$n (int) that is not provided and has no default.",
 		], $findings);
 	}

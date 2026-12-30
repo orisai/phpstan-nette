@@ -11,6 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeDirectFactoryContainer;
 use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeProbeChild;
 use Tests\OriPhpstan\Nette\Integration\Component\Tree\Fixtures\TreeProbeContainer;
+use Tests\OriPhpstan\Nette\Toolkit\UnderPresenter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Throwable;
 use function get_class;
@@ -26,7 +27,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 
 	public function testTheFactoryRunsOnceAndItsComponentIsHeld(): void
 	{
-		$container = new TreeProbeContainer();
+		$container = UnderPresenter::attach(new TreeProbeContainer());
 		$first = $container->getComponent('child');
 		$second = $container['child'];
 
@@ -38,7 +39,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 
 	public function testOffsetExistsRunsTheFactory(): void
 	{
-		$container = new TreeProbeContainer();
+		$container = UnderPresenter::attach(new TreeProbeContainer());
 
 		// @phpstan-ignore orisai.nette.component.constantExistenceCheck
 		self::assertTrue(isset($container['child']));
@@ -47,7 +48,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 
 	public function testAHeldNameRunsNoFactory(): void
 	{
-		$container = new TreeProbeContainer();
+		$container = UnderPresenter::attach(new TreeProbeContainer());
 		$added = new TreeProbeChild();
 		$container->addComponent($added, 'child');
 
@@ -57,7 +58,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 
 	public function testOffsetSetAddsTheComponent(): void
 	{
-		$container = new TreeProbeContainer();
+		$container = UnderPresenter::attach(new TreeProbeContainer());
 		$added = new TreeProbeChild();
 		$container['child'] = $added;
 
@@ -80,7 +81,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 
 	public function testAFactoryReturningNothingThatAddsNothingFails(): void
 	{
-		$container = new TreeProbeContainer();
+		$container = UnderPresenter::attach(new TreeProbeContainer());
 
 		try {
 			$container->getComponent('nothing');
@@ -94,7 +95,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 	/** Without $throw too: a name with a factory is never null, which getComponent('x', false) is typed by. */
 	public function testAFactoryReturningNothingThatAddsNothingFailsWithoutThrowToo(): void
 	{
-		$container = new TreeProbeContainer();
+		$container = UnderPresenter::attach(new TreeProbeContainer());
 
 		try {
 			$container->getComponent('nothing', false);
@@ -106,7 +107,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 
 	public function testRemovingTheChildRunsTheFactoryAgain(): void
 	{
-		$container = new TreeProbeContainer();
+		$container = UnderPresenter::attach(new TreeProbeContainer());
 		$first = $container['child'];
 		$container->removeComponent($first);
 		$second = $container['child'];
@@ -117,7 +118,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 
 	public function testOffsetUnsetRemovesTheChild(): void
 	{
-		$container = new TreeProbeContainer();
+		$container = UnderPresenter::attach(new TreeProbeContainer());
 		$first = $container['child'];
 		unset($container['child']);
 
@@ -129,7 +130,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 	// removed at once, so the next read runs the factory again.
 	public function testUnsettingANameTheContainerDoesNotHoldRunsItsFactoryAndRemovesTheChild(): void
 	{
-		$container = new TreeProbeContainer();
+		$container = UnderPresenter::attach(new TreeProbeContainer());
 		unset($container['child']);
 
 		self::assertSame(['child'], $container->created);
@@ -141,7 +142,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 	// child's monitors see it detached.
 	public function testRemovingOrUnsettingAChildDetachesIt(): void
 	{
-		$container = new TreeProbeContainer();
+		$container = UnderPresenter::attach(new TreeProbeContainer());
 		$removed = $container['child'];
 		$detached = [];
 		$removed->monitor(TreeProbeContainer::class, null, static function () use (&$detached): void {
@@ -190,7 +191,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 	// finds none although PHP's method names ignore case; a digit-only name has none either but can be added.
 	public function testTheFactoryOfANameIsItsUcfirst(): void
 	{
-		$container = new TreeProbeContainer();
+		$container = UnderPresenter::attach(new TreeProbeContainer());
 		self::assertNull($container->getComponent('Child', false));
 		self::assertNull($container->getComponent('0', false));
 		self::assertSame([], $container->created);
@@ -200,14 +201,14 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 		self::assertSame($zero, $container['0']);
 
 		$this->expectException(InvalidArgumentException::class);
-		// @phpstan-ignore orisai.nette.component.noSuchComponent (what the test pins)
+		// @phpstan-ignore orisai.nette.component.possiblyNoSuchComponent (what the test pins)
 		$container->getComponent('Child');
 	}
 
 	/** A joined name reads hop by hop: the first segment runs its factory, the rest is read on the child. */
 	public function testAJoinedNameReadsHopByHop(): void
 	{
-		$container = new TreeProbeContainer();
+		$container = UnderPresenter::attach(new TreeProbeContainer());
 		self::assertNull($container->getComponent('child-missing', false));
 		self::assertSame(['child'], $container->created);
 
@@ -246,7 +247,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 	// runs the factory again and holds another object, and the first one has no parent.
 	public function testADirectCallOfAFactoryAttachesNothing(): void
 	{
-		$container = new TreeDirectFactoryContainer();
+		$container = UnderPresenter::attach(new TreeDirectFactoryContainer());
 		$direct = $container->createDirectly();
 
 		self::assertSame(['child'], $container->created);
@@ -275,7 +276,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 
 	public function testAddingUnderAHeldNameFails(): void
 	{
-		$container = new TreeProbeContainer();
+		$container = UnderPresenter::attach(new TreeProbeContainer());
 		$container->getComponent('child');
 
 		$this->expectException(InvalidStateException::class);

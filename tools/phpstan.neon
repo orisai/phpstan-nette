@@ -43,7 +43,7 @@ parameters:
 		# The nette/caching 4.0 node (tag ranges, Latte 3.1's Range) the test builds; the latte30 profile installs 3.4.
 		-
 			identifiers: [property.notFound, class.notFound]
-			message: '#(CacheNode::\$tagRanges|class Latte\\Compiler\\Range) not found|undefined property .*CacheNode::\$tagRanges#'
+			message: '#(CacheNode::\$tagRanges|[cC]lass Latte\\Compiler\\Range) not found|return type Latte\\Compiler\\Range\.|undefined property .*CacheNode::\$tagRanges#'
 			path: ../tests/Unit/Latte/Version/Latte3/DeterministicCacheNodeTest.php
 			reportUnmatched: false
 		# The Latte 3.1-only features the dedent/migration fixture enables; the latte30 profile analyses it too.

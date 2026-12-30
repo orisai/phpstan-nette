@@ -6,7 +6,9 @@ use Composer\Semver\Semver;
 use LogicException;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use PHPUnit\Framework\Assert;
+use function array_slice;
 use function explode;
+use function implode;
 use function in_array;
 use function is_string;
 use function preg_match;
@@ -63,6 +65,11 @@ final class InstalledVersionsGuard
 		$parts = self::latteVersionParts();
 
 		return $parts[0] === '2' ? '2' : $parts[0] . '.' . ($parts[1] ?? '0');
+	}
+
+	public static function latteRelease(): string
+	{
+		return implode('.', array_slice(self::latteVersionParts(), 0, 3));
 	}
 
 	public static function requireLatteMajor(int $major): void

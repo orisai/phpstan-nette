@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Parity\Includes\Fixtures;
 
 use Nette\Application\UI\Form;
 
-/** A form rendered without a presenter. */
+/** A form rendered without the field of its signal. */
 final class DetachedForm extends Form
 {
 

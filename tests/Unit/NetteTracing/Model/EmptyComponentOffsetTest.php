@@ -6,6 +6,7 @@ use Nette\Application\UI\Control;
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Form;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\UnderPresenter;
 
 /**
  * empty() of a child runs offsetExists() (which runs the factory), then offsetGet() where the child exists: false for
@@ -33,7 +34,7 @@ final class EmptyComponentOffsetTest extends BaseTestCase
 			}
 
 		};
-		self::assertSame([false, true], self::emptiness($control, 'grid', 'nope'));
+		self::assertSame([false, true], self::emptiness(UnderPresenter::attach($control), 'grid', 'nope'));
 	}
 
 	/**
