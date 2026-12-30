@@ -746,7 +746,9 @@ final class DeclarationInjector
 
 		// An include of a block may give the name a value of another type.
 		foreach (BlockEntryScopes::argumentsIn($class->stmts) as $name) {
-			$types[$name] = null;
+			if (array_key_exists($name, $types)) {
+				$types[$name] = null;
+			}
 		}
 
 		foreach ($declaredParams as [$name, $type]) {
@@ -773,7 +775,8 @@ final class DeclarationInjector
 		$assigned = $entry['certain'] + $entry['maybe'];
 		foreach ($blockParams as [$name, $type]) {
 			$passed[$name] = true;
-			$isAssigned = isset($assigned[$name]) || isset($this->headVariables[$name]);
+			$isAssigned = isset($this->headVariables[$name])
+				|| (isset($assigned[$name]) && array_key_exists($name, $types));
 			$params[] = [$name, $isAssigned ? $types[$name] ?? 'mixed' : $type];
 			if (isset($entry['certain'][$name])) {
 				$this->entryVariables[$name] = true;

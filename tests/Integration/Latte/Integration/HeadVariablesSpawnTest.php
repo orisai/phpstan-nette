@@ -143,6 +143,28 @@ final class HeadVariablesSpawnTest extends BaseTestCase
 		self::assertSame([], $this->analyse());
 	}
 
+	public function testAnArgumentOfAnIncludeLeavesAVariableOfTheRenderItsType(): void
+	{
+		$this->project->write(
+			'src/page.latte',
+			"{include 'child.latte', count: 1, name: 'a'}\n",
+		);
+		$this->project->write(
+			'src/child.latte',
+			"{include b, count => \$count}\n{include #\$name, name => 'b'}\n"
+			. "{define b}{=strlen(\$count)}{=abs(\$name)}{/define}\n",
+		);
+
+		self::assertSame(
+			[
+				'child.latte:2 orisai.nette.latte.dynamicInclude Include target cannot be determined statically.',
+				'child.latte:3 argument.type Parameter #1 $num of function abs expects float|int, string given.',
+				'child.latte:3 argument.type Parameter #1 $string of function strlen expects string, int given.',
+			],
+			$this->analyse(),
+		);
+	}
+
 	public function testALayoutRendersTheBlockWithoutTheLaterVariables(): void
 	{
 		$this->project->write(
