@@ -67,9 +67,10 @@ OrderPresenter    $this['order']['items']['form']       orisai.nette.component.o
 - Getting a component from a method of another one is free, and it stays a part of that one:
   `$this['order']->getForm()->addText('x')` is `outsideAdd`.
 - A function or method the component is handed to acts for the code calling it: the finding is at the call.
-- A closure acts for the class it is written in, one of `Closure::bind()` for the class it is bound to. A component calling
-  a callable it was given, or firing its event, with its own form does not know what is done to it: allow it to the
-  `parent` by a tag, or hand over something else.
+- A closure acts for the class it is written in, whoever runs it. One bound by `Closure::bind()` or `call()` acts for the
+  class of the object it is bound to, as its `$this` is that object; `bindTo()` is not seen.
+- A component calling a callable it was given, or firing its event, with its own form does not know what is done to it:
+  allow it to the `parent` by a tag, or hand over something else.
 - What a closure, or a method the class uses as a callable (`[$this, 'process']`, `$this->process(...)`), takes as a
   parameter is judged by its class: `function (OrderControl $order) { $order['form']->addText('x'); }` is `outsideAdd`.
 - An event handler is free to work with the object the event belongs to. It is known by where it is registered, not by

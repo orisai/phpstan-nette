@@ -498,9 +498,11 @@ reads the [outside adds](#outside-adds) decide.
   any class. A position keeps such a class (`Positions::held()`), as a check may narrow it to a scope. `Nette\*` classes
   declare no public interface of a scope, so `addText()` on an `OrderForm` is judged while a method of a first-party
   class or a trait of it is free. Events of Nette's components that are no forms (`onAnchor`, `onRender`) are free.
-- **Nette's classes are recognised by their namespace, not tagged in a stub.** phpstan-nette stubs most of them, and PHPStan
-  keeps one declaration of a class: a class one stub file declares without a docblock has none, whatever another file
-  says; a later file drops the members the earlier one describes; and both are reported as declared multiple times.
+- **Nette's classes are recognised by their namespace, not tagged in a stub.** PHPStan does not
+  merge two stubs of a class: `Form`, which phpstan-nette stubs without a docblock, has none in either order of the files,
+  and of `Nette\Forms\Container` the later stub wins whole, so a tag there costs the types of `$onSuccess`, `$onValidate`
+  and `getComponents()`. Stubs outside of `vendor` are reported as declared multiple times, those of packages clash
+  silently.
 - **A tag on a class of Nette is reported and allows nothing** (`ComponentScopes::writtenLinesOf()`): its lines would be
   inherited by every component of the project.
 - **The position is read from the expression, not looked up** (`Positions`): the scope a component is in, the actor

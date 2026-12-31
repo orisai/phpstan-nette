@@ -214,6 +214,23 @@ abstract class OutsideActionCase extends RuleTestCase
 		$this->analyseClass('CallablePresenter', $expected);
 	}
 
+	public function testABoundClosureActsForTheClassItIsBoundTo(): void
+	{
+		$errors = [];
+		foreach ([14, 17] as $line) {
+			$errors[] = [
+				self::NS . "OrderControl calls setDefaults() on 'form' of " . self::NS
+					. 'ItemsControl, which does not allow it.',
+				$line,
+				'Add a method to ' . self::NS
+					. 'ItemsControl, or allow it there by @orisai-nette-component-scope parent write form.'
+					. AccessWording::SETTING,
+			];
+		}
+
+		$this->analyse([self::file('BindingPresenter')], $errors);
+	}
+
 	public function testAComponentACallableTakesIsJudgedByItsClass(): void
 	{
 		$handled = 'handles %s of %%s';
