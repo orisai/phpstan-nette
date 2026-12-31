@@ -171,6 +171,9 @@ factory's (*The template factory's variables*); every other variable is undefine
   narrows `$x` to `T`. A variable the head assigns unconditionally is defined in every block, as Latte hands the blocks
   the head's variables (Latte 3's `prepare()`, Latte 2's main() up to its extends guard), typed as the layout edge types
   it: the declared type, else the literal's kind (`DeclarationInjector::withHeadVariables()`, `HeadVariablesSpawnTest`).
+  Latte runs no head for `{import}` and `{include block from file}`, on any line: in a block a template reaching the
+  file so renders, and in those it renders in turn, the variable is possibly undefined unless that template gives it
+  (`DeclarationInjector::renderedWithoutHead()`). Possibly only, as the file may be rendered itself as well.
   A variable assigned after the head is defined in a block placed later, as Latte hands `renderBlock()` the
   `get_defined_vars()` of the place: `BlockEntryScopes` walks the compiled main() and the blocks it renders, a variable
   every place of the block has is its parameter, one some places have (or assigned on some ways only) is possibly

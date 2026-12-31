@@ -142,9 +142,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Latte
 
-- **A head variable of an imported template is defined in its blocks** — `{import 'i.latte'}` of `{var $m = 1}{define
-  k}{$m}{/define}` renders `k` without `$m`, as Latte does not hand it the import's head, and nothing is reported —
-  `DeclarationInjector::withHeadVariables()`, `TemplateEdgeIndex::incomingEdges()`.
 - **A layout above a template declaring `{parameters}` joins its renderers' variables** — the edge gives it only the
   parameters and the head's locals, but `RendererVariables` still reaches it through the template's renderers, so a
   layout reading a renderer's variable misses the finding (latte.md, known limitations) — drop the renderers' layer

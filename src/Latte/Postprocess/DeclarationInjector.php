@@ -98,6 +98,9 @@ final class DeclarationInjector
 
 	private const THIS = 'this';
 
+	private const HEAD_NOT_RUN = 'the head of the template assigns it, which Latte does not run for a template importing it or'
+		. ' including its block';
+
 	/**
 	 * Template methods renamed so that no generated class overrides the parent's own.
 	 */
@@ -131,6 +134,9 @@ final class DeclarationInjector
 
 	/** @var array{maybe: array<string, string>, late: array<string, string>, open: string|null} */
 	private array $blockPathVariables = ['maybe' => [], 'late' => [], 'open' => null];
+
+	/** @var array<string, string> why a block rendered without the head may lack each variable only the head surely gives */
+	private array $headOnly = [];
 
 	public function __construct(
 		Parser $phpParser,
@@ -209,19 +215,26 @@ final class DeclarationInjector
 		}
 
 		$head ??= $this->latte2Head($class);
-		$scope = $this->blockScope($context, $headerParams, $parameterNames, $head, $declarations, $relativePath);
+		$scope = [
+			...$this->blockScope($context, $headerParams, $parameterNames, $head, $declarations, $relativePath),
+			$this->headOnly,
+		];
 		$blockScopes = [];
 		foreach ($blockContexts as $blockName => $blockContext) {
-			$blockScopes[BlockMethodName::of($blockName)] = $this->blockScope(
-				$blockContext,
-				$headerParams,
-				$parameterNames,
-				$head,
-				$declarations,
-				$relativePath,
-			);
+			$blockScopes[BlockMethodName::of($blockName)] = [
+				...$this->blockScope(
+					$blockContext,
+					$headerParams,
+					$parameterNames,
+					$head,
+					$declarations,
+					$relativePath,
+				),
+				$this->headOnly,
+			];
 		}
 
+		$headless = $this->headVariables === [] ? [] : $this->renderedWithoutHead($class, $relativePath);
 		$defineMethodMap = $this->buildDefineMethodMap($declarations->getDefineParams());
 		$entries = $this->blockEntries($class, $defineMethodMap, $relativePath);
 		foreach ($class->getMethods() as $method) {
@@ -248,7 +261,11 @@ final class DeclarationInjector
 			$methodName = $stmt->name->toString();
 			$ownParams = $defineMethodMap[$methodName] ?? [];
 			$blockName = $blockNameMap[$methodName] ?? null;
-			[$blockParams, $this->blockPathVariables] = $blockScopes[$methodName] ?? $scope;
+			[$blockParams, $this->blockPathVariables, $headOnly] = $blockScopes[$methodName] ?? $scope;
+			if (isset($headless[$methodName])) {
+				$this->blockPathVariables['maybe'] += $headOnly;
+			}
+
 			$blockParams = $this->withEntryVariables(
 				$blockParams,
 				$entries[$methodName],
@@ -609,12 +626,15 @@ final class DeclarationInjector
 		}
 
 		$this->headVariables = [];
+		$this->headOnly = [];
 		if ($assigned === []) {
 			return $blockParams;
 		}
 
 		$params = [];
+		$given = [];
 		foreach ($blockParams as $param) {
+			$given[$param[0]] = true;
 			if (!isset($assigned[$param[0]])) {
 				$params[] = $param;
 			}
@@ -623,6 +643,11 @@ final class DeclarationInjector
 		foreach ($assigned as $name => $type) {
 			$this->headVariables[$name] = true;
 			$params[] = [$name, $type];
+			$reason = isset($given[$name]) ? $this->blockPathVariables['maybe'][$name] ?? null : self::HEAD_NOT_RUN;
+			if ($reason !== null) {
+				$this->headOnly[$name] = $reason;
+			}
+
 			unset($this->blockPathVariables['maybe'][$name], $this->blockPathVariables['late'][$name]);
 		}
 
@@ -675,26 +700,60 @@ final class DeclarationInjector
 			}
 		}
 
-		foreach ($this->edgeIndex->incomingEdges($relativePath) as $edge) {
-			$site = $edge['site'];
-			if ($site->getBlock() !== null) {
-				$elsewhere[] = BlockMethodName::of($site->getBlock());
-			} elseif ($site->getTag() === 'import') {
-				foreach ($this->edgeIndex->outgoingSites($edge['includer']) as $rendered) {
-					if ($rendered->getKind() === IncludeTarget::KIND_STATIC_BLOCK) {
-						$elsewhere[] = BlockMethodName::of($rendered->getRawTarget());
-					}
-				}
-			}
-		}
-
 		return BlockEntryScopes::of(
 			$class,
 			$this->findMethod($class, 'main')->stmts ?? [],
 			$ownParams,
 			$isMainRun,
-			$elsewhere,
+			[...$elsewhere, ...$this->renderedByOthers($relativePath)],
 		);
+	}
+
+	/**
+	 * The methods of the blocks a template importing the file, or including one of its blocks, renders.
+	 *
+	 * @return list<string>
+	 */
+	private function renderedByOthers(string $relativePath): array
+	{
+		$methods = [];
+		foreach ($this->edgeIndex->incomingEdges($relativePath) as $edge) {
+			$site = $edge['site'];
+			if ($site->getBlock() !== null) {
+				$methods[] = BlockMethodName::of($site->getBlock());
+			} elseif ($site->getTag() === 'import') {
+				foreach ($this->edgeIndex->outgoingSites($edge['includer']) as $rendered) {
+					if ($rendered->getKind() === IncludeTarget::KIND_STATIC_BLOCK) {
+						$methods[] = BlockMethodName::of($rendered->getRawTarget());
+					}
+				}
+			}
+		}
+
+		return $methods;
+	}
+
+	/**
+	 * The blocks another template renders, with those they render in turn: Latte runs no head for them.
+	 *
+	 * @return array<string, true> by the method
+	 */
+	private function renderedWithoutHead(Class_ $class, string $relativePath): array
+	{
+		$found = [];
+		$queue = $this->renderedByOthers($relativePath);
+		while ($queue !== []) {
+			$name = array_pop($queue);
+			$method = isset($found[$name]) ? null : $this->findMethod($class, $name);
+			if ($method === null) {
+				continue;
+			}
+
+			$found[$name] = true;
+			$queue = [...$queue, ...BlockEntryScopes::renderedIn($method->stmts ?? [])];
+		}
+
+		return $found;
 	}
 
 	/**

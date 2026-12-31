@@ -15,6 +15,9 @@ final class HeadVariablesSpawnTest extends BaseTestCase
 
 	private const SOME_WAYS = 'The template assigns it on some ways to the block only.';
 
+	private const NO_HEAD = 'The head of the template assigns it, which Latte does not run for a template importing it or'
+		. ' including its block.';
+
 	private ScratchProject $project;
 
 	protected function setUp(): void
@@ -186,6 +189,45 @@ final class HeadVariablesSpawnTest extends BaseTestCase
 
 		self::assertSame(
 			['page.latte:2 variable.undefined Variable $x might not be defined. | ' . self::SOME_WAYS],
+			$this->analyse(),
+		);
+	}
+
+	public function testABlockOfAnImportedTemplateGetsNoHead(): void
+	{
+		$this->project->write(
+			'src/blocks.latte',
+			"{var \$m = 1}\n{define used}{\$m}{include inner}{/define}\n{define inner}{\$m}{/define}\n"
+			. "{define unused}{\$m}{/define}\n{define own}{var \$m = 2}{\$m}{/define}\n{define given, int \$m}{\$m}{/define}\n",
+		);
+		$this->project->write(
+			'src/page.latte',
+			"{import 'blocks.latte'}\n{include used}{include own}{include given, 1}\n",
+		);
+
+		self::assertSame(
+			[
+				'blocks.latte:2 variable.undefined Variable $m might not be defined. | ' . self::NO_HEAD,
+				'blocks.latte:3 variable.undefined Variable $m might not be defined. | ' . self::NO_HEAD,
+			],
+			$this->analyse(),
+		);
+	}
+
+	public function testABlockIncludedFromItsFileGetsTheVariablesOfTheIncludingTemplate(): void
+	{
+		$this->project->write(
+			'src/blocks.latte',
+			"{var \$m = 1}\n{define k}{\$m}{/define}\n{define l}{\$m}{/define}\n",
+		);
+		$this->project->write(
+			'src/page.latte',
+			"{varType int \$m}\n{include k from 'blocks.latte'}\n",
+		);
+		$this->project->write('src/other.latte', "{include l from 'blocks.latte'}\n");
+
+		self::assertSame(
+			['blocks.latte:3 variable.undefined Variable $m might not be defined. | ' . self::NO_HEAD],
 			$this->analyse(),
 		);
 	}
