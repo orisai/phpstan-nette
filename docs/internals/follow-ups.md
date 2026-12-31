@@ -226,9 +226,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   `getParameters()`, `getRequest()`, a `match`, `switch` or ternary, or in another method — let the trace say which
   conditions it evaluated, so a read in any method it entered counts; the conditions on a local need it to keep what a
   local holds, which it keeps of objects and array literals only; start at `ActionParameter::decidedReads()`.
-- **A written action parameter** — `NetteModel` decides a condition on `$this->params['action']` or
-  `getParameter('action')` as the entry action also after the presenter wrote `$this->params`, so a render context of a
-  path may be left out — forget `NetteModel::VAR_REQUEST_ACTION` at such a write; needs a hook on property writes.
 - **An index of the parameters the project reads** — an undeclared named argument is only `possiblyUndefinedParameter`,
   as a read of an object the target never passes and a subclass's override of a followed callee are not seen — gather
   literal `getParameter()` and `getParameters()['x']` reads on receivers that may be the target, templates and

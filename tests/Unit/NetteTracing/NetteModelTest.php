@@ -85,6 +85,40 @@ final class NetteModelTest extends BaseTestCase
 		self::assertSame($expected, (new NetteModel())->condition(self::expression($condition), $state));
 	}
 
+	/**
+	 * @return iterable<string, array{string, bool|null}>
+	 */
+	public static function provideParameterWrites(): iterable
+	{
+		yield 'the action' => ["\$this->params['action'] = 'detail';", null];
+		yield 'the action by its constant' => ['$this->params[self::ActionKey] = $x;', null];
+		yield 'an unknown key' => ['$this->params[$key] = 1;', null];
+		yield 'all of them' => ['$this->params = $x;', null];
+		yield 'joined' => ['$this->params += $x;', null];
+		yield 'by reference' => ['$this->params = &$x;', null];
+		yield 'in another assignment' => ['$y = $this->params = $x;', null];
+		yield 'removed' => ["unset(\$x, \$this->params['action']);", null];
+		yield 'another key' => ["\$this->params['id'] = 1;", true];
+		yield 'below another key' => ["\$this->params['id']['action'] = 1;", true];
+		yield 'another object' => ["\$other->params['action'] = 'detail';", true];
+		yield 'another property' => ['$this->values = $x;', true];
+		yield 'a call' => ['$this->params($x);', true];
+		yield 'no expression' => ['return;', true];
+	}
+
+	/**
+	 * @dataProvider provideParameterWrites
+	 */
+	public function testAWriteOfTheParametersLeavesTheActionParameterUnknown(string $code, ?bool $expected): void
+	{
+		$stmts = (new ParserFactory())->createForNewestSupportedVersion()->parse('<?php ' . $code) ?? [];
+
+		self::assertSame($expected, (new NetteModel())->condition(
+			self::expression("\$this->getParameter('action') === 'list'"),
+			NetteModel::afterStatement($stmts[0], self::state()),
+		));
+	}
+
 	public function testTheActionParameterIsNotKnownOutsideALifecycle(): void
 	{
 		$condition = self::expression("\$this->getParameter('action') === 'list'");

@@ -595,7 +595,7 @@ final class AttachmentTraceHooks implements
 	private function ended(Leaf $leaf, array $completed, Frame $frame, PathState $state): PathState
 	{
 		$stmt = $leaf->getStmt();
-		$state = $this->tree->stored($stmt, $frame, $state, $this);
+		$state = $this->tree->stored($stmt, $frame, NetteModel::afterStatement($stmt, $state), $this);
 		$domain = self::domain($state);
 		$activation = $frame->activation();
 		$mentions = $this->mentions($stmt);

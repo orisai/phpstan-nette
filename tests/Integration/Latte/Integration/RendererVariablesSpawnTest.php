@@ -155,6 +155,48 @@ LATTE);
 		);
 	}
 
+	public function testAWrittenActionParameterDecidesNoPath(): void
+	{
+		$this->project->write('src/ArticlePresenter.php', self::presenter('ArticlePresenter', <<<'PHP'
+	public function beforeRender(): void
+	{
+		if ($this->getParameter('action') === 'detail') {
+			$this->template->before = 1;
+		}
+
+		$this->params['id'] = 1;
+		if ($this->getParameter('action') === 'detail') {
+			$this->template->other = 1;
+		}
+
+		$this->replace();
+		if ($this->getParameter('action') === 'detail') {
+			$this->template->after = 1;
+		}
+	}
+
+	public function renderDefault(): void
+	{
+	}
+
+	private function replace(): void
+	{
+		$this->params['action'] = 'detail';
+	}
+PHP));
+		$this->project->write('src/templates/Article/default.latte', "{\$before}\n{\$other}\n{\$after}\n");
+
+		self::assertSame(
+			[
+				'templates/Article/default.latte:1 variable.undefined Undefined variable: $before',
+				'templates/Article/default.latte:2 variable.undefined Undefined variable: $other',
+				'templates/Article/default.latte:3 variable.undefined Variable $after might not be defined. | '
+					. "Action 'default' of ArticlePresenter assigns it only conditionally in ArticlePresenter::beforeRender().",
+			],
+			$this->analyse(),
+		);
+	}
+
 	public function testReadsOfOneVariableOnOneLineReportOnce(): void
 	{
 		$this->project->write('src/RowControl.php', <<<'PHP'

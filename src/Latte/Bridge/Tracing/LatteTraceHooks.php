@@ -201,6 +201,7 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 	 */
 	private function statement(Stmt $stmt, bool $split, Frame $frame, PathState $state): PathState
 	{
+		$state = NetteModel::afterStatement($stmt, $state);
 		$node = $frame->getNode();
 		if ($node instanceof ClassMethod && !$frame->isForeign() && !$frame->isFree()) {
 			$this->bodies[spl_object_id($node)] ??= [$node, $frame->getLexicalClass(), $frame->getFile()];

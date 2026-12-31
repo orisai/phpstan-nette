@@ -137,7 +137,9 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 	 */
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
 	{
-		return $this->tree->stored($stmt, $frame, TemplateObject::held($state), $this, $this->keptProperties);
+		$state = NetteModel::afterStatement($stmt, TemplateObject::held($state));
+
+		return $this->tree->stored($stmt, $frame, $state, $this, $this->keptProperties);
 	}
 
 	public function skipsCall(ReflectionMethod $target, Frame $frame): bool

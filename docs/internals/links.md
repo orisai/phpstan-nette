@@ -103,7 +103,9 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
 - The trace knows the action from `$this->action` and `getAction()`, the view from `$this->view` and `getView()`, and
   the `action` parameter of `$this` (`getParameter()`, an offset of `getParameters()` or `$this->params`) as the entry
   action once `run()` has set it, or no value where the entry action is `default`; a comparison it may equal loosely
-  (numeric names, `''` or `'0'` with no value) is not decided. `NetteModel` decides these conditions.
+  (numeric names, `''` or `'0'` with no value) is not decided. `NetteModel` decides these conditions. A statement
+  writing `$this->params`, its `action` or a key not spelled leaves the parameter unknown from there on
+  (`NetteModel::afterStatement()`, called by every set of trace hooks).
   `ActionParameter::decidedReads()` names the reads that leave the answer known: those in `if` and `elseif` conditions
   of `checkRequirements()`, `startup()` and `beforeRender()`, outside of closures. The trace may never enter a closure
   or another method (a callback, a dynamic call), whose response it then misses. A test keeps the two in step, as the

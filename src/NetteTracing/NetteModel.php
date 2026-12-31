@@ -24,6 +24,9 @@ use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\BinaryOp\BooleanOr;
 use PhpParser\Node\Expr\BinaryOp\Equal;
@@ -44,6 +47,9 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\Unset_;
 use PHPStan\Reflection\ClassReflection;
 use ReflectionMethod;
 use function in_array;
@@ -419,6 +425,47 @@ final class NetteModel
 	}
 
 	/**
+	 * The state after a statement: one that may write the `action` parameter of `$this` leaves it unknown.
+	 */
+	public static function afterStatement(Stmt $stmt, PathState $state): PathState
+	{
+		$targets = [];
+		if ($stmt instanceof Expression) {
+			for (
+				$expr = $stmt->expr;
+				$expr instanceof Assign || $expr instanceof AssignOp || $expr instanceof AssignRef;
+				$expr = $expr->expr
+			) {
+				$targets[] = $expr->var;
+			}
+		} elseif ($stmt instanceof Unset_) {
+			$targets = $stmt->vars;
+		}
+
+		foreach ($targets as $target) {
+			$key = null;
+			while ($target instanceof ArrayDimFetch) {
+				$key = $target->dim;
+				$target = $target->var;
+			}
+
+			if (self::isParameters($target) && (!$key instanceof String_ || self::isActionKey($key))) {
+				return $state->withVar(self::VAR_REQUEST_ACTION, null);
+			}
+		}
+
+		return $state;
+	}
+
+	private static function isParameters(Expr $expression): bool
+	{
+		return $expression instanceof PropertyFetch
+			&& self::isThis($expression->var)
+			&& $expression->name instanceof Identifier
+			&& $expression->name->toString() === 'params';
+	}
+
+	/**
 	 * Whether an expression reads the `action` parameter of `$this`: `getParameter()`, an offset of `getParameters()`
 	 * or of `$this->params`.
 	 */
@@ -439,13 +486,9 @@ final class NetteModel
 		}
 
 		$parameters = $expression->var;
-		if ($parameters instanceof PropertyFetch) {
-			return self::isThis($parameters->var)
-				&& $parameters->name instanceof Identifier
-				&& $parameters->name->toString() === 'params';
-		}
 
-		return $parameters instanceof MethodCall
+		return self::isParameters($parameters)
+			|| $parameters instanceof MethodCall
 			&& $parameters->name instanceof Identifier
 			&& $parameters->name->toLowerString() === 'getparameters'
 			&& self::isThis($parameters->var);
