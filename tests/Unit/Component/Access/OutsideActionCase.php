@@ -176,6 +176,20 @@ abstract class OutsideActionCase extends RuleTestCase
 		]);
 	}
 
+	public function testAFunctionOfTheNamespaceActsForTheCodeCallingIt(): void
+	{
+		require_once dirname(__DIR__, 3) . '/Doubles/Component/Access/App/filling.php';
+		$this->analyseClass('CallingFunctionPresenter', [
+			[
+				12,
+				"hands 'form' of %s to " . self::NS . 'fillWithNote(), which calls setDefaults() on it, but '
+					. self::NS . 'OrderControl does not allow it.',
+				'OrderControl',
+				'parent write form',
+			],
+		]);
+	}
+
 	public function testAHelperActsForTheCodeHandingTheComponentOver(): void
 	{
 		$form = "hands 'form' of %s to ";

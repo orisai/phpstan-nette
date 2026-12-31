@@ -63,13 +63,19 @@ final class Callees
 		}
 
 		if ($call instanceof FuncCall) {
-			if (!$call->name instanceof Name || !$this->reflectionProvider->hasFunction($call->name, null)) {
+			if (!$call->name instanceof Name) {
 				return null;
 			}
 
-			$function = $this->reflectionProvider->getFunction($call->name, null);
+			foreach ([$call->name->getAttribute('namespacedName'), $call->name] as $name) {
+				if ($name instanceof Name && $this->reflectionProvider->hasFunction($name, null)) {
+					$function = $this->reflectionProvider->getFunction($name, null);
 
-			return new Callee($function->getName(), null, $function->getFileName(), null);
+					return new Callee($function->getName(), null, $function->getFileName(), null);
+				}
+			}
+
+			return null;
 		}
 
 		if ($call instanceof New_) {
