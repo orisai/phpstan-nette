@@ -82,6 +82,16 @@ abstract class OutsideActionCase extends RuleTestCase
 		]);
 	}
 
+	public function testAComponentOfAComputedNameIsOfTheScopeACheckProves(): void
+	{
+		$this->analyseClass('ComputedNamePresenter', [
+			[17, "adds 'form-extra' to %s", 'OrderControl', 'parent add form-extra'],
+			[20, 'adds a component to %s', 'OrderControl', 'parent add'],
+			[28, "adds 'form-extra' to %s", 'TaggedControl', 'parent add form-extra'],
+			[48, "adds 'form-extra' to %s", 'OrderControl', 'parent add form-extra'],
+		]);
+	}
+
 	public function testCodeOfTheClassIsFree(): void
 	{
 		$this->analyseClass('OrderControl', []);

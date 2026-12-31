@@ -303,11 +303,20 @@ final class Positions
 	{
 		$position = $positions !== null && count($positions) === 1 ? $positions[0] : null;
 		$class = $position === null ? null : $position->getScope();
-		if ($position === null || $class === null || $position->getPath() !== []) {
+		if ($position === null || $class === null) {
 			return $positions;
 		}
 
 		$classes = $this->classesOf($variable, $scope);
+		if ($position->getPath() !== []) {
+			if (count($classes) !== 1 || !$this->scopes->isScope($classes[0])) {
+				return $positions;
+			}
+
+			$entered = $position->enter($classes[0], $this->isOfScope($scope, $classes[0]));
+
+			return [$position->isGiven() ? $entered->givenBy($position, $entered->getActor()) : $entered];
+		}
 
 		return count($classes) === 1 && $classes[0]->getName() !== $class->getName() && $classes[0]->is(
 			$class->getName(),

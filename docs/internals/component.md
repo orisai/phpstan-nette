@@ -505,6 +505,8 @@ reads the [outside adds](#outside-adds) decide.
   the code is for it, the path from the scope, and the scopes crossed on the way, each read of which is judged first. A
   variable stands for what the function assigns to it by position in the file (`FileBindings`). A parameter has no
   position: its caller is the actor.
+- **A check names the scope the tree does not** (`Positions::narrowed()`): under a computed name `$c = $this[$name]` is
+  of no known class, and the check of `$c` proving a scope enters it, so what is done inside is an outside action.
 - **A component without a sign of where it is attached is judged by its class** (`Positions::found()`): a value of a
   collection, a list, a reference, `static` or `global`. The code is its parent where its class creates such a child by
   a factory, else anyone. A value known only as a class of Nette may be of any component and is not judged.
