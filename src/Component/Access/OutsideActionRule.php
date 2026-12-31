@@ -39,8 +39,11 @@ use function ucfirst;
 final class OutsideActionRule implements MultipleNodeTypesRule
 {
 
-	private const UNFOLLOWED_TIP = 'Reads of what it adds are judged as if it was not added.'
-		. ' Reach the component under a constant name.';
+	private const UNFOLLOWED_TIP = 'Reads of what it adds are judged as if it was not added.';
+
+	private const REACH_ONE = ' Reach the component under a constant name.';
+
+	private const REACH_EACH = ' Loop over their names written in an array.';
 
 	private bool $enabled;
 
@@ -267,22 +270,38 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 			return null;
 		}
 
-		$isUnnamed = false;
-		foreach ($positions as $position) {
-			$isUnnamed = $isUnnamed || ($position->isFree() && $position->getStart() !== null);
-		}
-
-		if (!$isUnnamed || !$this->mayHoldForms($site->getReceiver(), $scope)) {
+		$start = $this->startOf($positions);
+		if ($start === null || !$this->mayHoldForms($site->getReceiver(), $scope)) {
 			return null;
 		}
 
+		$actor = $this->actor($scope);
+
 		return RuleErrorBuilder::message(sprintf(
-			'%s adds to a component of a name that is not constant, which the analysis does not follow.',
-			$this->actor($scope),
+			$start === Position::UNNAMED
+				? '%s adds to a component of a name that is not constant, which the analysis does not follow.'
+				: '%s adds to each component of %1$s, which the analysis does not follow.',
+			$actor,
 		))
 			->identifier(AccessWording::PREFIX . 'changeNotFollowed')
-			->tip(self::UNFOLLOWED_TIP)
+			->tip(self::UNFOLLOWED_TIP . ($start === Position::UNNAMED ? self::REACH_ONE : self::REACH_EACH))
 			->build();
+	}
+
+	/**
+	 * @param list<Position> $positions
+	 * @return Position::UNNAMED|Position::EACH|null
+	 */
+	private function startOf(array $positions): ?string
+	{
+		$start = null;
+		foreach ($positions as $position) {
+			if ($position->isFree() && $position->getStart() !== null) {
+				$start = $start === Position::UNNAMED ? $start : $position->getStart();
+			}
+		}
+
+		return $start;
 	}
 
 	/**

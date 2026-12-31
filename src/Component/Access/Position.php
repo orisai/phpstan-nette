@@ -19,6 +19,9 @@ final class Position
 	/** The first component on the way from the object the code runs on is of a name the analysis does not follow. */
 	public const UNNAMED = 'unnamed';
 
+	/** The first component on the way is each one a loop goes through. */
+	public const EACH = 'each';
+
 	private ?ClassReflection $scope;
 
 	/** @var self::INSIDE|Actor::PARENT|Actor::ANYONE */
@@ -34,7 +37,7 @@ final class Position
 
 	private bool $given = false;
 
-	/** @var self::UNNAMED|null */
+	/** @var self::UNNAMED|self::EACH|null */
 	private ?string $start = null;
 
 	/**
@@ -139,7 +142,7 @@ final class Position
 	/**
 	 * The position whose components are reached in a way the analysis does not follow.
 	 *
-	 * @param self::UNNAMED $start
+	 * @param self::UNNAMED|self::EACH $start
 	 */
 	public function startingAt(string $start): self
 	{
@@ -150,7 +153,7 @@ final class Position
 	}
 
 	/**
-	 * @return self::UNNAMED|null null where the names are followed
+	 * @return self::UNNAMED|self::EACH|null null where the names are followed
 	 */
 	public function getStart(): ?string
 	{

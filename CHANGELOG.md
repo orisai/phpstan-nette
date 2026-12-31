@@ -18,8 +18,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   a form is what its component and these tags make of it, `component.scopes.traceOutside` reads the outside code too; a
   closed project's `scope` line no code uses is `orisai.nette.component.unusedTag`
 - Components: an add to a form or a container of one reached under a name that is not constant
-  (`$this[$name]->addText('x')`), which the reads do not see, is reported (`orisai.nette.component.changeNotFollowed`);
-  names a loop over a written array, a condition or a class constant gives are followed
+  (`$this[$name]->addText('x')`), or to each one of a loop over `$this->getComponents()`, which the reads do not see,
+  is reported (`orisai.nette.component.changeNotFollowed`); names a loop over a written array, a condition or a class
+  constant gives are followed
 - Latte: a declaration that does not accept the value the variable gets (`{varType}`, `{parameters}`, a typed `{default}`,
   a property of a `{templateType}` class or of the control's own template class) is reported, against assignments,
   `add()`, `setParameters()` and render parameters as `orisai.nette.latte.renderTypeMismatch` or

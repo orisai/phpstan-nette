@@ -519,9 +519,17 @@ final class Positions
 				$holders = $this->resolve($collection->var, $scope, $depth)
 					?? ($isOffered ? $this->found($collection->var, $scope) : null);
 
-				return $holders === null
-					? null
-					: $this->inside($holders, null, $this->classesOf($variable, $scope), $scope);
+				if ($holders === null) {
+					return null;
+				}
+
+				foreach ($holders as $i => $holder) {
+					if ($holder->isOwn() && $holder->getPath() === []) {
+						$holders[$i] = $holder->startingAt(Position::EACH);
+					}
+				}
+
+				return $this->inside($holders, null, $this->classesOf($variable, $scope), $scope);
 			}
 		}
 

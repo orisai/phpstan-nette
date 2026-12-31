@@ -113,6 +113,16 @@ abstract class OutsideActionCase extends RuleTestCase
 		$this->analyse([dirname(__DIR__, 3) . '/Doubles/Component/Access/Unfollowed/' . $class . '.php'], $errors);
 	}
 
+	public function testAnAddToEachComponentOfALoop(): void
+	{
+		$each = 'LoopingControl adds to each component of ' . self::UNFOLLOWED . 'LoopingControl';
+		$this->analyseUnfollowed(
+			'LoopingControl',
+			[18 => $each, 21 => $each],
+			'Loop over their names written in an array.',
+		);
+	}
+
 	public function testAnAddToAComponentOfANameThatIsNotConstant(): void
 	{
 		$named = 'NamedControl adds to a component of a name that is not constant';
