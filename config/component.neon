@@ -497,6 +497,8 @@ services:
 
 	-
 		class: OriPhpstan\Nette\Component\Access\HandedAddValueExtension
+		arguments:
+			hashes: @orisai.trace.fileHashes
 		tags:
 			- phpstan.resultCacheValueExtension
 

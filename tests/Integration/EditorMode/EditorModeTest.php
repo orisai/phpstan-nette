@@ -63,6 +63,12 @@ final class EditorModeTest extends LatteInvalidationMatrixCase
 			["\t\t\$container->addText('own');" => "\n\t\t\$container->addText('own');"],
 			'EditorHanding.php',
 		];
+
+		yield 'the line of an add in a method of another class' => [
+			'EditorFilling.php',
+			["\t\t\$container->addText('filled');" => "\n\t\t\$container->addText('filled');"],
+			'EditorFilling.php',
+		];
 	}
 
 	/**

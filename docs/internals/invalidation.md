@@ -128,6 +128,7 @@ PHPStan's editor mode analyses a temporary copy instead of a file
 - `LatteUniverse` is where a template's names meet: its relative path is the project's for the copy too, its absolute
   path is the one whose content is read. A file list, `__DIR__` of a locator, a path of a finding and a key of an index
   go through `FileReplacement` the same way.
+- A value of the result cache made of a file's text is `FileHashes::ofContent()`.
 - A store keyed by the configured paths takes `ProjectPaths::configured()`, a comparison of a file with them
   `ProjectPaths::firstParty()`, which holds the copy.
 - `LatteRenderFactsValueExtension` hashes the facts with the project's names, so an edit has only the readers of what it

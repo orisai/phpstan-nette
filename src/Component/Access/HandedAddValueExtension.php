@@ -3,9 +3,8 @@
 namespace OriPhpstan\Nette\Component\Access;
 
 use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
+use OriPhpstan\Trace\Support\FileHashes;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
-use function is_file;
-use function md5_file;
 
 /**
  * The whole text of a file holding an add to a component handed over: the finding names the line of the add.
@@ -15,14 +14,17 @@ final class HandedAddValueExtension implements ResultCacheValueExtension
 
 	private ComponentTreeValueExtension $files;
 
-	public function __construct(ComponentTreeValueExtension $files)
+	private FileHashes $hashes;
+
+	public function __construct(ComponentTreeValueExtension $files, FileHashes $hashes)
 	{
 		$this->files = $files;
+		$this->hashes = $hashes;
 	}
 
 	public function getValue(string $key): string
 	{
-		return is_file($key) ? (string) md5_file($key) : '';
+		return $this->hashes->ofContent($key);
 	}
 
 	public function keyToResultCache(string $key): string
