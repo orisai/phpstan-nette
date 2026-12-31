@@ -18,7 +18,9 @@ use OriPhpstan\Nette\Latte\Version\DefaultCallables;
 use OriPhpstan\Nette\Latte\Version\ExtractedFacts;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapter;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
+use function array_key_first;
 use function array_keys;
+use function count;
 use function gc_collect_cycles;
 use function implode;
 use function memory_get_usage;
@@ -36,6 +38,8 @@ final class Latte3Adapter implements LatteVersionAdapter
 
 	private const COLLECT_AFTER_BYTES = 64 * 1024 * 1024;
 
+	private const FACTS_LIMIT = 512;
+
 	private static int $collectedAtUsage = 0;
 
 	private Latte3Compiler $compiler;
@@ -47,6 +51,9 @@ final class Latte3Adapter implements LatteVersionAdapter
 	private ?DiscoveryStore $discoveryStore;
 
 	private GeneratedSyntaxCheck $syntaxCheck;
+
+	/** @var array<string, ExtractedFacts> by source, path and engine, the oldest dropped first */
+	private array $facts = [];
 
 	public function __construct(
 		Latte3Compiler $compiler,
@@ -125,7 +132,13 @@ final class Latte3Adapter implements LatteVersionAdapter
 
 	public function extractFacts(string $source, string $relativePath): ExtractedFacts
 	{
-		$facts = $this->factsOf($this->compiler->parse($source), $source, $relativePath);
+		$key = $this->factsKey($source, $relativePath);
+		$known = $this->facts[$key] ?? null;
+		if ($known !== null) {
+			return $known;
+		}
+
+		$facts = $this->factsOf($key, $this->compiler->parse($source), $source, $relativePath);
 		self::collectParserCycles();
 
 		return $facts;
@@ -189,7 +202,8 @@ final class Latte3Adapter implements LatteVersionAdapter
 	private function doCompile(string $source, string $className, string $relativePath): CompiledTemplate
 	{
 		$parsed = $this->compiler->parse($source);
-		$facts = $this->factsOf($parsed, $source, $relativePath);
+		$key = $this->factsKey($source, $relativePath);
+		$facts = $this->facts[$key] ?? $this->factsOf($key, $parsed, $source, $relativePath);
 		$result = $this->compiler->generate($parsed, $className, $relativePath);
 		unset($parsed);
 		$phpSource = $result->getPhpSource();
@@ -219,10 +233,19 @@ final class Latte3Adapter implements LatteVersionAdapter
 		self::$collectedAtUsage = memory_get_usage();
 	}
 
-	/** The facts of the parse, read before generate(), whose passes mutate the tree in place. */
-	private function factsOf(ParsedTemplate $parsed, string $source, string $relativePath): ExtractedFacts
+	private function factsKey(string $source, string $relativePath): string
 	{
-		return (new NodeFactsExtractor())->extract($parsed, $source, $relativePath);
+		return implode('|', [sha1($source), $relativePath, $this->compiler->engineSalt()]);
+	}
+
+	/** The facts of the parse, read before generate(), whose passes mutate the tree in place, and remembered. */
+	private function factsOf(string $key, ParsedTemplate $parsed, string $source, string $relativePath): ExtractedFacts
+	{
+		if (count($this->facts) >= self::FACTS_LIMIT) {
+			unset($this->facts[array_key_first($this->facts)]);
+		}
+
+		return $this->facts[$key] = (new NodeFactsExtractor())->extract($parsed, $source, $relativePath);
 	}
 
 }

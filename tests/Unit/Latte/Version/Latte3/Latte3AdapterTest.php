@@ -154,7 +154,7 @@ final class Latte3AdapterTest extends BaseTestCase
 			$before = memory_get_usage();
 			for ($i = 0; $i < 400; $i++) {
 				$adapter->compile($source, 'LatteTpl_gc', 'a.latte');
-				$adapter->extractFacts($source, 'a.latte');
+				$adapter->extractFacts($source, $i . '.latte');
 			}
 
 			$grown = memory_get_usage() - $before;
@@ -163,6 +163,25 @@ final class Latte3AdapterTest extends BaseTestCase
 		}
 
 		self::assertLessThan(96 * 1024 * 1024, $grown);
+	}
+
+	/** Three readers ask for the facts of a template: its includes, its declarations and its forms. */
+	public function testTheFactsOfATemplateAreReadFromOneParse(): void
+	{
+		$adapter = $this->adapter();
+		$compiled = $adapter->compile('{block a}{/block}', 'LatteTpl_a', 'a.latte')->getFacts();
+
+		$facts = $adapter->extractFacts('{block a}{/block}', 'a.latte');
+		self::assertSame($compiled, $facts);
+		self::assertSame($facts, $adapter->compile('{block a}{/block}', 'LatteTpl_a', 'a.latte')->getFacts());
+		self::assertNotSame($facts, $adapter->extractFacts('{block a}{/block}', 'b.latte'));
+		self::assertNotSame($facts, $adapter->extractFacts('{block b}{/block}', 'a.latte'));
+
+		for ($i = 0; $i < 512; $i++) {
+			$adapter->extractFacts('', $i . '.latte');
+		}
+
+		self::assertNotSame($facts, $adapter->extractFacts('{block a}{/block}', 'a.latte'));
 	}
 
 	/**
