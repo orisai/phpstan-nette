@@ -388,6 +388,11 @@ branch.
   `else` every arm of which adds it or leaves the function, and a call `$this->m($form)` of a method that cannot be
   overridden (private, final, of a final class) whose own statements certainly add it to that parameter and neither
   write the parameter nor remove a child (at most three calls deep; there an arm returning does not count as leaving).
+- **In a template** the add is one its own code makes (`{do $form->addText('x')}`). A name the form lacks that the
+  template adds anywhere else (on some paths, in another block, on another variable of the form), or an add under a name
+  that is no literal, makes the finding possible (`TemplateAdds`), as a tag's is
+  ([latte-forms.md](latte-forms.md)). The adds of an including template are
+  not known to a read.
 - Also through the variable holding a container (`$box = $form->addContainer('box'); … $box->addText('x'); …
   $form['box']['x']`), while the variable still holds the object the add was made on (below).
 - A closure runs after it was created, so an add before its creation proves a read inside it of a by-value capture the

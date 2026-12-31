@@ -175,9 +175,10 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   (`RenderContextFact::getWritesOf()`) know them, without a line.
 - **An `instanceof` around an `{include}` or a `{block}`** — it proves no control to the tags inside, as only `isset()`
   is read as written — `Latte\Forms\ExistenceGuard::checkedBy()`.
-- **A control the template adds, read by an offset** — `{do $form->addText('late')}{$form['late']}` reports `late`, and so
-  does a tag in a named form judged at the end of the run — the adds of a template as those of PHP code
-  (`FormReadJudge::addedBefore()` reads `.php` files only), `TemplateAddCollector` in the judgement at the end.
+- **A control the template adds, what is left** — a tag after a certain add (`{do $form->addText('late')}{input late}`)
+  is possibly missing, as `TemplateAddCollector` has no order — pass the added component on the scope as a read does
+  (`PassedReadHandler`); a read of a form an including template adds to before the `{include}` is certainly missing, as
+  `TemplateAdds` reads the template's own code only.
 - **A name in a form one renderer lacks** — `{form edit}{input nmae}` where another renderer has no `edit` is possibly
   missing, though the `{form}` fails there first — the renderers of `MissingFormCollector` in `ReferenceJudge`.
 - **Templates handed to ublaboo/datagrid, what is left** — a bound template's other variables are possibly undefined

@@ -550,6 +550,19 @@ final class FormReadJudge
 			);
 		}
 
+		if ($this->mayBeAddedByTemplate($name, $scope)) {
+			return $caught ? FormReadVerdict::none() : FormReadVerdict::possible(
+				RuleErrorBuilder::message("Form component '" . $displayName . "' may not exist.")
+					->identifier('orisai.nette.component.possiblyNoSuchComponent')
+					->tip(
+						'The template adds it, or a component under a name the analysis does not know, but not on every path'
+						. ' to the read. Check it with isset() or getComponent($name, false) first.',
+					)
+					->line($node->getStartLine())
+					->build(),
+			);
+		}
+
 		return FormReadVerdict::certain(
 			RuleErrorBuilder::message("Form component '" . $displayName . "' does not exist.")
 				->identifier('orisai.nette.component.noSuchComponent')
@@ -928,7 +941,6 @@ final class FormReadJudge
 	{
 		return $displayName === $name
 			&& ($read instanceof ArrayDimFetch || $read instanceof MethodCall)
-			&& self::isPhpFile($scope)
 			&& ReadPoint::addedBefore(
 				$this->model->fileStatements($scope),
 				$read,
@@ -943,6 +955,15 @@ final class FormReadJudge
 				ReadPoint::finality($this->finality, $scope),
 				$scope->isInTrait() && $scope->isInClass() ? $scope->getClassReflection()->getName() : null,
 			);
+	}
+
+	private function mayBeAddedByTemplate(string $name, Scope $scope): bool
+	{
+		return !self::isPhpFile($scope) && TemplateAdds::mayName(
+			$this->model->fileStatements($scope),
+			$name,
+			fn (Expr $receiver): bool => !$this->container->isSuperTypeOf($scope->getType($receiver))->no(),
+		);
 	}
 
 	private static function isPhpFile(Scope $scope): bool
