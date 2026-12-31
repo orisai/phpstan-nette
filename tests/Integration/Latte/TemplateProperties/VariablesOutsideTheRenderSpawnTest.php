@@ -418,6 +418,123 @@ PHP,
 		);
 	}
 
+	public function testAWriteOnAKeptTemplateOrOfAnUnspelledNameIsPossiblyDefined(): void
+	{
+		$control = static fn (string $name): string => 'final class ' . $name . "Control extends Control\n{\n\n"
+			. "	public function render(): void\n	{\n		\$this->template->render(__DIR__ . '/" . $name . ".latte');\n	}\n\n}";
+		$possible = static fn (int $line, string $variable, string $site): string => 'Kept.latte:' . $line
+			. ' :: variable.undefined :: Variable $' . $variable . ' might not be defined. | It is assigned on a template of'
+			. ' KeptControl in {dir}/' . $site . ', outside the render paths the analysis follows.';
+		$open = static fn (string $template): string => $template . '.latte:1 :: variable.undefined :: Variable $any might'
+			. ' not be defined. | Variables of names the analysis does not know are assigned on a template of ' . $template
+			. 'Control in {dir}/HostPresenter.php, so the variables of this template are not known completely.';
+
+		$this->assertErrors(
+			[
+				'KeptControl.php' => $control('Kept'),
+				'NamedControl.php' => $control('Named'),
+				'AddedControl.php' => $control('Added'),
+				'GivenControl.php' => $control('Given'),
+				'Filler.php' => <<<'PHP'
+final class Filler
+{
+
+	public function fill(Template $template): void
+	{
+		$template->filled = 1;
+	}
+
+}
+PHP,
+				'HostPresenter.php' => <<<'PHP'
+final class HostPresenter extends Presenter
+{
+
+	/** @var mixed */
+	private $kept;
+
+	/** @var mixed */
+	private $own;
+
+	/** @var array<string, mixed> */
+	private array $all = [];
+
+	/**
+	 * @param array<string, mixed> $values
+	 */
+	public function renderDefault(Filler $filler, string $name, array $values): void
+	{
+		$child = new KeptControl();
+		$this->kept = $child->template;
+		$this->kept->property = 1;
+		$filler->fill($this->kept);
+		$local = $this->kept;
+		$local->local = 1;
+		$this->templateOf($child)->returned = 1;
+		$this->relayed($child)->relayed = 1;
+		$literal = ['t' => $child->template];
+		$literal['t']->literal = 1;
+		$written = [];
+		$written['t'] = $child->template;
+		$written['t']->written = 1;
+		$this->all['t'] = $child->template;
+		$this->all['t']->held = 1;
+
+		$named = new NamedControl();
+		$named->template->$name = 1;
+		(new AddedControl())->template->add($name, 1);
+		(new GivenControl())->template->setParameters($values);
+
+		$this->own = $this->template;
+		$this->own->fromOwn = 1;
+		$this->own->$name = 1;
+		$this->template->setFile(__DIR__ . '/host.latte');
+	}
+
+	/**
+	 * @return mixed
+	 */
+	private function templateOf(KeptControl $control)
+	{
+		return $control->template;
+	}
+
+	/**
+	 * @return mixed
+	 */
+	private function relayed(KeptControl $control)
+	{
+		return $this->templateOf($control);
+	}
+
+}
+PHP,
+			],
+			[
+				'Kept.latte' => "{\$property}\n{\$filled}\n{\$local}\n{\$returned}\n{\$relayed}\n{\$literal}\n{\$written}\n"
+					. "{\$held}\n{\$fromOwn}\n",
+				'Named.latte' => "{\$any}\n",
+				'Added.latte' => "{\$any}\n",
+				'Given.latte' => "{\$any}\n",
+				'host.latte' => "\n",
+			],
+			[
+				$open('Added'),
+				$open('Given'),
+				$possible(1, 'property', 'HostPresenter.php'),
+				$possible(2, 'filled', 'Filler.php'),
+				$possible(3, 'local', 'HostPresenter.php'),
+				$possible(4, 'returned', 'HostPresenter.php'),
+				$possible(5, 'relayed', 'HostPresenter.php'),
+				$possible(6, 'literal', 'HostPresenter.php'),
+				$possible(7, 'written', 'HostPresenter.php'),
+				$possible(8, 'held', 'HostPresenter.php'),
+				'Kept.latte:9 :: variable.undefined :: Undefined variable: $fromOwn',
+				$open('Named'),
+			],
+		);
+	}
+
 	/**
 	 * The errors without what nette/application 3.1 reports on its template property, `Template|stdClass`.
 	 */

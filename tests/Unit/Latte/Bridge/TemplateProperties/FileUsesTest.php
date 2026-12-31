@@ -166,12 +166,32 @@ PHP);
 				'listed' => ['app\\child'],
 				'first, second' => ['app\\child'],
 				'added' => ['app\\child'],
+				FileUses::ANY_NAME => ['app\\child'],
 				'viaStatic' => [FileUses::UNKNOWN],
 				'heldInClosure' => ['app\\child'],
 				'inClosure' => ['app\\child'],
 				'viaAny' => [FileUses::UNKNOWN],
 			],
 			$owners,
+		);
+	}
+
+	public function testAWriteOfANameTheCodeDoesNotSpellIsOfAnyName(): void
+	{
+		$uses = $this->uses(<<<'PHP'
+<?php
+
+$control = make();
+$control->template->$name = 1;
+$control->template->add($name, 1);
+$control->template->setParameters([1, 'a' => 1, $name => 1]);
+$control->template->setParameters([...$values]);
+$control->template->setParameters([1]);
+PHP);
+
+		self::assertSame(
+			[[FileUses::ANY_NAME], [FileUses::ANY_NAME], ['a', FileUses::ANY_NAME], [FileUses::ANY_NAME]],
+			array_column($uses->templateWrites(), 'names'),
 		);
 	}
 

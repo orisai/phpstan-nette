@@ -11,6 +11,9 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt;
 use function array_keys;
+use function array_shift;
+use function array_splice;
+use function count;
 use function in_array;
 use function is_array;
 use function is_string;
@@ -18,6 +21,7 @@ use function ltrim;
 use function preg_match;
 use function preg_match_all;
 use function spl_object_id;
+use function strlen;
 use function strncmp;
 use function strpos;
 use function strtolower;
@@ -43,6 +47,9 @@ final class FileUses
 
 	public const UNKNOWN = '?';
 
+	/** The name of a written variable the code does not spell. */
+	public const ANY_NAME = '*';
+
 	private const TEMPLATE_GETTERS = ['template', 'gettemplate', 'createtemplate'];
 
 	/** Methods of the component model selecting existing components by a class name, which creates no object. */
@@ -53,6 +60,9 @@ final class FileUses
 
 	/** The key prefix of the classes of a local holding a member of `$this` only reflection or the component's factory types. */
 	private const HELD = '#held:';
+
+	/** The prefix of an owner standing for those of what a property or a method of `$this` holds or returns. */
+	private const STORED = '#stored:';
 
 	/** The key prefix marking a parameter among the variables of a body. */
 	private const PARAMETER = '#parameter:';
@@ -94,6 +104,9 @@ final class FileUses
 
 	/** @var array<string, list<string>> */
 	private array $methodReturns = [];
+
+	/** @var array<string, list<string>> the owners of the templates the class keeps in a property or returns, by STORED */
+	private array $stored = [];
 
 	/** @var array<int, true> */
 	private array $writeTargets = [];
@@ -297,9 +310,12 @@ final class FileUses
 	private function classLike(Stmt\ClassLike $node): void
 	{
 		$class = DeclaredNames::ofClass($node);
-		$outer = [$this->properties, $this->methodReturns];
+		$outer = [$this->properties, $this->methodReturns, $this->stored];
+		$writes = count($this->templateWrites);
+		$handed = count($this->templatesHandedOn);
 		$this->properties = [];
 		$this->methodReturns = [];
+		$this->stored = [];
 		foreach ($node->stmts as $stmt) {
 			if ($stmt instanceof Stmt\Property) {
 				$types = $this->typeOf($stmt->type, $stmt->getDocComment(), 'var', null);
@@ -334,7 +350,44 @@ final class FileUses
 			}
 		}
 
-		[$this->properties, $this->methodReturns] = $outer;
+		foreach (array_splice($this->templateWrites, $writes) as $write) {
+			$write['owners'] = $this->unstored($write['owners']);
+			if ($write['owners'] !== []) {
+				$this->templateWrites[] = $write;
+			}
+		}
+
+		foreach (array_splice($this->templatesHandedOn, $handed) as $handedOn) {
+			$handedOn['owners'] = $this->unstored($handedOn['owners']);
+			if ($handedOn['owners'] !== []) {
+				$this->templatesHandedOn[] = $handedOn;
+			}
+		}
+
+		[$this->properties, $this->methodReturns, $this->stored] = $outer;
+	}
+
+	/**
+	 * The owners with each standing for what the class stores replaced by the owners of that.
+	 *
+	 * @param list<string> $owners
+	 * @return list<string>
+	 */
+	private function unstored(array $owners): array
+	{
+		$found = [];
+		$visited = [];
+		while ($owners !== []) {
+			$owner = array_shift($owners);
+			if (strncmp($owner, self::STORED, strlen(self::STORED)) !== 0) {
+				$found = self::union($found, [$owner]);
+			} elseif (!isset($visited[$owner])) {
+				$visited[$owner] = true;
+				$owners = [...$owners, ...$this->stored[$owner] ?? []];
+			}
+		}
+
+		return $found;
 	}
 
 	/**
@@ -434,11 +487,25 @@ final class FileUses
 					);
 				}
 
-				if (in_array(self::TEMPLATE, $classes, true)) {
-					$owners = self::OWNERS . $node->var->name;
-					$variables[$owners] = self::union(
-						$variables[$owners] ?? [],
-						$this->templateOwners($node->expr, $variables, $class),
+				$owners = $this->heldOwners($node->expr, $variables, $class);
+				if ($owners !== [] || in_array(self::TEMPLATE, $classes, true)) {
+					$variables[self::OWNERS . $node->var->name] = self::union(
+						$variables[self::OWNERS . $node->var->name] ?? [],
+						$owners,
+					);
+				}
+			} elseif (
+				($node instanceof Expr\Assign || $node instanceof Expr\AssignRef)
+				&& $node->var instanceof Expr\ArrayDimFetch
+			) {
+				$array = self::arrayOf($node->var);
+				$owners = $array instanceof Expr\Variable && is_string($array->name)
+					? $this->heldOwners($node->expr, $variables, $class)
+					: [];
+				if ($owners !== []) {
+					$variables[self::OWNERS . $array->name] = self::union(
+						$variables[self::OWNERS . $array->name] ?? [],
+						$owners,
 					);
 				}
 			}
@@ -483,6 +550,7 @@ final class FileUses
 			}
 
 			$this->record($node, $parent, $variables, $class, $method);
+			$this->recordStored($node, $variables, $class, $method);
 			$this->recordTemplateWrite($node, $variables, $class, $method);
 			$this->recordHandedOn($node, $variables, $class, $method);
 			$this->body(self::children($node), $variables, $class, $method, $node);
@@ -649,6 +717,78 @@ final class FileUses
 	}
 
 	/**
+	 * The owners of the templates an expression is or holds as an array.
+	 *
+	 * @param array<string, list<string>> $variables
+	 * @return list<string>
+	 */
+	private function heldOwners(Expr $node, array $variables, ?string $class): array
+	{
+		if (in_array(self::TEMPLATE, $this->classesOf($node, $variables), true)) {
+			return $this->templateOwners($node, $variables, $class);
+		}
+
+		if ($node instanceof Expr\Array_) {
+			$owners = [];
+			foreach ($node->items as $item) {
+				$owners = self::union($owners, $this->heldOwners($item->value, $variables, $class));
+			}
+
+			return $owners;
+		}
+
+		$held = self::arrayOf($node);
+		if ($held instanceof Expr\Variable) {
+			return is_string($held->name) ? $variables[self::OWNERS . $held->name] ?? [] : [];
+		}
+
+		$stored = self::storedIn($held, $class);
+
+		return $stored === null ? [] : [$stored];
+	}
+
+	private static function arrayOf(Expr $element): Expr
+	{
+		while ($element instanceof Expr\ArrayDimFetch) {
+			$element = $element->var;
+		}
+
+		return $element;
+	}
+
+	/**
+	 * The owner standing for those of the templates a property or a method of `$this` holds or returns.
+	 */
+	private static function storedIn(Expr $node, ?string $class): ?string
+	{
+		$member = self::ownMember($node, null, $class)[0] ?? null;
+
+		return $member === null ? null : self::STORED . $member;
+	}
+
+	/**
+	 * @param array<string, list<string>> $variables
+	 */
+	private function recordStored(Node $node, array $variables, ?string $class, ?string $method): void
+	{
+		$stored = null;
+		$value = null;
+		if ($node instanceof Expr\Assign || $node instanceof Expr\AssignRef) {
+			$target = self::arrayOf($node->var);
+			$stored = $target instanceof Expr\PropertyFetch ? self::storedIn($target, $class) : null;
+			$value = $node->expr;
+		} elseif ($node instanceof Stmt\Return_ && $class !== null && $method !== null) {
+			$stored = self::STORED . $class . '::' . strtolower($method);
+			$value = $node->expr;
+		}
+
+		$owners = $stored === null || $value === null ? [] : $this->heldOwners($value, $variables, $class);
+		if ($owners !== []) {
+			$this->stored[$stored] = self::union($this->stored[$stored] ?? [], $owners);
+		}
+	}
+
+	/**
 	 * The classes of an object as far as the file tells, a member of `$this` it does not type left to reflection.
 	 *
 	 * @param array<string, list<string>> $variables
@@ -741,12 +881,12 @@ final class FileUses
 			return;
 		}
 
-		if (in_array(self::TEMPLATE, $this->classesOf($receiver, $variables), true)) {
-			$owners = $this->templateOwners($receiver, $variables, $class);
-			if ($owners !== []) {
-				$this->templateWrites[] = ['names' => $names, 'owners' => $owners];
-			}
+		$owners = $this->heldOwners($receiver, $variables, $class);
+		if ($owners !== []) {
+			$this->templateWrites[] = ['names' => $names, 'owners' => $owners];
+		}
 
+		if (in_array(self::TEMPLATE, $this->classesOf($receiver, $variables), true)) {
 			return;
 		}
 
@@ -764,8 +904,8 @@ final class FileUses
 	}
 
 	/**
-	 * The object a node writes template variables on and their names: a property or an element of one assigned, `add()`
-	 * and `setParameters()` with literal names.
+	 * The object a node writes template variables on and their names, ANY_NAME for one not spelled: a property or an
+	 * element of one assigned, `add()` and `setParameters()`.
 	 *
 	 * @return array{Expr|null, list<string>}
 	 */
@@ -777,9 +917,8 @@ final class FileUses
 				$target = $target->var;
 			}
 
-			return ($target instanceof Expr\PropertyFetch || $target instanceof Expr\NullsafePropertyFetch)
-				&& $target->name instanceof Identifier
-				? [$target->var, [$target->name->toString()]]
+			return $target instanceof Expr\PropertyFetch || $target instanceof Expr\NullsafePropertyFetch
+				? [$target->var, [$target->name instanceof Identifier ? $target->name->toString() : self::ANY_NAME]]
 				: [null, []];
 		}
 
@@ -796,12 +935,14 @@ final class FileUses
 
 		$method = $node->name->toLowerString();
 		$names = [];
-		if ($method === 'add' && $argument->value instanceof Node\Scalar\String_) {
-			$names[] = $argument->value->value;
-		} elseif ($method === 'setparameters' && $argument->value instanceof Expr\Array_) {
-			foreach ($argument->value->items as $item) {
-				if ($item->key instanceof Node\Scalar\String_) {
+		if ($method === 'add') {
+			$names[] = $argument->value instanceof Node\Scalar\String_ ? $argument->value->value : self::ANY_NAME;
+		} elseif ($method === 'setparameters') {
+			foreach ($argument->value instanceof Expr\Array_ ? $argument->value->items : [null] as $item) {
+				if ($item !== null && $item->key instanceof Node\Scalar\String_) {
 					$names[] = $item->key->value;
+				} elseif ($item === null || $item->unpack || $item->key !== null) {
+					$names[] = self::ANY_NAME;
 				}
 			}
 		}
@@ -846,13 +987,14 @@ final class FileUses
 			}
 
 			$value = $argument->value;
-			if (in_array(self::TEMPLATE, $this->classesOf($value, $variables), true)) {
-				$owners = $this->templateOwners($value, $variables, $class);
-				if ($owners !== []) {
-					$this->templatesHandedOn[] = ['owners' => $owners, 'callee' => $callee];
-				}
-			} elseif (
-				$method !== null
+			$owners = $this->heldOwners($value, $variables, $class);
+			if ($owners !== []) {
+				$this->templatesHandedOn[] = ['owners' => $owners, 'callee' => $callee];
+			}
+
+			if (
+				!in_array(self::TEMPLATE, $this->classesOf($value, $variables), true)
+				&& $method !== null
 				&& $value instanceof Expr\Variable
 				&& is_string($value->name)
 				&& isset($variables[self::PARAMETER . $value->name])

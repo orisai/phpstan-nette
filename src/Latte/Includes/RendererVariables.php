@@ -16,6 +16,7 @@ use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateParameterJoin;
+use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\FileUses;
 use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\OutsideTemplateWrites;
 use OriPhpstan\Nette\Latte\Declarations\HandedTypeDescriptions;
 use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
@@ -216,7 +217,10 @@ final class RendererVariables
 	 */
 	public function isWrittenOutside(string $rendererClass, string $name): bool
 	{
-		return isset($this->outsideWrites->writesOnto($rendererClass)[$name])
+		$writes = $this->outsideWrites->writesOnto($rendererClass);
+
+		return isset($writes[$name])
+			|| isset($writes[FileUses::ANY_NAME])
 			|| isset($this->outsideWrites->writesAnywhere()[$name]);
 	}
 
@@ -630,6 +634,17 @@ final class RendererVariables
 			foreach ($className === '' ? [] : $this->outsideWrites->writesOnto(
 				$className,
 			) as $name => [$owner, $site]) {
+				if ($name === FileUses::ANY_NAME) {
+					$resolved['open'] ??= sprintf(
+						'variables of names the analysis does not know are assigned on a template of %s in %s, so the variables'
+							. ' of this template are not known completely',
+						$owner,
+						$site,
+					);
+
+					continue;
+				}
+
 				if (isset($resolved['vars'][$name])) {
 					$resolved['vars'][$name] = $this->handedTypes()->replaceable($resolved['vars'][$name]);
 

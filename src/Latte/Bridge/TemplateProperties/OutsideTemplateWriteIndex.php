@@ -251,6 +251,9 @@ final class OutsideTemplateWriteIndex
 			}
 		}
 
+		// A name the code does not spell would open every template of the project.
+		unset($writes[FileUses::ANY_NAME]);
+
 		return $writes;
 	}
 

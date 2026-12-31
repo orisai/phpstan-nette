@@ -1648,27 +1648,30 @@ whose parameters stay on the object for later renders, as `Template::render()` c
 child before the render and possibly defined where the read is conditional; every factory also runs in the signal step
 (which creates the child a signal goes to), so what a factory sets is possibly defined on every path.
 
-**Writes from outside the render paths.** A renderer's contexts come from its own lifecycle; what code of another
-class or a script writes on an object's template (`$child->template->x = …` in a parent's factory, a service filling a
-control it is given) is no step of them. `OutsideTemplateWriteIndex` reads every first-party file (not test code)
-mentioning `template` or `getTemplate` at the end of the discovery build, through `FileUses`: a write's `owners` are
-the classes of the object whose `template` property or `getTemplate()` gives the template (a local keeps what it was
-assigned from; `$this['name']` and `$this->getComponent('name')` the return type `createComponentName()` of the same
-class or its ancestor declares, a method or a property of `$this` its declared type), none for `$this`'s own and a
-created template (`createTemplate()`), which the trace follows, `?` for a value of no known class. A write is a property
-or an element of one assigned, `add()` and `setParameters()` with literal names. A template of another object handed to
-a call (`$filler->fill($child->template)`) gives its owner what the functions and methods of that name, and those they
-pass a parameter on to, write on a parameter that may be a template. Each write goes to every render-side class of the build that is the owner class or a
-subclass of it (a first-party or a framework base class included) and is stored per renderer class
-(`OutsideTemplateWrites`, `outside-template-writes.ser` beside the discovery store, keyed by the token digests, the
-test-code exclusion of each file and the renderer classes). `RendererVariables` adds a variable such a write names and
-no render of the template assigns as possibly defined (`mixed`), with the tip `It is assigned on a template of X in
-path/File.php:N, outside the render paths the analysis follows.` A variable a render assigns keeps its answer: the
-write may run after the render or never. A write through a value of no known class (`?`) may be on any template, so
-the variable it names, and no other, is possibly defined in every one (`writesAnywhere()`), with the tip `It is assigned
-on a template of an object of no known class in path/File.php:N, …`. Pinned by
-`VariablesOutsideTheRenderSpawnTest` (a parent's factory, a sibling, a base class, a factory writing another variable,
-the parent's own template, a member of `$this`, a template handed on) and `OutsideTemplateWritesInvalidationTest`.
+**Writes from outside the render paths.** A renderer's contexts come from its own lifecycle; what code of another class
+or a script writes on an object's template (`$child->template->x = …` in a parent's factory, a service filling a control
+it is given) is no step of them. `OutsideTemplateWriteIndex` reads every first-party file (not test code) mentioning
+`template` or `getTemplate` at the end of the discovery build, through `FileUses`: a write's `owners` are the classes of
+the object whose `template` property or `getTemplate()` gives the template (a local keeps what it was assigned from;
+`$this['name']` and `$this->getComponent('name')` the return type `createComponentName()` of the same class or its
+ancestor declares, a method or a property of `$this` its declared type), none for `$this`'s own and a created template
+(`createTemplate()`), which the trace follows, `?` for a value of no known class. A template kept in a property of
+`$this`, returned by a method of `$this` or put into an array keeps its owners within the class (`FileUses::STORED`). A
+write is a property or an element of one assigned, `add()` and `setParameters()`; one of a name the code does not spell
+(`FileUses::ANY_NAME`) leaves the owner's variable set open, and does nothing on a value of no known class, as it would
+open every template. A template of another object handed to a call (`$filler->fill($child->template)`) gives its owner
+what the functions and methods of that name, and those they pass a parameter on to, write on a parameter that may be a
+template. Each write goes to every render-side class of the build that is the owner class or a subclass of it (a
+first-party or a framework base class included) and is stored per renderer class (`OutsideTemplateWrites`,
+`outside-template-writes.ser` beside the discovery store, keyed by the token digests, the test-code exclusion of each
+file and the renderer classes). `RendererVariables` adds a variable such a write names and no render of the template
+assigns as possibly defined (`mixed`), with the tip `It is assigned on a template of X in path/File.php:N, outside the
+render paths the analysis follows.` A variable a render assigns keeps its answer: the write may run after the render or
+never. A write through a value of no known class (`?`) may be on any template, so the variable it names, and no other,
+is possibly defined in every one (`writesAnywhere()`), with the tip `It is assigned on a template of an object of no
+known class in path/File.php:N, …`. Pinned by `VariablesOutsideTheRenderSpawnTest` (a parent's factory, a sibling, a
+base class, a factory writing another variable, the parent's own template, a member of `$this`, a template handed on)
+and `OutsideTemplateWritesInvalidationTest`.
 
 **A render of an unknown file.** A render whose file no path names, alone or as one of its alternatives
 (`RenderContextSelection::rendersAnyFile()`), may be of any template. Counting it as a possible render of every template
@@ -2674,10 +2677,10 @@ properties*); otherwise the gap stays.
 - **Callback renders are not entries**: callables writing the template other than the handlers of an event Nette fires
   in the lifecycle (`onStartup`, `onRender`, `onShutdown`, a control's `onAnchor`) are not followed, and what such a
   handler assigns is possibly defined.
-- **A template of another object handed on otherwise than as an argument is not followed**: stored in a property,
-  returned, put into an array, or written under a name the code does not spell (`$child->template->$name = 1`,
-  `setParameters($values)`), it gives its owner no variable, so a variable only such a write assigns is reported
-  undefined — a certain finding that may be wrong (follow-ups).
+- **A template of another object kept by one class and written by another is not followed**: returned by a method of
+  another object, held in a property an ancestor or a trait assigns, it gives its owner no variable, so a variable only
+  such a write assigns is reported undefined, a certain finding that may be wrong (follow-ups). So is one written under
+  a name the code does not spell on the template of an object of no known class.
 
 ### The template factory's variables
 

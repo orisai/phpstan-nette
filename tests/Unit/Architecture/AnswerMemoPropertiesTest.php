@@ -204,6 +204,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 					'imports',
 					'properties',
 					'methodReturns',
+					'stored',
 					'writeTargets',
 					'attachedTo',
 					'renders',
