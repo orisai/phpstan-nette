@@ -196,6 +196,24 @@ abstract class OutsideActionCase extends RuleTestCase
 		]);
 	}
 
+	public function testTheParentAloneIsAllowedWhatTheTagAllowsToTheParent(): void
+	{
+		$this->analyseClass('SharingControl', []);
+		$this->analyseClass('SharingPresenter', [
+			[12, "calls setDefaults() on 'form' of %s", 'OpenControl', 'anyone write form'],
+		]);
+	}
+
+	public function testACallableActsForTheClassWritingItWhoeverRunsIt(): void
+	{
+		$expected = [[16, "adds 'form-extra' to %s", 'CalledControl', 'parent add form-extra']];
+		foreach ([17, 21, 23, 29, 36, 39, 46] as $line) {
+			$expected[] = [$line, "adds 'form-extra' to %s", 'OrderControl', 'parent add form-extra'];
+		}
+
+		$this->analyseClass('CallablePresenter', $expected);
+	}
+
 	public function testAFunctionOfTheNamespaceActsForTheCodeCallingIt(): void
 	{
 		require_once dirname(__DIR__, 3) . '/Doubles/Component/Access/App/filling.php';
