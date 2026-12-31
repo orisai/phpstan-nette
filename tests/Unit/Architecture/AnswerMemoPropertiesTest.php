@@ -257,6 +257,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 					'origins',
 					'creators',
 					'held',
+					'typedFiles',
 					'unattributed',
 					'parameters',
 					'unattributedEntries',

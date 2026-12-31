@@ -180,7 +180,7 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 	 */
 	public function getReadSet(): array
 	{
-		return $this->readSet;
+		return [...$this->readSet, ...$this->effects->getTypedFiles()];
 	}
 
 	/**

@@ -15486,6 +15486,7 @@
         },
         "renderSites": [],
         "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/LiteralAssignmentTarget.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/NonTemplateIshOwnCreateTemplatePresenter.php"
         ],
         "templateClassCandidates": [
@@ -15531,6 +15532,7 @@
         },
         "renderSites": [],
         "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/LiteralAssignmentTarget.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/NonTemplateIshOwnGetTemplatePresenter.php"
         ],
         "templateClassCandidates": [],
@@ -15894,6 +15896,7 @@
         },
         "renderSites": [],
         "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLine/OneLineGrid.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLine/OneLinePresenter.php"
         ],
         "templateClassCandidates": [],
@@ -49412,6 +49415,7 @@
             }
         ],
         "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiAuthentication.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiDescriptionHelper.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiException.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiHelpPresenter.php",
@@ -49642,6 +49646,7 @@
         },
         "renderSites": [],
         "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiAuthentication.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiException.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecuredPresenter.php",

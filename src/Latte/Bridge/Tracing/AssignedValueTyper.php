@@ -1533,6 +1533,20 @@ final class AssignedValueTyper
 	}
 
 	/**
+	 * Adds the first-party files the ancestry of the type's classes is read from to the read set.
+	 *
+	 * @param list<string> $readSet
+	 */
+	public function readAncestry(Type $type, array &$readSet): void
+	{
+		foreach ($type->getObjectClassNames() as $className) {
+			if ($this->reflectionProvider->hasClass($className)) {
+				$this->read($this->reflectionProvider->getClass($className), $readSet);
+			}
+		}
+	}
+
+	/**
 	 * Adds a first-party declaring file to the read set; a vendor declaration changes with the installed packages.
 	 *
 	 * @param list<string> $readSet

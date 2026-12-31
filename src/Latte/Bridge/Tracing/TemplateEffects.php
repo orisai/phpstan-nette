@@ -157,6 +157,9 @@ final class TemplateEffects
 	/** @var array<string, bool> */
 	private array $held = [];
 
+	/** @var list<string> */
+	private array $typedFiles = [];
+
 	/** @var array<string, string> */
 	private array $unattributed = [];
 
@@ -214,6 +217,16 @@ final class TemplateEffects
 		$this->paths = $paths;
 		$this->calls = $calls;
 		$this->summaries = $summaries;
+	}
+
+	/**
+	 * The files the types of the receivers judged were read from, those judged no template too.
+	 *
+	 * @return list<string>
+	 */
+	public function getTypedFiles(): array
+	{
+		return array_values(array_unique($this->typedFiles));
 	}
 
 	/**
@@ -2198,10 +2211,9 @@ final class TemplateEffects
 			return null;
 		}
 
-		$readSet = [];
 		$receiver = $call instanceof StaticCall
 			? $this->recognizer->staticCallReceiverClass($call, $entry, $lexical)
-			: $this->receiverClass($call->var, $frame, $readSet);
+			: $this->receiverClass($call->var, $frame, $this->typedFiles);
 		if ($receiver === null) {
 			return ['receiver' => null, 'attributed' => false];
 		}
@@ -2244,8 +2256,8 @@ final class TemplateEffects
 
 		$identity = self::HELD_PREFIX . self::local($frame, $expr->name);
 		if (!array_key_exists($identity, $this->held)) {
-			$readSet = [];
-			$type = TypeCombinator::removeNull($this->typer->typeOf($expr, $frame, $readSet));
+			$type = TypeCombinator::removeNull($this->typer->typeOf($expr, $frame, $this->typedFiles));
+			$this->typer->readAncestry($type, $this->typedFiles);
 			$this->held[$identity] = $type->getObjectClassNames() !== []
 				&& (new ObjectType(UiTemplate::class))->isSuperTypeOf($type)->yes();
 		}
@@ -2684,8 +2696,7 @@ final class TemplateEffects
 			return false;
 		}
 
-		$readSet = [];
-		$type = $this->typer->typeOf($expr, $frame, $readSet);
+		$type = $this->typer->typeOf($expr, $frame, $this->typedFiles);
 
 		return $type->getObjectClassNames() !== [] && (new ObjectType(LatteEngine::class))->isSuperTypeOf($type)->yes();
 	}

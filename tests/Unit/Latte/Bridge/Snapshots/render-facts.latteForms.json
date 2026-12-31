@@ -11,7 +11,8 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/AliasReachedRenderer.php",
-            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -48,7 +49,8 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/ArrayReachedRenderer.php",
-            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -85,7 +87,8 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/ArrayReadOnlyReachedRenderer.php",
-            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -146,7 +149,8 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/ChainReachedRenderer.php",
-            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -231,7 +235,8 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/CopyReachedRenderer.php",
-            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -292,7 +297,8 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/EventReachedRenderer.php",
-            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -353,7 +359,8 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/FreeReachedRenderer.php",
-            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -390,7 +397,8 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/GetterReachedRenderer.php",
-            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -427,7 +435,8 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/HelperReachedRenderer.php",
-            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -464,7 +473,8 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/HookBaseControl.php",
-            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -516,7 +526,8 @@
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/HookBaseControl.php",
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/HookChildControl.php",
-            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -553,6 +564,7 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/IndirectMutator.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php",
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/freeDecorator.php"
         ],
         "templateClassCandidates": [],
@@ -590,7 +602,8 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/InheritedBaseControl.php",
-            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -628,7 +641,8 @@
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/InheritedBaseControl.php",
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/InheritedChildControl.php",
-            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -666,7 +680,8 @@
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/InheritedBaseControl.php",
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/InheritedSiblingControl.php",
-            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -799,7 +814,8 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/NexusManageRenderer.php",
-            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php"
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -1136,6 +1152,7 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php",
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/ReadOnlyReachedRenderer.php"
         ],
         "templateClassCandidates": [],
@@ -1282,6 +1299,7 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php",
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/SubtypedBaseControl.php",
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/SubtypedChildControl.php"
         ],
@@ -1488,6 +1506,7 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingControl.php",
+            "%root%/tests/Unit/LatteForms/Fixtures/Renderer/PairingForm.php",
             "%root%/tests/Unit/LatteForms/Fixtures/Renderer/UnscannedCalleeRenderer.php"
         ],
         "templateClassCandidates": [],
