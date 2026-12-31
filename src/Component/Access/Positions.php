@@ -197,6 +197,10 @@ final class Positions
 			return $this->element($expr, $scope, $depth);
 		}
 
+		if (FileBindings::isKey($expr)) {
+			return null;
+		}
+
 		if ($expr instanceof ArrayDimFetch) {
 			return $expr->dim === null ? null : $this->child($expr, $expr->var, $expr->dim, $scope, $depth);
 		}

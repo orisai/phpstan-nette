@@ -108,6 +108,28 @@ final class NestedOutsideAddsSpawnTest extends BaseTestCase
 		self::assertSame($this->expected('closed'), $this->findings(4, false));
 	}
 
+	public function testAnEditOfTheConstantNamingTheComponentReanalysesTheReaders(): void
+	{
+		self::assertSame($this->expected('closed'), $this->findings(4, false));
+		$names = FileSystem::read(self::FIXTURES . '/ComponentNames.php');
+
+		$this->project->write(
+			'src/ComponentNames.php',
+			str_replace("NAMED = 'named'", "NAMED = 'plain'", $names),
+		);
+		$expected = $this->expected('closed');
+		foreach ($expected['NamesPresenter.php'] as $read => $_) {
+			if (strpos($read, "'otherConstant'") !== false) {
+				$expected['NamesPresenter.php'][$read] = strpos($read, "'plain'") === false ? 'missing' : 'possible';
+			}
+		}
+
+		self::assertSame($expected, $this->findings(4, false));
+
+		$this->project->write('src/ComponentNames.php', $names);
+		self::assertSame($this->expected('closed'), $this->findings(4, false));
+	}
+
 	/**
 	 * @return array<string, array<string, string>> file => read => finding
 	 */

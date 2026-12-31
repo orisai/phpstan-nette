@@ -2,6 +2,8 @@
 
 namespace OriPhpstan\Nette\Forms\Index;
 
+use OriPhpstan\Nette\Component\Access\FileBindings;
+use OriPhpstan\Nette\Component\Access\WrittenNames;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Graph\FunctionNodes;
 use OriPhpstan\Nette\Forms\Graph\RegisteringMethodName;
@@ -14,6 +16,7 @@ use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Cast;
+use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
@@ -51,6 +54,8 @@ final class RegistrationRecognizer
 	private ?FunctionLike $nodesFunction = null;
 
 	private ?FunctionNodes $nodes = null;
+
+	private ?FileBindings $names = null;
 
 	/**
 	 * The variable an event receiver hangs off through `add*` calls, literal offsets, literal getComponent() hops and
@@ -397,12 +402,7 @@ final class RegistrationRecognizer
 		}
 
 		if ($expr instanceof ArrayDimFetch) {
-			$name = ComponentPath::offsetName($expr->dim);
-
-			return self::stepped(
-				$this->reached($expr->var, $bindings),
-				self::stepsOf($name),
-			);
+			return $this->below($this->reached($expr->var, $bindings), $expr->dim);
 		}
 
 		if ($expr instanceof Assign) {
@@ -434,12 +434,8 @@ final class RegistrationRecognizer
 
 		if (strtolower($method) === 'getcomponent' || strtolower($method) === 'offsetget') {
 			$args = $expr->getArgs();
-			$name = ComponentPath::offsetName($args[0]->value ?? null);
 
-			return self::stepped(
-				$this->reached($expr->var, $bindings),
-				self::stepsOf($name),
-			);
+			return $this->below($this->reached($expr->var, $bindings), $args[0]->value ?? null);
 		}
 
 		if ($this->isThis($expr->var) && strtolower($method) !== 'getcomponents') {
@@ -455,14 +451,47 @@ final class RegistrationRecognizer
 	}
 
 	/**
-	 * @return list<string>
+	 * The children of a name, for one that is no literal those of every name written for it, which no trace reads but
+	 * for a class constant.
+	 *
+	 * @param list<array{string|null, list<string>}> $reached
+	 * @return list<array{string|null, list<string>}>
 	 */
-	private static function stepsOf(?string $name): array
+	private function below(array $reached, ?Expr $name): array
 	{
-		if ($name === null) {
-			return [RegistrationFact::STEP_CHILD];
+		$literal = ComponentPath::offsetName($name);
+		if ($literal !== null) {
+			return self::stepped($reached, self::stepsOf($literal));
 		}
 
+		$below = [];
+		foreach ($reached as [$root, $path]) {
+			$names = $root === '' && $this->nodesFunction !== null
+				? WrittenNames::of($name, $this->names ??= new FileBindings([$this->nodesFunction]))
+				: null;
+			foreach ($names ?? [] as $one) {
+				$steps = WrittenNames::isConstant($one) ? [$one] : self::stepsOf($one);
+				$below[] = [
+					$root,
+					$name instanceof ClassConstFetch
+						? [...$path, ...$steps]
+						: [...$path, ...$steps, RegistrationFact::STEP_JOINED],
+				];
+			}
+
+			if ($names === null) {
+				$below[] = [$root, [...$path, RegistrationFact::STEP_CHILD]];
+			}
+		}
+
+		return self::distinct($below);
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private static function stepsOf(string $name): array
+	{
 		$names = ComponentPath::split($name);
 
 		return count($names) === 1 ? $names : [...$names, RegistrationFact::STEP_JOINED];
@@ -982,6 +1011,7 @@ final class RegistrationRecognizer
 	{
 		if ($this->nodes === null || $this->nodesFunction !== $function) {
 			$this->nodesFunction = $function;
+			$this->names = null;
 			$this->nodes = new FunctionNodes($function->getStmts() ?? []);
 		}
 

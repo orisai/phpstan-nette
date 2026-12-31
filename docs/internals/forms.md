@@ -891,6 +891,13 @@ the access directly (`via`: the receiver of an `add*` call or the target of an o
   (`TracedFormShapes::openedAt()`), its reads decided by the instance judgement: a computed name (`$form[$name]`), a
   joined one (`$this['form-address']`), an iteration, a hand-over or an element write into the container, and what lies
   below a row or in a row `createOne()` gives, as the row factory belongs to another trace.
+- **Known names.** The name of a component of `$this` that is no literal is read from the syntax by
+  `WrittenNames::of()`: a ternary, a `match`, a concatenation, a loop over a written array (its values or its keys), a
+  local every write of which is one of these, a class constant. The site counts for each of up to eight names, the
+  limit of the component tree. A class constant alone is traced as a literal is; under one of several names the trace
+  does not follow the read, so the component at each name opens: the add is possible there, never certain, as it runs
+  for one name at a time. A reference to a constant stays one in the fact (`RegistrationFact::getConstant()`), as the
+  index reads no other file, and `TracedFormShapes` resolves it when a form asks and depends on the file of its class.
 - **Not supported: a component reached under a name that is not constant and then changed**
   (`$this[$name]->addText('x')`) is not followed, so a read of `x` is "does not exist". Opening every form of the class
   an `instanceof` guard admits is rejected: the pattern is uncommon, `$name` may be `a` or `a-b`, so whole subtrees

@@ -11,6 +11,7 @@ use Nette\Forms\Form;
 use Nette\SmartObject;
 use OriPhpstan\Nette\Component\Access\ComponentScopes;
 use OriPhpstan\Nette\Component\Access\Positions;
+use OriPhpstan\Nette\Component\Access\WrittenNames;
 use OriPhpstan\Nette\Component\Model\EventSenders;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
@@ -139,7 +140,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 53;
+	private const FORMAT_VERSION = 54;
 
 	private const QUESTION = "forms\0";
 
@@ -2891,6 +2892,34 @@ final class TracedFormShapes implements FormShapes
 			$fact = $entry['fact'];
 			if (!$this->hasGetters($class, $fact)) {
 				continue;
+			}
+
+			if ($fact->getConstant() !== null) {
+				$isOfClass = $class->is($fact->getMutatingClass()) || $this->isA(
+					$fact->getMutatingClass(),
+					$class->getName(),
+				);
+				$names = $isOfClass
+					? WrittenNames::resolve(
+						$fact->getConstant(),
+						$fact->getMutatingClass(),
+						$this->reflectionProvider,
+					)
+					: null;
+				if ($names === null) {
+					continue;
+				}
+
+				if ($names[1] !== null) {
+					$files[] = $names[1];
+				}
+
+				if (!in_array($name, $names[0], true)) {
+					continue;
+				}
+
+				$fact = $fact->named($name);
+				$entry['fact'] = $fact;
 			}
 
 			$entries[] = $entry;

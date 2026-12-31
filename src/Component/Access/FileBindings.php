@@ -44,6 +44,8 @@ final class FileBindings
 
 	private const ELEMENT = 'oriNetteElement';
 
+	private const KEY = 'oriNetteKey';
+
 	/** @var list<array{int, int, bool, array<string, true>, int}> start, end, whether it is an arrow function, captured names, parent */
 	private array $functions = [[0, 0, false, [], 0]];
 
@@ -52,6 +54,9 @@ final class FileBindings
 
 	/** @var list<array<string, true>> */
 	private array $used = [[]];
+
+	/** @var list<array<string, true>> the variables whose array something else than an assignment may change */
+	private array $changed = [[]];
 
 	/**
 	 * @param array<Node> $nodes
@@ -90,6 +95,28 @@ final class FileBindings
 	public static function isElement(Expr $expr): bool
 	{
 		return $expr instanceof ArrayDimFetch && $expr->getAttribute(self::ELEMENT) === true;
+	}
+
+	/**
+	 * Whether the expression stands for a key of a collection, `$collection[$variable]` for what a `foreach` gives the
+	 * variable of the key.
+	 *
+	 * @phpstan-assert-if-true =ArrayDimFetch $expr
+	 */
+	public static function isKey(Expr $expr): bool
+	{
+		return $expr instanceof ArrayDimFetch && $expr->getAttribute(self::KEY) === true;
+	}
+
+	/**
+	 * Whether the array the variable holds may get other items than it is assigned with.
+	 */
+	public function mayChangeItems(Variable $variable): bool
+	{
+		$name = $variable->name;
+
+		return !is_string($name)
+			|| isset($this->changed[$this->holderOf($name, $this->functionAt($variable->getStartFilePos()))][$name]);
 	}
 
 	/**
@@ -203,6 +230,7 @@ final class FileBindings
 		];
 		$this->variables[] = $variables;
 		$this->used[] = [];
+		$this->changed[] = [];
 
 		return count($this->functions) - 1;
 	}
@@ -234,6 +262,18 @@ final class FileBindings
 			} else {
 				$this->unknown($node->valueVar, $function);
 			}
+
+			if ($node->byRef) {
+				$this->change($node->expr, $function);
+			}
+
+			if ($node->keyVar instanceof Variable) {
+				$this->assign(
+					$node->keyVar,
+					new ArrayDimFetch($node->expr, $node->keyVar, [self::KEY => true]),
+					$function,
+				);
+			}
 		} elseif ($node instanceof Catch_) {
 			if ($node->var !== null) {
 				$this->unknown($node->var, $function);
@@ -256,9 +296,16 @@ final class FileBindings
 			$this->use($node->var, $function);
 		}
 
+		if ($node instanceof Assign || $node instanceof AssignOp || $node instanceof AssignRef) {
+			if ($node->var instanceof ArrayDimFetch) {
+				$this->change($node->var, $function);
+			}
+		}
+
 		if ($node instanceof CallLike && !$node->isPartialFunctionApplication()) {
 			foreach ($node->getArgs() as $arg) {
 				$this->use($arg->value, $function);
+				$this->change($arg->value, $function);
 			}
 		}
 	}
@@ -289,6 +336,17 @@ final class FileBindings
 					$this->unknown($item->value, $function);
 				}
 			}
+		}
+	}
+
+	private function change(Expr $expr, int $function): void
+	{
+		while ($expr instanceof ArrayDimFetch) {
+			$expr = $expr->var;
+		}
+
+		if ($expr instanceof Variable && is_string($expr->name)) {
+			$this->changed[$this->holderOf($expr->name, $function)][$expr->name] = true;
 		}
 	}
 

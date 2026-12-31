@@ -452,6 +452,7 @@ class RegistrationIndex implements FingerprintValidator
 			$fact->getBelow(),
 			$fact->getGetters(),
 			$fact->getGetter(),
+			$fact->getConstant(),
 		);
 	}
 

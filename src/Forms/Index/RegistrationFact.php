@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Index;
 
+use OriPhpstan\Nette\Component\Access\WrittenNames;
 use function array_slice;
 use function assert;
 use function in_array;
@@ -85,6 +86,7 @@ final class RegistrationFact
 	 * @param list<string> $getters the methods (class::method) the site reaches the component through
 	 * @param string|null $getter the method of `$this` whose returned component $below starts at, until the index
 	 *                            resolves it
+	 * @param string|null $constant the class constant naming the component of a site of MUTATED_ANY (WrittenNames)
 	 */
 	public static function componentMutation(
 		string $mutatingClass,
@@ -96,7 +98,8 @@ final class RegistrationFact
 		string $via = self::VIA_INDIRECT,
 		array $below = [],
 		array $getters = [],
-		?string $getter = null
+		?string $getter = null,
+		?string $constant = null
 	): self
 	{
 		return new self(self::KIND_COMPONENT_MUTATION, [
@@ -110,7 +113,7 @@ final class RegistrationFact
 			'below' => $below,
 			'getters' => $getters,
 			'getter' => $getter,
-		]);
+		] + ($constant === null ? [] : ['constant' => $constant]));
 	}
 
 	/**
@@ -197,9 +200,33 @@ final class RegistrationFact
 		array $getters = []
 	): array
 	{
-		$steps = [self::STEP_CHILD, self::STEP_ANY, self::STEP_RETURNED, self::STEP_JOINED];
-		$facts = [];
-		foreach ($path as $depth => $name) {
+		$steps = [self::STEP_CHILD, self::STEP_ANY, self::STEP_RETURNED];
+		$constant = $fromThis && $path !== [] && WrittenNames::isConstant($path[0]) ? $path[0] : null;
+		$isUntraced = in_array(self::STEP_JOINED, $path, true);
+		$named = [];
+		foreach ($path as $name) {
+			if ($name !== self::STEP_JOINED) {
+				$named[] = WrittenNames::isConstant($name) ? self::STEP_CHILD : $name;
+			}
+		}
+
+		$path = $isUntraced ? [...$named, self::STEP_JOINED] : $named;
+		$facts = $constant === null ? [] : [
+			self::componentMutation(
+				$mutatingClass,
+				self::OWNER_SELF,
+				'',
+				self::MUTATED_ANY,
+				$handOverCallee,
+				$mutatingMethod,
+				$via,
+				array_slice($path, 1),
+				$getters,
+				null,
+				$constant,
+			),
+		];
+		foreach ($named as $depth => $name) {
 			if (in_array($name, $steps, true)) {
 				continue;
 			}
@@ -324,6 +351,22 @@ final class RegistrationFact
 		assert($value === null || is_string($value));
 
 		return $value;
+	}
+
+	public function getConstant(): ?string
+	{
+		$value = $this->fields['constant'] ?? null;
+		assert($value === null || is_string($value));
+
+		return $value;
+	}
+
+	/**
+	 * The site for the component of one of the names its constant gives.
+	 */
+	public function named(string $component): self
+	{
+		return new self($this->kind, ['mutatedComponent' => $component, 'constant' => null] + $this->fields);
 	}
 
 	public function getMethod(): string
