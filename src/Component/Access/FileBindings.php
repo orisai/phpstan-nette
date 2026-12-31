@@ -33,7 +33,7 @@ use function is_string;
 final class FileBindings
 {
 
-	/** A parameter. */
+	/** A parameter of a function or a method. */
 	public const PARAMETER = 1;
 
 	/** A variable bound by something else than plain assignments. */
@@ -42,6 +42,9 @@ final class FileBindings
 	/** A variable the code never assigns. */
 	public const UNASSIGNED = 3;
 
+	/** A parameter of a closure. */
+	public const CLOSURE_PARAMETER = 4;
+
 	private const ELEMENT = 'oriNetteElement';
 
 	private const KEY = 'oriNetteKey';
@@ -49,7 +52,7 @@ final class FileBindings
 	/** @var list<array{int, int, bool, array<string, true>, int}> start, end, whether it is an arrow function, captured names, parent */
 	private array $functions = [[0, 0, false, [], 0]];
 
-	/** @var list<array<string, self::PARAMETER|self::UNKNOWN|list<Expr>>> */
+	/** @var list<array<string, self::PARAMETER|self::CLOSURE_PARAMETER|self::UNKNOWN|list<Expr>>> */
 	private array $variables = [[]];
 
 	/** @var list<array<string, true>> */
@@ -67,7 +70,7 @@ final class FileBindings
 	}
 
 	/**
-	 * @return self::PARAMETER|self::UNKNOWN|self::UNASSIGNED|non-empty-list<Expr> the expressions assigned to it
+	 * @return self::PARAMETER|self::CLOSURE_PARAMETER|self::UNKNOWN|self::UNASSIGNED|non-empty-list<Expr> the expressions assigned to it
 	 */
 	public function of(Variable $variable)
 	{
@@ -217,7 +220,9 @@ final class FileBindings
 		$variables = [];
 		foreach ($node->getParams() as $param) {
 			if ($param->var instanceof Variable && is_string($param->var->name)) {
-				$variables[$param->var->name] = self::PARAMETER;
+				$variables[$param->var->name] = $node instanceof Closure || $node instanceof ArrowFunction
+					? self::CLOSURE_PARAMETER
+					: self::PARAMETER;
 			}
 		}
 

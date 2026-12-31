@@ -238,6 +238,7 @@ abstract class OutsideActionCase extends RuleTestCase
 				'parent read form',
 			],
 			[23, $form . $filler . 'retry(), which calls setDefaults() on it' . $not, 'OrderControl', 'parent write form'],
+			[27, $form . $filler . 'fillLater(), which calls setDefaults() on it' . $not, 'OrderControl', 'parent write form'],
 		]);
 	}
 

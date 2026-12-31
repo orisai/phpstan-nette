@@ -313,7 +313,9 @@ final class Positions
 		}
 
 		if (is_int($bound)) {
-			return $bound === FileBindings::PARAMETER ? null : $this->found($variable, $scope);
+			return $bound === FileBindings::PARAMETER || $bound === FileBindings::CLOSURE_PARAMETER
+				? null
+				: $this->found($variable, $scope);
 		}
 
 		return $this->narrowed($this->any($bound, $scope, $depth), $variable, $scope);

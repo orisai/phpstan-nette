@@ -22,6 +22,9 @@ final class HandingPresenter extends Presenter
 		$this->own($this['order']['form']);
 		FormFiller::retry($this['order']['form'], 1);
 		FormFiller::retry($this['tagged']['form'], 1);
+		FormFiller::fillOthers($this['shown']['form'], []);
+		FormFiller::fillOther($this['shown']['form']);
+		FormFiller::fillLater($this['order']['form']);
 	}
 
 	private function own(Form $form): void
@@ -31,6 +34,11 @@ final class HandingPresenter extends Presenter
 	protected function createComponentOrder(): OrderControl
 	{
 		return new OrderControl();
+	}
+
+	protected function createComponentShown(): ShownControl
+	{
+		return new ShownControl();
 	}
 
 	protected function createComponentTagged(): TaggedControl

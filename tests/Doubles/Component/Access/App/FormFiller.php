@@ -44,4 +44,31 @@ final class FormFiller
 		$note->setDisabled();
 	}
 
+	/**
+	 * @param list<Container> $others
+	 */
+	public static function fillOthers(Container $form, array $others): string
+	{
+		array_map(static function (Container $form): void {
+			$form->setDefaults([]);
+		}, $others);
+
+		return $form->getName() ?? '';
+	}
+
+	public static function fillOther(Container $form): string
+	{
+		array_map(static fn (Container $form) => $form->setDefaults([]), [new Container()]);
+
+		return $form->getName() ?? '';
+	}
+
+	public static function fillLater(Container $form): void
+	{
+		$fill = static function () use ($form): void {
+			$form->setDefaults([]);
+		};
+		$fill();
+	}
+
 }

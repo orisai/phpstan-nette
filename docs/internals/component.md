@@ -501,10 +501,13 @@ reads the [outside adds](#outside-adds) decide.
 - **Nette's classes are recognised by their namespace, not tagged in a stub.** phpstan-nette stubs most of them, and PHPStan
   keeps one declaration of a class: a class one stub file declares without a docblock has none, whatever another file
   says; a later file drops the members the earlier one describes; and both are reported as declared multiple times.
+- **A tag on a class of Nette is reported and allows nothing** (`ComponentScopes::writtenLinesOf()`): its lines would be
+  inherited by every component of the project.
 - **The position is read from the expression, not looked up** (`Positions`): the scope a component is in, the actor
   the code is for it, the path from the scope, and the scopes crossed on the way, each read of which is judged first. A
   variable stands for what the function assigns to it by position in the file (`FileBindings`). A parameter has no
-  position: its caller is the actor.
+  position: its caller is the actor. A closure's is told apart from the one of the method around it, which may have the
+  same name.
 - **A check names the scope the tree does not** (`Positions::narrowed()`): under a computed name `$c = $this[$name]` is
   of no known class, and the check of `$c` proving a scope enters it, so what is done inside is an outside action.
 - **A component without a sign of where it is attached is judged by its class** (`Positions::found()`): a value of a
