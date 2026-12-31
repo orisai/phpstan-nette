@@ -917,7 +917,9 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 
 		$function = $scope->getFunction();
 
-		return $function === null ? 'The script ' . basename($scope->getFile()) : $function->getName() . '()';
+		return $function === null
+			? 'The script ' . basename($this->replacement->toProject($scope->getFile()))
+			: $function->getName() . '()';
 	}
 
 }

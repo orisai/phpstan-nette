@@ -70,6 +70,13 @@ final class EditorModeTest extends LatteInvalidationMatrixCase
 			'EditorFilling.php',
 		];
 
+		yield 'a script the findings name' => ['editor-script.php', ["'scripted'" => "'edited'"], 'editor-script.php'];
+		yield 'a file the tips name' => [
+			'EditorMailControl.php',
+			["\t\t\$template->render();" => "\n\t\t\$template->render();"],
+			'EditorMailControl.php',
+		];
+
 		yield 'a constant in the path of an include' => ['editor.latte', ["'one'" => "'two'"], 'kind-one.latte'];
 		yield 'the type a block declares' => ['blocks.latte', ['varType int' => 'varType string'], 'blocks.latte'];
 		yield 'the type of a variable a block reads' => ['blocks.latte', ["\$head = 'a'" => '$head = 1'], 'blocks.latte'];
@@ -90,12 +97,15 @@ final class EditorModeTest extends LatteInvalidationMatrixCase
 		$scenario = $this->newScenario('editor');
 		try {
 			$this->seedEditor($scenario);
+			$scenario->withTipsOf('orisai.nette.latte.templatePropertyUninitialized');
 			$seeded = $scenario->settle()->getErrorText();
+			self::assertStringContainsString('The script editor-script.php ', $seeded);
+			self::assertStringContainsString('The template is created in EditorMailControl.php.', $seeded);
 			$source = $scenario->getSourceDir() . '/' . $file;
 			$saved = FileSystem::read($source);
 			$edited = str_replace(array_keys($replacements), array_values($replacements), $saved);
 			self::assertNotSame($saved, $edited);
-			$copy = self::Copy . '/' . $file;
+			$copy = self::Copy . '/buffer-' . $file;
 
 			$unchanged = $scenario->edited($file, $saved, $copy);
 			self::assertSame($seeded, $unchanged->getErrorText(), 'a copy of the saved file changes nothing');
@@ -103,6 +113,7 @@ final class EditorModeTest extends LatteInvalidationMatrixCase
 			$editor = $scenario->edited($file, $edited, $copy);
 			self::assertSame($saved, FileSystem::read($source));
 			self::assertStringNotContainsString(self::Copy, $editor->getErrorText());
+			self::assertStringNotContainsString('buffer-', $editor->getErrorText());
 
 			self::assertSame($seeded, $scenario->run()->getErrorText(), 'the run after, its result cache kept');
 			self::assertSame($seeded, $scenario->cold()->getErrorText(), 'the run after, its stores alone kept');
@@ -211,6 +222,7 @@ final class EditorModeTest extends LatteInvalidationMatrixCase
 
 	private function seedEditor(InvalidationScenario $scenario): void
 	{
+		$this->setParameter('checkUninitializedProperties', true);
 		$this->seed($scenario);
 		$scenario->write('EditorControl.php', <<<'PHP'
 <?php declare(strict_types = 1);
@@ -385,6 +397,48 @@ final class EditorHanding extends \Nette\Application\UI\Control
 	}
 
 }
+
+PHP);
+		$scenario->write('EditorMailTemplate.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class EditorMailTemplate extends \Nette\Bridges\ApplicationLatte\Template
+{
+
+	public string $subject;
+
+}
+
+PHP);
+		$scenario->write('EditorMailControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class EditorMailControl extends \Nette\Application\UI\Control
+{
+
+	private \Nette\Bridges\ApplicationLatte\TemplateFactory $factory;
+
+	public function __construct(\Nette\Bridges\ApplicationLatte\TemplateFactory $factory)
+	{
+		$this->factory = $factory;
+	}
+
+	public function render(): void
+	{
+		$template = $this->factory->createTemplate($this, EditorMailTemplate::class);
+		$template->setFile(__DIR__ . '/mail.latte');
+		$template->render();
+	}
+
+}
+
+PHP);
+		$scenario->write('mail.latte', "mail\n");
+		$scenario->write('editor-script.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+$control = new EditorControl(new EditorForms(), new EditorTitles());
+$control['form']->addText('scripted');
 
 PHP);
 		$scenario->write('EditorFilling.php', <<<'PHP'

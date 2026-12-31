@@ -15,6 +15,7 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteCodeVersion;
 use OriPhpstan\Nette\NetteTracing\Lifecycle;
+use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\ForkedRunner;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\ProjectInstalledVersions;
@@ -127,6 +128,8 @@ final class TemplatePropertyJudge
 
 	private ?ForkedRunner $runner;
 
+	private FileReplacement $replacement;
+
 	/** @var list<string> */
 	private array $files = [];
 
@@ -155,10 +158,12 @@ final class TemplatePropertyJudge
 		FileUsesStore $uses,
 		TestCode $testCode,
 		ProjectInstalledVersions $installedVersions,
+		FileReplacement $replacement,
 		?ForkedRunner $runner = null
 	)
 	{
 		$this->runner = $runner;
+		$this->replacement = $replacement;
 		$this->store = $store;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->templateFactoryDefault = $templateFactoryDefault;
@@ -499,7 +504,7 @@ final class TemplatePropertyJudge
 			}
 		}
 
-		return [$renderer->getName(), null, sprintf('The site is in %s.', basename($file))];
+		return [$renderer->getName(), null, sprintf('The site is in %s.', $this->nameOf($file))];
 	}
 
 	/**
@@ -1245,7 +1250,7 @@ final class TemplatePropertyJudge
 				'tip' => sprintf(
 					'%s renders a new %s no path attaches before the render, and the template factory assigns $presenter'
 					. ' only to a control attached to a presenter.',
-					basename($file),
+					$this->nameOf($file),
 					$renderer,
 				),
 			]];
@@ -1297,7 +1302,7 @@ final class TemplatePropertyJudge
 			}
 
 			if ($state === self::MISMATCH) {
-				$mismatch = [self::joinedTip($reason, self::createdAt($context)), $this->locate(
+				$mismatch = [self::joinedTip($reason, $this->createdAt($context)), $this->locate(
 					$renderer,
 					$context,
 				)];
@@ -1318,7 +1323,7 @@ final class TemplatePropertyJudge
 				'location' => $location,
 				'failing' => [],
 				'tip' => null,
-				'created' => self::createdAt($context),
+				'created' => $this->createdAt($context),
 			];
 			if ($state === self::MAYBE) {
 				$touched = true;
@@ -1385,7 +1390,7 @@ final class TemplatePropertyJudge
 	/**
 	 * Where the template object a context renders is created, for a template created at a site.
 	 */
-	private static function createdAt(RenderContextFact $context): ?string
+	private function createdAt(RenderContextFact $context): ?string
 	{
 		if ($context->isOwn()) {
 			return null;
@@ -1393,7 +1398,7 @@ final class TemplatePropertyJudge
 
 		$sites = [];
 		foreach ($context->getCreations() as $creation) {
-			$sites[] = basename($creation['file']);
+			$sites[] = $this->nameOf($creation['file']);
 		}
 
 		$sites = array_values(array_unique($sites));
@@ -1489,7 +1494,7 @@ final class TemplatePropertyJudge
 		return [$renderer, null, sprintf(
 			'%s renders the template in %s, code of no class of its own, so this is reported at the class.',
 			$context->getLabel(),
-			basename($site['file']),
+			$this->nameOf($site['file']),
 		)];
 	}
 
@@ -1890,7 +1895,7 @@ final class TemplatePropertyJudge
 							continue;
 						}
 
-						$outside[] = basename($file);
+						$outside[] = $this->nameOf($file);
 						if ($use['fresh'] === $lower) {
 							$fresh[] = [$file, $use['line'], $use['class']];
 						} else {
@@ -2115,7 +2120,7 @@ final class TemplatePropertyJudge
 
 				foreach ($this->useClasses->resolved($use['classes']) as $class) {
 					if (isset($types[$class]) || $class === FileUses::UNKNOWN && $named) {
-						$sites[] = $file;
+						$sites[] = $this->replacement->toProject($file);
 
 						break;
 					}
@@ -2130,6 +2135,11 @@ final class TemplatePropertyJudge
 		sort($sites, SORT_STRING);
 
 		return basename($sites[0]);
+	}
+
+	private function nameOf(string $file): string
+	{
+		return basename($this->replacement->toProject($file));
 	}
 
 	private static function shortName(string $class): string
