@@ -68,6 +68,9 @@ final class FormShapeCache
 
 	private BoundedMap $rememberCache;
 
+	/** @var array<string, true> the entries of validated values this process stored */
+	private array $stored = [];
+
 	private int $claimedRank = 0;
 
 	/**
@@ -225,7 +228,10 @@ final class FormShapeCache
 	 */
 	public function storeValidated(string $key, $value, array $dependencies, array $cycle = []): void
 	{
-		$this->writeEntry(sha1('validated|' . $key), $value, $dependencies, $cycle);
+		$entryKey = sha1('validated|' . $key);
+		if ($this->writeEntry($entryKey, $value, $dependencies, $cycle)) {
+			$this->stored[$entryKey] = true;
+		}
 	}
 
 	/**
@@ -283,7 +289,9 @@ final class FormShapeCache
 
 	public function isKept(string $key): bool
 	{
-		return $this->readEntry(sha1('validated|' . $key)) !== null;
+		$entryKey = sha1('validated|' . $key);
+
+		return isset($this->stored[$entryKey]) || $this->readEntry($entryKey) !== null;
 	}
 
 	/**
@@ -370,6 +378,7 @@ final class FormShapeCache
 
 	public function clear(): void
 	{
+		$this->stored = [];
 		$this->rememberCache->clear();
 		self::deleteDirectory($this->directory());
 	}
@@ -426,18 +435,19 @@ final class FormShapeCache
 	 * @param mixed $value
 	 * @param array<string, string> $dependencies
 	 * @param list<string> $cycle the questions of the cycle the value answers one of
+	 * @return bool whether it is written
 	 */
-	private function writeEntry(string $key, $value, array $dependencies, array $cycle = []): void
+	private function writeEntry(string $key, $value, array $dependencies, array $cycle = []): bool
 	{
 		try {
 			$serialized = serialize(
 				['v' => $value, 'd' => $dependencies] + ($cycle === [] ? [] : ['c' => $cycle]),
 			);
 		} catch (Throwable $e) {
-			return;
+			return false;
 		}
 
-		$this->writeAtomic($key, $serialized);
+		return $this->writeAtomic($key, $serialized);
 	}
 
 	/**
@@ -477,10 +487,10 @@ final class FormShapeCache
 		@fclose($handle);
 	}
 
-	private function writeAtomic(string $key, string $serialized): void
+	private function writeAtomic(string $key, string $serialized): bool
 	{
 		if (!StoreDirectory::create($this->directory())) {
-			return;
+			return false;
 		}
 
 		$path = $this->directory() . '/' . $key . '.ser';
@@ -489,13 +499,17 @@ final class FormShapeCache
 		try {
 			FileSystem::write($tmp, $serialized);
 		} catch (Throwable $e) {
-			return;
+			return false;
 		}
 
 		// rename() replaces an entry another process wrote at once; FileSystem::rename() deletes it first and loses the race.
 		if (!@rename($tmp, $path)) {
 			@unlink($tmp);
+
+			return false;
 		}
+
+		return true;
 	}
 
 	private static function readFile(string $path): ?string

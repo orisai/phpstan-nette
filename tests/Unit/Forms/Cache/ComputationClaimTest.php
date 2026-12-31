@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Cache;
 
 use Nette\Utils\FileSystem;
+use Nette\Utils\Finder;
 use OriPhpstan\Nette\Forms\Cache\ComputationClaim;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Trace\Support\ComputedOnce;
@@ -132,6 +133,31 @@ final class ComputationClaimTest extends BaseTestCase
 
 		FileSystem::write($file, '<?php changed();');
 		self::assertFalse($this->cache()->isUnkept('key'));
+	}
+
+	/** The process that stored a value knows it is kept without reading it back. */
+	public function testAValueOfTheProcessIsKeptWithoutReadingIt(): void
+	{
+		$cache = $this->cache();
+		$cache->storeValidated('key', 'value', []);
+		foreach (Finder::findFiles('*.ser')->from($this->dir) as $file) {
+			FileSystem::write((string) $file, 'broken');
+		}
+
+		self::assertTrue($cache->isKept('key'));
+		self::assertFalse(@$this->cache()->isKept('key'));
+
+		$cache->clear();
+		self::assertFalse($cache->isKept('key'));
+	}
+
+	public function testAValueThatCannotBeWrittenIsNotKept(): void
+	{
+		FileSystem::write($this->dir . '/store', 'a file where the store would be');
+		$cache = $this->cache();
+		$cache->storeValidated('key', 'value', []);
+
+		self::assertFalse($cache->isKept('key'));
 	}
 
 	private function cache(): FormShapeCache
