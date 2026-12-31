@@ -82,6 +82,10 @@ final class ComponentTagChecks implements TagChecks
 			return $class->getDisplayName() . ' is no ' . IComponent::class;
 		}
 
+		if (ComponentScopes::isNettes($class)) {
+			return $class->getDisplayName() . ' is a class of Nette, whose inside is open already';
+		}
+
 		return $class->isInterface() || $class->is(IContainer::class)
 			? null
 			: $class->getDisplayName() . ' holds no other component';

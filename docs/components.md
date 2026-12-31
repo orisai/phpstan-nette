@@ -207,7 +207,7 @@ A tag that has no effect is reported at the class:
 
 | Problem | Identifier |
 |---|---|
-| Not on a class or interface of a component, or on a component that holds no other | `orisai.nette.component.misplacedTag` |
+| Not on a class or interface of a component, on a component that holds no other, or on a class of Nette | `orisai.nette.component.misplacedTag` |
 | Not written as above, a name written twice, a class without `add` | `orisai.nette.component.invalidTag` |
 | An unknown class, or one that is no component | `orisai.nette.component.invalidTagClass` |
 | A line another line or an inherited one allows already, `scope` beside `generic` | `orisai.nette.component.redundantTag` |
@@ -225,8 +225,8 @@ every file:
 
 ### What is not reported
 
-- A component a method receives as a parameter, in that method. The call handing it over is judged where the analysis
-  sees it.
+- A component a method or a closure receives as a parameter, in that method. The call handing it over is judged where the
+  analysis sees it.
 - `setRenderer()` on the form of another component, which `getRenderer()` in that component does not know of either.
 - A component from a collection, a reference or a `static` variable that is known only as a class of Nette.
 - `OrderForm` handed over as a `Form`, where only `Form` is known.

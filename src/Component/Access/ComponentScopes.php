@@ -134,7 +134,8 @@ final class ComponentScopes
 		}
 
 		$lines = [];
-		foreach (ScopeTag::validOperands(self::docCommentOf($class)) as $operands) {
+		$operandsOf = self::isNettes($class) ? [] : ScopeTag::validOperands(self::docCommentOf($class));
+		foreach ($operandsOf as $operands) {
 			$lines[$name . ' ' . $operands] = [$name, $operands, ScopeTag::line($operands, self::namesOf($class))];
 		}
 
@@ -165,9 +166,14 @@ final class ComponentScopes
 
 	private function isGiven(ClassReflection $class): bool
 	{
-		return strncmp($class->getName(), 'Nette\\', 6) === 0
+		return self::isNettes($class)
 			|| $class->getName() === self::REPLICATOR
 			|| self::isGeneric($class);
+	}
+
+	public static function isNettes(ClassReflection $class): bool
+	{
+		return strncmp($class->getName(), 'Nette\\', 6) === 0;
 	}
 
 	private static function isGeneric(ClassReflection $class): bool
