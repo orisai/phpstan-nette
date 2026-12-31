@@ -27,6 +27,7 @@ use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 use function basename;
 use function count;
 use function implode;
@@ -611,7 +612,7 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 			return null;
 		}
 
-		$classes = $taken === null ? [] : $taken->getObjectClassReflections();
+		$classes = $taken === null ? [] : TypeCombinator::removeNull($taken)->getObjectClassReflections();
 		$entered = count($classes) === 1 ? $this->positions->entered($position, $classes[0], $scope) : $position;
 		if (!$entered->isFree()) {
 			return $this->ofHandOver($call, $index, $entered, $scope);

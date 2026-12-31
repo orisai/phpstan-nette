@@ -15,6 +15,7 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\Php\PhpMethodReflection;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\TypeCombinator;
 use function count;
 
 /**
@@ -36,7 +37,7 @@ final class Callees
 	public function of(Expr\CallLike $call, Scope $scope): ?Callee
 	{
 		if ($call instanceof MethodCall || $call instanceof NullsafeMethodCall) {
-			$classes = $scope->getType($call->var)->getObjectClassReflections();
+			$classes = TypeCombinator::removeNull($scope->getType($call->var))->getObjectClassReflections();
 
 			return $call->name instanceof Identifier && count($classes) === 1
 				? $this->method($classes[0], $call->name->toString())

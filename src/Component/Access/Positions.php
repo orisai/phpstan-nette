@@ -27,6 +27,7 @@ use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\TypeCombinator;
 use function array_map;
 use function array_values;
 use function count;
@@ -101,7 +102,7 @@ final class Positions
 	public function classesOf(Expr $expr, Scope $scope): array
 	{
 		$classes = [];
-		foreach ($scope->getType($expr)->getObjectClassReflections() as $class) {
+		foreach (TypeCombinator::removeNull($scope->getType($expr))->getObjectClassReflections() as $class) {
 			if ($this->isComponent($class)) {
 				$classes[] = $class;
 			}

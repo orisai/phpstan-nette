@@ -176,6 +176,26 @@ abstract class OutsideActionCase extends RuleTestCase
 		]);
 	}
 
+	public function testAComponentThatMayBeMissingIsJudgedWhereItIsThere(): void
+	{
+		$this->analyseClass('NullablePresenter', [
+			[16, "calls setDefaults() on 'form' of %s", 'OrderControl', 'parent write form'],
+			[19, "adds 'form-extra' to %s", 'OrderControl', 'parent add form-extra'],
+			[
+				20,
+				'hands %s to ' . self::NS . "FormFiller::fillDeep(), which calls setDefaults() on 'form' of "
+					. self::NS . 'OrderControl, but ' . self::NS . 'OrderControl does not allow it.',
+				'OrderControl',
+				'parent write form',
+			],
+		]);
+		$write = "calls setDefaults() on 'form' of %s";
+		$this->analyseClass('ParentReadingControl', [
+			[14, $write, 'OrderControl', 'anyone write form'],
+			[18, $write, 'OpenControl', 'anyone write form'],
+		]);
+	}
+
 	public function testAFunctionOfTheNamespaceActsForTheCodeCallingIt(): void
 	{
 		require_once dirname(__DIR__, 3) . '/Doubles/Component/Access/App/filling.php';
