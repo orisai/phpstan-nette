@@ -78,7 +78,6 @@ use function is_string;
 use function ksort;
 use function ltrim;
 use function reset;
-use function rtrim;
 use function sort;
 use function sprintf;
 use function strlen;
@@ -1448,7 +1447,7 @@ final class DeclarationInjector
 
 	private function absoluteFor(string $relativePath): string
 	{
-		return rtrim($this->universe->projectRoot(), '/') . '/' . $relativePath;
+		return $this->universe->absolutePath($relativePath);
 	}
 
 	/**

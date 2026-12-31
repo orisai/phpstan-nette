@@ -40,7 +40,6 @@ use function array_values;
 use function count;
 use function in_array;
 use function is_string;
-use function rtrim;
 use function sort;
 use const SORT_STRING;
 
@@ -490,7 +489,7 @@ final class EdgeAnchorInjector
 			return ''; // @codeCoverageIgnore a site whose target exists has a resolved path
 		}
 
-		return rtrim($this->universe->projectRoot(), '/') . '/' . $relativePath;
+		return $this->universe->absolutePath($relativePath);
 	}
 
 }

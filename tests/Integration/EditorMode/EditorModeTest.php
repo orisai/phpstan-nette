@@ -71,6 +71,8 @@ final class EditorModeTest extends LatteInvalidationMatrixCase
 		];
 
 		yield 'a constant in the path of an include' => ['editor.latte', ["'one'" => "'two'"], 'kind-one.latte'];
+		yield 'the type a block declares' => ['blocks.latte', ['varType int' => 'varType string'], 'blocks.latte'];
+		yield 'the type of a variable a block reads' => ['blocks.latte', ["\$head = 'a'" => '$head = 1'], 'blocks.latte'];
 	}
 
 	/**
@@ -151,6 +153,8 @@ final class EditorModeTest extends LatteInvalidationMatrixCase
 			$saved = "{include 'below.latte', x => strlen('a')}\n";
 			$scenario->write('above.latte', $saved);
 			$scenario->write('below.latte', "{\$x + 1}\n");
+			$scenario->write('page.latte', "{layout 'frame.latte'}\n{var \$given = strlen('a')}\n");
+			$scenario->write('frame.latte', "{\$given + 1}\n");
 			$seeded = $scenario->settle()->getErrorText();
 			$slices = self::slices($store);
 			$copy = self::Copy . '/above.latte';
@@ -164,6 +168,12 @@ final class EditorModeTest extends LatteInvalidationMatrixCase
 				$edited->getErrorText(),
 			);
 			self::assertStringNotContainsString(self::Copy, $edited->getErrorText());
+			$declared = $scenario->edited(
+				'frame.latte',
+				"{varType int \$given}\n{\$given + 1}\n",
+				self::Copy . '/frame.latte',
+			);
+			self::assertStringContainsString(LatteSiteScopeWriterRule::IDENTIFIER, $declared->getErrorText());
 			self::assertSame($slices, self::slices($store));
 			self::assertSame($seeded, $scenario->run()->getErrorText());
 		} finally {
@@ -340,10 +350,21 @@ PHP);
 {include 'part.latte', of => 1}
 {var $kind = 'one'}
 {include "kind-$kind.latte"}
+{include 'blocks.latte'}
 
 LATTE);
 		$scenario->write('kind-one.latte', "one\n");
 		$scenario->write('kind-two.latte', "two\n");
+		$scenario->write('blocks.latte', <<<'LATTE'
+{var $head = 'a'}
+{define row, $cell}
+	{varType int $cell}
+	{$cell + 1}
+{/define}
+{include row, 1}
+{block reading}{$head|upper}{/block}
+
+LATTE);
 		$scenario->write('EditorHanding.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
