@@ -3,8 +3,11 @@
 namespace OriPhpstan\Nette\Component\Access;
 
 use Nette\ComponentModel\IComponent;
+use Nette\ComponentModel\IContainer;
+use Nette\Forms\Form;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
+use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
@@ -24,6 +27,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
@@ -32,6 +36,7 @@ use function array_map;
 use function array_values;
 use function count;
 use function in_array;
+use function is_array;
 use function is_int;
 use function preg_match;
 
@@ -315,11 +320,95 @@ final class Positions
 
 		if (is_int($bound)) {
 			return $bound === FileBindings::PARAMETER || $bound === FileBindings::CLOSURE_PARAMETER
-				? null
+				? $this->parameter($variable, $scope)
 				: $this->found($variable, $scope);
 		}
 
 		return $this->narrowed($this->any($bound, $scope, $depth), $variable, $scope);
+	}
+
+	/**
+	 * What a callable takes; the caller of any other method acts itself.
+	 *
+	 * @return list<Position>|null
+	 */
+	private function parameter(Variable $parameter, Scope $scope): ?array
+	{
+		if ($this->classesOf($parameter, $scope) === []) {
+			return null;
+		}
+
+		$receivers = $this->bindings->handlersAt($scope)->receiversOf(
+			$this->bindings->at($scope)->functionOf($parameter),
+		);
+		if ($receivers === null) {
+			return null;
+		}
+
+		foreach ($receivers as $receiver) {
+			if ($this->mayBeSender($parameter, $receiver, $scope)) {
+				return [new Position(null, Actor::ANYONE)];
+			}
+		}
+
+		return $this->found($parameter, $scope);
+	}
+
+	/**
+	 * Whether an event of the receiver may give the parameter the receiver itself, or a button's event its form.
+	 */
+	private function mayBeSender(Variable $parameter, Expr $receiver, Scope $scope): bool
+	{
+		$senders = $this->receiverClasses($receiver, $scope, 0);
+		if ($senders === null) {
+			return true;
+		}
+
+		foreach ($senders as $sender) {
+			foreach ($this->classesOf($parameter, $scope) as $class) {
+				if (
+					self::isInside($class, $sender)
+					|| ($class->is(Form::class) && $this->isComponent($sender) && !$sender->is(IContainer::class))
+				) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * The classes an expression of the code around a callable may be of, as code of the callable knows them.
+	 *
+	 * @return non-empty-list<ClassReflection>|null null where not known
+	 */
+	private function receiverClasses(Expr $receiver, Scope $scope, int $depth): ?array
+	{
+		if ($receiver instanceof Variable && $receiver->name !== 'this') {
+			$bound = $this->bindings->at($scope)->of($receiver);
+			$classes = [];
+			foreach (is_array($bound) && $depth < self::DEPTH ? $bound : [] as $value) {
+				$known = $this->receiverClasses($value, $scope, $depth + 1);
+				if ($known === null) {
+					return null;
+				}
+
+				$classes = [...$classes, ...$known];
+			}
+
+			return $classes === [] ? null : $classes;
+		}
+
+		$foreign = (new NodeFinder())->findFirst(
+			$receiver,
+			static fn (Node $node): bool => $node instanceof Variable && $node->name !== 'this',
+		);
+		$classes = $foreign === null
+			? TypeCombinator::removeNull($scope->getType($receiver))->getObjectClassReflections()
+			: [];
+
+		return $classes === [] ? null : $classes;
 	}
 
 	/**
@@ -359,8 +448,7 @@ final class Positions
 	private function narrowed(?array $positions, Variable $variable, Scope $scope): ?array
 	{
 		$position = $positions !== null && count($positions) === 1 ? $positions[0] : null;
-		$class = $position === null ? null : $position->getScope();
-		if ($position === null || $class === null) {
+		if ($position === null) {
 			return $positions;
 		}
 
@@ -375,9 +463,12 @@ final class Positions
 			return [$position->isGiven() ? $entered->givenBy($position, $entered->getActor()) : $entered];
 		}
 
-		return count($classes) === 1 && $classes[0]->getName() !== $class->getName() && $classes[0]->is(
-			$class->getName(),
-		)
+		$class = $position->getScope();
+		if ($class === null || count($classes) !== 1) {
+			return $positions;
+		}
+
+		return $classes[0]->getName() !== $class->getName() && $classes[0]->is($class->getName())
 			? [$position->of($classes[0], $this->isOfScope($scope, $classes[0]))]
 			: $positions;
 	}

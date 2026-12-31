@@ -508,6 +508,13 @@ reads the [outside adds](#outside-adds) decide.
   variable stands for what the function assigns to it by position in the file (`FileBindings`). A parameter has no
   position: its caller is the actor. A closure's is told apart from the one of the method around it, which may have the
   same name.
+- **A parameter of a callable is judged by its class** (`Positions::parameter()`), as nothing says who calls it with
+  what. A method counts as a callable only where its own file uses it as one: a use in another file would make the
+  findings of a method depend on files that do not name it.
+- **An event's own object is free in its handler** (`EventHandlers`): the event gives it to whoever registered. The
+  object is recognised by the class of the one registered on, as the arguments an event passes are not declared; where
+  that class is not known (a parameter, `$this` of a static closure) every parameter of the handler is free. Free is a
+  position of no scope for `anyone`, so a scope below it is entered as by other code.
 - **A check names the scope the tree does not** (`Positions::narrowed()`): under a computed name `$c = $this[$name]` is
   of no known class, and the check of `$c` proving a scope enters it, so what is done inside is an outside action.
 - **A component without a sign of where it is attached is judged by its class** (`Positions::found()`): a value of a

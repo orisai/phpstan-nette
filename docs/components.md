@@ -70,6 +70,23 @@ OrderPresenter    $this['order']['items']['form']       orisai.nette.component.o
 - A closure acts for the class it is written in, one of `Closure::bind()` for the class it is bound to. A component calling
   a callable it was given, or firing its event, with its own form does not know what is done to it: allow it to the
   `parent` by a tag, or hand over something else.
+- What a closure, or a method the class uses as a callable (`[$this, 'process']`, `$this->process(...)`), takes as a
+  parameter is judged by its class: `function (OrderControl $order) { $order['form']->addText('x'); }` is `outsideAdd`.
+- An event handler is free to work with the object the event belongs to. It is known by where it is registered, not by
+  the name of the parameter:
+
+  ```php
+  $this['orderForm']->onSuccess[] = function (OrderForm $form): void {
+  	$form->setDefaults([]); // free
+  };
+  $this['orderForm']->onSuccess[] = [$this, 'process']; // $form of process() is free
+  $form->addSubmit('save')->onClick[] = function (OrderForm $form): void {}; // the form of a button too
+  $this->factory->create(function (OrderForm $form): void {}); // judged: registered elsewhere, if at all
+  ```
+
+  Any property named `on<Name>` is an event. A handler may be added by `[]`, a key, an array, `array_push()` or
+  `array_unshift()`, and be in a variable or an argument of a call written there (`Closure::fromCallable()`). A component
+  inside the object that is a scope of its own is judged still, and so is a parameter of another class.
 - A template acts for the component rendering it, a layout or an included template too: `{control order}` is free,
   `{control order-form}`, `{form order-form}`, `{$control['order']['form']}` and `{input}` of a field of `OrderForm` read
   what is inside another component. Render it in the template of the component itself.
@@ -225,8 +242,10 @@ every file:
 
 ### What is not reported
 
-- A component a method or a closure receives as a parameter, in that method. The call handing it over is judged where the
-  analysis sees it.
+- A component a method receives as a parameter, in that method, unless its own file uses the method as a callable. The
+  call handing it over is judged where the analysis sees it.
+- Another component of the same class given to an event handler beside the one the event belongs to, and any component
+  given to a handler registered on an object whose class is not known.
 - `setRenderer()` on the form of another component, which `getRenderer()` in that component does not know of either.
 - A component from a collection, a reference or a `static` variable that is known only as a class of Nette.
 - `OrderForm` handed over as a `Form`, where only `Form` is known.

@@ -17,6 +17,8 @@ final class Bindings
 
 	private ?FileBindings $bindings = null;
 
+	private ?EventHandlers $handlers = null;
+
 	public function __construct(Parser $parser)
 	{
 		$this->parser = $parser;
@@ -26,6 +28,7 @@ final class Bindings
 	{
 		if ($this->bindings === null || $this->file !== $file) {
 			$this->file = $file;
+			$this->handlers = null;
 			$this->bindings = new FileBindings($this->parser->parseFile($file));
 		}
 
@@ -37,10 +40,26 @@ final class Bindings
 	 */
 	public function at(Scope $scope): FileBindings
 	{
+		return $this->ofFile(self::fileOf($scope));
+	}
+
+	/**
+	 * The callables of the file the scope's code is written in, a trait's own.
+	 */
+	public function handlersAt(Scope $scope): EventHandlers
+	{
+		$file = self::fileOf($scope);
+		$bindings = $this->ofFile($file);
+
+		return $this->handlers ??= new EventHandlers($this->parser->parseFile($file), $bindings);
+	}
+
+	private static function fileOf(Scope $scope): string
+	{
 		$trait = $scope->isInTrait() ? $scope->getTraitReflection() : null;
 		$file = $trait === null ? null : $trait->getFileName();
 
-		return $this->ofFile($file ?? $scope->getFile());
+		return $file ?? $scope->getFile();
 	}
 
 }

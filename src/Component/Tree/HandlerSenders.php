@@ -374,7 +374,10 @@ final class HandlerSenders
 					}
 				}
 
-				if ($node instanceof MethodCall || $node instanceof FuncCall) {
+				if (
+					($node instanceof MethodCall || $node instanceof FuncCall)
+					&& !$node->isPartialFunctionApplication()
+				) {
 					foreach ($node->getArgs() as $arg) {
 						if ($is($arg->value) && $arg->byRef) {
 							return true;

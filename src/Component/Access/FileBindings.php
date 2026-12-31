@@ -90,6 +90,19 @@ final class FileBindings
 	}
 
 	/**
+	 * The position the code starts at of the function, method or closure the variable is a parameter or a local of.
+	 */
+	public function functionOf(Variable $variable): int
+	{
+		$function = $this->functionAt($variable->getStartFilePos());
+		if (is_string($variable->name)) {
+			$function = $this->holderOf($variable->name, $function);
+		}
+
+		return $this->functions[$function][0];
+	}
+
+	/**
 	 * Whether the expression stands for an element of a collection, `$collection[$variable]` for what a `foreach` gives
 	 * the variable.
 	 *

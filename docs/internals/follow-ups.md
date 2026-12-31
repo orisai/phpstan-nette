@@ -119,10 +119,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ### Scopes and outside actions
 
-- **A component a closure or a method used as a callable takes** — `function (OrderControl $order) { $order['form']… }`
-  handed to other code or registered on an event is judged neither where it is written nor where it is called, as the
-  position of a parameter is its caller's — `Positions::variable()` (`FileBindings::CLOSURE_PARAMETER`,
-  `Positions::found()` gives the position by the class), `Callbacks`.
 - **Adds under an unknown name, ways left** — a method returning the component it was given
   (`$this->same($this[$name])->addText('x')`), a component kept in a property first, chains deeper than the limit of
   `GivenComponents` and `HandedUses`; removals and changes under such a name — `Position::getStart()`,

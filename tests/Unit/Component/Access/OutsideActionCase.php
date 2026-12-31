@@ -214,6 +214,48 @@ abstract class OutsideActionCase extends RuleTestCase
 		$this->analyseClass('CallablePresenter', $expected);
 	}
 
+	public function testAComponentACallableTakesIsJudgedByItsClass(): void
+	{
+		$handled = 'handles %s of %%s';
+		$this->analyseClass('TakingPresenter', [
+			[22, "adds 'form-extra' to %s", 'OrderControl', 'parent add form-extra'],
+			[25, "calls getValues() on 'form' of %s", 'OrderControl', 'parent read form'],
+			[28, "calls setDefaults() on 'form' of %s", 'TaggedControl', 'anyone write form'],
+			[29, "calls setDisabled() on 'form-extra' of %s", 'TaggedControl', 'anyone change form-extra'],
+			[31, "adds 'form-captured' to %s", 'TaggedControl', 'anyone add form-captured'],
+			[39, sprintf($handled, 'onSuccess'), 'OrderForm', 'parent handle'],
+			[47, "adds 'form-extra' to %s", 'OrderControl', 'anyone add form-extra'],
+			[52, sprintf($handled, 'onValidate'), 'OrderForm', 'parent handle'],
+			[53, sprintf($handled, 'onError'), 'OrderForm', 'parent handle'],
+			[60, sprintf($handled, 'onRender'), 'OrderForm', 'parent handle'],
+			[61, sprintf($handled, 'onSuccess'), 'OrderForm', 'parent handle'],
+			[64, "adds 'save' to %s", 'OrderForm', 'parent add save'],
+			[64, "handles onClick of 'save' of %s", 'OrderForm', 'parent handle save'],
+			[69, "adds 'form-extra' to %s", 'ItemsControl', 'anyone add form-extra'],
+			[72, "adds 'form-extra' to %s", 'OrderControl', 'parent add form-extra'],
+			[74, "adds 'extra' to %s", 'OrderForm', 'parent add extra'],
+			[83, sprintf($handled, 'onSuccess'), 'OrderForm', 'parent handle'],
+		]);
+	}
+
+	public function testAComponentAMethodUsedAsACallableTakesIsJudgedByItsClass(): void
+	{
+		$this->analyseClass('TakingMethodPresenter', [
+			[18, 'handles onSuccess of %s', 'OrderForm', 'parent handle'],
+			[19, 'handles onSuccess of %s', 'OrderForm', 'parent handle'],
+			[
+				20,
+				'hands %s to ' . self::NS . "TakingMethodPresenter::called(), which adds 'form-extra' to "
+					. self::NS . 'OrderControl, but ' . self::NS . 'OrderControl does not allow it.',
+				'OrderControl',
+				'parent add form-extra',
+			],
+			[28, "adds 'form-extra' to %s", 'OrderControl', 'parent add form-extra'],
+			[38, "adds 'form-extra' to %s", 'OrderControl', 'parent add form-extra'],
+			[43, "adds 'form-extra' to %s", 'OrderControl', 'parent add form-extra'],
+		]);
+	}
+
 	public function testAFunctionOfTheNamespaceActsForTheCodeCallingIt(): void
 	{
 		require_once dirname(__DIR__, 3) . '/Doubles/Component/Access/App/filling.php';
