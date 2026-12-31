@@ -491,6 +491,7 @@ services:
 			templates: @latteComponentActors
 			scopeUses: @orisai.nette.component.scopeUses
 			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
+			replacement: @orisai.trace.fileReplacement
 		tags:
 			- phpstan.rules.rule
 

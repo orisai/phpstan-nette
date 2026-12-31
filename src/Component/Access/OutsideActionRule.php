@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\SentText;
 use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
@@ -80,6 +81,8 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 
 	private VendorBoundary $boundary;
 
+	private FileReplacement $replacement;
+
 	/** @var array<string, true> the findings of the template analysed */
 	private array $reported = [];
 
@@ -101,7 +104,8 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 		AccessWording $wording,
 		TemplateActors $templates,
 		ScopeUses $scopeUses,
-		array $firstPartyPaths
+		array $firstPartyPaths,
+		FileReplacement $replacement
 	)
 	{
 		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
@@ -119,6 +123,7 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 		$this->wording = $wording;
 		$this->templates = $templates;
 		$this->scopeUses = $scopeUses;
+		$this->replacement = $replacement;
 	}
 
 	public function getNodeType(): string
@@ -640,7 +645,7 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 				}
 
 				$this->emitUnfollowed($scope, [
-					$file,
+					$this->replacement->toProject($file),
 					$site->getReceiver()->getStartLine(),
 					$adder->describeDeclared(),
 					$this->code($scope),

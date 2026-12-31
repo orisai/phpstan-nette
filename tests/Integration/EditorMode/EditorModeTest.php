@@ -58,6 +58,11 @@ final class EditorModeTest extends LatteInvalidationMatrixCase
 		];
 
 		yield 'the class reading a form' => ['EditorReader.php', ["['name']" => "['unknown']"], 'EditorReader.php'];
+		yield 'the line of an add in a method the class hands a component to' => [
+			'EditorHanding.php',
+			["\t\t\$container->addText('own');" => "\n\t\t\$container->addText('own');"],
+			'EditorHanding.php',
+		];
 	}
 
 	/**
@@ -327,6 +332,42 @@ PHP);
 {include 'part.latte', of => 1}
 
 LATTE);
+		$scenario->write('EditorHanding.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class EditorHanding extends \Nette\Application\UI\Control
+{
+
+	public function handleOwn(string $name): void
+	{
+		$form = $this[$name];
+		assert($form instanceof \Nette\Application\UI\Form);
+		$this->own($form);
+		EditorFilling::fill($form);
+	}
+
+	private function own(\Nette\Forms\Container $container): void
+	{
+		$container->addText('own');
+	}
+
+}
+
+PHP);
+		$scenario->write('EditorFilling.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class EditorFilling
+{
+
+	public static function fill(\Nette\Forms\Container $container): void
+	{
+		$container->addText('filled');
+	}
+
+}
+
+PHP);
 		$scenario->write('part.latte', "{\$of}\n");
 	}
 
