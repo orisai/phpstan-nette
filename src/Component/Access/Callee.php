@@ -52,6 +52,14 @@ final class Callee
 		return $this->declaringClass;
 	}
 
+	/**
+	 * As describe(), by the class or the trait the body is written in, which is one whatever class runs it.
+	 */
+	public function describeDeclared(): string
+	{
+		return $this->declaringClass === null ? $this->describe() : $this->declaringClass . '::' . $this->name . '()';
+	}
+
 	public function describe(): string
 	{
 		if ($this->class === null) {

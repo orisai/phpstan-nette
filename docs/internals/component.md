@@ -528,6 +528,13 @@ reads the [outside adds](#outside-adds) decide.
   walking the tree adds nothing. A name below a literal one opens its container
   ([forms.md](forms.md#fields-added-from-outside-the-builder)) and is not reported. Removals and changes are not either:
   the shape does not follow those of another method under a literal name.
+- **A getter and a hand-over are walked for the same finding**, on demand only: a position keeps the call of the getter
+  (`Position::getGetter()`), whose body is read (`GivenComponents::startOf()`) once something is added to what it gives.
+  An add of a callee is reported at the add by `UnfollowedAddRule` at the end of the run, once whoever hands the
+  component over, so a method called with literal names too has one finding, and the literal ones stay followed. The
+  caller depends on the text of the adding file (`HandedAddValueExtension`), as the finding names its line; an add in
+  code that is not first-party is reported at the call. A parameter of a class that is a scope enters it, so handing it
+  over is the scope finding. Code without a readable body is no finding: nothing says it adds.
 - **A callee acts for the call** (`HandedUses`): its body is read for what it does with the parameter, a bounded number
   of calls deep, and the files read are declared as dependencies through `ComponentTreeValueExtension`. A callee without a
   readable body is `outsideActionOpaque` only for a component inside a scope: a scope handed over whole is taken to be

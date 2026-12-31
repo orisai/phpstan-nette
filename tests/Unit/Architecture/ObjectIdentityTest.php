@@ -126,6 +126,7 @@ final class ObjectIdentityTest extends BaseTestCase
 	private static function classified(): array
 	{
 		return [
+			'Component/Access/Position.php' => ['describe' => 'c'],
 			'Component/Adds/ComponentAddExtractor.php' => [
 				'callback' => 'b',
 				'callbackOrigins' => 'bb',

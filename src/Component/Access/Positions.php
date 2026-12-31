@@ -27,6 +27,7 @@ use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
+use function array_map;
 use function array_values;
 use function count;
 use function in_array;
@@ -161,6 +162,34 @@ final class Positions
 		$names = $name === null ? [] : ComponentPath::offsetNames($scope->getType($name));
 
 		return count($names) === 1 ? ComponentPath::split($names[0]) : [null];
+	}
+
+	/**
+	 * How the way from the object the code runs on to the component starts, by the method of it returning the component
+	 * too.
+	 *
+	 * @return Position::UNNAMED|Position::EACH|null null where the names are followed or the way starts elsewhere
+	 */
+	public function startOf(Position $position, Scope $scope): ?string
+	{
+		$getter = $position->getGetter();
+		if ($position->getStart() !== null || $getter === null) {
+			return $position->getStart();
+		}
+
+		$callee = $this->callees->of($getter, $scope);
+
+		return $callee === null ? null : $this->given->startOf($callee, $scope);
+	}
+
+	/**
+	 * The position of a component known to be of the class, inside it where the class is a scope.
+	 */
+	public function entered(Position $position, ClassReflection $class, Scope $scope): Position
+	{
+		return $position->getPath() !== [] && $this->scopes->isScope($class)
+			? $position->enter($class, $this->isOfScope($scope, $class))
+			: $position;
 	}
 
 	/**
@@ -450,7 +479,14 @@ final class Positions
 		}
 
 		if ($call->var instanceof Variable && $call->var->name === 'this') {
-			return $this->held($call, $scope, Actor::PARENT);
+			$held = $this->held($call, $scope, Actor::PARENT);
+
+			return $held === null || !$call instanceof MethodCall ? $held : array_map(
+				static fn (Position $position): Position => $position->getScope() === null
+					? $position->returnedBy($call)
+					: $position,
+				$held,
+			);
 		}
 
 		$receivers = $this->classesOf($call->var, $scope);

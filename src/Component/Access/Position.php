@@ -2,9 +2,11 @@
 
 namespace OriPhpstan\Nette\Component\Access;
 
+use PhpParser\Node\Expr\MethodCall;
 use PHPStan\Reflection\ClassReflection;
 use function array_slice;
 use function count;
+use function spl_object_id;
 
 /**
  * Where a component is, seen from the code acting on it: the scope it belongs to, its path there and the scopes read on
@@ -39,6 +41,8 @@ final class Position
 
 	/** @var self::UNNAMED|self::EACH|null */
 	private ?string $start = null;
+
+	private ?MethodCall $getter = null;
 
 	/**
 	 * @param ClassReflection|null $scope null for a component no scope has
@@ -135,6 +139,7 @@ final class Position
 	{
 		$down = new self($this->scope, $this->actor, [...$this->path, $name], $this->crossed, $this->own);
 		$down->start = $this->start;
+		$down->getter = $this->getter;
 
 		return $down;
 	}
@@ -150,6 +155,22 @@ final class Position
 		$starting->start = $start;
 
 		return $starting;
+	}
+
+	/**
+	 * The component as one a method of the object the code runs on returns.
+	 */
+	public function returnedBy(MethodCall $getter): self
+	{
+		$returned = clone $this;
+		$returned->getter = $getter;
+
+		return $returned;
+	}
+
+	public function getGetter(): ?MethodCall
+	{
+		return $this->getter;
 	}
 
 	/**
@@ -197,7 +218,8 @@ final class Position
 	public function describe(): string
 	{
 		$description = ($this->scope === null ? '' : $this->scope->getName()) . ' ' . $this->actor
-			. ($this->start === null ? '' : ' ' . $this->start);
+			. ($this->start === null ? '' : ' ' . $this->start)
+			. ($this->getter === null ? '' : ' ' . spl_object_id($this->getter));
 		foreach ($this->path as $name) {
 			$description .= '-' . ($name ?? '*');
 		}

@@ -127,6 +127,7 @@ final class HandedUses
 					$site->getAction(),
 					$site->isNamed() ? [...$path, ...self::names($site->getName())] : $path,
 					$site,
+					$callee,
 				);
 			}
 		}

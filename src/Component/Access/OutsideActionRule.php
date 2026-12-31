@@ -7,6 +7,8 @@ use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Trace\Support\SentText;
+use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\FuncCall;
@@ -15,12 +17,16 @@ use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt\Unset_;
+use PHPStan\Analyser\CollectedDataEmitter;
+use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\FileNode;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\RuleErrorBuilder;
+use PHPStan\Type\ObjectType;
+use PHPStan\Type\Type;
 use function basename;
 use function count;
 use function implode;
@@ -39,7 +45,7 @@ use function ucfirst;
 final class OutsideActionRule implements MultipleNodeTypesRule
 {
 
-	private const UNFOLLOWED_TIP = 'Reads of what it adds are judged as if it was not added.';
+	public const UNFOLLOWED_TIP = 'Reads of what it adds are judged as if it was not added.';
 
 	private const REACH_ONE = ' Reach the component under a constant name.';
 
@@ -71,9 +77,14 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 
 	private ScopeUses $scopeUses;
 
+	private VendorBoundary $boundary;
+
 	/** @var array<string, true> the findings of the template analysed */
 	private array $reported = [];
 
+	/**
+	 * @param list<string> $firstPartyPaths
+	 */
 	public function __construct(
 		ConfigurationGuard $guard,
 		bool $enabled,
@@ -88,9 +99,11 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 		ScopeWalk $walk,
 		AccessWording $wording,
 		TemplateActors $templates,
-		ScopeUses $scopeUses
+		ScopeUses $scopeUses,
+		array $firstPartyPaths
 	)
 	{
+		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
 		$guard->validate();
 		$this->enabled = $enabled;
 		$this->scopes = $scopes;
@@ -270,8 +283,12 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 			return null;
 		}
 
-		$start = $this->startOf($positions);
-		if ($start === null || !$this->mayHoldForms($site->getReceiver(), $scope)) {
+		if (!$this->mayHoldForms($site->getReceiver(), $scope)) {
+			return null;
+		}
+
+		$start = $this->startOf($positions, $scope);
+		if ($start === null) {
 			return null;
 		}
 
@@ -292,12 +309,12 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 	 * @param list<Position> $positions
 	 * @return Position::UNNAMED|Position::EACH|null
 	 */
-	private function startOf(array $positions): ?string
+	private function startOf(array $positions, Scope $scope): ?string
 	{
 		$start = null;
 		foreach ($positions as $position) {
-			if ($position->isFree() && $position->getStart() !== null) {
-				$start = $start === Position::UNNAMED ? $start : $position->getStart();
+			if ($start !== Position::UNNAMED && $position->isFree()) {
+				$start = $this->positions->startOf($position, $scope) ?? $start;
 			}
 		}
 
@@ -507,6 +524,7 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 			foreach ($this->positionsOf($argument, $scope) as $position) {
 				$error = $position->isFree()
 					? $this->ofCallback($call, $index, $position, $scope)
+						?? $this->ofUnfollowedHandOver($call, $index, $argument, $position, $scope)
 					: $this->ofHandOver($call, $index, $position, $scope);
 				if ($error !== null) {
 					$errors[] = $error;
@@ -565,6 +583,127 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 		}
 
 		return null;
+	}
+
+	/**
+	 * A component of the object the code runs on handed to code adding to it, which no read of the component sees: the
+	 * add is reported at the end of the run, one of code that is not first-party here.
+	 *
+	 * @param int|string $index
+	 */
+	private function ofUnfollowedHandOver(
+		Expr\CallLike $call,
+		$index,
+		Expr $argument,
+		Position $position,
+		Scope $scope
+	): ?IdentifierRuleError
+	{
+		if ($position->getStart() === null && $position->getGetter() === null) {
+			return null;
+		}
+
+		$callee = $this->callees->of($call, $scope);
+		$taken = $callee === null ? null : self::typeOfParameter($callee, $index);
+		$form = new ObjectType(Container::class);
+		$start = $callee === null ? null : $this->positions->startOf($position, $scope);
+		if ($callee === null || $start === null) {
+			return null;
+		}
+
+		$classes = $taken === null ? [] : $taken->getObjectClassReflections();
+		$entered = count($classes) === 1 ? $this->positions->entered($position, $classes[0], $scope) : $position;
+		if (!$entered->isFree()) {
+			return $this->ofHandOver($call, $index, $entered, $scope);
+		}
+
+		if (
+			$form->isSuperTypeOf($scope->getType($argument))->no()
+			|| ($taken !== null && $form->isSuperTypeOf($taken)->no())
+		) {
+			return null;
+		}
+
+		$error = null;
+		foreach ($this->uses->of($callee, $index, $scope) as $use) {
+			$site = $use->getSite();
+			$adder = $use->getCallee();
+			$file = $adder === null ? null : $adder->getFile();
+			if ($use->getAction() !== Action::ADD || $site === null || $adder === null || $file === null) {
+				continue;
+			}
+
+			if ($this->boundary->isFirstParty($file)) {
+				if ($scope instanceof DependencyTracker && $file !== $scope->getFile()) {
+					$scope->trackValueDependency(HandedAddValueExtension::class, $file);
+				}
+
+				$this->emitUnfollowed($scope, [
+					$file,
+					$site->getReceiver()->getStartLine(),
+					$adder->describeDeclared(),
+					$this->code($scope),
+					$start,
+				]);
+
+				continue;
+			}
+
+			$error ??= RuleErrorBuilder::message(sprintf(
+				$start === Position::UNNAMED
+					? '%s hands a component of a name that is not constant to %s, which adds to it, and the analysis does not follow it.'
+					: '%s hands each of its components to %s, which adds to it, and the analysis does not follow it.',
+				$this->actor($scope),
+				$callee->describe(),
+			))
+				->identifier(AccessWording::PREFIX . 'changeNotFollowed')
+				->tip(self::UNFOLLOWED_TIP . ($start === Position::UNNAMED ? self::REACH_ONE : self::REACH_EACH))
+				->build();
+		}
+
+		return $error;
+	}
+
+	/**
+	 * @param array{string, int, string, string, string} $add
+	 */
+	private function emitUnfollowed(Scope $scope, array $add): void
+	{
+		if ($scope instanceof CollectedDataEmitter) {
+			$scope->emitCollectedData(UnfollowedAddCollector::class, SentText::encode($add));
+		}
+	}
+
+	/**
+	 * @param int|string $index
+	 */
+	private static function typeOfParameter(Callee $callee, $index): ?Type
+	{
+		$class = $callee->getClass();
+		if ($class === null || !$class->hasNativeMethod($callee->getName())) {
+			return null;
+		}
+
+		foreach ($class->getNativeMethod($callee->getName())->getVariants()[0]->getParameters() as $i => $parameter) {
+			if ($i === $index || $parameter->getName() === $index) {
+				return $parameter->getType();
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * The function or method the code is written in, else its class or file.
+	 */
+	private function code(Scope $scope): string
+	{
+		$function = $scope->getFunction();
+		$class = Positions::actorOf($scope);
+
+		return $class === null || $function === null
+			? $this->actor($scope)
+			: $class->getDisplayName() . '::' . $function->getName() . '()';
 	}
 
 	/**

@@ -30,6 +30,7 @@ because of them are not reported with `treatPhpDocTypesAsCertain: false`.
 | A direct call of a `createComponent<Name>()` factory | `orisai.nette.component.directFactoryCall` | the container does not hold what it creates: read `$this['grid']`; not for `parent::` in an override, inside `createComponent()` or where the result is added explicitly |
 | `action*()`, `render*()`, `handle*()` returning a value | `orisai.nette.component.magicMethodReturnType` | must return `void` or `never` |
 | Adding to a form or a container of one reached under a name that is not constant: `$this[$name]->addText('x')` | `orisai.nette.component.changeNotFollowed` | reads of `x` are judged as if it was not added; write the name, or loop over a written list of up to eight |
+| The same where a method of the class returns the component (`$this->one($name)->addText('x')`) or a method takes it (`$this->fill($this[$name])`) | `orisai.nette.component.changeNotFollowed` | reported once, at the add; the tip names who hands the component over |
 | Adding to each form or container a loop over `$this->getComponents()` gives | `orisai.nette.component.changeNotFollowed` | the same; loop over the names written in an array |
 | Code of another component doing something with what is inside this one | `orisai.nette.component.outside*`, `subclass*` | [what is public](#what-of-a-component-is-public) |
 | `dumpComponentAdds()` output | `orisai.nette.component.addsDump` | [debugging](#debugging) |

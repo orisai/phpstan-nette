@@ -44,6 +44,7 @@ table below and in the test.
 
 | File::method | Keyed | Lifetime | Class, holder |
 | --- | --- | --- | --- |
+| `Component/Access/Position::describe` | call of a getter | one comparison of the positions holding it | c |
 | `Component/Adds/ComponentAddExtractor::callback`, `callbackOrigins` ×2 | closure node | one `extract()` | b: `$ast` |
 | `Component/Adds/ComponentAddExtractor::reference`, `sites`, `targets` | `Array_`/`List_` node | one `extract()` | b: `$ast` |
 | `Component/Adds/ComponentAddExtractor::variableOrigins` ×2 | context | one call (`$following`), one `extract()` (`$variables`) | c; b: `$memo` (`memoOf()` before the store) |
