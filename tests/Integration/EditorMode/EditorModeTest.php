@@ -69,6 +69,8 @@ final class EditorModeTest extends LatteInvalidationMatrixCase
 			["\t\t\$container->addText('filled');" => "\n\t\t\$container->addText('filled');"],
 			'EditorFilling.php',
 		];
+
+		yield 'a constant in the path of an include' => ['editor.latte', ["'one'" => "'two'"], 'kind-one.latte'];
 	}
 
 	/**
@@ -336,8 +338,12 @@ PHP);
 {$computed|upper}
 {form form}{input name}{/form}
 {include 'part.latte', of => 1}
+{var $kind = 'one'}
+{include "kind-$kind.latte"}
 
 LATTE);
+		$scenario->write('kind-one.latte', "one\n");
+		$scenario->write('kind-two.latte', "two\n");
 		$scenario->write('EditorHanding.php', <<<'PHP'
 <?php declare(strict_types = 1);
 

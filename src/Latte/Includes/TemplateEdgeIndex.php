@@ -593,7 +593,7 @@ final class TemplateEdgeIndex
 		$constants = [];
 		foreach ($patterns as $pattern) {
 			foreach (PathPattern::variables($pattern) as $name) {
-				$file = $this->universe->projectRoot() . '/' . $template;
+				$file = $this->universe->absolutePath($template);
 				$declarations = $this->declarationsFor($file);
 				$class = $declarations->getTemplateTypeClass();
 				$type = $declarations->getHeaderVarTypes()[$name]
