@@ -16,6 +16,9 @@ final class Position
 	/** The code is of the scope's class, or holds a component no scope has. */
 	public const INSIDE = 'inside';
 
+	/** The first component on the way from the object the code runs on is of a name the analysis does not follow. */
+	public const UNNAMED = 'unnamed';
+
 	private ?ClassReflection $scope;
 
 	/** @var self::INSIDE|Actor::PARENT|Actor::ANYONE */
@@ -30,6 +33,9 @@ final class Position
 	private bool $own;
 
 	private bool $given = false;
+
+	/** @var self::UNNAMED|null */
+	private ?string $start = null;
 
 	/**
 	 * @param ClassReflection|null $scope null for a component no scope has
@@ -124,7 +130,31 @@ final class Position
 
 	public function down(?string $name): self
 	{
-		return new self($this->scope, $this->actor, [...$this->path, $name], $this->crossed, $this->own);
+		$down = new self($this->scope, $this->actor, [...$this->path, $name], $this->crossed, $this->own);
+		$down->start = $this->start;
+
+		return $down;
+	}
+
+	/**
+	 * The position whose components are reached in a way the analysis does not follow.
+	 *
+	 * @param self::UNNAMED $start
+	 */
+	public function startingAt(string $start): self
+	{
+		$starting = clone $this;
+		$starting->start = $start;
+
+		return $starting;
+	}
+
+	/**
+	 * @return self::UNNAMED|null null where the names are followed
+	 */
+	public function getStart(): ?string
+	{
+		return $this->start;
 	}
 
 	/**
@@ -134,7 +164,10 @@ final class Position
 	 */
 	public function of(ClassReflection $scope, bool $inside): self
 	{
-		return new self($scope, $inside ? self::INSIDE : $this->actor, $this->path, $this->crossed, $this->own);
+		$narrowed = new self($scope, $inside ? self::INSIDE : $this->actor, $this->path, $this->crossed, $this->own);
+		$narrowed->start = $this->start;
+
+		return $narrowed;
 	}
 
 	/**
@@ -144,12 +177,15 @@ final class Position
 	 */
 	public function enter(ClassReflection $scope, bool $inside): self
 	{
-		return new self(
+		$entered = new self(
 			$scope,
 			$inside ? self::INSIDE : ($this->actor === self::INSIDE ? Actor::PARENT : Actor::ANYONE),
 			[],
 			[...$this->crossed, new self($this->scope, $this->actor, $this->path, [], $this->own)],
 		);
+		$entered->start = $this->start;
+
+		return $entered;
 	}
 
 	/**
@@ -157,7 +193,8 @@ final class Position
 	 */
 	public function describe(): string
 	{
-		$description = ($this->scope === null ? '' : $this->scope->getName()) . ' ' . $this->actor;
+		$description = ($this->scope === null ? '' : $this->scope->getName()) . ' ' . $this->actor
+			. ($this->start === null ? '' : ' ' . $this->start);
 		foreach ($this->path as $name) {
 			$description .= '-' . ($name ?? '*');
 		}

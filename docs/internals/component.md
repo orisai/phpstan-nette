@@ -520,6 +520,12 @@ reads the [outside adds](#outside-adds) decide.
   or a script's unassigned variable is at the position `parent`.
 - **One finding per action**: a read the code goes on from, hands over or assigns to a variable it uses is judged as a
   part of that (`JudgedReadNodeVisitor`, marked at parse time).
+- **`changeNotFollowed` is found by the same walk** (`OutsideActionRule::ofUnfollowed()`): an add inside the scope of the
+  code, which no scope finding speaks about, whose way from `$this` starts by a name `WrittenNames` does not give
+  (`Position::getStart()`). The index of the forms reads the names by the same class, so what the finding leaves out is
+  followed; a name only its type knows (a checked parameter) is not. A name below a literal one opens its container
+  ([forms.md](forms.md#fields-added-from-outside-the-builder)) and is not reported. Removals and changes are not either:
+  the shape does not follow those of another method under a literal name.
 - **A callee acts for the call** (`HandedUses`): its body is read for what it does with the parameter, a bounded number
   of calls deep, and the files read are declared as dependencies through `ComponentTreeValueExtension`. A callee without a
   readable body is `outsideActionOpaque` only for a component inside a scope: a scope handed over whole is taken to be

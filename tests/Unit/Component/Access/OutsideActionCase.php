@@ -23,6 +23,10 @@ abstract class OutsideActionCase extends RuleTestCase
 
 	private const NS = 'Tests\OriPhpstan\Nette\Doubles\Component\Access\App\\';
 
+	private const UNFOLLOWED = 'Tests\OriPhpstan\Nette\Doubles\Component\Access\Unfollowed\\';
+
+	private const REACH = 'Reach the component under a constant name.';
+
 	protected function getRule(): Rule
 	{
 		return self::getContainer()->getByType(OutsideActionRule::class);
@@ -89,6 +93,40 @@ abstract class OutsideActionCase extends RuleTestCase
 			[20, 'adds a component to %s', 'OrderControl', 'parent add'],
 			[28, "adds 'form-extra' to %s", 'TaggedControl', 'parent add form-extra'],
 			[48, "adds 'form-extra' to %s", 'OrderControl', 'parent add form-extra'],
+		]);
+	}
+
+	/**
+	 * @param array<int, string> $expected line => what is done
+	 */
+	private function analyseUnfollowed(string $class, array $expected, string $reach = self::REACH): void
+	{
+		$errors = [];
+		foreach ($expected as $line => $done) {
+			$errors[] = [
+				self::UNFOLLOWED . $done . ', which the analysis does not follow.',
+				$line,
+				'Reads of what it adds are judged as if it was not added. ' . $reach,
+			];
+		}
+
+		$this->analyse([dirname(__DIR__, 3) . '/Doubles/Component/Access/Unfollowed/' . $class . '.php'], $errors);
+	}
+
+	public function testAnAddToAComponentOfANameThatIsNotConstant(): void
+	{
+		$named = 'NamedControl adds to a component of a name that is not constant';
+		$this->analyseUnfollowed('NamedControl', [
+			23 => $named,
+			24 => $named,
+			36 => $named,
+			43 => $named,
+			65 => $named,
+			74 => $named,
+			137 => $named,
+		]);
+		$this->analyseUnfollowed('NamedForm', [
+			16 => 'NamedForm adds to a component of a name that is not constant',
 		]);
 	}
 

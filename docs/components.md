@@ -29,6 +29,7 @@ because of them are not reported with `treatPhpDocTypesAsCertain: false`.
 | `getComponents()` with a recursive flag or a filter type | `orisai.nette.component.getComponentsArguments`, `orisai.nette.component.possiblyGetComponentsArguments` | nette/component-model 4 throws; use `getComponentTree()` |
 | A direct call of a `createComponent<Name>()` factory | `orisai.nette.component.directFactoryCall` | the container does not hold what it creates: read `$this['grid']`; not for `parent::` in an override, inside `createComponent()` or where the result is added explicitly |
 | `action*()`, `render*()`, `handle*()` returning a value | `orisai.nette.component.magicMethodReturnType` | must return `void` or `never` |
+| Adding to a form or a container of one reached under a name that is not constant: `$this[$name]->addText('x')` | `orisai.nette.component.changeNotFollowed` | reads of `x` are judged as if it was not added; write the name, or loop over a written list of up to eight |
 | Code of another component doing something with what is inside this one | `orisai.nette.component.outside*`, `subclass*` | [what is public](#what-of-a-component-is-public) |
 | `dumpComponentAdds()` output | `orisai.nette.component.addsDump` | [debugging](#debugging) |
 
@@ -254,8 +255,9 @@ child after the factory created it.
 - A presenter is the root of the tree, a child of a form is a form control or container, and what `lookup()` finds is
   of the class it looks up. Attaching a presenter as a child, or an application control to something that is no form
   container, is not supported.
-- Changing a component reached under a name that is not constant (`$this[$name]->addText('x')`) is not supported: what
-  it adds is not seen. Reach it under a literal name.
+- What is added to a form reached under a name that is not constant is reported as `changeNotFollowed` and not followed.
+  A name counts as constant where it is written: a literal, a class constant, either arm of a condition, an item or a key
+  of a written array a loop goes through, up to eight names.
 - Test code counts with `component.adds.fromTests`.
 
 Attachment is traced along the paths of the method holding the call, into the methods, classes and files it calls,

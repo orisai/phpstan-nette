@@ -26,6 +26,7 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ReflectionProvider;
 use function array_values;
 use function count;
 use function in_array;
@@ -58,6 +59,8 @@ final class Positions
 
 	private GivenComponents $given;
 
+	private ReflectionProvider $reflectionProvider;
+
 	/** @var array<string, bool> */
 	private array $components = [];
 
@@ -67,9 +70,11 @@ final class Positions
 		ScopeWalk $walk,
 		TemplateActors $templates,
 		Callees $callees,
-		GivenComponents $given
+		GivenComponents $given,
+		ReflectionProvider $reflectionProvider
 	)
 	{
+		$this->reflectionProvider = $reflectionProvider;
 		$this->callees = $callees;
 		$this->given = $given;
 		$this->walk = $walk;
@@ -156,6 +161,26 @@ final class Positions
 		$names = $name === null ? [] : ComponentPath::offsetNames($scope->getType($name));
 
 		return count($names) === 1 ? ComponentPath::split($names[0]) : [null];
+	}
+
+	/**
+	 * Whether what is done to the component of the name is seen by the reads of it: the index of the forms follows the
+	 * same names.
+	 */
+	private function isFollowed(?Expr $name, Scope $scope): bool
+	{
+		if (ComponentPath::offsetName($name) !== null) {
+			return true;
+		}
+
+		$class = $scope->getClassReflection();
+		$names = WrittenNames::of($name, $this->bindings->at($scope));
+
+		return $names !== null && $class !== null && WrittenNames::areKnown(
+			$names,
+			$class->getName(),
+			$this->reflectionProvider,
+		);
 	}
 
 	/**
@@ -381,6 +406,14 @@ final class Positions
 
 		if ($positions === null || $positions === []) {
 			return $positions;
+		}
+
+		if (!$this->isFollowed($name, $scope)) {
+			foreach ($positions as $i => $position) {
+				if ($position->isOwn() && $position->getPath() === []) {
+					$positions[$i] = $position->startingAt(Position::UNNAMED);
+				}
+			}
 		}
 
 		$names = self::namesOf($name, $scope);

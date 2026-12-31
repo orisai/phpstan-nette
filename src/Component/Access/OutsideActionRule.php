@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Access;
 
+use Nette\Forms\Container;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
@@ -37,6 +38,9 @@ use function ucfirst;
  */
 final class OutsideActionRule implements MultipleNodeTypesRule
 {
+
+	private const UNFOLLOWED_TIP = 'Reads of what it adds are judged as if it was not added.'
+		. ' Reach the component under a constant name.';
 
 	private bool $enabled;
 
@@ -247,9 +251,52 @@ final class OutsideActionRule implements MultipleNodeTypesRule
 			}
 		}
 
-		$error = $this->ofInherited($site, $places, $scope);
+		$error = $this->ofInherited($site, $places, $scope) ?? $this->ofUnfollowed($site, $positions, $scope);
 
 		return $error === null ? [] : [$error];
+	}
+
+	/**
+	 * An add to a component of the object the code runs on that no read of the component sees.
+	 *
+	 * @param list<Position> $positions
+	 */
+	private function ofUnfollowed(ActionSite $site, array $positions, Scope $scope): ?IdentifierRuleError
+	{
+		if ($site->getAction() !== Action::ADD) {
+			return null;
+		}
+
+		$isUnnamed = false;
+		foreach ($positions as $position) {
+			$isUnnamed = $isUnnamed || ($position->isFree() && $position->getStart() !== null);
+		}
+
+		if (!$isUnnamed || !$this->mayHoldForms($site->getReceiver(), $scope)) {
+			return null;
+		}
+
+		return RuleErrorBuilder::message(sprintf(
+			'%s adds to a component of a name that is not constant, which the analysis does not follow.',
+			$this->actor($scope),
+		))
+			->identifier(AccessWording::PREFIX . 'changeNotFollowed')
+			->tip(self::UNFOLLOWED_TIP)
+			->build();
+	}
+
+	/**
+	 * Whether the expression may be a form or a container of one, the components whose reads are certain.
+	 */
+	private function mayHoldForms(Expr $expr, Scope $scope): bool
+	{
+		foreach ($this->positions->classesOf($expr, $scope) as $class) {
+			if ($class->is(Container::class)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

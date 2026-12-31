@@ -68,6 +68,22 @@ final class WrittenNames
 	}
 
 	/**
+	 * Whether every constant among the names of of() gives names.
+	 *
+	 * @param list<string> $names
+	 */
+	public static function areKnown(array $names, string $self, ReflectionProvider $reflectionProvider): bool
+	{
+		foreach ($names as $name) {
+			if (self::isConstant($name) && self::resolve($name, $self, $reflectionProvider) === null) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
 	 * The names of a constant.
 	 *
 	 * @param string $self the class the reference is written in

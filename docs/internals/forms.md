@@ -898,10 +898,10 @@ the access directly (`via`: the receiver of an `add*` call or the target of an o
   does not follow the read, so the component at each name opens: the add is possible there, never certain, as it runs
   for one name at a time. A reference to a constant stays one in the fact (`RegistrationFact::getConstant()`), as the
   index reads no other file, and `TracedFormShapes` resolves it when a form asks and depends on the file of its class.
-- **Not supported: a component reached under a name that is not constant and then changed**
-  (`$this[$name]->addText('x')`) is not followed, so a read of `x` is "does not exist". Opening every form of the class
-  an `instanceof` guard admits is rejected: the pattern is uncommon, `$name` may be `a` or `a-b`, so whole subtrees
-  would lose their certainty, and renderers walking the tree read components the same way.
+- **Reported, not followed: any other name of a component of `$this`** (`$this[$name]->addText('x')`), so a read of `x` is
+  "does not exist" and the add is `changeNotFollowed` ([component.md](component.md#scopes-and-outside-actions)). Opening
+  every form of the class instead is rejected: the values of all of them would hold unknown keys, and nothing would say
+  so at the add.
 
 **One trace for every form.** What a mutating method adds to components of a name does not depend on the form asking:
 `TracedFormShapes::outsideAdds()` traces the method once and keeps, per component holding a child of that name, the
