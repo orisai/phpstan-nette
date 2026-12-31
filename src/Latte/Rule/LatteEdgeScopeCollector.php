@@ -9,7 +9,7 @@ use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
 use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
-use OriPhpstan\Nette\Support\SentText;
+use OriPhpstan\Trace\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\Array_;

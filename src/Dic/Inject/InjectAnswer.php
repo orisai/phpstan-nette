@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Dic\Inject;
 
-use OriPhpstan\Nette\Support\SentText;
+use OriPhpstan\Trace\Support\SentText;
 use function implode;
 use function in_array;
 use function json_encode;

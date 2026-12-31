@@ -73,7 +73,7 @@ Add an entry with every new workaround, and remove it with the code. Test-harnes
 
 ### Workers lose bytes that are not valid UTF-8
 
-- **Does.** Every collector returns its data through `SentText::encode()` and every rule reads them through
+- **Does.** Every collector returns its data through the core's `SentText::encode()` and every rule reads them through
   `SentText::decode()`, as do the keys of the library's own value dependencies that name a class, a service, a link or
   an action; `CollectedDataTest` checks every collector, emitted data and read in the source. `LatteProvenanceTipRule`
   drops such bytes from what a rule reports at the end of the run (`SentText::printable()`).

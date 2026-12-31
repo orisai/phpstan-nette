@@ -3,8 +3,8 @@
 namespace OriPhpstan\Nette\Latte\Rule;
 
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
-use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Support\FileReplacement;
+use OriPhpstan\Trace\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;

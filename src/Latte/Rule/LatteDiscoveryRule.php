@@ -16,7 +16,7 @@ use OriPhpstan\Nette\Latte\Cache\LatteRenderFactsValueExtension;
 use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Nette\NetteTracing\Lifecycle;
-use OriPhpstan\Nette\Support\SentText;
+use OriPhpstan\Trace\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassNode;

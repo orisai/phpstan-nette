@@ -4,7 +4,7 @@ namespace OriPhpstan\Nette\Latte\Rule;
 
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\TemplatePath;
-use OriPhpstan\Nette\Support\SentText;
+use OriPhpstan\Trace\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;

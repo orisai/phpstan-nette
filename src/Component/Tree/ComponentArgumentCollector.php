@@ -4,7 +4,7 @@ namespace OriPhpstan\Nette\Component\Tree;
 
 use Nette\ComponentModel\IComponent;
 use OriPhpstan\Nette\Component\Adds\ComponentTypes;
-use OriPhpstan\Nette\Support\SentText;
+use OriPhpstan\Trace\Support\SentText;
 use OriPhpstan\Trace\Support\TestCode;
 use PhpParser\Node;
 use PhpParser\Node\Expr\CallLike;

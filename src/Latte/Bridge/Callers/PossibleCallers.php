@@ -4,8 +4,8 @@ namespace OriPhpstan\Nette\Latte\Bridge\Callers;
 
 use Nette\Application\UI\Component as UiComponent;
 use OriPhpstan\Nette\NetteTracing\Lifecycle;
-use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Hierarchy\Finality;
+use OriPhpstan\Trace\Support\SentText;
 use OriPhpstan\Trace\Support\TestCode;
 use OriPhpstan\Trace\VendorBoundary;
 use PHPStan\Reflection\ClassReflection;

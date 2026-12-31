@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Packages\Datagrid;
 
 use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
-use OriPhpstan\Nette\Support\SentText;
+use OriPhpstan\Trace\Support\SentText;
 use function array_values;
 use function is_array;
 use function is_bool;

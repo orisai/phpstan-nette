@@ -6,7 +6,7 @@ use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
 use OriPhpstan\Nette\Component\Tree\OffsetGetOverride;
 use OriPhpstan\Nette\Component\Tree\PendingJudgement;
-use OriPhpstan\Nette\Support\SentText;
+use OriPhpstan\Trace\Support\SentText;
 use PHPStan\Node\CollectedDataNode;
 use function array_keys;
 use function implode;

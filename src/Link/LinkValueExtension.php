@@ -3,8 +3,8 @@
 namespace OriPhpstan\Nette\Link;
 
 use OriPhpstan\Nette\Link\Mapping\PresenterMappings;
-use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
+use OriPhpstan\Trace\Support\SentText;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use function json_encode;
 use function strncmp;

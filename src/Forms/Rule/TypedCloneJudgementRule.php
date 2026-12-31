@@ -4,7 +4,7 @@ namespace OriPhpstan\Nette\Forms\Rule;
 
 use Nette\NotImplementedException;
 use OriPhpstan\Nette\Component\Tree\ClonedChildren;
-use OriPhpstan\Nette\Support\SentText;
+use OriPhpstan\Trace\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;

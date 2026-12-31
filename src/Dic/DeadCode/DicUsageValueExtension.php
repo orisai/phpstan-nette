@@ -2,8 +2,8 @@
 
 namespace OriPhpstan\Nette\Dic\DeadCode;
 
-use OriPhpstan\Nette\Support\SentText;
 use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
+use OriPhpstan\Trace\Support\SentText;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use Throwable;
 use function array_keys;

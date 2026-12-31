@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Access;
 
-use OriPhpstan\Nette\Support\SentText;
+use OriPhpstan\Trace\Support\SentText;
 use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;

@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Bridge\TemplateProperties;
 
 use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
-use OriPhpstan\Nette\Support\SentText;
+use OriPhpstan\Trace\Support\SentText;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use function array_intersect_key;
 use function array_keys;

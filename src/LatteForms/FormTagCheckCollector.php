@@ -17,7 +17,7 @@ use OriPhpstan\Nette\Latte\Postprocess\FormCheckMarker;
 use OriPhpstan\Nette\Latte\Postprocess\FormTagMarker;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Support\ConditionTerm;
-use OriPhpstan\Nette\Support\SentText;
+use OriPhpstan\Trace\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;

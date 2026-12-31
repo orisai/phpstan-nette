@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\TemplateProperties;
 
-use OriPhpstan\Nette\Support\SentText;
+use OriPhpstan\Trace\Support\SentText;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use function serialize;
 use function sha1;

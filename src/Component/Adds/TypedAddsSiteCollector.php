@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Component\Adds;
 
 use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
-use OriPhpstan\Nette\Support\SentText;
+use OriPhpstan\Trace\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;

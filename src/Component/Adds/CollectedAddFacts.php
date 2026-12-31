@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 use OriPhpstan\Nette\Component\Tree\ComponentArgumentCollector;
 use OriPhpstan\Nette\Component\Tree\ComponentRemovals;
 use OriPhpstan\Nette\Support\ConfiguredCalls;
-use OriPhpstan\Nette\Support\SentText;
+use OriPhpstan\Trace\Support\SentText;
 use PHPStan\Node\CollectedDataNode;
 use function array_fill_keys;
 use function in_array;

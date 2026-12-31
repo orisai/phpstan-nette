@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\LatteForms;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\ExistenceProof;
-use OriPhpstan\Nette\Support\SentText;
+use OriPhpstan\Trace\Support\SentText;
 use PHPStan\Node\CollectedDataNode;
 use function array_column;
 use function array_intersect_key;

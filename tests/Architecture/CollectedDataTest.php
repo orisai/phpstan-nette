@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Architecture;
 
 use Nette\Utils\FileSystem;
 use Nette\Utils\Finder;
-use OriPhpstan\Nette\Support\SentText;
+use OriPhpstan\Trace\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;

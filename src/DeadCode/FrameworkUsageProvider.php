@@ -12,7 +12,7 @@ use OriPhpstan\Nette\Dic\Inject\InjectAnswer;
 use OriPhpstan\Nette\Dic\Inject\InjectionValueExtension;
 use OriPhpstan\Nette\Dic\Inject\InjectMembers;
 use OriPhpstan\Nette\NetteTracing\SmartObjectEvents;
-use OriPhpstan\Nette\Support\SentText;
+use OriPhpstan\Trace\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;

@@ -282,10 +282,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Architecture
 
-- **The core has its own `SentText`** — `OriPhpstan\Trace\Support\SentText` gives the same `encode()` and `decode()`, and
-  `readable()`, which writes a byte that is not valid UTF-8 as `\xE8` where the library's `printable()` leaves it out —
-  move to the core's helper and delete `src/Support/SentText.php`; `LatteProvenanceTipRule` compares what a worker
-  reported with `printable()`, so it needs the text as PHPStan prints it, not `readable()`.
 - **Split the configuration schema per area** — `Configuration::schema()` declares every area's options in one place, so the base knows every area. Where to start: `src/Configuration/Configuration.php:59`, `ConfigurationGuard`, `TestGuard`.
 
 ## Performance

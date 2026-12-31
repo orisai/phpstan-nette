@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Dic\DeadCode;
 
 use OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry;
-use OriPhpstan\Nette\Support\SentText;
+use OriPhpstan\Trace\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
