@@ -96,6 +96,8 @@ final class CreatedRowExistenceCheck extends Control
 		$own = isset($form['rows'][5]['name']);
 		$ownNamed = isset($form['rows']['head']['title']);
 		$ownNamedWithout = isset($form['rows']['head']['name']);
+		$ownChild = isset($form['rows'][5]);
+		$ownBelow = isset($form['rows'][5]['other']);
 	}
 
 	protected function createComponentForm(): AppForm

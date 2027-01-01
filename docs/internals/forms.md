@@ -1459,7 +1459,7 @@ out of the validation scope of a button that may have submitted, an open shape).
   is what the check asks, so it is silent, and so is a replicator only a subclass of which creates rows. The field
   below follows the row shape: always, never or silent; `ReadPoint::maybeRemovedBefore()` is always asked for it, as
   a removal in another method of the file may come later. Silent too: a computed key (`-1` names no row), a joined path, a name an own child has on
-  some paths, a decimal name the own children hold.
+  some paths, a check below a decimal name the own children hold (the name itself the check creates or finds).
 - **What the code adds to one row, any row may have** (`$form['rows'][0]->addText('extra')`, a row read by a computed
   name, given by `createOne()` or iterated): the rows share one shape, so the name is optional in it
   (`FormShapeProjection::withAddsToRows()`, `ReplicatorRowGivenMore`). A row of a name the trace does not know is one

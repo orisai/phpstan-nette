@@ -349,12 +349,12 @@ PHP);
 		$found = [];
 		foreach ($this->messages(null) as $message) {
 			if (basename($message['file']) === 'Rows.php' && strpos($message['message'], 'isset()') !== false) {
-				$found[] = $message['identifier'] . ': ' . $message['message'];
+				$found[$message['line']][] = $message['identifier'] . ': ' . $message['message'];
 			}
 		}
 
 		$always = 'orisai.nette.component.constantExistenceCheck: Form component \'0\' in isset() always exists.';
-		self::assertSame([$always], $found);
+		self::assertSame([17 => [$always], 18 => [$always]], $found);
 	}
 
 	/**

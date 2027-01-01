@@ -150,8 +150,12 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 		$added = true;
 		$creates = false;
 		foreach (array_reverse($hops) as $index => [$from, $dim]) {
-			$hop = $this->hop->presence($from, $dim, $scope);
+			$hop = $this->hop->presence($from, $dim, $scope, $index === count($hops) - 1);
 			if ($hop === null) {
+				if ($this->hop->isOwnRow($from, $dim, $scope)) {
+					return null;
+				}
+
 				$known = false;
 
 				continue;

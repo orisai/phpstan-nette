@@ -64,6 +64,20 @@ final class ExistenceCheckHop
 	}
 
 	/**
+	 * Whether the hop names a row the own children of the replicator hold, which is typed as any row.
+	 */
+	public function isOwnRow(Expr $receiver, Expr $offset, Scope $scope): bool
+	{
+		$receiverType = $scope->getType($receiver);
+		$names = ComponentPath::offsetNames($scope->getType($offset));
+
+		return $receiverType instanceof FormReplicatorType
+			&& count($names) === 1
+			&& ShapePath::isRowSegment($receiverType->getOwnFormShape(), $names[0])
+			&& ShapePath::hasChild($receiverType->getOwnFormShape(), $names[0]);
+	}
+
+	/**
 	 * Whether the receiver is a form, a container of one or a replicator; the children of any other container are the
 	 * component tree's.
 	 */
@@ -90,10 +104,11 @@ final class ExistenceCheckHop
 	 * One hop: the name it looks for and the Certainty that the receiver holds it once the check has run.
 	 *
 	 * @param Scope&DependencyTracker $scope
+	 * @param bool $last whether the check reads nothing below the hop
 	 * @return array{string, string, bool, bool}|null the name, the Certainty, whether a removal after the form was built
 	 *   may have made it wrong, and whether it is a row the check creates; null where the hop cannot be judged at all
 	 */
-	public function presence(Expr $receiver, Expr $offset, Scope $scope): ?array
+	public function presence(Expr $receiver, Expr $offset, Scope $scope, bool $last = false): ?array
 	{
 		$receiverType = $scope->getType($receiver);
 		$shape = $this->shapeOf($receiverType);
@@ -127,9 +142,18 @@ final class ExistenceCheckHop
 		}
 
 		if ($receiverType instanceof FormReplicatorType && ShapePath::isRowSegment($shape, $name)) {
-			return !ShapePath::hasChild($shape, $name) && $this->createsRows($receiverType, $scope)
-				? [$name, Certainty::HAPPENS, false, true]
-				: null;
+			$isOwn = ShapePath::hasChild($shape, $name);
+			if ($isOwn && !$last) {
+				return null;
+			}
+
+			if ($this->createsRows($receiverType, $scope)) {
+				return [$name, Certainty::HAPPENS, false, true];
+			}
+
+			if (!$isOwn) {
+				return null;
+			}
 		}
 
 		$declaresFactory = $this->declaresComponentFactory($receiverType, $name, $scope);

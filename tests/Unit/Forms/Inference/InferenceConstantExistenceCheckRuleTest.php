@@ -207,12 +207,14 @@ final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 			["Form component '3' in isset() always exists.", 28, $tip],
 			["Form component '0' in isset() always exists.", 39, $tip],
 			["Form component 'name' in isset() always exists.", 40, $tip],
+			["Form component '0' in isset() always exists.", 41, $tip],
 			["Form component 'title' in isset() always exists.", 97],
 			[
 				"Form component 'name' in isset() never exists.",
 				98,
 				'The form declares no createComponentName(), so the check cannot build one either.',
 			],
+			["Form component '5' in isset() always exists.", 99, $tip],
 		]);
 	}
 
