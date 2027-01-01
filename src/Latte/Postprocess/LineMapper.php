@@ -3,8 +3,11 @@
 namespace OriPhpstan\Nette\Latte\Postprocess;
 
 use PhpParser\Node;
+use PhpParser\Node\Stmt;
+use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitorAbstract;
+use function array_pop;
 use function count;
 use function explode;
 use function preg_match;
@@ -16,6 +19,9 @@ final class LineMapper
 
 	/** The `{block name} on line N` doc comment Latte puts above every block method. */
 	private const BLOCK_DOC_PATTERN = '~^\s*/\*\* \S.* on line (?<line>\d+) \*/$~';
+
+	/** A node the passes wrote, not the compiler, with a line given to it. */
+	public const WRITTEN_ATTRIBUTE = 'latte.written';
 
 	private string $markerPattern;
 
@@ -101,6 +107,59 @@ final class LineMapper
 				$node->setAttribute('endLine', $this->map[$node->getEndLine()] ?? $latteLine);
 
 				return null;
+			}
+
+		});
+		$traverser->traverse($nodes);
+	}
+
+	/**
+	 * Gives each node written without a line that of the tag it stands for.
+	 *
+	 * @param array<Node> $nodes
+	 */
+	public static function complete(array $nodes): void
+	{
+		$traverser = new NodeTraverser();
+		$traverser->addVisitor(new class extends NodeVisitorAbstract {
+
+			/** @var list<int> */
+			private array $parents = [];
+
+			private int $last = 1;
+
+			public function enterNode(Node $node): ?Node
+			{
+				if ($node->getStartLine() < 1) {
+					$line = $node instanceof Stmt || $this->parents === []
+						? $this->lineWithin($node) ?? $this->last
+						: $this->parents[count($this->parents) - 1];
+					$node->setAttribute('startLine', $line);
+					$node->setAttribute('endLine', $line);
+					$node->setAttribute(LineMapper::WRITTEN_ATTRIBUTE, true);
+				}
+
+				$this->last = $node->getStartLine();
+				$this->parents[] = $this->last;
+
+				return null;
+			}
+
+			public function leaveNode(Node $node): ?Node
+			{
+				array_pop($this->parents);
+
+				return null;
+			}
+
+			private function lineWithin(Node $node): ?int
+			{
+				$first = (new NodeFinder())->findFirst(
+					[$node],
+					static fn (Node $inner): bool => $inner->getStartLine() > 0,
+				);
+
+				return $first === null ? null : $first->getStartLine();
 			}
 
 		});

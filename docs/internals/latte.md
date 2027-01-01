@@ -50,6 +50,10 @@ statement a macro emits after its marked statement (the iterator restore after `
 the next marker's line too, as do a method's unmarked prologue lines and the continuation lines of a multi-line
 statement. Findings can only relocate: the line map never changes a typing verdict.
 
+The passes below write nodes of their own. One that stands for a tag takes the line of the tag, and the last step,
+`LineMapper::complete()`, gives every node still without a line that of its statement, or for a statement of the first
+node in it with one. Without a line PHPStan reports on line -1, which no ignore comment reaches.
+
 ### Typed declaration injection
 
 `DeclarationInjector` replaces the `extract($this->params)`/`extract($ʟ_args)` prologue with explicit, typed
@@ -83,6 +87,7 @@ The rules a pattern table does not show:
   (`Helpers::stringOrNull($ʟ_tmp = $name) ?? throw …`) to `addBlock($ʟ_nm = $name, …)`, its anonymous filtered
   `{block |f}` IIFE to the inline body, so the filtered-block capture shell is the same on every line;
   `{include parent}`'s `get_defined_vars()` is flattened like an unresolvable block dispatch.
+- `{ifchanged $a, $b}` is `if (Helpers::isChanged([$a, $b]))`: the values are read each time, the body may be left out.
 - `{cache}` compiles through `DeterministicCacheNode` (Latte 2: `DeterministicCacheMacro`), keyed by tag position
   instead of random bytes; it is analysed as `if (Helpers::startCache(args)) try …`, its arguments once, as the runtime
   the generated code calls comes from an untyped provider (Latte 3) or answers no boolean (Latte 2).
@@ -1470,7 +1475,7 @@ guide; the rules:
   (`HelperWording::addedArguments()`); `FilterPositionsSpawnTest` checks every stock filter and function. A finding naming
   the author's own callable keeps the numbers of its PHP signature.
 - Dropped as never about the template: the arguments of `{cache}`'s macro class, and `*.internalClass` of the class of
-  a filter, of the iterator and of a node without a line.
+  a filter, of the iterator and of a node `LineMapper::complete()` gave its line.
 - Messages hold no hash and no path, so they are the same on every machine and after a move of the template.
 - `ignoreErrors` entries match the reworded text; findings of rules on `CollectedDataNode` are not reworded, as they are
   reported outside the template's scope.

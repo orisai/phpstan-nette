@@ -283,6 +283,14 @@ final class Helpers
 		throw new LogicException('never executed');
 	}
 
+	/**
+	 * @param mixed $value
+	 */
+	public static function isChanged($value): bool
+	{
+		throw new LogicException('never executed');
+	}
+
 	public static function hasBlock(string $name): bool
 	{
 		throw new LogicException('never executed');

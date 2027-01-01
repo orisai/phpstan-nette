@@ -2,17 +2,21 @@
 
 namespace OriPhpstan\Nette\Latte\Postprocess\Eliminator;
 
+use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use PhpParser\Node;
+use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp\NotIdentical;
-use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Catch_;
@@ -24,7 +28,6 @@ use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\Node\Stmt\Unset_;
 use PhpParser\NodeVisitor;
 use function array_slice;
-use function array_unshift;
 use function array_values;
 use function count;
 use function is_string;
@@ -65,7 +68,7 @@ final class ControlFlowEliminator extends EliminatorVisitor
 		return 'capture-form {if} ob_start/try/finally shell -> plain if (COND) { BODY }; '
 			. '$ʟ_switch temp renamed (if/elseif in_array chain kept); {try}/{rollback} ob_start/$ʟ_try '
 			. 'stash+restore dropped, catch (\Throwable $ʟ_e) renamed to $latteException, finally dropped; '
-			. '{ifchanged} $ʟ_loc compare shell -> if (true) { compared expr assigned; BODY }'
+			. '{ifchanged} $ʟ_loc compare shell -> if (Helpers::isChanged(compared expr)) { BODY }'
 			. ($this->patterns()->has(self::ROLE_TAG_IF_TEMP) ? '; n:tag-if $ʟ_if[n] temp renamed' : '')
 			. ($this->patterns()->has(self::ROLE_SCOPED_LOOP_BACKUP)
 				? '; scoped {foreach} try { $ʟ_fe_n = get_defined_vars(); unset(VARS); LOOP } finally { restore } -> LOOP'
@@ -141,7 +144,7 @@ final class ControlFlowEliminator extends EliminatorVisitor
 				$varName = $this->ifCaptureVarName($next);
 				$after = $stmts[$i + 2] ?? null;
 				if ($varName !== null && $after instanceof If_ && $this->isIfEchoingVar($after, $varName)) {
-					$result[] = new If_($after->cond, ['stmts' => $next->stmts]);
+					$result[] = new If_($after->cond, ['stmts' => $next->stmts], $after->getAttributes());
 					$i += 3;
 
 					continue;
@@ -241,9 +244,9 @@ final class ControlFlowEliminator extends EliminatorVisitor
 		}
 
 		$middleStmts = array_slice($catchStmts, 1, $close === [] ? null : -1);
-		$newCatch = new Catch_($catch->types, $catch->var, $middleStmts);
+		$at = $node->getAttributes();
 
-		return new TryCatch($node->stmts, [$newCatch], null);
+		return new TryCatch($node->stmts, [new Catch_($catch->types, $catch->var, $middleStmts, $at)], null, $at);
 	}
 
 	private function isTryRestoreFinally(?Finally_ $finally): bool
@@ -372,13 +375,15 @@ final class ControlFlowEliminator extends EliminatorVisitor
 			return null;
 		}
 
-		$newVarName = 'latteIfchanged' . $locFetch->dim->value;
-		$captureAssign = new Expression(new Assign(new Variable($newVarName), $compareAssign->expr));
+		$at = $node->getAttributes();
+		$isChanged = new StaticCall(
+			new FullyQualified(Helpers::class, $at),
+			new Identifier('isChanged', $at),
+			[new Arg($compareAssign->expr, false, false, $at)],
+			$at,
+		);
 
-		$bodyStmts = array_slice($node->stmts, 1);
-		array_unshift($bodyStmts, $captureAssign);
-
-		return new If_(new ConstFetch(new Name('true')), ['stmts' => $bodyStmts]);
+		return new If_($isChanged, ['stmts' => array_slice($node->stmts, 1)], $at);
 	}
 
 	private function isBareFuncCall(Stmt $stmt, string $name): bool

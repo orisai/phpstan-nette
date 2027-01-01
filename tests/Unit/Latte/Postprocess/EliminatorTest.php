@@ -16,6 +16,8 @@ use OriPhpstan\Nette\Latte\Postprocess\Eliminator\IteratorEliminator;
 use OriPhpstan\Nette\Latte\Postprocess\Eliminator\PrologEliminator;
 use OriPhpstan\Nette\Latte\Postprocess\Eliminator\UiMacroEliminator;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
+use PhpParser\Node;
+use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\PrettyPrinter\Standard;
 use PHPStan\Testing\PHPStanTestCase;
@@ -23,6 +25,8 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
+use function basename;
+use function glob;
 use function substr_count;
 
 final class EliminatorTest extends BaseTestCase
@@ -448,7 +452,7 @@ final class EliminatorTest extends BaseTestCase
 		$php = $this->process("{varType int \$level}\n{ifchanged \$level}changed to {\$level}{/ifchanged}\n");
 
 		self::assertStringNotContainsString('ʟ_loc', $php);
-		self::assertStringContainsString('if (true)', $php);
+		self::assertStringContainsString('if (\OriPhpstan\Nette\Latte\Runtime\Helpers::isChanged([$level]))', $php);
 		self::assertStringContainsString('$level', $php);
 	}
 
@@ -885,6 +889,23 @@ final class EliminatorTest extends BaseTestCase
 			$compiled->getResult(),
 			$compiled->getFacts()->getDeclarations(),
 		);
+	}
+
+	public function testEveryNodeHasALine(): void
+	{
+		$files = glob(__DIR__ . '/../Fixtures/*.latte');
+		self::assertIsArray($files);
+		self::assertNotSame([], $files);
+		foreach ($files as $file) {
+			$compiled = TestAdapter::create()->compile(FileSystem::read($file), 'LatteTpl_test', 'fixtures/test.latte');
+			$stmts = PipelineFactory::create()->process(
+				$compiled->getResult(),
+				$compiled->getFacts()->getDeclarations(),
+			);
+			$lineless = (new NodeFinder())->find($stmts, static fn (Node $node): bool => $node->getStartLine() < 1);
+
+			self::assertSame([], $lineless, basename($file));
+		}
 	}
 
 	private function processFixture(string $name): string

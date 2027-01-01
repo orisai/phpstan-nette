@@ -98,8 +98,7 @@ PHP);
                 ($this->global->coreExceptionHandler)($latteException, $this);
             }
         }
-        if (true) {
-            $latteIfchanged1 = [$level];
+        if (\OriPhpstan\Nette\Latte\Runtime\Helpers::isChanged([$level])) {
             echo '	changed to ';
         }
         $latteSwitch = $level;

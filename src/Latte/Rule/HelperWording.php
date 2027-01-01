@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Rule;
 
 use OriPhpstan\Nette\Latte\Postprocess\FilterRewriter;
 use OriPhpstan\Nette\Latte\Postprocess\FormTagMarker;
+use OriPhpstan\Nette\Latte\Postprocess\LineMapper;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -13,7 +14,6 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PHPStan\Rules\IdentifierRuleError;
-use PHPStan\Rules\LineRuleError;
 use function array_column;
 use function in_array;
 use function is_string;
@@ -135,9 +135,7 @@ final class HelperWording
 			return false;
 		}
 
-		$line = $error instanceof LineRuleError ? $error->getLine() : $node->getStartLine();
-
-		return $line < 1
+		return $node->hasAttribute(LineMapper::WRITTEN_ATTRIBUTE)
 			|| strpos($message, 'Latte\Essential\CachingIterator') !== false
 			|| (strpos($message, 'Latte\Essential\Filters') !== false && self::callableOf($node) !== null);
 	}

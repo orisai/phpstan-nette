@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Rule;
 use Generator;
 use OriPhpstan\Nette\Latte\Postprocess\FilterRewriter;
 use OriPhpstan\Nette\Latte\Postprocess\FormTagMarker;
+use OriPhpstan\Nette\Latte\Postprocess\LineMapper;
 use OriPhpstan\Nette\Latte\Rule\HelperWording;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use PhpParser\Node\Arg;
@@ -76,7 +77,8 @@ final class HelperWordingTest extends BaseTestCase
 			'capturedString', // takes no argument
 			'endCache',
 			'filterInfo',
-			'oneOf', // takes anything
+			'isChanged', // takes anything
+			'oneOf',
 			'unknownFilter',
 			'untypedFilter',
 			'untypedFunction',
@@ -211,16 +213,19 @@ final class HelperWordingTest extends BaseTestCase
 		bool $expected,
 		string $identifier,
 		string $message,
-		?int $line = null
+		bool $isWritten = false
 	): void
 	{
 		$call = self::call('sort', [FilterRewriter::FILTER_PROVENANCE_ATTRIBUTE => 'sort']);
+		if ($isWritten) {
+			$call->setAttribute(LineMapper::WRITTEN_ATTRIBUTE, true);
+		}
 
-		self::assertSame($expected, HelperWording::isOfCompiledCode(self::error($identifier, $message, $line), $call));
+		self::assertSame($expected, HelperWording::isOfCompiledCode(self::error($identifier, $message), $call));
 	}
 
 	/**
-	 * @return Generator<string, array{0: bool, 1: string, 2: string, 3?: int}>
+	 * @return Generator<string, array{0: bool, 1: string, 2: string, 3?: bool}>
 	 */
 	public function provideCompiledCode(): Generator
 	{
@@ -230,7 +235,14 @@ final class HelperWordingTest extends BaseTestCase
 		yield 'a finding of this library' => [false, 'orisai.internalClass', $filters];
 		yield 'another finding on it' => [false, 'argument.type', $filters];
 		yield 'a class of the project' => [false, 'method.internalClass', 'Call to method sort() of internal class A.'];
-		yield 'a call without a line' => [true, 'classConstant.internalClass', 'Access to constant on internal class A.', -1];
+
+		yield 'a call no tag was compiled to' => [
+			true,
+			'classConstant.internalClass',
+			'Access to constant on internal class A.',
+			true,
+		];
+
 		yield 'the iterator' => [true, 'new.internalClass', 'Instantiation of internal class Latte\Essential\CachingIterator.'];
 		yield 'the storage of {cache}' => [
 			true,
@@ -245,17 +257,14 @@ final class HelperWordingTest extends BaseTestCase
 			self::error(
 				'method.internalClass',
 				'Call to method sort() of internal class Latte\Essential\Filters.',
-				null,
 			),
 			self::call('sort'),
 		));
 	}
 
-	private static function error(string $identifier, string $message, ?int $line): IdentifierRuleError
+	private static function error(string $identifier, string $message): IdentifierRuleError
 	{
-		$builder = RuleErrorBuilder::message($message)->identifier($identifier);
-
-		return $line === null ? $builder->build() : $builder->line($line)->build();
+		return RuleErrorBuilder::message($message)->identifier($identifier)->build();
 	}
 
 	/**

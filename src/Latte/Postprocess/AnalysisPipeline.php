@@ -477,7 +477,10 @@ final class AnalysisPipeline
 		}
 
 		// After the anchors: an edge manifest names the variables an included target reads here.
-		return (new ImplicitBindingPruner())->prune($processed);
+		$pruned = (new ImplicitBindingPruner())->prune($processed);
+		LineMapper::complete($pruned);
+
+		return $pruned;
 	}
 
 }

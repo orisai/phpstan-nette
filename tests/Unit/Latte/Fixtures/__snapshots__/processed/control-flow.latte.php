@@ -69,8 +69,7 @@ final class LatteTpl_fixtures_control_flow_latte_c4f04f4b extends \Latte\Runtime
 ';
         }
         echo "\n";
-        if (true) {
-            $latteIfchanged1 = [$level];
+        if (\OriPhpstan\Nette\Latte\Runtime\Helpers::isChanged([$level])) {
             echo '	changed to ';
             echo $level;
             echo "\n";
