@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Forms\Inference;
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Container as NetteContainer;
 use Nette\Forms\Controls\BaseControl;
+use Nette\Forms\Form as NetteForm;
 use Nette\Utils\ArrayHash;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
@@ -318,6 +319,14 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			&& $expr->name->toString() === 'values'
 		) {
 			return $this->valuesPropertyType($expr, $scope);
+		}
+
+		if (
+			$expr instanceof PropertyFetch
+			&& $expr->name instanceof Identifier
+			&& $expr->name->toString() === 'renderer'
+		) {
+			return $this->rendererPropertyType($expr, $scope);
 		}
 
 		return $expr instanceof CallLike ? $this->callResultType($expr, $scope) : null;
@@ -794,6 +803,42 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			}
 
 			return $scope->getType(new MethodCall($expr->var, new Identifier('getValues'), [], $expr->getAttributes()));
+		} finally {
+			$this->resolving->remove($expr, $scope);
+		}
+	}
+
+	/**
+	 * Types `$form->renderer` as the getRenderer() call SmartObject reads it through.
+	 */
+	private function rendererPropertyType(PropertyFetch $expr, Scope $scope): ?Type
+	{
+		if ($scope->hasExpressionType($expr)->yes() || $this->resolving->has($expr, $scope)) {
+			return null;
+		}
+
+		$this->resolving->add($expr, $scope);
+		try {
+			$receiver = $scope->getType($expr->var);
+			if (
+				!(new ObjectType(NetteForm::class))->isSuperTypeOf($receiver)->yes()
+				|| !$receiver->hasInstanceProperty('renderer')->yes()
+			) {
+				return null;
+			}
+
+			foreach ($receiver->getObjectClassReflections() as $class) {
+				if ($class->hasNativeProperty('renderer')) {
+					return null;
+				}
+			}
+
+			$declared = $receiver->getInstanceProperty('renderer', $scope)->getReadableType();
+			$type = $scope->getType(
+				new MethodCall($expr->var, new Identifier('getRenderer'), [], $expr->getAttributes()),
+			);
+
+			return $declared->isSuperTypeOf($type)->yes() ? $type : null;
 		} finally {
 			$this->resolving->remove($expr, $scope);
 		}

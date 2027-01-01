@@ -32,9 +32,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   `getRenderer()` the `FormRenderer` interface (the form's origin is unresolved); Forms does not depend on Dic, so the
   setup has to reach the forms trace as a fact of the service's creation — start at `FormsTraceHooks` (`setrenderer`)
   and the origin resolution of a service's form.
-- **`$form->renderer` is not typed by the renderer** — the `@property-read` of `Form` declares `FormRenderer`; answer
-  it from `FormShape::getRenderer()` as `getRenderer()` is (`FormGetRendererDynamicReturnTypeExtension`), by a property
-  reflection or a type-specifying extension.
 - **An `ImageButton` inherits the read type `string|null`** — a submission gives it `array{int, int}|null`
   (`ImageButton::loadHttpData()`); no read uses the tag (the button is omitted), but a subclass declaring its true
   read type is reported incompatible with `Button`'s, which has no bound — decide how the stub states an

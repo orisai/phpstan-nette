@@ -994,6 +994,7 @@ and the other lacks while the other's tree tracks the object joins the default r
 (`FieldRecord::withRendererUnsetJoined()` in `FormsTraceState`), so a renderer set on some paths only is a union with
 `DefaultFormRenderer`. `FormShapeProjection` carries the result on the form's `FormShape` (`getRenderer()`), and
 `FormGetRendererDynamicReturnTypeExtension` answers `getRenderer()` from it in PHP and in templates.
+`FormAccessExpressionTypeResolver` reads `$form->renderer` as that call where the class has the magic property only.
 
 The answer is the declared `FormRenderer` wherever the trace cannot prove the renderer:
 

@@ -10,6 +10,7 @@ use Nette\Forms\Controls\Button;
 use Nette\Forms\Controls\ChoiceControl;
 use Nette\Forms\Controls\CsrfProtection;
 use Nette\Forms\Controls\MultiChoiceControl;
+use Nette\Forms\Form;
 use Nette\Forms\FormRenderer;
 use Nette\Forms\Rendering\DefaultFormRenderer;
 use Nette\NotImplementedException;
@@ -1315,12 +1316,16 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 
 	/**
 	 * SmartObject's `$container->values` is getValues(), and writing it setValues() (`@property ArrayHash $values` of
-	 * Nette\Forms\Container).
+	 * Nette\Forms\Container); `$form->renderer` is getRenderer().
 	 */
 	public function magicAccessor(ClassReflection $class, string $property, bool $write): ?string
 	{
 		if ($property === 'values' && $class->is(Container::class)) {
 			return $write ? 'setValues' : 'getValues';
+		}
+
+		if ($property === 'renderer' && !$write && $class->is(Form::class)) {
+			return 'getRenderer';
 		}
 
 		return $this->tree->magicAccessor($class, $property, $write);
