@@ -27,6 +27,8 @@ use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use function basename;
 use function glob;
+use function strpos;
+use function substr;
 use function substr_count;
 
 final class EliminatorTest extends BaseTestCase
@@ -356,6 +358,51 @@ final class EliminatorTest extends BaseTestCase
 		self::assertStringNotContainsString('ob_', $php);
 		self::assertStringContainsString('$inner = 1;', $php);
 		self::assertStringContainsString('echo $x;', $php);
+	}
+
+	/**
+	 * @group latte3
+	 */
+	public function testElementReadAsTextIsItsContent(): void
+	{
+		$php = $this->process(
+			"{varType string \$x}\n<title>{var \$inner = 1}{\$x}</title>{\$inner}<textarea n:ifcontent>{\$x}</textarea>"
+			. "<noscript>{include 'part.latte'}</noscript><iframe>{capture \$v}{\$x}{/capture}{\$v}</iframe>\n",
+		);
+
+		self::assertStringNotContainsString('sanitizeTextContent', $php);
+		self::assertStringNotContainsString('ob_', $php);
+		self::assertStringContainsString('$inner = 1;', $php);
+		self::assertSame(3, substr_count($php, 'echo $x;'));
+	}
+
+	/**
+	 * @group latte3
+	 */
+	public function testContentInsertedIntoAUrlIsPrinted(): void
+	{
+		$php = $this->process(
+			"{varType string \$x}\n<a href=\"{\$x|noescape}\">a</a><a href=\"{include 'part.latte'|noescape}\">b</a>\n",
+		);
+
+		self::assertStringNotContainsString('sanitizeUrlAttr', $php);
+		self::assertStringContainsString('echo $x;', $php);
+	}
+
+	/**
+	 * @group latte3
+	 */
+	public function testJumpOutOfTheElseOfALoopIsTheJump(): void
+	{
+		$php = $this->process(
+			"{varType list<int> \$items}\n{foreach \$items as \$a}{foreach \$items as \$b}{\$b}"
+			. "{else}{skipIf \$a > 1}{breakIf \$a > 2}{/foreach}{/foreach}\n",
+		);
+
+		self::assertStringNotContainsString('getParent', $php);
+		self::assertStringNotContainsString("\u{29F}", $php);
+		self::assertDoesNotMatchRegularExpression('~^\s*\{$~m', substr($php, (int) strpos($php, 'foreach')));
+		self::assertStringContainsString('->skipRound();', $php);
 	}
 
 	/**

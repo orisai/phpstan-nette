@@ -63,15 +63,15 @@ final class LatteTpl_fixtures_n_attributes_latte_366f42ea extends Latte\Runtime\
 		echo '>always-truthy class</div>
 
 <div';
-		$ʟ_tmp = ['data-x' => $cond ? 1 : null];
+		$ʟ_tmp = ['data-x' => $cond ? 1 : null] /* pos 20:6 */;
 		echo Latte\Essential\Nodes\NAttrNode::attrs($ʟ_tmp, false, tag: 'div') /* pos 20:6 */;
 		echo '></div>
 
 ';
 		$ʟ_tag = '';
-		$ʟ_tmp = LR\HtmlHelpers::validateTagChange($tagName, 'div');
+		$ʟ_tmp = LR\HtmlHelpers::validateTagChange($tagName, 'div') /* pos 22:13 */;
 		$ʟ_tag = '</' . $ʟ_tmp . '>' . $ʟ_tag;
-		echo '<', $ʟ_tmp /* pos 22:1 */;
+		echo '<', $ʟ_tmp;
 		echo '>';
 		$ʟ_tags[1] = $ʟ_tag;
 		echo 'tag';

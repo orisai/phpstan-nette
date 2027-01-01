@@ -145,6 +145,9 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Latte
 
+- **A filtered `{block}` without a name hands `ob_get_clean()` to its filters** — `{block|trim}{$text}{/block}` is a false
+  `argument.type` from level 7 on (`string|false given`); the capture should be `Helpers::capturedString()`, as of a
+  filtered `{capture}` — `CaptureEliminator`, the `finally` of `BlockNode::printFilter()`.
 - **A layout above a template declaring `{parameters}` joins its renderers' variables** — the edge gives it only the
   parameters and the head's locals, but `RendererVariables` still reaches it through the template's renderers, so a
   layout reading a renderer's variable misses the finding (latte.md, known limitations) — drop the renderers' layer

@@ -52,8 +52,8 @@ final class LatteTpl_fixtures_control_flow_latte_c4f04f4b extends Latte\Runtime\
 			$i++ /* pos 30:2 */;
 		}
 		echo "\n";
-		for ($j = 0;
-		$j < 3;
+		for ($j = 0 /* pos 33:1 */;
+		$j < 3 /* pos 33:1 */;
 		$j++) /* pos 33:1 */ {
 			echo '	loop ';
 			echo LR\HtmlHelpers::escapeText($j) /* pos 34:7 */;
@@ -82,7 +82,7 @@ final class LatteTpl_fixtures_control_flow_latte_c4f04f4b extends Latte\Runtime\
 			echo ob_get_clean();
 			$iterator = $ʟ_it = $ʟ_try[0][0];
 		}echo "\n";
-		if (($ʟ_loc[1] ?? null) !== ($ʟ_tmp = [$level])) {
+		if (($ʟ_loc[1] ?? null) !== ($ʟ_tmp = [$level])) /* pos 44:1 */ {
 			$ʟ_loc[1] = $ʟ_tmp;
 			echo '	changed to ';
 			echo LR\HtmlHelpers::escapeText($level) /* pos 45:13 */;
@@ -114,7 +114,7 @@ final class LatteTpl_fixtures_control_flow_latte_c4f04f4b extends Latte\Runtime\
 		} finally {
 			$ʟ_ifA = ob_get_clean();
 		}
-		if ($showCaptured) /* pos 55:1 */ {
+		if ($showCaptured) /* pos 57:6 */ {
 			echo $ʟ_ifA;
 		}
 	}

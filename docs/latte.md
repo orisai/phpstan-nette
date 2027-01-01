@@ -629,7 +629,8 @@ factory, and a name some renderers lack is reported:
 - Sandbox policies are not modelled. A `#[TemplateVariable]` property counts as present even when never initialized.
 - On Latte 3 an unknown tag is paired when its closing tag (or any `{/}`) appears anywhere; `{else}` and similar inside
   it pass through unanalysed. Latte 2's `$iterations` counters stay where `$iterations` is read anywhere.
-- The Latte shapes are verified on latte/latte 2.11.7, 2.11.8, 3.0.26, 3.0.28, 3.0.29, 3.1.4, 3.1.11 and 3.1.12.
+- The Latte shapes are verified on latte/latte 2.11.7, 2.11.8, 3.0.26, 3.0.28, 3.0.29, 3.0.30, 3.1.4, 3.1.11,
+  3.1.12 and 3.1.13.
 - Forms in templates: certain only what can be proven, possible what an open form leaves unknown; a template whose
   renderer gets its form from code the analysis does not follow is `formOpaque`; a dynamic name is resolved only
   directly under a replicator, elsewhere it is not checked; on Latte 3 `rows-$id` is a subtraction (`binaryOp.invalid`): write `rows-{$id}`; on Latte 2 a `{label}`

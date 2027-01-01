@@ -78,6 +78,12 @@ final class CaptureEliminatorTest extends BaseTestCase
 		} finally {
 			echo LR\HtmlHelpers::sanitizeDataBlock(ob_get_clean());
 		}
+		ob_start(fn() => '');
+		try {
+			echo 'title text';
+		} finally {
+			echo LR\HtmlHelpers::sanitizeTextContent(ob_get_clean(), 'title');
+		}
 PHP);
 
 		// The filtered-capture and {translate} tails stay for FilterRewriter.
@@ -106,6 +112,7 @@ PHP);
         $ʟ_fi = new \Latte\Runtime\FilterInfo('html');
         $row->upper = $this->filters->filterContent('upper', $ʟ_fi, $ʟ_tmp);
         echo 'script data';
+        echo 'title text';
 PHP), self::eliminate(ShapeFamily::LATTE_31, $php));
 	}
 

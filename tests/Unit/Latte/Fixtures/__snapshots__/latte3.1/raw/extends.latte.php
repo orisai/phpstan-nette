@@ -31,7 +31,7 @@ final class LatteTpl_fixtures_extends_latte_4e7b036e extends Latte\Runtime\Templ
 	{
 		extract($this->params);
 
-		$this->parentName = 'parent.latte';
+		$this->parentName = 'parent.latte' /* pos 1:1 */;
 		return get_defined_vars();
 	}
 

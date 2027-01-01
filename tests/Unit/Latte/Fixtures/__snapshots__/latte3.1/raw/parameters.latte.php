@@ -28,8 +28,8 @@ Hello ';
 
 	public function prepare(): array
 	{
-		$name = $this->params[0] ?? $this->params['name'] ?? null;
-		$age = $this->params[1] ?? $this->params['age'] ?? 18;
+		$name = $this->params[0] ?? $this->params['name'] ?? null /* pos 1:20 */;
+		$age = $this->params[1] ?? $this->params['age'] ?? 18 /* pos 1:31 */;
 		unset($ʟ_args);
 
 		return get_defined_vars();

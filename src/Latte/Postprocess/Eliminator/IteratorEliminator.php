@@ -16,6 +16,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\Block;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\If_;
@@ -51,7 +52,7 @@ final class IteratorEliminator extends EliminatorVisitor
 		return 'foreach ($iterator = $ʟ_it = new CachingIterator(EXPR, $ʟ_it ?? null) as ...) -> '
 			. '$iterator = new CachingIterator([]); [$latteIterator = new CachingIterator([]) where the loop or its else '
 			. 'calls $ʟ_it->method(), renamed to $latteIterator;] foreach (EXPR as ...); drop '
-			. '$iterator = $ʟ_it = $ʟ_it->getParent() restores'
+			. '$iterator = $ʟ_it = $ʟ_it->getParent() restores; flatten the block a jump out of an else is printed in'
 			. ($this->patterns()->has(
 				self::ROLE_ITERATIONS_VAR,
 			) ? '; mark the $iterations counters around every foreach' : '')
@@ -63,6 +64,10 @@ final class IteratorEliminator extends EliminatorVisitor
 	 */
 	public function leaveNode(Node $node)
 	{
+		if ($node instanceof If_ && count($node->stmts) === 1 && $node->stmts[0] instanceof Block) {
+			$node->stmts = $node->stmts[0]->stmts;
+		}
+
 		self::normalizeStatementList($node, fn (array $stmts): array => $this->normalizeStmts($stmts));
 
 		if ($node instanceof Foreach_) {

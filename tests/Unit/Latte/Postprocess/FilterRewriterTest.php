@@ -34,6 +34,7 @@ use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\FilterHelpers;
 use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\ProcessParamsQualificationFixture;
 use function str_repeat;
+use const PHP_VERSION_ID;
 
 final class FilterRewriterTest extends BaseTestCase
 {
@@ -270,6 +271,60 @@ final class FilterRewriterTest extends BaseTestCase
 		self::assertNull($call->getAttribute(FilterRewriter::FILTER_PROVENANCE_ATTRIBUTE));
 		self::assertSame('clamp', $call->getAttribute(FilterRewriter::FUNCTION_PROVENANCE_ATTRIBUTE));
 		self::assertSame(7, $call->getStartLine());
+	}
+
+	/**
+	 * @dataProvider provideFunctionCallable
+	 */
+	public function testCallableOfAFunctionIsThatOfItsRegisteredCallable(string $code): void
+	{
+		$expression = self::parseExpression($code, 3);
+
+		self::assertSame([], self::rewriter()->rewrite([$expression], self::filterTable(), self::functionTable()));
+
+		$call = $expression->expr;
+		self::assertInstanceOf(StaticCall::class, $call);
+		self::assertSame('clamp', $call->getAttribute(FilterRewriter::FUNCTION_PROVENANCE_ATTRIBUTE));
+		self::assertInstanceOf(VariadicPlaceholder::class, $call->args[0]);
+		self::assertSame(3, $call->getStartLine());
+	}
+
+	/**
+	 * @return iterable<string, array{string}>
+	 */
+	public static function provideFunctionCallable(): iterable
+	{
+		yield 'first-class callable' => ["(\$this->global->fn->getAll()['clamp'])(...);"];
+
+		if (PHP_VERSION_ID >= 80100) {
+			yield 'closure from a callable' => ["\Closure::fromCallable(\$this->global->fn->getAll()['clamp']);"];
+		}
+	}
+
+	/**
+	 * @dataProvider provideOtherCallable
+	 */
+	public function testOtherCallableStays(string $code): void
+	{
+		$expression = self::parseExpression($code);
+		$call = $expression->expr;
+
+		self::rewriter()->rewrite([$expression], self::filterTable(), self::functionTable());
+
+		self::assertSame($call, $expression->expr);
+	}
+
+	/**
+	 * @return iterable<string, array{string}>
+	 */
+	public static function provideOtherCallable(): iterable
+	{
+		yield 'a call' => ["(\$this->global->fn->getAll()['clamp'])(\$x);"];
+		yield 'a computed name' => ['($this->global->fn->getAll()[$name])(...);'];
+		yield 'another table' => ["(\$item->global->fn->getAll()['clamp'])(...);"];
+		yield 'another method' => ["(\$this->global->fn->all()['clamp'])(...);"];
+		yield 'another static method' => ["\Closure::bind(\$this->global->fn->getAll()['clamp']);"];
+		yield 'two arguments' => ["\Closure::fromCallable(\$this->global->fn->getAll()['clamp'], 1);"];
 	}
 
 	public function testUnknownFunctionFallbackAlsoCarriesTheFunctionName(): void

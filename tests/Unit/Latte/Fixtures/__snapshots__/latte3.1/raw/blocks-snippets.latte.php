@@ -64,7 +64,7 @@ final class LatteTpl_fixtures_blocks_snippets_latte_6640b14a extends Latte\Runti
 	public function blockTyped(array $ʟ_args): void
 	{
 		extract($this->params);
-		$p = $ʟ_args[0] ?? $ʟ_args['p'] ?? null;
+		$p = $ʟ_args[0] ?? $ʟ_args['p'] ?? null /* pos 7:23 */;
 		unset($ʟ_args);
 
 		echo '	typed body ';

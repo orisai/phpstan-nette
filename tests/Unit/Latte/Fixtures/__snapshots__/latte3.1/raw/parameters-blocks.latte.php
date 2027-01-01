@@ -28,7 +28,7 @@ final class LatteTpl_fixtures_parameters_blocks_latte_3e63c928 extends Latte\Run
 
 	public function prepare(): array
 	{
-		$p = $this->params[0] ?? $this->params['p'] ?? null;
+		$p = $this->params[0] ?? $this->params['p'] ?? null /* pos 1:20 */;
 		unset($ʟ_args);
 
 		return get_defined_vars();

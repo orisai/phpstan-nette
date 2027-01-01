@@ -9,8 +9,8 @@ use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function basename;
 
 /**
- * Scripts with data, scripts and styles in <svg>, filtered captures and unescaped content add no finding of the
- * generated code at level max with the strict cast rule; a cast the template writes is judged.
+ * Scripts with data, elements read as text, scripts and styles in <svg>, URLs of inserted content, filtered captures
+ * and unescaped content add no finding of the generated code at level max with the strict cast rule; a cast the template writes is judged.
  *
  * @group latte3
  */
@@ -64,6 +64,7 @@ final class ScriptContentSpawnTest extends BaseTestCase
 			'script.latte:11' . $echo,
 			'script.latte:17 cast.useless Casting to string something that\'s already string.',
 			'script.latte:18 cast.useless Casting to string something that\'s already string.',
+			'script.latte:19' . $echo,
 		], $findings);
 	}
 

@@ -91,6 +91,22 @@ final class CaseSensitiveNamesSpawnTest extends BaseTestCase
 		);
 	}
 
+	/** Before Latte 3.1.13 the 3.1 line compiles a callable of a function on PHP 8.6 only. */
+	public function testACallableOfAFunctionIsTypedAsTheFunction(): void
+	{
+		$this->project->write('src/callable.latte', "{var \$f = lengthOf(...)}\n{\$f([])}\n");
+
+		$errors = $this->analyse();
+		if (InstalledVersionsGuard::satisfies('latte/latte', '>=3.1 <3.1.13') && PHP_VERSION_ID < 80600) {
+			self::assertCount(1, $errors);
+			self::assertStringStartsWith('1 orisai.nette.latte.parseError ', $errors[0]);
+
+			return;
+		}
+
+		self::assertSame(['2 argument.type Parameter #1 $string of closure expects string, array given.'], $errors);
+	}
+
 	/**
 	 * @return list<string>
 	 */

@@ -67,7 +67,7 @@ final class LatteTpl_fixtures_foreach_iterator_latte_898f2db1 extends Latte\Runt
 				echo LR\HtmlHelpers::escapeText($item) /* pos 20:3 */;
 				echo "\n";
 
-				if (!$ʟ_it->hasNext() || !($item === $item)) {
+				if (!$ʟ_it->hasNext() || !($item === $item)) /* pos 21:2 */ {
 					break;
 				}
 				$ʟ_it->next();

@@ -292,8 +292,17 @@ final class Latte3CompileTest extends BaseTestCase
 		$code = $result->getPhpSource();
 		self::assertNotNull($code);
 		self::assertSame([], $result->getDiagnostics());
-		self::assertStringContainsString("\$name = \$this->params[0] ?? \$this->params['name'] ?? null;", $code);
-		self::assertStringContainsString("\$age = \$this->params[1] ?? \$this->params['age'] ?? 18;", $code);
+		$marker = static fn (string $position): string => InstalledVersionsGuard::satisfies('latte/latte', '>=3.1.13')
+			? " /* pos $position */;"
+			: ';';
+		self::assertStringContainsString(
+			"\$name = \$this->params[0] ?? \$this->params['name'] ?? null" . $marker('2:20'),
+			$code,
+		);
+		self::assertStringContainsString(
+			"\$age = \$this->params[1] ?? \$this->params['age'] ?? 18" . $marker('2:31'),
+			$code,
+		);
 		self::assertStringNotContainsString('templateType', $code);
 		self::assertStringNotContainsString('varType', $code);
 	}

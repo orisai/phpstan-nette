@@ -34,7 +34,7 @@ final class LatteTpl_fixtures_layout_latte_c2b2d2f9 extends Latte\Runtime\Templa
 	{
 		extract($this->params);
 
-		$this->parentName = 'parent.latte';
+		$this->parentName = 'parent.latte' /* pos 2:1 */;
 		$this->createTemplate('blocks-snippets.latte', $this->params, "import")->render() /* pos 3:1 */;
 		$subtitle = 'sub' /* pos 5:1 */;
 		return get_defined_vars();

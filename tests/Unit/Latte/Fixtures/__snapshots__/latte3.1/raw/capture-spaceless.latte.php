@@ -28,7 +28,7 @@ final class LatteTpl_fixtures_capture_spaceless_latte_520212b0 extends Latte\Run
 			$ʟ_tmp = ob_get_length() ? new LR\Html(ob_get_clean()) : ob_get_clean();
 		}
 		$ʟ_fi = new LR\FilterInfo('html');
-		$v = $ʟ_tmp;
+		$v = $ʟ_tmp /* pos 3:1 */;
 
 		echo "\n";
 		Latte\Essential\WhitespaceMinifier::start('html') /* pos 7:1 */;

@@ -61,8 +61,11 @@ final class CaptureEliminator extends EliminatorVisitor
 	 */
 	public const ROLE_FILTERED_CAPTURE_HTML_GUARD = 'filteredCaptureHtmlGuard';
 
-	/** The sanitiser a <script> with data prints its captured content through (Latte 3.0.29 and 3.1.12). */
-	public const ROLE_DATA_BLOCK_SANITIZER = 'dataBlockSanitizer';
+	/**
+	 * The sanitisers the captured content of an element is printed through: a <script> with data (Latte 3.0.29 and
+	 * 3.1.12), an element the browser reads as text, as <title> or <textarea> (3.0.30 and 3.1.13).
+	 */
+	public const ROLE_CONTENT_SANITIZER = 'contentSanitizer';
 
 	public function describePattern(): string
 	{
@@ -82,8 +85,8 @@ final class CaptureEliminator extends EliminatorVisitor
 				self::ROLE_FILTERED_CAPTURE_HTML_GUARD,
 			) ? '; filtered-capture Html re-wrap guard / re-wrap ternary dropped' : '')
 			. ($patterns->has(
-				self::ROLE_DATA_BLOCK_SANITIZER,
-			) ? '; <script> data ob_start(noop)/try/finally echo sanitizer(ob_get_clean()) shell -> body statements only' : '')
+				self::ROLE_CONTENT_SANITIZER,
+			) ? '; element ob_start(noop)/try/finally echo sanitizer(ob_get_clean()) shell -> body statements only' : '')
 			. ': ' . $patterns->describe();
 	}
 
@@ -277,7 +280,7 @@ final class CaptureEliminator extends EliminatorVisitor
 					continue;
 				}
 
-				if ($this->isDataBlockShell($stmt, $next)) {
+				if ($this->isSanitizedShell($stmt, $next)) {
 					foreach ($this->normalizeStmts($next->stmts) as $bodyStmt) {
 						$result[] = $bodyStmt;
 					}
@@ -444,7 +447,7 @@ final class CaptureEliminator extends EliminatorVisitor
 			&& $this->isRoleStaticCall(self::ROLE_SPACELESS_END, $close);
 	}
 
-	private function isDataBlockShell(Stmt $open, TryCatch $tryCatch): bool
+	private function isSanitizedShell(Stmt $open, TryCatch $tryCatch): bool
 	{
 		if (
 			!NoopObStart::matches($open, $this->patterns())
@@ -463,8 +466,8 @@ final class CaptureEliminator extends EliminatorVisitor
 		$call = $close->exprs[0];
 
 		return $call instanceof StaticCall
-			&& $this->isRoleCall(self::ROLE_DATA_BLOCK_SANITIZER, $call)
-			&& count($call->args) === 1
+			&& $this->isRoleCall(self::ROLE_CONTENT_SANITIZER, $call)
+			&& isset($call->args[0])
 			&& $call->args[0] instanceof Arg
 			&& $this->isBareFuncCallExpr($call->args[0]->value, 'ob_get_clean');
 	}

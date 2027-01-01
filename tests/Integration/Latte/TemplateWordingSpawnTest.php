@@ -117,10 +117,20 @@ final class TemplateWordingSpawnTest extends BaseTestCase
 			$subjects[] = $match[1] . ' ' . $match[2];
 		}
 
-		self::assertSame(
-			['3 Block $d', '4 Block "x-$d"', '5 Block $d', '6 File', '6 Snippet s1', '7 Snippet', '8 Snippet s2'],
-			$subjects,
-		);
+		// Latte marks the line of a block of a dynamic name since 3.1.13.
+		$file = InstalledVersionsGuard::satisfies('latte/latte', '>=3.1.13') ? '3 File' : '6 File';
+		$expected = [
+			'3 Block $d',
+			'4 Block "x-$d"',
+			'5 Block $d',
+			$file,
+			'6 Snippet s1',
+			'7 Snippet',
+			'8 Snippet s2',
+		];
+		sort($expected);
+		sort($subjects);
+		self::assertSame($expected, $subjects);
 	}
 
 	public function testAVariableDeclaredInTheTemplate(): void

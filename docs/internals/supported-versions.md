@@ -39,8 +39,8 @@ checked minor (7.4, 8.3 – 8.6, `php-next` for 8.5 and 8.6).
 | `phpstan/phpstan-nette` | 2.0 | 2.0.15 | 2.0.16 |
 | `nikic/php-parser` | 5.10 | 5.10.0 | 5.10.0 |
 | `latte/latte` | 2.11 | 2.11.7 | 2.11.8 |
-| `latte/latte` | 3.0 | 3.0.26 | 3.0.29 |
-| `latte/latte` | 3.1 | 3.1.4 | 3.1.12 |
+| `latte/latte` | 3.0 | 3.0.26 | 3.0.30 |
+| `latte/latte` | 3.1 | 3.1.4 | 3.1.13 |
 | `nette/application` | 3.1 | 3.1.15 | 3.1.15 |
 | `nette/application` | 3.2 | 3.2.0 | 3.2.13 |
 | `nette/application` | 3.3 | 3.3.0 | 3.3.1 |
@@ -428,7 +428,7 @@ What a version does that the library follows, by package. A fact names the test 
   reference and `IfContentNode` yields its `n:else`.
 - 3.0.29, 3.1.12: a filtered `{capture}` stores the filtered value in `$ʟ_tmp` before assigning it; `CaptureEliminator`
   assigns it directly. A `<script>` with data (`type="text/html"`) is captured and printed through
-  `LR\HtmlHelpers::sanitizeDataBlock()`; the shell is dropped (`ROLE_DATA_BLOCK_SANITIZER`). `<script>` and `<style>` in
+  `LR\HtmlHelpers::sanitizeDataBlock()`; the shell is dropped (`ROLE_CONTENT_SANITIZER`). `<script>` and `<style>` in
   `<svg>` and `<math>` are escaped as markup or CDATA (`escapeForeignText()` of 3.0, `escapeRcData()` of 3.1,
   `escapeCdata()`), unwrapped as any escaping. `{include ...|noescape}` passes its content through a closure where the
   position needs a conversion; every such closure gets `string` parameters. `n:attr` in a `<script>` names the
@@ -445,6 +445,24 @@ What a version does that the library follows, by package. A fact names the test 
   are not modelled.
 - 3.0.29: a first-class callable of a mis-cased function compiles, so it is reported as `functionCaseMismatch`; before, it
   failed Latte's pass and was a `parseError` (`CaseSensitiveNamesSpawnTest`).
+- 3.0.30, 3.1.13: the content of `<title>`, `<textarea>`, `<noscript>`, `<iframe>`, `<xmp>`, `<noembed>` and `<noframes>`
+  is captured and printed through `LR\HtmlHelpers::sanitizeTextContent()`, as a `<script>` with data is: the same shell is
+  dropped (`ROLE_CONTENT_SANITIZER`).
+- 3.0.30, 3.1.13: content inserted where the scheme of a URL can be formed (`{$url|noescape}`, `{include}` in `href`) goes
+  through `LR\HtmlHelpers::sanitizeUrlAttr()`, unwrapped as any escaping; the content type of such a place is
+  `html/attr/url`. `|nocheck` on `{include}` and `{block}` is Latte's own there, no unknown filter any more.
+- 3.0.30, 3.1.13: a callable of a custom function that does not take the template is
+  `$this->global->fn->getAll()['own']` made a closure (`(...)`, on 3.0 `\Closure::fromCallable()`): `FilterRewriter` makes
+  it the callable of what the name is registered with. On 3.1 before 3.1.13 it is a `parseError` below PHP 8.6
+  (`CaseSensitiveNamesSpawnTest`).
+- 3.0.30, 3.1.13: `{breakIf}`, `{continueIf}` and `{skipIf}` in the `{else}` of a `{foreach}` are of the loop around it: the
+  iterator is restored before the jump, in a block `IteratorEliminator` flattens. Without a loop around they are a
+  `CompileException`, as an empty item of `array(…)` is; both are reported as `parseError`.
+- 3.1.13: more statements carry their position (a parameter, `{extends}`, a dynamic `{block}` and `{define}`, `{capture}`,
+  `{ifchanged}`, `{for}`, `{iterateWhile}`, a filter of a block, the condition of `{/if}` and `{/while}`, `n:attr`,
+  `n:tag`), so a finding there is on the line of its tag; before, it was on that of the next marked statement.
+- 3.0.30, 3.1.13: `n:tag` refuses at runtime more changes of an element (`<svg>`, `<math>`, `<object>`, elements read as
+  text); the changes `n:tag` refuses are not modelled.
 - 2.11.8: `{sandbox}` and `Engine::setSandboxMode()` throw at runtime; the compiled code is that of 2.11.7. The tag is
   reported as `disabledSandbox` (`LatteCompilerTest`).
 

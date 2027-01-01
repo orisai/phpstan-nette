@@ -13,6 +13,7 @@ use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ArgPlaceholder;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
@@ -44,6 +45,7 @@ use function in_array;
 use function sprintf;
 use function strtolower;
 use function ucfirst;
+use const PHP_VERSION_ID;
 
 final class FilterRewriter extends NodeVisitorAbstract
 {
@@ -175,6 +177,16 @@ final class FilterRewriter extends NodeVisitorAbstract
 					'function',
 				);
 			}
+		}
+
+		$ownCallable = $this->matchFunctionCallable($node);
+		if ($ownCallable !== null) {
+			return $this->rewriteResolvedCall(
+				$ownCallable,
+				[new VariadicPlaceholder()],
+				$node->getStartLine(),
+				'function',
+			);
 		}
 
 		// A custom function compiles as a literal function call, as Compiler::$functions holds the stock ones only; a
@@ -854,25 +866,53 @@ final class FilterRewriter extends NodeVisitorAbstract
 
 	private function matchGlobalFnAccessor(PropertyFetch $node): ?string
 	{
-		if (!$node->name instanceof Identifier) {
+		return $node->name instanceof Identifier && $this->isGlobalFn($node->var) ? $node->name->toString() : null;
+	}
+
+	/**
+	 * The function {=own(...)} names: ($this->global->fn->getAll()['own'])(...), which Latte 3.0 writes for every PHP as
+	 * \Closure::fromCallable($this->global->fn->getAll()['own']).
+	 */
+	private function matchFunctionCallable(Node $node): ?string
+	{
+		if ($node instanceof FuncCall) {
+			$callable = $node->isFirstClassCallable() ? $node->name : null;
+		} elseif (
+			$node instanceof StaticCall
+			&& PHP_VERSION_ID >= 80100
+			&& $node->class instanceof Name
+			&& $node->class->toString() === 'Closure'
+			&& $node->name instanceof Identifier
+			&& $node->name->toString() === 'fromCallable'
+			&& count($node->args) === 1
+		) {
+			$callable = $node->args[0] instanceof Arg ? $node->args[0]->value : null;
+		} else {
 			return null;
 		}
 
-		$fn = $node->var;
-		if (!$fn instanceof PropertyFetch || !$fn->name instanceof Identifier || $fn->name->toString() !== 'fn') {
-			return null;
-		}
+		return $callable instanceof ArrayDimFetch
+			&& $callable->dim instanceof String_
+			&& $callable->var instanceof MethodCall
+			&& $callable->var->name instanceof Identifier
+			&& $callable->var->name->toString() === 'getAll'
+			&& $this->isGlobalFn($callable->var->var)
+				? $callable->dim->value
+				: null;
+	}
 
-		$global = $fn->var;
-		if (!$global instanceof PropertyFetch || !$global->name instanceof Identifier) {
-			return null;
-		}
-
-		if ($global->name->toString() !== 'global' || !$this->isVariableNamed($global->var, 'this')) {
-			return null;
-		}
-
-		return $node->name->toString();
+	/**
+	 * Whether the node is `$this->global->fn`.
+	 */
+	private function isGlobalFn(Node $node): bool
+	{
+		return $node instanceof PropertyFetch
+			&& $node->name instanceof Identifier
+			&& $node->name->toString() === 'fn'
+			&& $node->var instanceof PropertyFetch
+			&& $node->var->name instanceof Identifier
+			&& $node->var->name->toString() === 'global'
+			&& $this->isVariableNamed($node->var->var, 'this');
 	}
 
 	private function isVariableNamed(Node $node, string $name): bool

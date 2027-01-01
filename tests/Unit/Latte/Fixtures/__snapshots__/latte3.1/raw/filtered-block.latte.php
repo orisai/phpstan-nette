@@ -26,7 +26,7 @@ final class LatteTpl_fixtures_filtered_block_latte_7f2fe8d9 extends Latte\Runtim
 				})(get_defined_vars());
 			} finally {
 				$ʟ_fi = new LR\FilterInfo('html');
-				echo LR\Helpers::convertTo($ʟ_fi, 'html', $this->filters->filterContent('trim', $ʟ_fi, $this->filters->filterContent('striptags', $ʟ_fi, ob_get_clean())));
+				echo LR\Helpers::convertTo($ʟ_fi, 'html', $this->filters->filterContent('trim', $ʟ_fi, $this->filters->filterContent('striptags', $ʟ_fi, ob_get_clean()))) /* pos 1:15 */;
 			}
 		}
 	}

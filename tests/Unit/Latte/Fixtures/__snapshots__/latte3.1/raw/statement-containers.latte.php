@@ -53,14 +53,14 @@ final class LatteTpl_fixtures_statement_containers_latte_bfe136fb extends Latte\
 				}
 			}
 			echo '	<div';
-			$ʟ_tmp = ['data-x' => $level];
+			$ʟ_tmp = ['data-x' => $level] /* pos 13:7 */;
 			echo Latte\Essential\Nodes\NAttrNode::attrs($ʟ_tmp, false, tag: 'div') /* pos 13:7 */;
 			echo '></div>
 	';
 			$ʟ_tag = '';
-			$ʟ_tmp = LR\HtmlHelpers::validateTagChange($tagName, 'div');
+			$ʟ_tmp = LR\HtmlHelpers::validateTagChange($tagName, 'div') /* pos 14:14 */;
 			$ʟ_tag = '</' . $ʟ_tmp . '>' . $ʟ_tag;
-			echo '<', $ʟ_tmp /* pos 14:2 */;
+			echo '<', $ʟ_tmp;
 			echo '>';
 			$ʟ_tags[0] = $ʟ_tag;
 			echo 'tag';
@@ -75,7 +75,7 @@ final class LatteTpl_fixtures_statement_containers_latte_bfe136fb extends Latte\
 				$ʟ_tmp = ob_get_length() ? new LR\Html(ob_get_clean()) : ob_get_clean();
 			}
 			$ʟ_fi = new LR\FilterInfo('html');
-			$elseifCaptured = $ʟ_tmp;
+			$elseifCaptured = $ʟ_tmp /* pos 15:2 */;
 
 			echo "\n";
 			$ʟ_tmp = $this->global->uiControl->getComponent('menu');
@@ -173,7 +173,7 @@ final class LatteTpl_fixtures_statement_containers_latte_bfe136fb extends Latte\
 				$ʟ_tmp = ob_get_length() ? new LR\Html(ob_get_clean()) : ob_get_clean();
 			}
 			$ʟ_fi = new LR\FilterInfo('html');
-			$caseCaptured = $ʟ_tmp;
+			$caseCaptured = $ʟ_tmp /* pos 28:3 */;
 
 			echo "\n";
 			$ʟ_tmp = $this->global->uiControl->getComponent('menu');
@@ -212,11 +212,11 @@ final class LatteTpl_fixtures_statement_containers_latte_bfe136fb extends Latte\
 			$i++ /* pos 36:2 */;
 		}
 		echo "\n";
-		for ($j = 0;
-		$j < 3;
+		for ($j = 0 /* pos 39:1 */;
+		$j < 3 /* pos 39:1 */;
 		$j++) /* pos 39:1 */ {
 			echo '	<div';
-			$ʟ_tmp = ['data-j' => $j];
+			$ʟ_tmp = ['data-j' => $j] /* pos 40:7 */;
 			echo Latte\Essential\Nodes\NAttrNode::attrs($ʟ_tmp, false, tag: 'div') /* pos 40:7 */;
 			echo '></div>
 	';
@@ -277,7 +277,7 @@ final class LatteTpl_fixtures_statement_containers_latte_bfe136fb extends Latte\
 				$ʟ_tmp = ob_get_length() ? new LR\Html(ob_get_clean()) : ob_get_clean();
 			}
 			$ʟ_fi = new LR\FilterInfo('html');
-			$tryCaptured = $ʟ_tmp;
+			$tryCaptured = $ʟ_tmp /* pos 47:2 */;
 
 			echo "\n";
 
@@ -288,9 +288,9 @@ final class LatteTpl_fixtures_statement_containers_latte_bfe136fb extends Latte\
 			}
 			echo '	';
 			$ʟ_tag = '';
-			$ʟ_tmp = LR\HtmlHelpers::validateTagChange($tagName, 'div');
+			$ʟ_tmp = LR\HtmlHelpers::validateTagChange($tagName, 'div') /* pos 49:14 */;
 			$ʟ_tag = '</' . $ʟ_tmp . '>' . $ʟ_tag;
-			echo '<', $ʟ_tmp /* pos 49:2 */;
+			echo '<', $ʟ_tmp;
 			echo '>';
 			$ʟ_tags[4] = $ʟ_tag;
 			echo 'caught';

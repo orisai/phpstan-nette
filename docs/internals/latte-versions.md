@@ -267,7 +267,7 @@ When a new Latte line or forms bridge shape appears:
   "Thrown exception '…'", not as an internal error.
 - Sandbox policies are not modelled; the corpus's sandbox templates are `analysed` where upstream asserts a violation.
 - The parity probes were produced on latte 2.11.7, 3.0.27 and 3.1.7 (nette/forms 3.3.1), the raw snapshots on 2.11.8,
-  3.0.29 and 3.1.12. The shapes of the releases before them (loop tags calling `$iterator`, unchecked include arguments,
+  3.0.30 and 3.1.13. The shapes of the releases before them (loop tags calling `$iterator`, unchecked include arguments,
   a filtered `{capture}` assigned in one statement, `n:attr` without the element's name) reduce to the same analysed
   code and stay covered by running the eliminator unit tests on them. The newest release checked per line and the review
   of a new one are in [supported-versions.md](supported-versions.md).

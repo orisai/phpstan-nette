@@ -1,5 +1,5 @@
 {
-    "latte/latte": "v3.1.12",
+    "latte/latte": "v3.1.13",
     "nette/application": "v3.3.1",
     "nette/forms": "v3.3.2",
     "templates": {
@@ -296,29 +296,39 @@
         "latte/tests/common/Engine.attributeContentTypes.phpt#1.latte": "analysed",
         "latte/tests/common/Engine.attributeContentTypes.phpt#2.latte": "analysed",
         "latte/tests/common/Engine.attributeContentTypes.phpt#3.latte": "analysed",
+        "latte/tests/common/Engine.compileError.phpt#1.latte": "analysed",
+        "latte/tests/common/Engine.compileError.phpt#2.latte": "compileError",
         "latte/tests/common/Engine.createTemplate.phpt#1.latte": "analysed",
         "latte/tests/common/Engine.createTemplate.phpt#2.latte": "analysed",
         "latte/tests/common/Engine.customFunctions.partial.phpt#1.latte": "analysed",
+        "latte/tests/common/Engine.customFunctions.partial.phpt#10.latte": {
+            "expectedFail": "Partial function application, which Latte compiles only on PHP 8.6 (the upstream test runs on 8.6)"
+        },
+        "latte/tests/common/Engine.customFunctions.partial.phpt#11.latte": {
+            "expectedFail": "Partial function application, which Latte compiles only on PHP 8.6 (the upstream test runs on 8.6)"
+        },
+        "latte/tests/common/Engine.customFunctions.partial.phpt#12.latte": "analysed",
+        "latte/tests/common/Engine.customFunctions.partial.phpt#13.latte": {
+            "expectedFail": "Partial function application, which Latte compiles only on PHP 8.6 (the upstream test runs on 8.6)"
+        },
+        "latte/tests/common/Engine.customFunctions.partial.phpt#14.latte": {
+            "expectedFail": "Partial function application, which Latte compiles only on PHP 8.6 (the upstream test runs on 8.6)"
+        },
+        "latte/tests/common/Engine.customFunctions.partial.phpt#15.latte": {
+            "expectedFail": "Partial function application, which Latte compiles only on PHP 8.6 (the upstream test runs on 8.6)"
+        },
+        "latte/tests/common/Engine.customFunctions.partial.phpt#16.latte": "analysed",
+        "latte/tests/common/Engine.customFunctions.partial.phpt#17.latte": {
+            "expectedFail": "Partial function application, which Latte compiles only on PHP 8.6 (the upstream test runs on 8.6)"
+        },
         "latte/tests/common/Engine.customFunctions.partial.phpt#2.latte": "analysed",
-        "latte/tests/common/Engine.customFunctions.partial.phpt#3.latte": {
-            "expectedFail": "Partial function application, which Latte compiles only on PHP 8.6 (the upstream test runs on 8.6)"
-        },
-        "latte/tests/common/Engine.customFunctions.partial.phpt#4.latte": {
-            "expectedFail": "Partial function application, which Latte compiles only on PHP 8.6 (the upstream test runs on 8.6)"
-        },
-        "latte/tests/common/Engine.customFunctions.partial.phpt#5.latte": {
-            "expectedFail": "Partial function application, which Latte compiles only on PHP 8.6 (the upstream test runs on 8.6)"
-        },
-        "latte/tests/common/Engine.customFunctions.partial.phpt#6.latte": {
-            "expectedFail": "Partial function application, which Latte compiles only on PHP 8.6 (the upstream test runs on 8.6)"
-        },
-        "latte/tests/common/Engine.customFunctions.partial.phpt#7.latte": {
-            "expectedFail": "Partial function application, which Latte compiles only on PHP 8.6 (the upstream test runs on 8.6)"
-        },
+        "latte/tests/common/Engine.customFunctions.partial.phpt#3.latte": "analysed",
+        "latte/tests/common/Engine.customFunctions.partial.phpt#4.latte": "analysed",
+        "latte/tests/common/Engine.customFunctions.partial.phpt#5.latte": "analysed",
+        "latte/tests/common/Engine.customFunctions.partial.phpt#6.latte": "analysed",
+        "latte/tests/common/Engine.customFunctions.partial.phpt#7.latte": "analysed",
         "latte/tests/common/Engine.customFunctions.partial.phpt#8.latte": "analysed",
-        "latte/tests/common/Engine.customFunctions.partial.phpt#9.latte": {
-            "expectedFail": "Partial function application, which Latte compiles only on PHP 8.6 (the upstream test runs on 8.6)"
-        },
+        "latte/tests/common/Engine.customFunctions.partial.phpt#9.latte": "analysed",
         "latte/tests/common/Engine.customFunctions.phpt#1.latte": "analysed",
         "latte/tests/common/Engine.customFunctions.phpt#2.latte": "analysed",
         "latte/tests/common/Engine.customFunctions.phpt#3.latte": "analysed",
@@ -328,7 +338,7 @@
         "latte/tests/common/Engine.customFunctions.phpt#7.latte": "analysed",
         "latte/tests/common/Engine.customFunctions.phpt#8.latte": "analysed",
         "latte/tests/common/Engine.customFunctions.phpt#9.latte": "analysed",
-        "latte/tests/common/Engine.evalParseError.phpt#1.latte": "analysed",
+        "latte/tests/common/Engine.enablePhpLinter.phpt#1.latte": "analysed",
         "latte/tests/common/Engine.migrationWarnings.phpt#1.latte": "analysed",
         "latte/tests/common/Engine.migrationWarnings.phpt#10.latte": "analysed",
         "latte/tests/common/Engine.migrationWarnings.phpt#11.latte": "analysed",
@@ -373,6 +383,7 @@
         "latte/tests/common/Loaders.StringLoader.phpt#1.latte": "analysed",
         "latte/tests/common/Loaders.StringLoader.phpt#2.latte": "analysed",
         "latte/tests/common/Node.getIterator.phpt#1.latte": "analysed",
+        "latte/tests/common/Safe.url.inserted.phpt#1.latte": "analysed",
         "latte/tests/common/Safe.url.mixed.phpt#1.latte": "analysed",
         "latte/tests/common/Safe.url.mixed.phpt#2.latte": "analysed",
         "latte/tests/common/Safe.url.phpt#1.latte": "analysed",
@@ -598,6 +609,8 @@
         "latte/tests/common/contentType.html.rcdata.phpt#15.latte": "analysed",
         "latte/tests/common/contentType.html.rcdata.phpt#16.latte": "analysed",
         "latte/tests/common/contentType.html.rcdata.phpt#17.latte": "analysed",
+        "latte/tests/common/contentType.html.rcdata.phpt#18.latte": "analysed",
+        "latte/tests/common/contentType.html.rcdata.phpt#19.latte": "analysed",
         "latte/tests/common/contentType.html.rcdata.phpt#2.latte": "analysed",
         "latte/tests/common/contentType.html.rcdata.phpt#3.latte": "analysed",
         "latte/tests/common/contentType.html.rcdata.phpt#4.latte": "analysed",
@@ -648,6 +661,8 @@
         "latte/tests/common/contentType.html.srcdoc.phpt#7.latte": "analysed",
         "latte/tests/common/contentType.html.srcdoc.phpt#8.latte": "analysed",
         "latte/tests/common/contentType.html.srcdoc.phpt#9.latte": "analysed",
+        "latte/tests/common/contentType.html.textElements.phpt#1.latte": "analysed",
+        "latte/tests/common/contentType.html.textElements.phpt#2.latte": "analysed",
         "latte/tests/common/contentType.ical.phpt#1.latte": "analysed",
         "latte/tests/common/contentType.xml.blocks.phpt#1.latte": "analysed",
         "latte/tests/common/contentType.xml.blocks.phpt#10.latte": "analysed",
@@ -791,6 +806,7 @@
         "latte/tests/sandbox/Policy.properties.operators.add.phpt#1.latte": "analysed",
         "latte/tests/sandbox/Policy.properties.operators.phpt#1.latte": "analysed",
         "latte/tests/sandbox/Policy.properties.phpt#1.latte": "analysed",
+        "latte/tests/sandbox/Policy.properties.phpt#2.latte": "analysed",
         "latte/tests/sandbox/Policy.tags.phpt#1.latte": "analysed",
         "latte/tests/sandbox/Policy.violations.phpt#1.latte": "analysed",
         "latte/tests/sandbox/Policy.violations.phpt#10.latte": "analysed",
@@ -1102,9 +1118,10 @@
         "latte/tests/tags/for.phpt#1.latte": "analysed",
         "latte/tests/tags/foreach.breaking.phpt#1.latte": "compileError",
         "latte/tests/tags/foreach.breaking.phpt#10.latte": "analysed",
+        "latte/tests/tags/foreach.breaking.phpt#11.latte": "analysed",
         "latte/tests/tags/foreach.breaking.phpt#2.latte": "compileError",
         "latte/tests/tags/foreach.breaking.phpt#3.latte": "compileError",
-        "latte/tests/tags/foreach.breaking.phpt#4.latte": "analysed",
+        "latte/tests/tags/foreach.breaking.phpt#4.latte": "compileError",
         "latte/tests/tags/foreach.breaking.phpt#5.latte": "analysed",
         "latte/tests/tags/foreach.breaking.phpt#6.latte": "analysed",
         "latte/tests/tags/foreach.breaking.phpt#7.latte": "analysed",
@@ -1300,6 +1317,11 @@
         "latte/tests/tags/n-tag.phpt#19.latte": "analysed",
         "latte/tests/tags/n-tag.phpt#2.latte": "analysed",
         "latte/tests/tags/n-tag.phpt#20.latte": "analysed",
+        "latte/tests/tags/n-tag.phpt#21.latte": "analysed",
+        "latte/tests/tags/n-tag.phpt#22.latte": "analysed",
+        "latte/tests/tags/n-tag.phpt#23.latte": "analysed",
+        "latte/tests/tags/n-tag.phpt#24.latte": "analysed",
+        "latte/tests/tags/n-tag.phpt#25.latte": "analysed",
         "latte/tests/tags/n-tag.phpt#3.latte": "analysed",
         "latte/tests/tags/n-tag.phpt#4.latte": "analysed",
         "latte/tests/tags/n-tag.phpt#5.latte": "analysed",

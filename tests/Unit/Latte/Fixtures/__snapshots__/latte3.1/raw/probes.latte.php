@@ -22,8 +22,8 @@ final class LatteTpl_fixtures_probes_latte_4c7d2b2d extends Latte\Runtime\Templa
 		}
 
 		echo "\n";
-		$this->addBlock($ʟ_nm = (LR\Helpers::stringOrNull($ʟ_tmp = $name) ?? throw new InvalidArgumentException(sprintf('Block name must be a string, %s given.', get_debug_type($ʟ_tmp)))), 'html', [$this->blockName(...)], 0);
-		$this->renderBlock($ʟ_nm, get_defined_vars());
+		$this->addBlock($ʟ_nm = (LR\Helpers::stringOrNull($ʟ_tmp = $name) ?? throw new InvalidArgumentException(sprintf('Block name must be a string, %s given.', get_debug_type($ʟ_tmp)))), 'html', [$this->blockName(...)], 0) /* pos 5:1 */;
+		$this->renderBlock($ʟ_nm, get_defined_vars()) /* pos 5:1 */;
 		echo '
 
 ';
@@ -39,7 +39,7 @@ final class LatteTpl_fixtures_probes_latte_4c7d2b2d extends Latte\Runtime\Templa
 			})(get_defined_vars());
 		} finally {
 			$ʟ_fi = new LR\FilterInfo('html');
-			echo LR\Helpers::convertTo($ʟ_fi, 'html', $this->filters->filterContent('upper', $ʟ_fi, ob_get_clean()));
+			echo LR\Helpers::convertTo($ʟ_fi, 'html', $this->filters->filterContent('upper', $ʟ_fi, ob_get_clean())) /* pos 11:1 */;
 		}
 		echo '
 

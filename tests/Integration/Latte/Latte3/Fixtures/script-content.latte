@@ -16,3 +16,6 @@
 <svg><style>{$text|noescape}</style><script>{$text|noescape}</script></svg>
 <p title="{(string) $text}"></p>
 <iframe srcdoc="{(string) $text|noescape}"></iframe>
+<title>{$list}</title><textarea n:ifcontent>{$text}</textarea><noscript>{include 'part.latte'}</noscript>
+<a href="{$text|noescape}"></a><a href="{include 'part.latte'|noescape}"></a>
+{foreach $list as $a}{foreach $list as $b}{$b}{else}{skipIf $a > 1}{breakIf $a < -2}{/foreach}{/foreach}
