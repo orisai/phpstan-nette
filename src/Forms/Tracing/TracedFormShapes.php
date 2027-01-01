@@ -173,9 +173,6 @@ final class TracedFormShapes implements FormShapes
 
 	private ?FieldValues $values = null;
 
-	/** @var array<string, array<string, true>> */
-	private array $returned = [];
-
 	/** @var array<string, ShapeAnswer> */
 	private array $answers = [];
 
@@ -3782,11 +3779,11 @@ final class TracedFormShapes implements FormShapes
 			return [null, $files, []];
 		}
 
-		[$state, $hooks, $read] = $trace;
+		[$state, $hooks, $read, $returned] = $trace;
 		$forms = [];
 		$unknown = false;
 		$others = [];
-		foreach ($this->returned[$class->getName() . "\0" . $name . "\0direct"] ?? [] as $id => $_) {
+		foreach ($returned as $id => $_) {
 			if (ValueId::isAllocation($id) && $this->isA(ValueId::allocatedClass($id), Container::class)) {
 				$forms[$id] = true;
 			} else {
@@ -4299,7 +4296,7 @@ final class TracedFormShapes implements FormShapes
 
 	/**
 	 * @param list<string> $segments
-	 * @return array{FormsTraceState, FormsTraceHooks, list<string>}|null
+	 * @return array{FormsTraceState, FormsTraceHooks, list<string>, array<string, true>}|null the last item the values the factory returned
 	 */
 	private function trace(
 		ClassReflection $class,
@@ -4314,19 +4311,18 @@ final class TracedFormShapes implements FormShapes
 
 		return $this->remembered(
 			"\0trace\0" . $key,
-			fn (): ?array => $this->traceNow($class, $segments, $factory, $key, $exact),
+			fn (): ?array => $this->traceNow($class, $segments, $factory, $exact),
 		);
 	}
 
 	/**
 	 * @param list<string> $segments
-	 * @return array{FormsTraceState, FormsTraceHooks, list<string>}|null
+	 * @return array{FormsTraceState, FormsTraceHooks, list<string>, array<string, true>}|null
 	 */
 	private function traceNow(
 		ClassReflection $class,
 		array $segments,
 		?string $factory,
-		string $key,
 		bool $exact
 	): ?array
 	{
@@ -4403,11 +4399,7 @@ final class TracedFormShapes implements FormShapes
 
 		$files = [...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...self::ancestry($class), ...$sendersRead];
 
-		if ($factory !== null) {
-			$this->returned[$key] = $returned;
-		}
-
-		return $joined === null ? null : [$joined, $hooks, $files];
+		return $joined === null ? null : [$joined, $hooks, $files, $returned];
 	}
 
 	/**

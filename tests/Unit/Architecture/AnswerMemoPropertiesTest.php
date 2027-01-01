@@ -154,7 +154,6 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				self::PER_TRACE,
 			),
 			'Forms/Tracing/TracedFormShapes.php' => [
-				'returned' => 'a side output of the trace memo (trace()), written whenever the trace runs',
 				'answers' => self::ANSWERS,
 				'factories' => self::INPUT_ONLY,
 				'outside' => 'what a method adds to components by name, kept only settled',
