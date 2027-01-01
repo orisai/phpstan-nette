@@ -59,7 +59,8 @@ $values[$name];                    // mixed, also on an ArrayHash
 - A replicator that creates a row when it is read (its class overrides `createComponent()`, as Kdyby's does) holds any
   row read by a literal name (`$form['rows'][0]`, `$form['rows-0-name']`); fields below are checked on the row.
   `isset()`, `empty()` and `??` create the row too: to know which rows exist, iterate them (`getContainers()`). On any
-  other replicator such a row may not exist: check it with `isset()` or iterate the rows. A name the replicator does not hold is a row; rows are keyed `int|string`. A row is of the class the row factory declares for its parameter, the `callable(X)`
+  other replicator such a row may not exist, for a form tag (`{input rows-0-name}`) too: check it with `isset()` or iterate
+  the rows. A name the replicator does not hold is a row; rows are keyed `int|string`. A row is of the class the row factory declares for its parameter, the `callable(X)`
   type of the parameter the factory is passed to, the class written to the replicator's `$containerClass` or declared
   for it (`class-string<X>`), or its `createContainer()` declares; otherwise `Nette\Forms\Container`. A replicator
   whose row factory cannot be resolved has open rows of that class.

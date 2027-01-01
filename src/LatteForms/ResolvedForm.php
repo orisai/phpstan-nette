@@ -209,13 +209,15 @@ final class ResolvedForm
 	 *
 	 * @param list<string> $containerPath
 	 * @param list<ExistenceProof> $proofs
+	 * @param MacroSuitability|null $suitability tells which replicators create no row when read; null takes every row as held
 	 * @return array{self::LOOKUP_PRESENT|self::LOOKUP_UNRESOLVED|self::WALK_PARTLY, null, list<string>}|array{self::LOOKUP_ABSENT|self::WALK_OPEN, int, list<string>} the status, the index of the segment leaving the shape, and the unknown reasons of every incomplete shape on the path
 	 */
 	public function walk(
 		array $containerPath,
 		string $name,
 		bool $rowsProven = false,
-		array $proofs = []
+		array $proofs = [],
+		?MacroSuitability $suitability = null
 	): array
 	{
 		$segments = [...$containerPath, ...ComponentPath::split($name)];
@@ -230,6 +232,11 @@ final class ResolvedForm
 			if ($replicator !== null) {
 				$row = self::rowAfter($replicator, $segment, $rowsProven);
 				if ($row !== null) {
+					$partly = $partly || (
+						$index >= count($containerPath)
+						&& self::mayLackRow($replicator, $segment, $suitability)
+						&& !ExistenceProof::anyCovers($proofs, array_slice($segments, 0, $index + 1))
+					);
 					$replicator = null;
 					$current = $row;
 
@@ -284,8 +291,9 @@ final class ResolvedForm
 			}
 
 			$partly = $partly || (
-				$row === null
-				&& self::mayLack($replicator->getOwn(), $leaf)
+				($row === null
+					? self::mayLack($replicator->getOwn(), $leaf)
+					: self::mayLackRow($replicator, $leaf, $suitability))
 				&& !ExistenceProof::anyCovers($proofs, [...$segments, $leaf])
 			);
 
@@ -312,19 +320,35 @@ final class ResolvedForm
 	 *
 	 * @param list<string> $containerPath
 	 * @param list<ExistenceProof> $proofs
-	 * @return array{ShapeOrigin, string, string|null}|null where the form or container holding it comes from, its name and the name of that container
+	 * @return array{ShapeOrigin, string, string|null, bool}|null where the form or container holding it comes from, its name, the name of that container and whether it is a row of a replicator
 	 */
-	public function partlyHeld(array $containerPath, string $name, array $proofs): ?array
+	public function partlyHeld(
+		array $containerPath,
+		string $name,
+		array $proofs,
+		MacroSuitability $suitability
+	): ?array
 	{
 		$segments = [...$containerPath, ...ComponentPath::split($name)];
 		$current = $this->shape;
+		$replicator = null;
 		foreach ($segments as $index => $segment) {
+			$row = $replicator === null ? null : self::rowAfter($replicator, $segment, false);
 			if (
 				$index >= count($containerPath)
-				&& self::mayLack($current, $segment)
+				&& ($replicator !== null && $row !== null
+					? self::mayLackRow($replicator, $segment, $suitability)
+					: self::mayLack($current, $segment))
 				&& !ExistenceProof::anyCovers($proofs, array_slice($segments, 0, $index + 1))
 			) {
-				return [$current->getOrigin(), $segment, $segments[$index - 1] ?? null];
+				return [$current->getOrigin(), $segment, $segments[$index - 1] ?? null, $row !== null];
+			}
+
+			if ($row !== null) {
+				$current = $row;
+				$replicator = null;
+
+				continue;
 			}
 
 			$replicator = $current->getReplicators()[$segment] ?? null;
@@ -335,6 +359,18 @@ final class ResolvedForm
 		}
 
 		return null;
+	}
+
+	/** Whether a tag naming the row by a literal reads a row nothing may have added. */
+	private static function mayLackRow(
+		ReplicatorShape $replicator,
+		string $segment,
+		?MacroSuitability $suitability
+	): bool
+	{
+		return $suitability !== null
+			&& !ComponentNameSyntax::isDynamic($segment)
+			&& !$suitability->createsRows($replicator->getOwn()->getClassName());
 	}
 
 	private static function mayLack(FormShape $shape, string $name): bool

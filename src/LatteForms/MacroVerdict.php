@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\LatteForms;
 
+use OriPhpstan\Nette\Forms\Shape\ShapeOrigin;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use function array_key_first;
 use function array_keys;
@@ -37,6 +38,35 @@ final class MacroVerdict
 	public function __construct(MacroSuitability $suitability)
 	{
 		$this->suitability = $suitability;
+	}
+
+	/**
+	 * What the form says of the reference, with what the checks around it and the reads before it prove.
+	 *
+	 * @return array{string, int|null, list<string>} as of ResolvedForm::walk()
+	 */
+	public function walk(ResolvedForm $form, ControlReference $reference, bool $rowsProven): array
+	{
+		return $form->walk(
+			$reference->getContainerPath(),
+			(string) $reference->getName(),
+			$rowsProven,
+			$reference->getProofsAndPassed(),
+			$this->suitability,
+		);
+	}
+
+	/**
+	 * @return array{ShapeOrigin, string, string|null, bool}|null as of ResolvedForm::partlyHeld()
+	 */
+	public function partlyHeld(ResolvedForm $form, ControlReference $reference): ?array
+	{
+		return $form->partlyHeld(
+			$reference->getContainerPath(),
+			(string) $reference->getName(),
+			$reference->getProofsAndPassed(),
+			$this->suitability,
+		);
 	}
 
 	/**
@@ -88,7 +118,7 @@ final class MacroVerdict
 		$ofSubclass = null;
 		foreach ($forms as $form) {
 			$containerPath = $reference->getContainerPath();
-			$walk = $form->walk($containerPath, $name, $rowsProven, $reference->getProofsAndPassed());
+			$walk = $this->walk($form, $reference, $rowsProven);
 			if ($walk[0] === ResolvedForm::LOOKUP_PRESENT) {
 				$identity = $form->identify($containerPath, $name, $rowsProven, true);
 				if ($identity === null || $this->suitability->mismatch($reference->getKind(), $identity) === null) {
@@ -151,7 +181,7 @@ final class MacroVerdict
 		$renderers = $unresolved;
 		foreach ($forms as $at => $form) {
 			$renderers[] = $form->getRendererClass();
-			$walk = $form->walk($containerPath, $name, $rowsProven, $reference->getProofsAndPassed());
+			$walk = $this->walk($form, $reference, $rowsProven);
 			if (ResolvedForm::leavesAt($walk, $containerPath)) {
 				if ($walk[0] === ResolvedForm::WALK_OPEN) {
 					$walks[$at] = [$owners[$at], $walk];

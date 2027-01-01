@@ -21,7 +21,7 @@ use const SORT_STRING;
  *
  * @phpstan-type Group array{form: OpenedForm, forms: list<ResolvedForm>, unresolved: list<string>, reference: ControlReference, rowsProven: bool}
  * @phpstan-type Other array{formName: string, renderers: list<string>, present: bool}
- * @phpstan-type Outcome array{kind: self::ABSENT|self::MISMATCH|self::PENDING|self::POSSIBLY, formName: string, byName: bool, reference: ControlReference, renderers: list<string>, questions: list<array{string, string, string}>, mismatch: Mismatch|null, evidence: Evidence|null, partly: list<array{ShapeOrigin, string, string|null}>, others: list<Other>, chosenAtRuntime: bool, possible: bool, override: array{string, string, bool, bool}|null}
+ * @phpstan-type Outcome array{kind: self::ABSENT|self::MISMATCH|self::PENDING|self::POSSIBLY, formName: string, byName: bool, reference: ControlReference, renderers: list<string>, questions: list<array{string, string, string}>, mismatch: Mismatch|null, evidence: Evidence|null, partly: list<array{ShapeOrigin, string, string|null, bool}>, others: list<Other>, chosenAtRuntime: bool, possible: bool, override: array{string, string, bool, bool}|null}
  * @phpstan-import-type Mismatch from MacroVerdict
  * @phpstan-import-type Evidence from MacroVerdict
  */
@@ -161,12 +161,7 @@ final class ReferenceJudge
 
 			$group['reference'] = $group['reference']->asUnguarded();
 			foreach ($group['forms'] as $form) {
-				$walk = $form->walk(
-					$group['reference']->getContainerPath(),
-					(string) $group['reference']->getName(),
-					$group['rowsProven'],
-					$group['reference']->getProofsAndPassed(),
-				);
+				$walk = $this->verdict->walk($form, $group['reference'], $group['rowsProven']);
 				if ($walk[0] !== ResolvedForm::WALK_PARTLY) {
 					continue;
 				}
@@ -203,11 +198,7 @@ final class ReferenceJudge
 			$outcome['evidence'] = $found[1];
 			$outcome['mismatch'] = $found[2] ?? null;
 			foreach ($outcome['mismatch'] === null ? $group['forms'] : [] as $form) {
-				$partly = $form->partlyHeld(
-					$group['reference']->getContainerPath(),
-					(string) $group['reference']->getName(),
-					$group['reference']->getProofsAndPassed(),
-				);
+				$partly = $this->verdict->partlyHeld($form, $group['reference']);
 				if ($partly !== null) {
 					$outcome['partly'][] = $partly;
 				}

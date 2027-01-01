@@ -15,6 +15,7 @@ use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\InterpolatedStringPart;
 use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\InterpolatedString;
 use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\Scope;
@@ -70,7 +71,7 @@ final class FormMacroNameCollector implements Collector
 		}
 
 		$arg = $node->getArgs()[0] ?? null;
-		if (!$arg instanceof Arg || $arg->value instanceof String_) {
+		if (!$arg instanceof Arg || $arg->value instanceof String_ || $arg->value instanceof Int_) {
 			return null;
 		}
 
@@ -104,6 +105,10 @@ final class FormMacroNameCollector implements Collector
 			return ComponentNameSyntax::literalName($name->value);
 		}
 
+		if ($name instanceof Int_) {
+			return ComponentNameSyntax::literalName((string) $name->value);
+		}
+
 		if (!$name instanceof InterpolatedString) {
 			return ComponentNameSyntax::DYNAMIC_SEGMENT;
 		}
@@ -122,7 +127,7 @@ final class FormMacroNameCollector implements Collector
 	public static function valuesIn(Expr $name): array
 	{
 		if (!$name instanceof InterpolatedString) {
-			return $name instanceof String_ ? [] : [$name];
+			return $name instanceof String_ || $name instanceof Int_ ? [] : [$name];
 		}
 
 		$values = [];

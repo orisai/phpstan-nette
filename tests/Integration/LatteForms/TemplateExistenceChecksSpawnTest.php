@@ -7,6 +7,7 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function array_values;
 use function dirname;
+use function explode;
 use function natsort;
 use function sprintf;
 use function strpos;
@@ -143,23 +144,7 @@ LATTE;
 	/** The check itself creates the row, a computed key and rows only added ahead are not judged. */
 	public function testAnExistenceCheckOfARow(): void
 	{
-		$this->project->write('src/AheadRows.php', <<<'PHP'
-<?php declare(strict_types = 1);
-
-/**
- * @orisai-nette-form-replicator 0
- * @orisai-nette-component-generic
- */
-final class AheadRows extends Nette\Forms\Container
-{
-
-	public function __construct(callable $factory)
-	{
-	}
-
-}
-
-PHP);
+		$this->writeAheadRows();
 		$factory = "(static function (Nette\\Forms\\Container \$row): void {\n\$row->addText('name');\n});\n";
 		$template = <<<'LATTE'
 {form form}
@@ -192,6 +177,64 @@ LATTE;
 		);
 	}
 
+	/** A tag reads a row of a replicator that creates none as PHP does: the row may not exist. */
+	public function testATagNamingARowNoReadCreates(): void
+	{
+		$this->writeAheadRows();
+		$factory = "(static function (Nette\\Forms\\Container \$row): void {\n\$row->addText('name');\n});\n";
+		$lines = [
+			'{$form[\'ahead\'][0][\'name\']->getName()}',
+			'{input ahead-0-name}',
+			'{label ahead-0-name /}',
+			'<input n:name="ahead-0-name">',
+			'{formContainer ahead-0}{input name}{input nope}{/formContainer}',
+			'{formContainer ahead}{input 0-name}{/formContainer}',
+			'{formContainer ahead}{formContainer 0}{/formContainer}{/formContainer}',
+			'{ifset $form[\'ahead\'][0]}{input ahead-0-name}{/ifset}',
+			'{ifset $form[\'ahead-0-name\']}{input ahead-0-name}{/ifset}',
+			'{if isset($form[\'ahead\'][0])}{formContainer ahead}{formContainer 0}{/formContainer}{/formContainer}{/if}',
+			'{foreach $form[\'ahead\']->getComponents() as $id => $row}{input "ahead-$id-name"}{/foreach}',
+			'{input rows-0-name}',
+			'{$form[\'ahead\'][0][\'name\']->getName()}{formContainer ahead}{formContainer 0}{input name}{/formContainer}{/formContainer}',
+		];
+		$template = "{form form}\n";
+		foreach ($lines as $line) {
+			$template .= "{if rand(0, 1) === 1}$line{/if}\n";
+		}
+
+		$template .= '{/form}';
+
+		$read = 'orisai.nette.component.possiblyNoSuchComponent';
+		$row = "$read Control 'ahead.0.name' may not exist on form 'form' (Widget).";
+		$container = "$read Control 'ahead.0' may not exist on form 'form' (Widget).";
+		self::assertSame(
+			[
+				"2 $read Form component '0' may not exist.",
+				"3 $row",
+				"4 $row",
+				"5 $row",
+				"6 orisai.nette.component.noSuchComponent Control 'ahead.0.nope' does not exist on form 'form' (Widget).",
+				"6 $container",
+				"7 $row",
+				"8 $container",
+				"14 $read Form component '0' may not exist.",
+			],
+			$this->findingsOf(
+				['Widget' => "\$form['rows'] = new Kdyby\\Replicator\\Container{$factory}\$form['ahead'] = new AheadRows{$factory}"],
+				$template,
+			),
+		);
+		self::assertSame(
+			'It exists on the form of Widget on some paths only. The replicator holds the rows added to it, and a tag'
+				. " creates none. Iterate the rows. Check it with {ifset \$form['ahead-0-name']} first.",
+			explode("\n", (string) $this->project->tipOf(
+				$this->project->path('src/widget.latte'),
+				3,
+				"Control 'ahead.0.name' may not exist on form 'form' (Widget).",
+			))[0],
+		);
+	}
+
 	/**
 	 * @param array<string, string> $renderers
 	 * @param list<string> $expected
@@ -201,6 +244,27 @@ LATTE;
 	public function testTheChecksOfATemplate(array $renderers, array $expected): void
 	{
 		self::assertSame($expected, $this->findingsOf($renderers, self::TEMPLATE));
+	}
+
+	private function writeAheadRows(): void
+	{
+		$this->project->write('src/AheadRows.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @orisai-nette-form-replicator 0
+ * @orisai-nette-component-generic
+ */
+final class AheadRows extends Nette\Forms\Container
+{
+
+	public function __construct(callable $factory)
+	{
+	}
+
+}
+
+PHP);
 	}
 
 	/**

@@ -179,6 +179,9 @@ subtraction) is a null name and drops every reference below its frame.
   certain too. Row adds from outside the factory (`$form['rows'][$i]->addText()`) are the dynamic-offset residual (R3)
   every nested container has. The literal prefix of
   a dynamic name needs no proof: `getComponent()` fails on `rowsX` before it reads the value.
+- A row a tag names by a literal (`{input rows-0-name}`, `{formContainer rows-0}`) may be missing where no read creates it,
+  as in PHP: the replicator's class does not override `createComponent()` (`MacroSuitability::createsRows()`). It is a
+  component held on some paths only, so the same checks and reads prove it. A dynamic name is not asked.
 - A literal leaf that is a row carries the own child of a similar name (`ComponentIdentity::getSimilarOwnChild()`,
   Levenshtein at most 2, case-insensitive, below the child's length, the nearest first). `{input rows-addX}` beside the
   own child `add` is a true `containerAsControl` (Kdyby creates the row `addX`), worded `Component 'rows.addX' on form

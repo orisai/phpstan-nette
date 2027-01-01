@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\LatteForms;
 use Nette\ComponentModel\Container as ComponentModelContainer;
 use Nette\Forms\Controls\Button;
 use Nette\Forms\Controls\HiddenField;
+use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Tree\OffsetGetOverride;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use PHPStan\Reflection\ReflectionProvider;
@@ -67,6 +68,17 @@ final class MacroSuitability
 		return $this->reflectionProvider->hasClass($class)
 			? OffsetGetOverride::of($this->reflectionProvider->getClass($class))
 			: null;
+	}
+
+	/** Whether reading a row a replicator of the class lacks may create it, as of a class not known. */
+	public function createsRows(?string $replicatorClass): bool
+	{
+		$class = $replicatorClass === null ? '' : ltrim($replicatorClass, '\\');
+
+		return !$this->reflectionProvider->hasClass($class)
+			|| ContainerLazyRead::isCreationOverridden(
+				$this->reflectionProvider->getClass($class)->getNativeReflection(),
+			);
 	}
 
 	/**

@@ -524,13 +524,24 @@ final class LatteFormsRule implements Rule
 		$conditions = $checks->conditionsOf($reference);
 		$variants = [];
 		$lookAlike = null;
-		foreach ($outcome['partly'] as [$origin, $name, $container]) {
+		$isRow = false;
+		foreach ($outcome['partly'] as [$origin, $name, $container, $row]) {
+			if ($row) {
+				$isRow = true;
+
+				continue;
+			}
+
 			$variant = $container === null ? null : VariantTip::of($origin, $container, $name);
 			if ($variant !== null) {
 				$variants[$variant] = $variant;
 			}
 
 			$lookAlike ??= $this->lookAlikes->tip($template, $conditions, $origin, $name, 'this tag', $check);
+		}
+
+		if ($isRow) {
+			$variants[] = 'The replicator holds the rows added to it, and a tag creates none. Iterate the rows.';
 		}
 
 		$last = $lookAlike ?? ($check === null ? null : sprintf('Check it with %s first.', $check));
