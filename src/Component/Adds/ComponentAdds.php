@@ -3030,7 +3030,7 @@ final class ComponentAdds implements ChildAdds
 			return $type instanceof MixedType
 				|| (($inner[0] === 'property' || $inner[0] === 'prop') && self::hasUnknownItems($type))
 				? $this->componentContext($inner, $add, $elements || ($kind !== 'call' && $kind !== 'prop'))
-				: (new ObjectType(IComponent::class))->isSuperTypeOf($type)->yes();
+				: (new ObjectType(IComponent::class))->isSuperTypeOf(TypeCombinator::removeNull($type))->yes();
 		}
 
 		if ($kind === 'untyped') {

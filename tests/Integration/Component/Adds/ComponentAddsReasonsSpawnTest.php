@@ -519,7 +519,7 @@ interface ControlPart extends Nette\Forms\Control, Nette\ComponentModel\ICompone
 }
 
 PHP);
-		$holder = static fn (string $hand): string => <<<PHP
+		$holder = static fn (string $hand, string $given = '$parent'): string => <<<PHP
 <?php declare(strict_types = 1);
 
 final class ParentHolder extends Nette\\Application\\UI\\Control
@@ -543,7 +543,7 @@ final class ParentHolder extends Nette\\Application\\UI\\Control
 	{
 		\$parent = $hand;
 		assert(\$parent !== null);
-		(new Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Adds\\VendorSheet())->setValue(\$parent);
+		(new Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Adds\\VendorSheet())->setValue($given);
 	}
 
 }
@@ -559,6 +559,7 @@ PHP;
 			['$button->getParent()', $certain],
 			['$button->parent', $certain],
 			['$button->getParent()->getParent()', $possibly],
+			['$button->parent->parent', $possibly],
 			['$this[\'form\'][\'x\']->getParent()', $certain],
 			['$row->getParent()', $certain],
 			['$button->lookup(RowContainer::class)', $certain],
@@ -574,6 +575,12 @@ PHP;
 			foreach ([[], [$this->project->path('src/ParentPresenter.php')]] as $only) {
 				self::assertSame([$expected], $this->findings($only), $hand . ' ' . ($only === [] ? 'all' : 'one'));
 			}
+		}
+
+		// PHPStan types the private property and what is read from it as an error.
+		$this->project->write('src/ParentHolder.php', $holder('$button->parent', '$button->parent->parent'));
+		foreach ([[], [$this->project->path('src/ParentPresenter.php')]] as $only) {
+			self::assertSame([$possibly], $this->findings($only), $only === [] ? 'all' : 'one');
 		}
 	}
 

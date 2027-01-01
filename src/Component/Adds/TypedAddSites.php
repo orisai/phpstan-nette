@@ -13,6 +13,7 @@ use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
+use PHPStan\Type\ErrorType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
@@ -168,7 +169,7 @@ final class TypedAddSites
 	 * @return list<string>|self::OBJECT|self::COMPONENT_MIXED|self::UNRELATED|null the classes an object the expression
 	 *   may be is one of ([] where it is no object), an object of no known class, or `mixed` given by a component or by
 	 *   anything else; null where a variable or an element of one holds `mixed`, or it or a function gives
-	 *   items of it, whose origin the syntax follows
+	 *   items of it, and for an expression PHPStan types as an error, whose origin the syntax follows
 	 */
 	public static function describe(
 		Expr $expr,
@@ -180,6 +181,10 @@ final class TypedAddSites
 	{
 		if (self::givesData($expr, $scope)) {
 			return self::UNRELATED;
+		}
+
+		if (self::isOfError($expr, $scope)) {
+			return null;
 		}
 
 		$object = TypeCombinator::intersect($type, new ObjectWithoutClassType());
@@ -247,6 +252,18 @@ final class TypedAddSites
 		)->yes()
 			? self::COMPONENT_MIXED
 			: self::UNRELATED;
+	}
+
+	/** Whether PHPStan types the expression, or what it is read from, as an error. */
+	private static function isOfError(Expr $expr, Scope $scope): bool
+	{
+		for ($read = $expr; $read !== null; $read = self::receiverOf($read)) {
+			if ($scope->getType($read) instanceof ErrorType) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/** Whether the expression is a call or a magic property read of nette's data getters on every receiver class. */

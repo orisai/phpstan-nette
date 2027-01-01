@@ -834,8 +834,9 @@ component context is likely irrelevant; inside an `IComponent` it may matter. Bo
    receiver typed as an `IComponent` (`$this->getComponent($n)`, a `mixed` getter of a control), or, in the syntactic
    tier, which cannot tell where a value it cannot follow comes from, inside a method of a component class. A `mixed`
    parameter of a service, a legacy script's variable (`$db->query($sql, $params)`), a database row is no container: no
-   receiver of an add, and handing it to unread code opens nothing. The typed tier leaves a variable holding `mixed` to
-   the syntax, which follows its assignments. The receiver of an element write (an assignment's target PHPStan visits
+   receiver of an add, and handing it to unread code opens nothing. The typed tier leaves a variable holding `mixed`,
+   and an expression PHPStan types as an error (`$button->parent->parent`), to the syntax, which follows its
+   assignments. The receiver of an element write (an assignment's target PHPStan visits
    as no expression) is typed from the assignment.
    - **An untyped property is data unless proven a component** (`ComponentAdds::propertyMayHold()`, one judgement for
      adds and removals, both tiers); calls keep their component context. It judges a property declared on every class

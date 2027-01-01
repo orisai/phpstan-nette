@@ -21,10 +21,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   test code (principles.md, "Test doubles", "The project type") — start from `Trace\Support\TestCode`,
   `Finality::isClosedProject()`.
 
-## DI
-
-- **An error-typed site drops the syntax's reason in the typed tier of outside adds** — `$button->parent->parent` on nette/component-model 3 (where `IContainer` declares no `$parent`) is no object to the typed tier; on component-model 4 it keeps the reason — an error type should leave the syntax's answer, as `mixed` held by a variable does; start at the typed tier of `ComponentAdds`.
-
 ## Forms
 
 - **The renderer a DI `setup` sets is not read** — `setup: [setRenderer(@x)]` on a form service leaves
