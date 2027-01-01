@@ -53,8 +53,9 @@ misses the members nobody probed and a shape resolving open where it should be c
   the attachment trace in both file orders, one process and workers, cold and warm.
 - An analysis of a few files does not show what a project's size changes: PHPStan's AST cache keeps 256 files, so only
   a larger set evicts a tree somebody still uses. A test of order or of workers sets `cache.nodesByStringCountMax` to 1,
-  as `WorkerAndOrderParitySpawnTest` does: every finding, dumped type and typed read of the fixtures of Forms,
-  components, Latte and links, in one process and by workers starting with other files.
+  as `WorkerAndOrderParitySpawnTest` does: every finding, dumped type and typed read of the fixtures, in one process
+  and by workers starting with other files, over no stores and over those of an earlier run. `Toolkit\SplitRuns` runs
+  any set of files so: a seed decides which worker gets a file and in which order.
   `InferenceDynamicFormSnapshotTest` pins one evicted file with no worker involved.
 - The fix pipeline deduplicates fixes of one node by their printed hash, so an "attach once" invariant cannot be
   tested through `fix()`.
