@@ -2543,7 +2543,10 @@ reflection provider would leave the early load to the container loaders only.
   reflects, so a body edit two classes up or a view template appearing re-analyses the class on the same run. The
   `PhpFactsCache` envelope is validated by its read set, probes, live values, the symbols the read files name that do
   not exist and every class the walk asked for and did not find (`TemplateRecognizer::hasClass()`), so a paired template
-  class created later invalidates it. A class firing an event depends on the handlers other code appends (`NetteTracing\
+  class created later invalidates it. The read set holds the files of the template classes the class's surface names
+  (`$template`, the return of `createTemplate()`) with their ancestors, also where a PHPDoc names one the native type does
+  not allow yet: whether one is a template is read from there (`TemplateClassCandidates::judgedFiles()`). A test of
+  kept facts compares with `InvalidationScenario::pristine()`; `cold()` deletes the result cache alone and reads them. A class firing an event depends on the handlers other code appends (`NetteTracing\
   EventHandlerValues`, recorded through `ValueDependencyLog`, [tracing.md](tracing.md)).
 
 ## Known limitations

@@ -80,10 +80,10 @@ final class TemplateRecognizer
 
 	private ?ValueDependencyLog $valueDependencies;
 
-	/** @var array<string, array{type: Type, declaringClass: ClassReflection}|null> */
+	/** @var array<string, array{type: Type, declared: Type, declaringClass: ClassReflection}|null> */
 	private array $propertySurfaces = [];
 
-	/** @var array<string, array{type: Type, declaringClass: ClassReflection}|null> */
+	/** @var array<string, array{type: Type, declared: Type, declaringClass: ClassReflection}|null> */
 	private array $returnSurfaces = [];
 
 	private FileReplacement $replacement;
@@ -129,7 +129,7 @@ final class TemplateRecognizer
 	}
 
 	/**
-	 * @return array{type: Type, declaringClass: ClassReflection}|null
+	 * @return array{type: Type, declared: Type, declaringClass: ClassReflection}|null the declared type as the PHPDoc writes it, a class the native type does not allow too
 	 */
 	public function templatePropertySurface(ClassReflection $classReflection): ?array
 	{
@@ -142,7 +142,7 @@ final class TemplateRecognizer
 	}
 
 	/**
-	 * @return array{type: Type, declaringClass: ClassReflection}|null
+	 * @return array{type: Type, declared: Type, declaringClass: ClassReflection}|null
 	 */
 	private function declaredTemplateProperty(ClassReflection $class): ?array
 	{
@@ -152,7 +152,7 @@ final class TemplateRecognizer
 			if ($tag !== null) {
 				$type = $tag->getReadableType() ?? $tag->getWritableType();
 				if ($type !== null) {
-					return ['type' => $type, 'declaringClass' => $class];
+					return ['type' => $type, 'declared' => $type, 'declaringClass' => $class];
 				}
 			}
 		}
@@ -160,7 +160,11 @@ final class TemplateRecognizer
 		if ($class->hasNativeProperty(self::TEMPLATE_PROPERTY)) {
 			$property = $class->getNativeProperty(self::TEMPLATE_PROPERTY);
 
-			return ['type' => $property->getReadableType(), 'declaringClass' => $property->getDeclaringClass()];
+			return [
+				'type' => $property->getReadableType(),
+				'declared' => $property->getPhpDocType(),
+				'declaringClass' => $property->getDeclaringClass(),
+			];
 		}
 
 		$parent = $class->getParentClass();
@@ -169,7 +173,7 @@ final class TemplateRecognizer
 	}
 
 	/**
-	 * @return array{type: Type, declaringClass: ClassReflection}|null
+	 * @return array{type: Type, declared: Type, declaringClass: ClassReflection}|null
 	 */
 	public function methodReturnSurface(ClassReflection $owner, string $method): ?array
 	{
@@ -178,6 +182,7 @@ final class TemplateRecognizer
 			$reflection = $owner->hasNativeMethod($method) ? $owner->getNativeMethod($method) : null;
 			$this->returnSurfaces[$key] = $reflection === null ? null : [
 				'type' => $reflection->getVariants()[0]->getReturnType(),
+				'declared' => $reflection->getVariants()[0]->getPhpDocReturnType(),
 				'declaringClass' => $reflection->getDeclaringClass(),
 			];
 		}

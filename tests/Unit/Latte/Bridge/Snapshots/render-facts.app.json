@@ -57205,6 +57205,7 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/TemplateClassAgreementFixture.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/TemplateClassChannelTargetOne.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/GenericBaseControlReplica.php"
         ],
         "templateClassCandidates": [
@@ -57429,6 +57430,7 @@
         },
         "renderSites": [],
         "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/TemplateClassChannelTargetOne.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/TemplateClassConflictFixture.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/GenericBaseControlReplica.php"
         ],
@@ -57880,6 +57882,7 @@
         },
         "renderSites": [],
         "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/TemplateClassChannelTargetTwo.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/TemplateClassNewChannelPresenter.php"
         ],
         "templateClassCandidates": [
@@ -57931,6 +57934,7 @@
         },
         "renderSites": [],
         "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/TemplateClassChannelTargetOne.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/TemplateClassPhpdocOverridePresenter.php"
         ],
         "templateClassCandidates": [
@@ -57988,6 +57992,8 @@
         },
         "renderSites": [],
         "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/TemplateClassChannelTargetOne.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/TemplateClassChannelTargetTwo.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/TemplateClassPhpdocUnionTypePresenter.php"
         ],
         "templateClassCandidates": [],

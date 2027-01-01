@@ -290,7 +290,13 @@ final class RenderFactsAssembler
 		}
 
 		if (!$this->qualifies($classReflection, $ownFile)) {
-			return new PhpRenderFacts([], [], null, [], [$ownFile]);
+			return new PhpRenderFacts(
+				[],
+				[],
+				null,
+				[],
+				[$ownFile, ...$this->templateClasses->judgedFiles($classReflection)],
+			);
 		}
 
 		if (!$walk) {
@@ -299,7 +305,7 @@ final class RenderFactsAssembler
 
 		// The files declaring the class: an edit of a declaration (a property, a phpdoc, a method no path runs) changes
 		// what reflection answers about it.
-		$readSet = [];
+		$readSet = $this->templateClasses->judgedFiles($classReflection);
 		foreach ($this->appAncestorChain($classReflection) as $ancestor) {
 			foreach ([$ancestor, ...array_values(self::usedTraits($ancestor))] as $declaring) {
 				$file = $declaring->getFileName();

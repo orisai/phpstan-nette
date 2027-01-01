@@ -32,7 +32,10 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
+use function array_filter;
 use function array_key_exists;
+use function array_unique;
+use function array_values;
 use function in_array;
 use function ltrim;
 use function preg_replace;
@@ -498,14 +501,8 @@ final class TemplateClassCandidates
 	 */
 	private function resolvedSurfaceTemplateClassCandidate(ClassReflection $classReflection): ?array
 	{
-		$surfaces = [
-			$this->recognizer->templatePropertySurface($classReflection),
-			$this->recognizer->methodReturnSurface($classReflection, self::CREATE_TEMPLATE_METHOD),
-			$this->recognizer->methodReturnSurface($classReflection, self::GET_TEMPLATE_METHOD),
-		];
-
-		foreach ($surfaces as $surface) {
-			if ($surface === null || $this->isVendorDeclared($surface['declaringClass'])) {
+		foreach ($this->surfaces($classReflection) as $surface) {
+			if ($this->isVendorDeclared($surface['declaringClass'])) {
 				continue;
 			}
 
@@ -516,6 +513,52 @@ final class TemplateClassCandidates
 		}
 
 		return null;
+	}
+
+	/**
+	 * @return list<array{type: Type, declared: Type, declaringClass: ClassReflection}>
+	 */
+	private function surfaces(ClassReflection $classReflection): array
+	{
+		return array_values(array_filter([
+			$this->recognizer->templatePropertySurface($classReflection),
+			$this->recognizer->methodReturnSurface($classReflection, self::CREATE_TEMPLATE_METHOD),
+			$this->recognizer->methodReturnSurface($classReflection, self::GET_TEMPLATE_METHOD),
+		]));
+	}
+
+	/**
+	 * The first-party files telling whether the classes the renderer's surface names are templates.
+	 *
+	 * @return list<string>
+	 */
+	public function judgedFiles(ClassReflection $classReflection): array
+	{
+		$classNames = [];
+		foreach ($this->surfaces($classReflection) as $surface) {
+			$classNames = [
+				...$classNames,
+				...$surface['type']->getObjectClassNames(),
+				...$surface['declared']->getObjectClassNames(),
+			];
+		}
+
+		$files = [];
+		foreach (array_unique($classNames) as $className) {
+			if (!$this->reflectionProvider->hasClass($className)) {
+				continue;
+			}
+
+			$class = $this->reflectionProvider->getClass($className);
+			foreach ([$class, ...$class->getParents(), ...array_values($class->getInterfaces())] as $declaring) {
+				$file = $declaring->getFileName();
+				if ($file !== null && $this->boundary->isFirstParty($file)) {
+					$files[] = $file;
+				}
+			}
+		}
+
+		return array_values(array_unique($files));
 	}
 
 	/**

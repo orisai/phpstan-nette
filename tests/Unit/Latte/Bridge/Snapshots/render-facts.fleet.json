@@ -3301,7 +3301,8 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc01Presenter.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc01Presenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate01.php"
         ],
         "templateClassCandidates": [
             {
@@ -3361,7 +3362,8 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc02Presenter.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc02Presenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate02.php"
         ],
         "templateClassCandidates": [
             {
@@ -3421,7 +3423,8 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc03Presenter.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc03Presenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate03.php"
         ],
         "templateClassCandidates": [
             {
@@ -3481,7 +3484,8 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc04Presenter.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc04Presenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate04.php"
         ],
         "templateClassCandidates": [
             {
@@ -3541,7 +3545,8 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc05Presenter.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetPhpdoc05Presenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Fleet/FleetTemplate05.php"
         ],
         "templateClassCandidates": [
             {
