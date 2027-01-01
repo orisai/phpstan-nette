@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Support\MagicProperties;
 use OriPhpstan\Trace\Compose\Composer;
 use OriPhpstan\Trace\Compose\PathState;
 use OriPhpstan\Trace\Dispatch\CallResolver;
+use OriPhpstan\Trace\Facts\Tier;
 use OriPhpstan\Trace\Facts\VariableEffects;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Summary\MethodSummaries;
@@ -47,6 +48,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use ReflectionMethod;
 use function array_unique;
 use function array_values;
+use function count;
 use function in_array;
 use function is_array;
 use function realpath;
@@ -238,6 +240,35 @@ final class AttachmentTracer
 		}
 
 		return $values;
+	}
+
+	/**
+	 * The expression every path to the node assigns to a local last, null where another write may be the last.
+	 */
+	public function assignedTo(string $variable, Node $at, Scope $scope): ?Expr
+	{
+		$body = $scope->isInAnonymousFunction() ? null : ($this->bodyAt($scope)[0] ?? null);
+		if ($body === null) {
+			return null;
+		}
+
+		$flow = VariableEffects::of($body)->flow();
+		$at = self::sameIn($body, $at);
+		if (!$flow->knows($at)) {
+			return null; // @codeCoverageIgnore the body holds the node the scope is at
+		}
+
+		$writes = $flow->reachingWrites($at, $variable);
+		$effects = $writes->getEffects();
+		if (count($effects) !== 1 || $writes->getPartial() !== [] || $writes->getUndefined() !== Tier::NEVER) {
+			return null;
+		}
+
+		$write = $effects[0]->getPoint()->getNode();
+
+		return $write instanceof Assign && $write->var instanceof Variable && $write->var->name === $variable
+			? $write->expr
+			: null;
 	}
 
 	/** The body of the property hook the node is in. */

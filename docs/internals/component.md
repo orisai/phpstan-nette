@@ -412,6 +412,8 @@ drops PHPStan's own answer to the same check, which knows no lazy creation).
   is what the check asks, so the check is silent, and so is one below the row.
 - Silent too: a multiplier held on some paths, a computed or invalid name, a joined path (`rows-5`), and a multiplier
   the reading method adds itself unless its creation is seen.
+- A multiplier in a local is the child of `$this` the one assignment reaching the check reads
+  (`AttachmentTracer::assignedTo()`); with another write reaching it, or inside a closure, the check is silent.
 - Assumption: the multiplier under a name is the one the factory or the constructor of its class gives; another
   multiplier added under the name from elsewhere is not looked for.
 - `Multiplier` is final, so no override of `createComponent()` is to be read.

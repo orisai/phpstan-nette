@@ -59,6 +59,18 @@ final class MultiplierRowCheckRuleTest extends RuleTestCase
 		]);
 	}
 
+	/** The child a local holds is judged by the factory of the one read assigned to it on every path */
+	public function testTheChecksOfALocal(): void
+	{
+		$this->analyse(
+			[self::FIXTURES . '/LocalChecksControl.php'],
+			array_map(
+				static fn (int $line): array => self::finding('5', 'in isset()', $line),
+				[16, 18, 20, 22, ...(self::refusesNull() ? [28, 33, 37, 39, 42, 56] : [])],
+			),
+		);
+	}
+
 	/**
 	 * @return array{string, int, string}
 	 */

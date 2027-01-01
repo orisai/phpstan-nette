@@ -16,6 +16,7 @@ use PhpParser\Node\Expr\Variable;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ReflectionProvider;
 use function count;
+use function is_string;
 use function strtolower;
 
 /**
@@ -123,7 +124,7 @@ final class MultiplierRows
 			return $read[3];
 		}
 
-		$from = ChildRead::of($receiver);
+		$from = ChildRead::of($receiver) ?? $this->readInto($receiver, $scope);
 		$names = $from === null ? [] : ComponentPath::offsetNames($scope->getType($from[1]));
 		if ($from === null || count($names) !== 1) {
 			return false;
@@ -149,6 +150,28 @@ final class MultiplierRows
 		}
 
 		return $owners !== [];
+	}
+
+	/**
+	 * The read of a child of `$this` by a literal name a local holds the value of, in the form of ChildRead::of().
+	 *
+	 * @return array{Expr, Expr, Expr|null}|null
+	 */
+	private function readInto(Expr $local, Scope $scope): ?array
+	{
+		if (!$local instanceof Variable || !is_string($local->name)) {
+			return null;
+		}
+
+		$assigned = $this->tracer->assignedTo($local->name, $local, $scope);
+		$read = $assigned === null ? null : ChildRead::of($assigned);
+
+		return $read !== null
+			&& $read[0] instanceof Variable
+			&& $read[0]->name === 'this'
+			&& ComponentPath::offsetName($read[1]) !== null
+				? $read
+				: null;
 	}
 
 	private static function isMultiplier(Expr $receiver, Scope $scope): bool
