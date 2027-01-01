@@ -296,6 +296,8 @@ services:
 		class: OriPhpstan\Nette\Latte\Cache\LatteReflectionCacheBypass
 		arguments:
 			inner: @latteSimplifiedAstNameScopeCache
+			projectRoot: %currentWorkingDirectory%
+			replacement: @orisai.trace.fileReplacement
 		autowired: false
 
 	# FileTypeMapper tells simplified-AST name-scope maps apart only when its parser is a PathRoutingParser,

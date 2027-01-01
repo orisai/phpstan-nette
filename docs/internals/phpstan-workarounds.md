@@ -153,7 +153,8 @@ Add an entry with every new workaround, and remove it with the code. Test-harnes
 
 - **Does.** `LatteReflectionCacheBypass` replaces `cacheStorage!` (delegating through `SimplifiedAstNameScopeCache`
   to `latteInnerCacheStorage`, the phar's `FileCacheStorage(%tmpDir%/cache/PHPStan)` definition) and answers `load()`
-  with `null` and `save()` with nothing for every key containing `.latte`. Two persistent caches reach such keys:
+  with `null` and `save()` with nothing for every key containing `.latte`, except `osfsl-<path>-presentSymbols`, which
+  it answers with the template's one class. Two persistent caches reach such keys:
 
   | Cache | Key | Valid while | Reached for a template by |
   |---|---|---|---|

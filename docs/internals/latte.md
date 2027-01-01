@@ -2481,8 +2481,11 @@ reflection provider would leave the early load to the container loaders only.
   the process segfaults (exit 139, no output). `LatteRoutingParser` guards re-entry per file and answers the nested
   fetch with the compiled class alone (no contexts, injected declarations or edge constants) — exactly the symbols
   question. Answering `[]` would latch an empty symbol set and abort the file with *Class LatteTpl_… was not found*.
-  `LatteReflectionCacheBypass` drops every `osfsl-*` cache key holding a `.latte` path; once the outer parse returns,
-  the parser's memo serves the full AST. `SingleFileReentrancySpawnTest` asserts on the child's signal.
+  `LatteReflectionCacheBypass` drops every `osfsl-*` cache key holding a `.latte` path but answers the symbols of a
+  template from its path, so looking up any other class compiles no template: the pre-analysis build asks for classes
+  before it writes the store, and a template compiled then is analysed without its renderers, in the forked workers
+  too. Once the outer parse returns, the parser's memo serves the full AST. `SingleFileReentrancySpawnTest` asserts on
+  the child's signal.
 - **Enabling Latte analysis on an existing project** changes more than template findings: a dead-code detector sees
   template-side usage of PHP methods only while `.latte` files are analysed, so switching the flag off after a baseline
   generated with it on reports every method called only from templates as dead. The first baseline is dominated by
