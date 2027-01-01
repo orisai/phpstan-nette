@@ -306,7 +306,8 @@ A proof is an existence check of the control itself, or of a component under it,
   `{ifset}`, `n:ifset`, `isset()`, `instanceof`, a checked `getComponent('x', false)`, `&&`, an early branch and the
   `{else}` of a negation are PHPStan's own reading, the one a plain read gets).
 - **The enclosing checks as written** (`Latte\Forms\ExistenceProof`), for a tag whose scope the check does not reach:
-  a `{block}` or an included template inside `{ifset}` or `{if isset(…)}` is compiled to a method of its own.
+  a `{block}` or an included template inside `{ifset}`, `{if isset(…)}` or `{if … instanceof X}` is compiled to a method
+  of its own. A condition is read only where it is that one check (`ExistenceGuard::checkedBy()`).
 
 A check proves a control only where its expression denotes the same object:
 

@@ -153,6 +153,8 @@ PHP;
 			['{ifset $form[\'first\']}{block guarded}{input first}{/block}{/ifset}', []],
 			['{if isset($form[\'first\']) && $control->on}{input first}{/if}', []],
 			['{if $control->on}{ifset $form[\'first\']}{input first}{/ifset}{/if}', []],
+			['{if $form->getComponent(\'first\', false) instanceof Nette\Forms\Controls\TextInput}{block typed}{input first}{/block}{/if}', []],
+			['<p n:if="$form->getComponent(\'first\', false) instanceof \Nette\Forms\Control">{block attribute}{input first}{/block}</p>', []],
 			// Not silenced.
 			['{ifset $form[\'first\']}{else}{input first}{/ifset}', [self::MAY]],
 			['{ifset $form[\'first\']}{else}{$form[\'first\']->getName()}{/ifset}', [self::MAY]],
@@ -162,6 +164,10 @@ PHP;
 			['{if $control->on}{input first}{/if}', [self::MAY]],
 			['{if isset($form[\'first\']) || $control->on}{input first}{/if}', [self::MAY]],
 			['{ifset $form[\'first\']}{/ifset}{input first}', [self::MAY]],
+			['{if $form->getComponent(\'other\', false) instanceof Nette\Forms\Control}{block another}{input first}{/block}{/if}', [self::MAY]],
+			['{if $form->getComponent(\'first\', false) instanceof Nette\Forms\Control}{else}{block otherwise}{input first}{/block}{/if}', [self::MAY]],
+			// The read of the condition, not the tag.
+			['{if $form[\'first\'] instanceof Nette\Forms\Control}{block read}{input first}{/block}{/if}', [self::MAY]],
 			['<p n:if="$control->on">{input first}</p>', [self::MAY]],
 		];
 		$expected = [];

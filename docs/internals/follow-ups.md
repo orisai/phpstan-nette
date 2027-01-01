@@ -169,8 +169,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   `$this->template->x = …` and the parameters of its `render()`; a write through a local (`$template->x`), by
   `getTemplate()` of another object or in a trait is silent — the writes of the render facts
   (`RenderContextFact::getWritesOf()`) know them, without a line.
-- **An `instanceof` around an `{include}` or a `{block}`** — it proves no control to the tags inside, as only `isset()`
-  is read as written — `Latte\Forms\ExistenceGuard::checkedBy()`.
 - **A control the template adds, what is left** — a tag after a certain add (`{do $form->addText('late')}{input late}`)
   is possibly missing, as `TemplateAddCollector` has no order — pass the added component on the scope as a read does
   (`PassedReadHandler`); a read of a form an including template adds to before the `{include}` is certainly missing, as

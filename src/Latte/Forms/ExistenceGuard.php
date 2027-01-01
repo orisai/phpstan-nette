@@ -20,6 +20,10 @@ final class ExistenceGuard
 
 	private const CONDITION_PATTERN = '~^\\s*\\\\?isset\\s*\\((?<checked>[^()]*)\\)\\s*$~i';
 
+	private const INSTANCE_PATTERN = '~^\\s*(?<checked>[^()!]*?)'
+		. '(?:\\s*->\\s*getComponent\\s*\\(\\s*(?<name>\'[^\']*\'|"[^"$]*")\\s*(?:,\\s*(?:true|false)\\s*)?\\))?'
+		. '\\s+instanceof\\s+[\\\\a-zA-Z0-9_]+\\s*$~Di';
+
 	private const OFFSET_PATTERN = '~^\\s*\\[\\s*(?:\'([^\']*)\'|"([^"]*)")\\s*\\]~';
 
 	private function __construct()
@@ -27,15 +31,19 @@ final class ExistenceGuard
 	}
 
 	/**
-	 * What a condition that is one isset() of a component of literal names checks, null for any other.
+	 * What a condition that is one isset() or instanceof of a component of literal names checks, null for any other.
 	 */
 	public static function checkedBy(string $condition): ?string
 	{
-		return preg_match(self::CONDITION_PATTERN, $condition, $matches) === 1
-			&& self::isComponentCheck($matches['checked'])
-			&& self::pathOf($matches['checked']) !== null
-				? $matches['checked']
-				: null;
+		if (preg_match(self::CONDITION_PATTERN, $condition, $matches) === 1) {
+			$checked = $matches['checked'];
+		} elseif (preg_match(self::INSTANCE_PATTERN, $condition, $matches) === 1) {
+			$checked = $matches['checked'] . (isset($matches['name']) ? '[' . $matches['name'] . ']' : '');
+		} else {
+			return null;
+		}
+
+		return self::isComponentCheck($checked) && self::pathOf($checked) !== null ? $checked : null;
 	}
 
 	/**
