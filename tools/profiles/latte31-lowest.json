@@ -8,6 +8,16 @@
 	],
 	"ignore-platform-req": [],
 	"audit-ignore": {
+		"PKSA-7t52-nfsj-c6q8": "latte/latte below 3.1.13: the lowest release of the line the profile tests",
+		"PKSA-c11v-5n4y-43dn": "latte/latte below 3.1.12: the lowest release of the line the profile tests",
+		"PKSA-1945-zg9t-hbz2": "latte/latte below 3.1.12: the lowest release of the line the profile tests",
+		"PKSA-7dz8-sy2j-yy5q": "latte/latte below 3.1.12: the lowest release of the line the profile tests",
+		"PKSA-hfrp-cynt-ym81": "latte/latte below 3.1.12: the lowest release of the line the profile tests",
+		"PKSA-w4t5-2n5f-h8c8": "latte/latte below 3.1.12: the lowest release of the line the profile tests",
+		"PKSA-9w5p-n7d1-x6mr": "latte/latte below 3.1.12: the lowest release of the line the profile tests",
+		"PKSA-y8bk-mjhy-tdpz": "latte/latte below 3.1.12: the lowest release of the line the profile tests",
+		"PKSA-zsv9-r4yn-bz3z": "latte/latte below 3.1.12: the lowest release of the line the profile tests",
+		"PKSA-7txv-7qtr-d93c": "latte/latte below 3.1.12: the lowest release of the line the profile tests",
 		"PKSA-fh4w-qdj7-qqmq": "latte/latte below 3.1.12: the lowest release of the line the profile tests",
 		"PKSA-pdyp-y1vy-nf5s": "latte/latte below 3.1.10: the lowest release of the line the profile tests",
 		"PKSA-n14g-49dw-18kp": "latte/latte below 3.1.10: the lowest release of the line the profile tests"

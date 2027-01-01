@@ -9,6 +9,13 @@
 		"PKSA-255c-td5d-vgjc": "nette/php-generator below 4.2.5: the releases on PHP 7.4 the profile tests",
 		"PKSA-x6zg-wxpr-hcw1": "nette/php-generator below 3.6.10: the lowest releases the profile tests",
 		"PKSA-n1cr-865k-z8y6": "nette/utils below 3.2.11: the lowest releases the profile tests",
+		"PKSA-7dz8-sy2j-yy5q": "latte/latte below 2.11.8: the lowest release the profile tests",
+		"PKSA-hfrp-cynt-ym81": "latte/latte below 2.11.8: the lowest release the profile tests",
+		"PKSA-w4t5-2n5f-h8c8": "latte/latte below 2.11.8: the lowest release the profile tests",
+		"PKSA-9w5p-n7d1-x6mr": "latte/latte below 2.11.8: the lowest release the profile tests",
+		"PKSA-y8bk-mjhy-tdpz": "latte/latte below 2.11.8: the lowest release the profile tests",
+		"PKSA-zsv9-r4yn-bz3z": "latte/latte below 2.11.8: the lowest release the profile tests",
+		"PKSA-7txv-7qtr-d93c": "latte/latte below 2.11.8: the lowest release the profile tests",
 		"PKSA-pdyp-y1vy-nf5s": "latte/latte below 2.11.8: the lowest release the profile tests"
 	}
 }
