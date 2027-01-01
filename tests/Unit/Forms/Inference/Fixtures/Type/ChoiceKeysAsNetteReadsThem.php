@@ -18,8 +18,8 @@ final class ChoiceKeysAsNetteReadsThem
 {
 
 	public const TYPES = [
-		'emptyKey' => 'int|string',
-		'emptyKeyOptional' => 'int|string|null',
+		'emptyKey' => "''|int",
+		'emptyKeyOptional' => "''|int|null",
 		'emptyKeyOnly' => "''",
 		'emptyKeyRadio' => "1|''",
 		'prompt' => "1|''",
@@ -39,11 +39,11 @@ final class ChoiceKeysAsNetteReadsThem
 		'disabledItems' => '5|6',
 		'unchecked' => '5|null',
 		'setAgain' => "'n'",
-		'setInAHelper' => 'int|string',
+		'setInAHelper' => "''|int",
 		'setOnSomePaths' => "1|'n'",
 		'setOnOneOfTwo' => "1|'n'",
 		'setOnTheOther' => "2|'n'",
-		'multi' => 'non-empty-list<int|string>',
+		'multi' => "non-empty-list<''|int>",
 		'multiOptional' => 'list<int>',
 		'withoutItems' => 'int|string|null',
 	];
@@ -149,12 +149,12 @@ final class ChoiceKeysAsNetteReadsThem
 		$form->onSuccess[] = static function (AppForm $form): void {
 			$values = $form->getValues('array');
 			foreach ($values['questions'] as $row) {
-				assertType('int|string', $row['question']);
+				assertType("''|int", $row['question']);
 				assertType('int', (int) $row['question']);
 				assertType('list<int|string>', $row['answers']);
 			}
 
-			assertType('int|string', $values['nested']['question']);
+			assertType("''|int", $values['nested']['question']);
 		};
 	}
 

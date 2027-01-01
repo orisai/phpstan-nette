@@ -281,10 +281,9 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 	}
 
 	/**
-	 * A named recursive alias describes as a class name at its reference, so it is not captured; an anonymous recursive
-	 * type is.
+	 * A named recursive alias describes as a class name at its reference, so it is captured as it is written without it.
 	 */
-	public function testARecursiveAliasIsCapturedOnlyWhereItsDescriptionReadsBack(): void
+	public function testARecursiveAliasIsCapturedAsATypeTheTemplateReads(): void
 	{
 		$file = $this->writeTempFile('x');
 		$node = $this->edgeScopeCall('k', [], ['items', 'tree']);
@@ -307,7 +306,10 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 
 		self::assertNotNull($result);
 		self::assertSame(
-			['tree' => '__recursive<array{title: string, children: list<__recursion>}>'],
+			[
+				'items' => 'list<__recursive<array{title: string, children: list<__recursion>}>>',
+				'tree' => '__recursive<array{title: string, children: list<__recursion>}>',
+			],
 			$result['vars'],
 		);
 	}

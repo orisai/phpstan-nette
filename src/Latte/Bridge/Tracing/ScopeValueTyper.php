@@ -86,7 +86,7 @@ use const SORT_STRING;
 final class ScopeValueTyper implements ExpressionTypes
 {
 
-	private const FORMAT_VERSION = 13;
+	private const FORMAT_VERSION = 14;
 
 	private const NODE_PREFIX = 'scope-values|';
 
@@ -285,12 +285,32 @@ final class ScopeValueTyper implements ExpressionTypes
 		}
 
 		$plain = self::plain($type);
+		if ($readBack !== null) {
+			return self::descriptionReadBack($plain, $readBack) ?? 'mixed';
+		}
+
 		$description = $plain->describe(VerbosityLevel::precise());
 
-		return self::isSpelled($description)
-			&& ($readBack === null || self::readsBack($description, $plain, $readBack))
-			? $description
-			: 'mixed';
+		return self::isSpelled($description) ? $description : 'mixed';
+	}
+
+	/**
+	 * The description of the type the template's global namespace reads back, null where it reads none.
+	 */
+	public static function descriptionReadBack(Type $type, TypeStringResolver $resolver): ?string
+	{
+		$description = $type->describe(VerbosityLevel::precise());
+		if (self::isSpelled($description) && self::readsBack($description, $type, $resolver)) {
+			return $description;
+		}
+
+		$written = (string) $type->toPhpDocNode();
+
+		return $written !== $description
+			&& self::isSpelled($written)
+			&& self::readsBack($written, $type, $resolver)
+				? $written
+				: null;
 	}
 
 	private static function isSpelled(string $description): bool
@@ -378,13 +398,25 @@ final class ScopeValueTyper implements ExpressionTypes
 
 		$plain = self::plain($type);
 		$description = $plain->describe(VerbosityLevel::precise());
+		if ($this->isReadBack($description, $plain)) {
+			return $description;
+		}
+
+		// Inside itself a named recursive alias is described by its name, which only its class knows.
+		$written = (string) $plain->toPhpDocNode();
+
+		return $written !== $description && $this->isReadBack($written, $plain) ? $written : 'mixed';
+	}
+
+	private function isReadBack(string $description, Type $type): bool
+	{
 		if (!array_key_exists($description, $this->readBack)) {
 			$this->readBack[$description] = $this->readBack($description);
 		}
 
 		$read = $this->readBack[$description];
 
-		return $read !== null && $read->isSuperTypeOf($plain)->yes() ? $description : 'mixed';
+		return $read !== null && $read->isSuperTypeOf($type)->yes();
 	}
 
 	private function readBack(string $description): ?Type

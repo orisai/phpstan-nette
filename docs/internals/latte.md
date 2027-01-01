@@ -2404,10 +2404,10 @@ and stays correct with them:
   `TypeStringResolver`: the scope pass's value types, the render facts' variable types, `TemplateClassProperties`;
   `TypeDescriptionUnion::of()` for a joined union) is kept only when the description reads back in the template's
   global namespace as a supertype of the described type (`ScopeValueTyper::readsBack()`), else it is `mixed` (a union:
-  the descriptions joined as written). A recursive alias prints by its name, which reads back as a class of that name.
-  `LatteEdgeScopeCollector::describeCapped()` drops a description with `*` or `@`, one phpdoc-parser cannot parse and
-  one not reading back, so a named recursive alias reaches no narrowing slice and an anonymous `__recursive<…>` does
-  (`LatteEdgeScopeCollectorTest::testARecursiveAliasIsCapturedOnlyWhereItsDescriptionReadsBack`). Pinned by
+  the descriptions joined as written). A recursive alias prints by its name, which reads back as a class of that name;
+  the type's PHPDoc node writes it as `__recursive<…>`, tried behind the same check where the description fails.
+  `LatteEdgeScopeCollector::describeCapped()` writes a type the same way and drops one reading back neither way
+  (`LatteEdgeScopeCollectorTest::testARecursiveAliasIsCapturedAsATypeTheTemplateReads`). Pinned by
   `ScopeValueTyperTest::testADescriptionReadingBackAsAnotherTypeIsMixed` and `RecursiveTypesSpawnTest`.
 - **Keywords.** `ClassNameScope::KEYWORDS` holds `__recursive` and `__recursion` (PHPStan reads both
   case-insensitively, `__recursion<N>` too), so qualifying a type leaves a recursive type's binder and references as

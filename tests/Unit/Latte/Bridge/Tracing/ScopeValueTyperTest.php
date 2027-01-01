@@ -13,6 +13,8 @@ use PHPStan\Dependency\DependencyResolver;
 use PHPStan\Dependency\ResolvedDependencies;
 use PHPStan\DependencyInjection\BleedingEdgeToggle;
 use PHPStan\PhpDoc\TypeStringResolver;
+use PHPStan\PhpDocParser\Ast\Type\IdentifierTypeNode;
+use PHPStan\PhpDocParser\Ast\Type\TypeNode;
 use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\Constant\ConstantIntegerType;
@@ -168,6 +170,11 @@ final class ScopeValueTyperTest extends PHPStanTestCase
 				public function describe(VerbosityLevel $level): string
 				{
 					return $this->printed;
+				}
+
+				public function toPhpDocNode(): TypeNode
+				{
+					return new IdentifierTypeNode($this->printed);
 				}
 
 			};

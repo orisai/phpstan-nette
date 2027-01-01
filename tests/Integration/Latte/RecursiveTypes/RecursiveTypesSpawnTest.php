@@ -9,11 +9,11 @@ use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use function dirname;
 use function explode;
 use function implode;
+use function preg_match;
 use function strpos;
 
 /**
- * Types of a class's own recursive aliases reaching a template read back as a supertype of the value's type or as
- * mixed, without a finding.
+ * Types of a class's own recursive aliases reach a template as the types they are.
  */
 final class RecursiveTypesSpawnTest extends BaseTestCase
 {
@@ -22,7 +22,7 @@ final class RecursiveTypesSpawnTest extends BaseTestCase
 
 	private const HEAD = "<?php declare(strict_types = 1);\n\nuse Nette\\Application\\UI\\Control;\n\n";
 
-	public function testARecursiveAliasOfTheRendererReadsBackOrIsMixed(): void
+	public function testARecursiveAliasOfTheRendererIsReadByItsTemplates(): void
 	{
 		$scenario = self::scenario('recursive-alias', []);
 		try {
@@ -78,11 +78,22 @@ PHP);
 				. "{foreach \$nodes as \$node}{foreach \$node['children'] as \$child}{\$child['title']}"
 				. "{foreach \$child['children'] as \$grand}{\$grand['title']}{/foreach}{/foreach}{/foreach}\n"
 				. "{foreach \$flat as \$item}{\$item['title']|upper}{foreach \$item['children'] as \$child}"
-				. "{\$child|noescape}{/foreach}{/foreach}\n",
+				. "{\$child|noescape}{/foreach}{/foreach}\n"
+				. "{foreach \$items as \$item}{\$item['gone']}{foreach \$item['children'] as \$child}{\$child['lost']}"
+				. "{/foreach}{/foreach}{include 'part.latte', rows => \$items}\n",
+			);
+
+			$scenario->write(
+				'part.latte',
+				"{foreach \$rows as \$row}{\$row['title']|upper}{\$row['missing']}{/foreach}\n",
 			);
 
 			$run = $scenario->settle();
-			self::assertSame('', self::templateFindings($run), $run->getErrorText());
+			self::assertSame(
+				["part.latte:1 'missing'", "tree.latte:4 'gone'", "tree.latte:4 'lost'"],
+				self::missingOffsets($run),
+				$run->getErrorText(),
+			);
 			self::assertSame(self::templateFindings($run), self::templateFindings($scenario->cold()));
 		} finally {
 			$scenario->cleanup();
@@ -150,6 +161,25 @@ PHP);
 		} finally {
 			$scenario->cleanup();
 		}
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private static function missingOffsets(AnalysisRun $run): array
+	{
+		$offsets = [];
+		foreach (explode("\n", self::templateFindings($run)) as $finding) {
+			$offsets[] = preg_match(
+				"~^(\\S+) :: offsetAccess\\.notFound :: Offset ('\\w+') does not exist ~",
+				$finding,
+				$matches,
+			) === 1
+				? $matches[1] . ' ' . $matches[2]
+				: $finding;
+		}
+
+		return $offsets;
 	}
 
 	private static function templateFindings(AnalysisRun $run): string

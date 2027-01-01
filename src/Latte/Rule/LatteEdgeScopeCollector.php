@@ -6,7 +6,6 @@ use Nette\IOException;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
-use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Trace\Support\SentText;
@@ -29,7 +28,6 @@ use function is_string;
 use function sha1;
 use function strlen;
 use function strncmp;
-use function strpos;
 
 /**
  * @implements Collector<StaticCall, array{key: string, sha: string, vars: array<string, string>, args: array<string, string>}>
@@ -201,19 +199,17 @@ final class LatteEdgeScopeCollector implements Collector
 
 	/**
 	 * The type's description, or null for one too long, no PHPDoc type of the template's global namespace
-	 * (`*RECURSION*`) or not reading back there as a supertype of the type (a named recursive alias).
+	 * (`*RECURSION*`) or not reading back there as a supertype of the type.
 	 */
 	private function describeCapped(Type $type): ?string
 	{
-		$described = $type->describe(VerbosityLevel::precise());
+		if (strlen($type->describe(VerbosityLevel::precise())) > self::MAX_TYPE_LENGTH) {
+			return null;
+		}
 
-		return strlen($described) <= self::MAX_TYPE_LENGTH
-			&& strpos($described, '*') === false
-			&& strpos($described, '@') === false
-			&& PhpDocTypeQualifier::parse($described) !== null
-			&& ScopeValueTyper::readsBack($described, $type, $this->typeStringResolver)
-			? $described
-			: null;
+		$described = ScopeValueTyper::descriptionReadBack($type, $this->typeStringResolver);
+
+		return $described !== null && strlen($described) <= self::MAX_TYPE_LENGTH ? $described : null;
 	}
 
 	private function isSkippedName(string $name): bool
