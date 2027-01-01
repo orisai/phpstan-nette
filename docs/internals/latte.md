@@ -88,6 +88,8 @@ The rules a pattern table does not show:
   `{block |f}` IIFE to the inline body, so the filtered-block capture shell is the same on every line;
   `{include parent}`'s `get_defined_vars()` is flattened like an unresolvable block dispatch.
 - `{ifchanged $a, $b}` is `if (Helpers::isChanged([$a, $b]))`: the values are read each time, the body may be left out.
+- Latte 2 keeps the component of `{control}`, `{input}` and `{label}` in a variable a block would get like any other the
+  template assigns. `DeclarationInjector` leaves it out where a tag writes it; the name is the author's otherwise.
 - `{cache}` compiles through `DeterministicCacheNode` (Latte 2: `DeterministicCacheMacro`), keyed by tag position
   instead of random bytes; it is analysed as `if (Helpers::startCache(args)) try …`, its arguments once, as the runtime
   the generated code calls comes from an untyped provider (Latte 3) or answers no boolean (Latte 2).

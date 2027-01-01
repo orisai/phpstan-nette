@@ -98,6 +98,18 @@ PHP);
 				'4 variable.undefined Variable $inside might not be defined.',
 			],
 		];
+
+		yield 'the same tags outside and inside a block' => [
+			"{control child}\n{form form}{input \$form['field']}{label \$form['field'] /}<input n:name=\"field\">{/form}\n"
+				. "{block a}{control child}{form form}{input \$form['field']}{label \$form['field'] /}<input n:name=\"field\">"
+				. "{/form}{/block}\n",
+			[],
+		];
+
+		yield 'a variable of the author named as one of a tag' => [
+			"{var \$_tmp = 'text'}{var \$_input = 1}\n{block a}{\$_tmp}{\$_input->x}{/block}\n",
+			['2 property.nonObject Cannot access property $x on int.'],
+		];
 	}
 
 	/**

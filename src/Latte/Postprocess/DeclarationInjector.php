@@ -30,6 +30,7 @@ use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Ternary;
@@ -61,6 +62,7 @@ use PHPStan\PhpDocParser\Ast\Type\TypeNode;
 use PHPStan\PhpDocParser\Ast\Type\UnionTypeNode;
 use function array_column;
 use function array_count_values;
+use function array_diff_key;
 use function array_filter;
 use function array_intersect_key;
 use function array_key_exists;
@@ -97,6 +99,9 @@ final class DeclarationInjector
 
 	private const THIS = 'this';
 
+	/** What a tag of Latte 2 keeps its component in until it ends. */
+	private const TAG_TEMPORARIES = ['_tmp', '_input', "\u{29F}_input", "\u{29F}_label"];
+
 	private const HEAD_NOT_RUN = 'the head of the template assigns it, which Latte does not run for a template importing it or'
 		. ' including its block';
 
@@ -127,6 +132,9 @@ final class DeclarationInjector
 
 	/** @var array<string, true> */
 	private array $headVariables = [];
+
+	/** @var array<string, true> */
+	private array $tagTemporaries = [];
 
 	/** @var array<string, true> the variables every place of the block has */
 	private array $entryVariables = [];
@@ -180,6 +188,8 @@ final class DeclarationInjector
 		[$headerParams, $diagnostics] = $this->buildHeaderParams($declarations);
 		$parameters = $declarations->getParameters();
 		$parameterNames = $declarations->getParameterNames();
+
+		$this->tagTemporaries = $latte2Layout ? $this->tagTemporaries($class) : [];
 
 		$head = $latte2Layout ? null : $this->absorbPrepare($class, $parameters);
 
@@ -619,7 +629,7 @@ final class DeclarationInjector
 			}
 
 			$name = $assign->var->name;
-			if ($name !== self::THIS && !isset($declared[$name])) {
+			if ($name !== self::THIS && !isset($declared[$name]) && !isset($this->tagTemporaries[$name])) {
 				$assigned[$name] = $typed[$name] ?? $topLevel[$name] ?? 'mixed';
 			}
 		}
@@ -791,6 +801,31 @@ final class DeclarationInjector
 	}
 
 	/**
+	 * The temporaries the tags of the template write; the name is the author's where no tag does.
+	 *
+	 * @return array<string, true>
+	 */
+	private function tagTemporaries(Class_ $class): array
+	{
+		$isGlobal = static fn (Node $node): bool => $node instanceof PropertyFetch
+			&& $node->name instanceof Identifier
+			&& $node->name->toString() === 'global';
+		$finder = new NodeFinder();
+		$temporaries = [];
+		foreach ($finder->findInstanceOf($class->stmts, Assign::class) as $assign) {
+			if (
+				$assign->var instanceof Variable
+				&& in_array($assign->var->name, self::TAG_TEMPORARIES, true)
+				&& $finder->findFirst($assign->expr, $isGlobal) !== null
+			) {
+				$temporaries[$assign->var->name] = true;
+			}
+		}
+
+		return $temporaries;
+	}
+
+	/**
 	 * The type of each variable the template assigns that holds at every block: declared, or of its only assignment;
 	 * null for another one.
 	 *
@@ -846,7 +881,7 @@ final class DeclarationInjector
 		$this->entryVariables = [];
 		$params = [];
 		$passed = [];
-		$assigned = $entry['certain'] + $entry['maybe'];
+		$assigned = array_diff_key($entry['certain'] + $entry['maybe'], $this->tagTemporaries);
 		foreach ($blockParams as [$name, $type]) {
 			$passed[$name] = true;
 			$isAssigned = isset($this->headVariables[$name])
