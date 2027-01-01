@@ -19,6 +19,7 @@ use OriPhpstan\Nette\LatteForms\MacroSuitability;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\LabelledButton;
+use Tests\OriPhpstan\Nette\Unit\LatteForms\Support\PartLabelledButton;
 
 /**
  * The vendor-semantics table as a pure function of macro kind and component identity, each row read off vendor's
@@ -47,12 +48,12 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 		foreach (self::CONTROL_MACROS as $kind) {
 			self::assertSame(
 				MacroSuitability::MISMATCH_CONTAINER_AS_CONTROL,
-				$this->suitability()->mismatch($kind, $container),
+				$this->mismatch($kind, $container),
 				$kind . ' compiles into a method no container declares',
 			);
 		}
 
-		self::assertNull($this->suitability()->mismatch(ControlReference::KIND_CONTAINER, $container));
+		self::assertNull($this->mismatch(ControlReference::KIND_CONTAINER, $container));
 	}
 
 	/**
@@ -63,7 +64,7 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 	{
 		self::assertSame(
 			MacroSuitability::MISMATCH_CONTAINER_AS_CONTROL,
-			$this->suitability()->mismatch(
+			$this->mismatch(
 				ControlReference::KIND_INPUT,
 				new ComponentIdentity(ComponentIdentity::KIND_CONTAINER, null),
 			),
@@ -80,11 +81,11 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 
 		self::assertSame(
 			MacroSuitability::MISMATCH_CONTROL_AS_CONTAINER,
-			$this->suitability()->mismatch(ControlReference::KIND_CONTAINER, $control),
+			$this->mismatch(ControlReference::KIND_CONTAINER, $control),
 		);
 
 		foreach (self::CONTROL_MACROS as $kind) {
-			self::assertNull($this->suitability()->mismatch($kind, $control), $kind . ' is what a control is for');
+			self::assertNull($this->mismatch($kind, $control), $kind . ' is what a control is for');
 		}
 	}
 
@@ -99,10 +100,10 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 		$unknown = new ComponentIdentity(ComponentIdentity::KIND_CONTROL, null);
 		$mixed = new ComponentIdentity(ComponentIdentity::KIND_CONTROL, [TextInput::class, IComponent::class]);
 
-		self::assertNull($this->suitability()->mismatch(ControlReference::KIND_CONTAINER, $isOne));
-		self::assertNull($this->suitability()->mismatch(ControlReference::KIND_CONTAINER, $maybe));
-		self::assertNull($this->suitability()->mismatch(ControlReference::KIND_CONTAINER, $unknown));
-		self::assertNull($this->suitability()->mismatch(ControlReference::KIND_CONTAINER, $mixed));
+		self::assertNull($this->mismatch(ControlReference::KIND_CONTAINER, $isOne));
+		self::assertNull($this->mismatch(ControlReference::KIND_CONTAINER, $maybe));
+		self::assertNull($this->mismatch(ControlReference::KIND_CONTAINER, $unknown));
+		self::assertNull($this->mismatch(ControlReference::KIND_CONTAINER, $mixed));
 	}
 
 	/**
@@ -114,7 +115,7 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 		foreach ([SubmitButton::class, ImageButton::class, HiddenField::class, CsrfProtection::class] as $class) {
 			self::assertSame(
 				MacroSuitability::MISMATCH_NO_LABEL,
-				$this->suitability()->mismatch(
+				$this->mismatch(
 					ControlReference::KIND_LABEL,
 					new ComponentIdentity(ComponentIdentity::KIND_CONTROL, [$class]),
 				),
@@ -124,7 +125,7 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 
 		foreach ([TextInput::class, Checkbox::class, CheckboxList::class, RadioList::class] as $class) {
 			self::assertNull(
-				$this->suitability()->mismatch(
+				$this->mismatch(
 					ControlReference::KIND_LABEL,
 					new ComponentIdentity(ComponentIdentity::KIND_CONTROL, [$class]),
 				),
@@ -140,7 +141,7 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 	public function testAButtonThatOverridesGetLabelIsNeverReported(): void
 	{
 		self::assertNull(
-			$this->suitability()->mismatch(
+			$this->mismatch(
 				ControlReference::KIND_LABEL,
 				new ComponentIdentity(ComponentIdentity::KIND_CONTROL, [LabelledButton::class]),
 			),
@@ -148,7 +149,7 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 
 		self::assertSame(
 			MacroSuitability::MISMATCH_NO_LABEL,
-			$this->suitability()->mismatch(
+			$this->mismatch(
 				ControlReference::KIND_LABEL,
 				new ComponentIdentity(ComponentIdentity::KIND_CONTROL, [SubmitButton::class]),
 			),
@@ -164,9 +165,35 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 	{
 		$button = new ComponentIdentity(ComponentIdentity::KIND_CONTROL, [SubmitButton::class]);
 
-		self::assertNull($this->suitability()->mismatch(ControlReference::KIND_INPUT, $button));
-		self::assertNull($this->suitability()->mismatch(ControlReference::KIND_INPUT_ERROR, $button));
-		self::assertNull($this->suitability()->mismatch(ControlReference::KIND_NAME_ATTR, $button));
+		self::assertNull($this->mismatch(ControlReference::KIND_INPUT, $button));
+		self::assertNull($this->mismatch(ControlReference::KIND_INPUT_ERROR, $button));
+		self::assertNull($this->mismatch(ControlReference::KIND_NAME_ATTR, $button));
+	}
+
+	/** An n:name on a <label> calls getLabelPart(), which BaseControl answers by getLabel(). */
+	public function testANameOnALabelElementAsksForALabel(): void
+	{
+		$identity = static fn (string $class): ComponentIdentity => new ComponentIdentity(
+			ComponentIdentity::KIND_CONTROL,
+			[$class],
+		);
+
+		foreach ([SubmitButton::class, HiddenField::class] as $class) {
+			self::assertSame(
+				MacroSuitability::MISMATCH_NO_LABEL,
+				$this->mismatch(ControlReference::KIND_NAME_ATTR, $identity($class), true),
+				$class,
+			);
+		}
+
+		foreach ([TextInput::class, Checkbox::class, LabelledButton::class, PartLabelledButton::class] as $class) {
+			self::assertNull($this->mismatch(ControlReference::KIND_NAME_ATTR, $identity($class), true), $class);
+		}
+
+		self::assertSame(
+			MacroSuitability::MISMATCH_NO_LABEL,
+			$this->mismatch(ControlReference::KIND_LABEL, $identity(PartLabelledButton::class)),
+		);
 	}
 
 	/** Two classes joined from two branches: the verdict holds only where it holds for both. */
@@ -174,14 +201,14 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 	{
 		self::assertSame(
 			MacroSuitability::MISMATCH_NO_LABEL,
-			$this->suitability()->mismatch(
+			$this->mismatch(
 				ControlReference::KIND_LABEL,
 				new ComponentIdentity(ComponentIdentity::KIND_CONTROL, [SubmitButton::class, HiddenField::class]),
 			),
 		);
 
 		self::assertNull(
-			$this->suitability()->mismatch(
+			$this->mismatch(
 				ControlReference::KIND_LABEL,
 				new ComponentIdentity(ComponentIdentity::KIND_CONTROL, [SubmitButton::class, TextInput::class]),
 			),
@@ -193,7 +220,7 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 	{
 		foreach ([['Ghost\\NoSuchControl'], [], null] as $classes) {
 			self::assertNull(
-				$this->suitability()->mismatch(
+				$this->mismatch(
 					ControlReference::KIND_LABEL,
 					new ComponentIdentity(ComponentIdentity::KIND_CONTROL, $classes),
 				),
@@ -201,9 +228,15 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 		}
 	}
 
-	private function suitability(): MacroSuitability
+	/**
+	 * @param ControlReference::KIND_* $kind
+	 */
+	private function mismatch(string $kind, ComponentIdentity $identity, bool $ofLabel = false): ?string
 	{
-		return new MacroSuitability(self::createReflectionProvider());
+		return (new MacroSuitability(self::createReflectionProvider()))->mismatch(
+			new ControlReference($kind, 'name', [], 1, false, [], false, [], [], $ofLabel),
+			$identity,
+		);
 	}
 
 }

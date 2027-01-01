@@ -21,7 +21,7 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\VerbosityLevel;
-use function array_keys;
+use function array_values;
 use function count;
 use function in_array;
 use function ltrim;
@@ -99,8 +99,8 @@ final class FormMacroValueRule implements Rule
 		}
 
 		$line = $node->getStartLine();
-		$kind = $this->kindAt($this->universe->relativePath($scope->getFile()), $line, $isContainerMacro);
-		if ($kind === null) {
+		$reference = $this->referenceAt($this->universe->relativePath($scope->getFile()), $line, $isContainerMacro);
+		if ($reference === null) {
 			return [];
 		}
 
@@ -112,7 +112,7 @@ final class FormMacroValueRule implements Rule
 			return [];
 		}
 
-		$mismatch = $this->suitability->mismatch($kind, $identity);
+		$mismatch = $this->suitability->mismatch($reference, $identity);
 		if ($mismatch === null) {
 			return [];
 		}
@@ -138,11 +138,11 @@ final class FormMacroValueRule implements Rule
 	}
 
 	/**
-	 * The macro of the line's whole-value references.
+	 * A whole-value reference of the line, standing for all of them; an n:name on a <label> only where each is.
 	 *
-	 * @return ControlReference::KIND_*|null null for a line with references of several macros or none, or after a whole-value {label}, which Latte 2 compiles with the line of the next macro
+	 * @return ControlReference|null null for a line with references of several macros or none, or after a whole-value {label}, which Latte 2 compiles with the line of the next macro
 	 */
-	private function kindAt(string $relPath, int $line, bool $isContainerMacro): ?string
+	private function referenceAt(string $relPath, int $line, bool $isContainerMacro): ?ControlReference
 	{
 		$kinds = [];
 		foreach (
@@ -154,7 +154,8 @@ final class FormMacroValueRule implements Rule
 				}
 
 				if ($reference->getLine() === $line) {
-					$kinds[$reference->getKind()] = true;
+					$kind = $reference->getKind();
+					$kinds[$kind] = isset($kinds[$kind]) && !$kinds[$kind]->isOfLabel() ? $kinds[$kind] : $reference;
 				} elseif (
 					$reference->getLine() === $line - 1
 					&& $reference->getKind() === ControlReference::KIND_LABEL
@@ -168,9 +169,9 @@ final class FormMacroValueRule implements Rule
 			return null;
 		}
 
-		$kind = array_keys($kinds)[0];
+		$reference = array_values($kinds)[0];
 
-		return ($kind === ControlReference::KIND_CONTAINER) === $isContainerMacro ? $kind : null;
+		return ($reference->getKind() === ControlReference::KIND_CONTAINER) === $isContainerMacro ? $reference : null;
 	}
 
 }

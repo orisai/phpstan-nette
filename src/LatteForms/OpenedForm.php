@@ -198,6 +198,7 @@ final class OpenedForm
 			$reference->isOfFormVariable(),
 			[...$this->proofs, ...$this->proven([...$reference->getProofs(), ...$proofs])],
 			$this->proven($passed),
+			$reference->isOfLabel(),
 		);
 	}
 

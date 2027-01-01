@@ -11,7 +11,7 @@ use function count;
  * One lexical reference to a control on the form opened by the enclosing FormSite, or on the one open where a FormRegion
  * is rendered, resolved against no PHP class.
  *
- * @phpstan-type ControlReferenceData array{kind: self::KIND_*, name: string|null, containerPath: list<string>, line: int, guarded: bool, dynamicNames: list<array{int, string}>, ofFormVariable: bool, proofs: list<ExistenceProofData>}
+ * @phpstan-type ControlReferenceData array{kind: self::KIND_*, name: string|null, containerPath: list<string>, line: int, guarded: bool, dynamicNames: list<array{int, string}>, ofFormVariable: bool, proofs: list<ExistenceProofData>, ofLabel: bool}
  * @phpstan-import-type ExistenceProofData from ExistenceProof
  */
 final class ControlReference
@@ -50,12 +50,15 @@ final class ControlReference
 	/** @var list<ExistenceProof> */
 	private array $passed;
 
+	private bool $ofLabel;
+
 	/**
 	 * @param self::KIND_* $kind
 	 * @param list<string> $containerPath
 	 * @param list<array{int, string}> $dynamicNames
 	 * @param list<ExistenceProof> $proofs
 	 * @param list<ExistenceProof> $passed known of the analysed template only, so not part of the stored data
+	 * @param bool $ofLabel an n:name on a <label>
 	 */
 	public function __construct(
 		string $kind,
@@ -66,7 +69,8 @@ final class ControlReference
 		array $dynamicNames = [],
 		bool $ofFormVariable = false,
 		array $proofs = [],
-		array $passed = []
+		array $passed = [],
+		bool $ofLabel = false
 	)
 	{
 		$this->kind = $kind;
@@ -78,6 +82,7 @@ final class ControlReference
 		$this->ofFormVariable = $ofFormVariable;
 		$this->proofs = $proofs;
 		$this->passed = $passed;
+		$this->ofLabel = $ofLabel;
 	}
 
 	/**
@@ -97,6 +102,8 @@ final class ControlReference
 				static fn (array $proof): ExistenceProof => ExistenceProof::fromArray($proof),
 				$data['proofs'],
 			),
+			[],
+			$data['ofLabel'],
 		);
 	}
 
@@ -114,6 +121,7 @@ final class ControlReference
 			'dynamicNames' => $this->dynamicNames,
 			'ofFormVariable' => $this->ofFormVariable,
 			'proofs' => array_map(static fn (ExistenceProof $proof): array => $proof->toArray(), $this->proofs),
+			'ofLabel' => $this->ofLabel,
 		];
 	}
 
@@ -139,6 +147,11 @@ final class ControlReference
 	public function getKind(): string
 	{
 		return $this->kind;
+	}
+
+	public function isOfLabel(): bool
+	{
+		return $this->ofLabel;
 	}
 
 	/**

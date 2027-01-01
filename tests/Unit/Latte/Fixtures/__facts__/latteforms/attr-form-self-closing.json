@@ -34,7 +34,8 @@
                     "guarded": false,
                     "dynamicNames": [],
                     "ofFormVariable": false,
-                    "proofs": []
+                    "proofs": [],
+                    "ofLabel": false
                 }
             ],
             "outlets": []

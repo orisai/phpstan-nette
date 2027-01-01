@@ -30,7 +30,8 @@
                         ]
                     ],
                     "ofFormVariable": true,
-                    "proofs": []
+                    "proofs": [],
+                    "ofLabel": false
                 },
                 {
                     "kind": "input",
@@ -40,7 +41,8 @@
                     "guarded": false,
                     "dynamicNames": [],
                     "ofFormVariable": true,
-                    "proofs": []
+                    "proofs": [],
+                    "ofLabel": false
                 },
                 {
                     "kind": "container",
@@ -55,7 +57,8 @@
                         ]
                     ],
                     "ofFormVariable": true,
-                    "proofs": []
+                    "proofs": [],
+                    "ofLabel": false
                 },
                 {
                     "kind": "input",
@@ -72,7 +75,8 @@
                         ]
                     ],
                     "ofFormVariable": true,
-                    "proofs": []
+                    "proofs": [],
+                    "ofLabel": false
                 },
                 {
                     "kind": "input",
@@ -82,7 +86,8 @@
                     "guarded": false,
                     "dynamicNames": [],
                     "ofFormVariable": true,
-                    "proofs": []
+                    "proofs": [],
+                    "ofLabel": false
                 }
             ],
             "outlets": [],

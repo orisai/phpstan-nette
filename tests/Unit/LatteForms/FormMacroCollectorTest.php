@@ -401,6 +401,7 @@ final class FormMacroCollectorTest extends BaseTestCase
 								'dynamicNames' => [],
 								'ofFormVariable' => true,
 								'proofs' => [],
+								'ofLabel' => false,
 							],
 						],
 						'outlets' => [],

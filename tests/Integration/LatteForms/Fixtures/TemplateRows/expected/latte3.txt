@@ -25,6 +25,7 @@ RowsControl.latte:5 Dumped type: int|string
 RowsControl.latte:54 The form container is not named by a constant: the names in it are not checked.
 RowsControl.latte:6 Dumped type: Nette\Forms\Container
 RowsControl.latte:60 Control 'rows.*.nameI' does not exist on form 'form' (~RowsControl).
+RowsControl.latte:64 Control Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton given to a form macro renders no label.
 UnresolvedRowsControl.latte:12 Control 'rows.0.name' may not exist on form 'form' (~UnresolvedRowsControl).
 UnresolvedRowsControl.latte:4 Control 'rows.*.name' may not exist on form 'form' (~UnresolvedRowsControl).
 UnresolvedRowsControl.latte:6 Form component 'name' may not exist.

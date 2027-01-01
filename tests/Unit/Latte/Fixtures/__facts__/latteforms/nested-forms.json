@@ -25,7 +25,8 @@
                     "guarded": false,
                     "dynamicNames": [],
                     "ofFormVariable": true,
-                    "proofs": []
+                    "proofs": [],
+                    "ofLabel": false
                 },
                 {
                     "kind": "input",
@@ -35,7 +36,8 @@
                     "guarded": false,
                     "dynamicNames": [],
                     "ofFormVariable": false,
-                    "proofs": []
+                    "proofs": [],
+                    "ofLabel": false
                 }
             ],
             "outlets": [],
@@ -54,7 +56,8 @@
                     "guarded": false,
                     "dynamicNames": [],
                     "ofFormVariable": true,
-                    "proofs": []
+                    "proofs": [],
+                    "ofLabel": false
                 }
             ],
             "outlets": [],

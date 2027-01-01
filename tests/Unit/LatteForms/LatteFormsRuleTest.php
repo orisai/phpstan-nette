@@ -83,6 +83,8 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 
 	private const TEMPLATES = __DIR__ . '/Fixtures/Rule';
 
+	private const OWN_TEMPLATES = __DIR__ . '/Templates';
+
 	private const ABSENT = 'absent.latte';
 
 	private const CONTAINER = 'container.latte';
@@ -98,6 +100,8 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 	private const TYPES = 'types.latte';
 
 	private const TYPES_NLABEL = 'types-nlabel.latte';
+
+	private const TYPES_LABEL_ELEMENT = 'types-label-element.latte';
 
 	private const TYPES_OPEN = 'types-open.latte';
 
@@ -563,6 +567,21 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		self::assertSame([2], $this->lines($errors));
 	}
 
+	public function testALabelElementNamingAControlWithoutALabelIsReported(): void
+	{
+		$errors = $this->reported(
+			[self::TYPES_LABEL_ELEMENT => [ClosedRenderer::class]],
+			[self::TYPES_LABEL_ELEMENT],
+			null,
+			self::OWN_TEMPLATES,
+		);
+
+		self::assertSame([3, 5], $this->lines($errors));
+		foreach ($errors as $error) {
+			self::assertSame(LatteFormsRule::LABELLESS_CONTROL_IDENTIFIER, $error->getIdentifier());
+		}
+	}
+
 	/**
 	 * The same mismatch on both linked forms: the message names both, sorted like every other renderer list of this
 	 * rule.
@@ -895,10 +914,11 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 	private function reported(
 		array $rendererClassesByTemplate,
 		array $analysedTemplates,
-		?ConfigurationGuard $guard = null
+		?ConfigurationGuard $guard = null,
+		string $templates = self::TEMPLATES
 	): array
 	{
-		$universe = new LatteUniverse([self::TEMPLATES], self::TEMPLATES);
+		$universe = new LatteUniverse([$templates], $templates);
 		[$shapes, $cache] = $this->traced();
 		$rule = new LatteFormsRule(
 			$guard ?? TestGuard::bridge(),

@@ -123,7 +123,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 ### Latte–Forms bridge
 
 - **Move the form-macro sites into the bridge** — they live in `src/Latte/Forms/` because they are written against each Latte line's tokens; moving them needs a per-line fact extension point in both version adapters — `Latte2\FormSiteScanner`, `Latte3\NodeFormSiteCollector`.
-- **Label-check `<label n:name="X">`** — the collector records `n:name` without its host tag; needs a new collector field and a cache-version bump — `FormSiteScanner`, `NodeFormSiteCollector`, `MacroSuitability`.
 - **Class hop through a form subclass's own factories** — `$form['sub']` resolving through `createComponentSub()` on the form's class is not implemented and would give false positives; needs a reflection dependency the bridge avoids — `ResolvedForm`.
 - **Unrendered controls** — the reverse direction (a control built but rendered by no template); open-world, needs the care of `orisai.nette.latte.orphanTemplate` — `src/LatteForms/`.
 - **`{form x}` naming a form control** — a component that is a control (`new TextInput()`) has no form shape, so its renderer counts as not resolved and `unknownForm` is not reported — `FormPairing::componentShape()`.

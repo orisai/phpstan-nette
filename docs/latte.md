@@ -584,7 +584,7 @@ Where only some renderers have a form of the name, check it:
 | The same on some of the renderers only, or where only a subclass of a renderer overrides `offsetGet()` | `orisai.nette.latteForms.possiblyUnknownForm` | the tip names the renderers; guarded by `{if $control['x'] instanceof Form}`, `n:if` |
 | `{input}`, `{label}`, `n:name` naming a container | `orisai.nette.latteForms.containerAsControl` | also a component given as a value |
 | `{formContainer}` naming a control | `orisai.nette.latteForms.controlAsContainer` | |
-| `{label}` on a control rendering no label | `orisai.nette.latteForms.labellessControl` | |
+| `{label}` or `<label n:name>` on a control rendering no label | `orisai.nette.latteForms.labellessControl` | |
 | A control some forms hold, or a form holds on some paths, or no resolved form is known to hold (an open or unresolved form, or a subclass of a renderer overriding `offsetGet()`) | `orisai.nette.component.possiblyNoSuchComponent` | the tip names the forms, why each open form is open and the check to write |
 | Names not checked, as the form or the container around them is not known: a value whose type carries no form, no renderer known, no form open where the template or block is rendered | `orisai.nette.latteForms.formOpaque` | once per form, container or block; the tip says what is not known |
 | The three checks above proven on some forms only | `orisai.nette.latteForms.possiblyContainerAsControl`, `orisai.nette.latteForms.possiblyControlAsContainer`, `orisai.nette.latteForms.possiblyLabellessControl` | |
@@ -634,7 +634,7 @@ factory, and a name some renderers lack is reported:
 - Forms in templates: certain only what can be proven, possible what an open form leaves unknown; a template whose
   renderer gets its form from code the analysis does not follow is `formOpaque`; a dynamic name is resolved only
   directly under a replicator, elsewhere it is not checked; on Latte 3 `rows-$id` is a subtraction (`binaryOp.invalid`): write `rows-{$id}`; on Latte 2 a `{label}`
-  with a value name is not checked; `<label n:name>` is not checked for a label-less control; the
+  with a value name is not checked; the
   blocks of an `{embed}` are read in the form around the `{embed}`, not in one the embedded template opens.
 - Components in templates: reads on `$control`, `$presenter`, `{control}` and `{form}` only; `{control x:part}` naming a
   missing `render<Part>()` is not reported.

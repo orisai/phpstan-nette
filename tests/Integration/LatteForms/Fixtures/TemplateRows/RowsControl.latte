@@ -60,4 +60,10 @@
 			{input nameI}
 		{/formContainer}
 	{/foreach}
+	{foreach $form['rows']->getComponents() as $id => $row}
+		<label n:name="$row['remove']"></label>
+		<button n:name="$row['remove']"></button>
+		<label n:name="$row['name']"></label>
+		<label n:name="$row['name']"></label><button n:name="$row['remove']"></button>
+	{/foreach}
 {/form}

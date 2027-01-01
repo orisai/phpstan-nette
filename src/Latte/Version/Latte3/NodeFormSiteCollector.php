@@ -31,6 +31,7 @@ use function array_key_last;
 use function array_pop;
 use function array_reverse;
 use function get_object_vars;
+use function strtolower;
 
 /**
  * FormSiteScanner over the node tree: the {form}/{formContext}/<form n:name> scopes and the control references in and
@@ -90,7 +91,13 @@ final class NodeFormSiteCollector
 		} elseif ($node instanceof LabelNode) {
 			$this->addReference(ControlReference::KIND_LABEL, $this->namePattern($node->name), $line, $record);
 		} elseif ($node instanceof FieldNNameNode) {
-			$this->addReference(ControlReference::KIND_NAME_ATTR, $this->namePattern($node->name), $line, $record);
+			$this->addReference(
+				ControlReference::KIND_NAME_ATTR,
+				$this->namePattern($node->name),
+				$line,
+				$record,
+				self::isOfLabel($record),
+			);
 		} elseif ($node instanceof InputErrorNode) {
 			$this->addReference(ControlReference::KIND_INPUT_ERROR, $this->namePattern($node->name), $line, $record);
 		} elseif ($node instanceof IfNode) {
@@ -142,6 +149,13 @@ final class NodeFormSiteCollector
 	private static function isScope(FormNode $node): bool
 	{
 		return (get_object_vars($node)['mode'] ?? null) === 'scope';
+	}
+
+	private static function isOfLabel(TagRecord $record): bool
+	{
+		$element = $record->getTag()->htmlElement;
+
+		return $element !== null && strtolower($element->name) === 'label';
 	}
 
 	private function insideAForm(): bool
@@ -196,9 +210,15 @@ final class NodeFormSiteCollector
 	/**
 	 * @param ControlReference::KIND_* $kind
 	 */
-	private function addReference(string $kind, ?string $name, int $line, TagRecord $record): void
+	private function addReference(
+		string $kind,
+		?string $name,
+		int $line,
+		TagRecord $record,
+		bool $ofLabel = false
+	): void
 	{
-		$kept = $this->collected->addReference($kind, $name, $line, $this->frames);
+		$kept = $this->collected->addReference($kind, $name, $line, $this->frames, $ofLabel);
 		$element = $record->getTag()->htmlElement;
 		if ($kept !== null && $record->isAttribute() && $element !== null) {
 			$locations = $this->elementReferences->contains($element) ? $this->elementReferences[$element] : [];

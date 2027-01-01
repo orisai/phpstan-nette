@@ -266,6 +266,7 @@ the pipeline reduces to `Helpers::formField(X)`:
 | `{label X}` / `n:label` | `if ($l = <X>->getLabel()) echo $l` (Latte 3: `($ʟ_label = <X>->getLabel())?->startTag()`; nette/forms 3.3.2 `forms->getLabelElement(X)` for a paired label or one with attributes, a paired label reduced to `$latteLabel = Helpers::formLabel(X)`) | a control that renders a label |
 | `{inputError X}` | `<X>->getError()` | a control |
 | `<el n:name="X">` | `<X>->getControlPart()->attributes()` | a control |
+| `<label n:name="X">` | `<X>->getLabelPart()->attributes()` | a control that renders a label, a fatal error otherwise |
 | `{formContainer X}` / `n:formContainer` | pushes X on `$formsStack` (3.3: `forms->begin(forms->get(X, Container::class))`); references under it offset it | a container |
 
 - `Nette\Forms\Container` declares none of the four control methods and its `__call()` falls to `Nette\SmartObject`'s
@@ -276,7 +277,9 @@ the pipeline reduces to `Helpers::formField(X)`:
   `HiddenField::getLabel()` are overrides returning `null` ("Bypasses label generation"), so `{label send}` on a submit
   button renders nothing. Their subclasses inherit it (`SubmitButton`, `ImageButton`, `CsrfProtection`, a first-party
   `CustomSendButton extends SubmitButton`); a subclass overriding `getLabel()` again has its label back and is never
-  reported: the check asks which class declares the method. `Checkbox`, `RadioList`, `CheckboxList` declare their own.
+  reported: the check asks which class declares the method. `<label n:name>` calls `getLabelPart()`, which
+  `BaseControl` answers by `getLabel()`, so a class overriding either has a label there. `Checkbox`, `RadioList`,
+  `CheckboxList` declare their own.
 - **The gate differs from absence**: kind needs no complete name set, only that a listed name still means what it says.
   No unenumerated add can change that (`Container::addComponent()` throws on a duplicate name); a step that lost a name
   can: `UnknownReason::LOST_FIELD_UNKNOWN_REASONS` (a container pulled out of the form, an aliased form, a first-class
@@ -546,9 +549,6 @@ protection: a renamed field turns a present reference absent, an `addText('x')` 
   through the form's own `createComponentSub()`) is not implemented and would need a reflection dependency.
 - Two store records spelling one class with and without a leading backslash would list the renderer twice; the derived
   store is not known to produce such records.
-- `<label n:name="X">` is not label-checked: it compiles to `getLabelPart()`, which on a button or hidden field returns
-  null and fatals on `->attributes()`, but the collector records `n:name` without its host tag. Recording it needs a
-  new collector field and a cache-version bump.
 - The recorded class is the builder's, not necessarily the runtime object's: `add*` return types are equal to or wider
   than what is attached, so a subclass adding a method a container lacks, or taking back a label its parent bypassed,
   is reported wrongly (one ignorable error); the label direction is the reachable one and is why the check asks for

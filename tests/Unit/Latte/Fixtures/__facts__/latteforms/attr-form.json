@@ -25,7 +25,8 @@
                     "guarded": false,
                     "dynamicNames": [],
                     "ofFormVariable": true,
-                    "proofs": []
+                    "proofs": [],
+                    "ofLabel": true
                 },
                 {
                     "kind": "nameAttr",
@@ -35,7 +36,8 @@
                     "guarded": false,
                     "dynamicNames": [],
                     "ofFormVariable": true,
-                    "proofs": []
+                    "proofs": [],
+                    "ofLabel": false
                 },
                 {
                     "kind": "nameAttr",
@@ -45,7 +47,8 @@
                     "guarded": false,
                     "dynamicNames": [],
                     "ofFormVariable": true,
-                    "proofs": []
+                    "proofs": [],
+                    "ofLabel": false
                 },
                 {
                     "kind": "nameAttr",
@@ -55,7 +58,8 @@
                     "guarded": false,
                     "dynamicNames": [],
                     "ofFormVariable": true,
-                    "proofs": []
+                    "proofs": [],
+                    "ofLabel": false
                 },
                 {
                     "kind": "nameAttr",
@@ -65,7 +69,8 @@
                     "guarded": false,
                     "dynamicNames": [],
                     "ofFormVariable": true,
-                    "proofs": []
+                    "proofs": [],
+                    "ofLabel": false
                 }
             ],
             "outlets": [],

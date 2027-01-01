@@ -121,7 +121,7 @@ final class MacroVerdict
 			$walk = $this->walk($form, $reference, $rowsProven);
 			if ($walk[0] === ResolvedForm::LOOKUP_PRESENT) {
 				$identity = $form->identify($containerPath, $name, $rowsProven, true);
-				if ($identity === null || $this->suitability->mismatch($reference->getKind(), $identity) === null) {
+				if ($identity === null || $this->suitability->mismatch($reference, $identity) === null) {
 					continue;
 				}
 			}
@@ -234,7 +234,7 @@ final class MacroVerdict
 		$fitting = [];
 		foreach ($judged as $at => $form) {
 			$identity = $form->identify($containerPath, $name, $rowsProven, true);
-			$verdict = $identity === null ? null : $this->suitability->mismatch($reference->getKind(), $identity);
+			$verdict = $identity === null ? null : $this->suitability->mismatch($reference, $identity);
 			if ($identity === null || $verdict === null) {
 				if ($identity !== null) {
 					$fitting[] = $at;
@@ -374,7 +374,7 @@ final class MacroVerdict
 				return null;
 			}
 
-			$verdict = $this->suitability->mismatch($reference->getKind(), $identity);
+			$verdict = $this->suitability->mismatch($reference, $identity);
 			if ($verdict === null || ($kind !== null && $kind !== $verdict)) {
 				return null;
 			}

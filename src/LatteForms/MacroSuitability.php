@@ -3,11 +3,13 @@
 namespace OriPhpstan\Nette\LatteForms;
 
 use Nette\ComponentModel\Container as ComponentModelContainer;
+use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Controls\Button;
 use Nette\Forms\Controls\HiddenField;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Tree\OffsetGetOverride;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
+use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
 use function ltrim;
@@ -27,6 +29,8 @@ final class MacroSuitability
 
 	private const LABEL_METHOD = 'getLabel';
 
+	private const LABEL_PART_METHOD = 'getLabelPart';
+
 	private ReflectionProvider $reflectionProvider;
 
 	public function __construct(ReflectionProvider $reflectionProvider)
@@ -35,11 +39,11 @@ final class MacroSuitability
 	}
 
 	/**
-	 * @param ControlReference::KIND_* $referenceKind
 	 * @return self::MISMATCH_*|null
 	 */
-	public function mismatch(string $referenceKind, ComponentIdentity $identity): ?string
+	public function mismatch(ControlReference $reference, ComponentIdentity $identity): ?string
 	{
+		$referenceKind = $reference->getKind();
 		$isContainer = $identity->getKind() === ComponentIdentity::KIND_CONTAINER;
 
 		if ($referenceKind === ControlReference::KIND_CONTAINER) {
@@ -52,7 +56,8 @@ final class MacroSuitability
 			return self::MISMATCH_CONTAINER_AS_CONTROL;
 		}
 
-		return $referenceKind === ControlReference::KIND_LABEL && $this->everyClassRendersNoLabel($identity)
+		return ($referenceKind === ControlReference::KIND_LABEL || $reference->isOfLabel())
+			&& $this->everyClassRendersNoLabel($identity, $reference->isOfLabel())
 			? self::MISMATCH_NO_LABEL
 			: null;
 	}
@@ -117,7 +122,7 @@ final class MacroSuitability
 		return true;
 	}
 
-	private function everyClassRendersNoLabel(ComponentIdentity $identity): bool
+	private function everyClassRendersNoLabel(ComponentIdentity $identity, bool $ofLabel): bool
 	{
 		$classes = $identity->getClasses();
 		if ($classes === null || $classes === []) {
@@ -125,7 +130,7 @@ final class MacroSuitability
 		}
 
 		foreach ($classes as $class) {
-			if (!$this->rendersNoLabel(ltrim($class, '\\'))) {
+			if (!$this->rendersNoLabel(ltrim($class, '\\'), $ofLabel)) {
 				return false;
 			}
 		}
@@ -133,20 +138,27 @@ final class MacroSuitability
 		return true;
 	}
 
-	private function rendersNoLabel(string $class): bool
+	private function rendersNoLabel(string $class, bool $ofLabel): bool
 	{
 		if (!$this->reflectionProvider->hasClass($class)) {
 			return false;
 		}
 
 		$reflection = $this->reflectionProvider->getClass($class);
-		if (!$reflection->hasNativeMethod(self::LABEL_METHOD)) {
+		if ($ofLabel && self::declaring($reflection, self::LABEL_PART_METHOD) !== BaseControl::class) {
 			return false;
 		}
 
-		$declaring = $reflection->getNativeMethod(self::LABEL_METHOD)->getDeclaringClass()->getName();
+		$declaring = self::declaring($reflection, self::LABEL_METHOD);
 
 		return $declaring === Button::class || $declaring === HiddenField::class;
+	}
+
+	private static function declaring(ClassReflection $class, string $method): ?string
+	{
+		return $class->hasNativeMethod($method)
+			? $class->getNativeMethod($method)->getDeclaringClass()->getName()
+			: null;
 	}
 
 }

@@ -25,7 +25,8 @@
                     "guarded": false,
                     "dynamicNames": [],
                     "ofFormVariable": true,
-                    "proofs": []
+                    "proofs": [],
+                    "ofLabel": false
                 }
             ],
             "outlets": [],

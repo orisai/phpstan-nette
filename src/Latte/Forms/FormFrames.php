@@ -120,7 +120,13 @@ final class FormFrames
 	 * @param list<Frame> $frames
 	 * @return array{int|string, int}|null where the reference is kept, for guard(); null below a container that is no name pattern
 	 */
-	public function addReference(string $kind, ?string $name, int $line, array $frames): ?array
+	public function addReference(
+		string $kind,
+		?string $name,
+		int $line,
+		array $frames,
+		bool $ofLabel = false
+	): ?array
 	{
 		$location = $this->locate($frames);
 		if ($location === null) {
@@ -143,6 +149,8 @@ final class FormFrames
 			ComponentNameSyntax::sortedNames($dynamicNames),
 			$location['site'] === $this->formVariable,
 			$location['outerProofs'],
+			[],
+			$ofLabel,
 		);
 
 		if ($location['site'] !== null) {

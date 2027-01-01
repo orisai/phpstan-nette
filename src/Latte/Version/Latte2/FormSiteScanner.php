@@ -55,6 +55,8 @@ final class FormSiteScanner
 
 	private const ATTRIBUTE_NAME = MacroPairing::N_ATTRIBUTE_PREFIX . 'name';
 
+	private const HTML_TAG_LABEL = 'label';
+
 	private const ATTRIBUTE_LABEL = MacroPairing::N_ATTRIBUTE_PREFIX . self::MACRO_LABEL;
 
 	private const ATTRIBUTE_FORM_CONTAINER = MacroPairing::N_ATTRIBUTE_PREFIX . self::MACRO_FORM_CONTAINER;
@@ -242,6 +244,7 @@ final class FormSiteScanner
 					$this->firstWord($token->value),
 					$token->line,
 					$frames,
+					$tag === self::HTML_TAG_LABEL,
 				));
 			}
 		} elseif ($token->name === self::ATTRIBUTE_LABEL) {
