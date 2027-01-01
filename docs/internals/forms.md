@@ -1477,6 +1477,7 @@ out of the validation scope of a button that may have submitted, an open shape).
 - **A form a multiplier's factory builds has its shape** under a literal name (`$this['forms']['5']['title']`,
   `ContainerModel::componentAt()`), joined with what other methods add below any child of the multiplier: an add under a
   computed name opens the shape. How sure the child itself is: [component.md](component.md).
+  A check of a field of it is "always" only where the multiplier creates the child (`MultiplierRows::creates()`).
 - **A row is read by any non-constant name**: `$replicator[$k]` and `getComponent($k)` with a key PHPStan types as
   `int`, `string` or their union is the row. The key is not joined with the own non-row children (an
   `addSubmit('add')`): that would type every `$replicator[$id]['name']` as a button or a row and report the offset on

@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
+use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
@@ -35,8 +36,15 @@ final class ExistenceCheckHop
 
 	private ?OverriddenReads $overridden;
 
-	public function __construct(ReflectionProvider $reflectionProvider, ?OverriddenReads $overridden = null)
+	private ?ChildExistence $existence;
+
+	public function __construct(
+		ReflectionProvider $reflectionProvider,
+		?OverriddenReads $overridden = null,
+		?ChildExistence $existence = null
+	)
 	{
+		$this->existence = $existence;
 		$this->overridden = $overridden;
 		$this->reflectionProvider = $reflectionProvider;
 	}
@@ -113,6 +121,7 @@ final class ExistenceCheckHop
 		if ($shape === null) {
 			// The check runs the factory, so what else holds or removes the child does not matter.
 			return $this->declaresComponentFactory($receiverType, $name, $scope) === Certainty::HAPPENS
+				|| ($this->existence !== null && $this->existence->isCreatedByReading($receiver, $name, $scope))
 				? [$name, Certainty::HAPPENS, false, false]
 				: null;
 		}

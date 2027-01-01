@@ -216,6 +216,62 @@ PHP);
 		self::assertSame([], $this->findings());
 	}
 
+	public function testTheFieldsOfAFormTheMultiplierCreates(): void
+	{
+		$this->project->write('src/Forms.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Control;
+use Nette\Application\UI\Form;
+use Nette\Application\UI\Multiplier;
+
+final class Forms extends Control
+{
+
+	public function check(): void
+	{
+		if (isset($this['forms'][5]['title'])) {}
+		if (isset($this['forms'][5]['box']['inner'])) {}
+		if (isset($this['forms'][5]['nope'])) {}
+		if (isset($this['nullable'][5]['title'])) {}
+		if (isset($this['nullable'][5]['nope'])) {}
+	}
+
+	protected function createComponentForms(): Multiplier
+	{
+		return new Multiplier(fn (): Form => $this->createForm());
+	}
+
+	protected function createComponentNullable(): Multiplier
+	{
+		return new Multiplier(fn (string $name): ?Form => $name === '5' ? null : $this->createForm());
+	}
+
+	private function createForm(): Form
+	{
+		$form = new Form();
+		$form->addText('title');
+		$form->addContainer('box')->addText('inner');
+
+		return $form;
+	}
+
+}
+
+PHP);
+
+		self::assertSame(
+			[
+				self::field(12, "'title' in isset() always"),
+				self::field(13, "'inner' in isset() always"),
+				self::field(14, "'nope' in isset() never"),
+				...(self::refusesNull() ? [self::field(15, "'title' in isset() always")] : []),
+				self::field(16, "'nope' in isset() never"),
+			],
+			$this->findings(),
+		);
+	}
+
 	/**
 	 * @requires PHP >= 8.0
 	 */
@@ -372,6 +428,15 @@ PHP);
 			$line,
 			$answer,
 			$owner,
+		);
+	}
+
+	private static function field(int $line, string $answer): string
+	{
+		return sprintf(
+			'Forms.php:%d orisai.nette.component.constantExistenceCheck Form component %s exists.',
+			$line,
+			$answer,
 		);
 	}
 

@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Hierarchy\HierarchyAnswer;
 use OriPhpstan\Trace\Support\SentText;
+use PhpParser\Node\Expr;
 use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ReflectionProvider;
@@ -45,6 +46,8 @@ final class ChildExistence
 
 	private TypedAddSites $sites;
 
+	private MultiplierRows $multipliers;
+
 	private ?Finality $finality;
 
 	/** @var array<string, array{PendingProfile|null}> */
@@ -55,6 +58,7 @@ final class ChildExistence
 		ReflectionProvider $reflectionProvider,
 		ComponentAdds $adds,
 		TypedAddSites $sites,
+		MultiplierRows $multipliers,
 		?Finality $finality = null
 	)
 	{
@@ -63,6 +67,15 @@ final class ChildExistence
 		$this->reflectionProvider = $reflectionProvider;
 		$this->adds = $adds;
 		$this->sites = $sites;
+		$this->multipliers = $multipliers;
+	}
+
+	/**
+	 * Whether a read or a check of the name creates the child, the receiver being a multiplier that gives every one.
+	 */
+	public function isCreatedByReading(Expr $receiver, string $name, Scope $scope): bool
+	{
+		return $this->multipliers->creates($receiver, $name, $scope);
 	}
 
 	/**

@@ -281,6 +281,7 @@ services:
 			children: @orisai.nette.component.children
 			adds: @orisai.nette.component.adds
 			sites: @orisai.nette.component.typedAddSites
+			multipliers: @orisai.nette.component.multiplierRows
 			finality: @orisai.trace.finality
 		autowired: false
 

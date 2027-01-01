@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Forms\Rule;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\CheckedOffsets;
+use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
@@ -45,13 +46,14 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 		bool $enabled,
 		ReflectionProvider $reflectionProvider,
 		ContainerModel $model,
-		?OverriddenReads $overridden = null
+		?OverriddenReads $overridden = null,
+		?ChildExistence $existence = null
 	)
 	{
 		$this->model = $model;
 		$guard->validate();
 		$this->enabled = $enabled;
-		$this->hop = new ExistenceCheckHop($reflectionProvider, $overridden);
+		$this->hop = new ExistenceCheckHop($reflectionProvider, $overridden, $existence);
 	}
 
 	public function getNodeType(): string

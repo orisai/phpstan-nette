@@ -265,6 +265,7 @@ services:
 			guard: @orisai.nette.configurationGuard
 			enabled: @orisai.nette.configuration::get(forms.enabled)
 			overridden: @orisai.nette.component.overriddenReads
+			existence: @orisai.nette.component.childExistence
 			model: @containerModel
 		tags:
 			- phpstan.rules.rule
