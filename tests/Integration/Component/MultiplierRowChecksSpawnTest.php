@@ -235,6 +235,8 @@ final class Forms extends Control
 		if (isset($this['forms'][5]['nope'])) {}
 		if (isset($this['nullable'][5]['title'])) {}
 		if (isset($this['nullable'][5]['nope'])) {}
+		$forms = $this['forms'];
+		if (isset($forms['5']['title'])) {}
 	}
 
 	protected function createComponentForms(): Multiplier

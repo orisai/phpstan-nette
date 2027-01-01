@@ -101,27 +101,40 @@ final class CheckedOffsets
 				continue;
 			}
 
-			// PHPStan answers a node of a check with null already removed, a copy of it with its own type, and names the
-			// native type with treatPhpDocTypesAsCertain off.
-			$receivers = [
-				$scope->getType($check->var),
-				$scope->getType(clone $check->var),
-				$scope->getNativeType(clone $check->var),
-			];
-			foreach ($receivers as $receiver) {
-				if (strpos($error->getMessage(), sprintf(
-					'Offset %s on %s in isset()',
-					$scope->getType($check->dim)->describe(VerbosityLevel::value()),
-					$receiver->describe(VerbosityLevel::value()),
-				)) === 0) {
+			while ($check instanceof ArrayDimFetch && $check->dim !== null) {
+				if (self::isNamedBy($error, $check->var, $check->dim, $scope)) {
 					$reported[] = $check;
 
 					break;
 				}
+
+				$check = $check->var;
 			}
 		}
 
 		return $reported;
+	}
+
+	private static function isNamedBy(Error $error, Expr $receiver, Expr $offset, Scope $scope): bool
+	{
+		// PHPStan answers a node of a check with null already removed, a copy of it with its own type, and names the
+		// native type with treatPhpDocTypesAsCertain off.
+		$types = [
+			$scope->getType($receiver),
+			$scope->getType(clone $receiver),
+			$scope->getNativeType(clone $receiver),
+		];
+		foreach ($types as $type) {
+			if (strpos($error->getMessage(), sprintf(
+				'Offset %s on %s in isset()',
+				$scope->getType($offset)->describe(VerbosityLevel::value()),
+				$type->describe(VerbosityLevel::value()),
+			)) === 0) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 }
