@@ -13,6 +13,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\InterpolatedStringPart;
 use PhpParser\Node\Scalar;
+use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\InterpolatedString;
 use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\MutatingScope;
@@ -261,10 +262,26 @@ final class PassedReads
 	private static function read(Expr $receiver, $name, string $mark, Scope $scope): PassedRead
 	{
 		$printer = $scope->toWalkScope()->getExprPrinter();
+		$receiverKey = $printer->printExpr(self::withStringKeys($receiver));
 
 		return is_string($name)
-			? new PassedRead($receiver, new String_($name), $mark, $printer->printExpr($receiver), $name)
-			: new PassedRead($receiver, $name, $mark, $printer->printExpr($receiver), $printer->printExpr($name));
+			? new PassedRead($receiver, new String_($name), $mark, $receiverKey, $name)
+			: new PassedRead($receiver, $name, $mark, $receiverKey, $printer->printExpr($name));
+	}
+
+	/**
+	 * The receiver with the integer keys of its offsets as the strings PHP takes for the same keys.
+	 */
+	private static function withStringKeys(Expr $receiver): Expr
+	{
+		if (!$receiver instanceof ArrayDimFetch) {
+			return $receiver;
+		}
+
+		$var = self::withStringKeys($receiver->var);
+		$dim = $receiver->dim instanceof Int_ ? new String_((string) $receiver->dim->value) : $receiver->dim;
+
+		return $var === $receiver->var && $dim === $receiver->dim ? $receiver : new ArrayDimFetch($var, $dim);
 	}
 
 }

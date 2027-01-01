@@ -421,6 +421,14 @@ CASES, '{form form}', '{/form}');
 {/foreach}
 !{input @}
 {/form}
+# a row read by an integer key
+{form form}
+!{$form['rows@']->getName()}
+!{$form['rows@'][0]['sometimes']->getName()}
+{$form['rows@']['0']['sometimes']->getName()}
+{input rows@-0-sometimes}
+!{input rows@-1-sometimes}
+{/form}
 # rows of two loops
 {form form}
 !{foreach $form['rows@']->getContainers() as $id => $row}
