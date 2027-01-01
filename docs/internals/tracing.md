@@ -238,8 +238,8 @@ following: it is backed by tests that run the real vendor logic, so a vendor upg
   surface only nette/application's classes declare is the floor; one any other class declares (a library's base
   control) is a binding.
 - A followed vendor file is an input of the facts (`getReadFiles()`, so a vendor update recomputes them) but never a
-  class a generated template references: the discovery references name first-party read-set files only, so no vendor
-  class is loaded at runtime. Where the analysis loads a class at runtime on purpose (a `{templateType}` class, a
+  class a generated template references: the discovery references name first-party read-set files only, asked from
+  reflection, so they load no class. Where the analysis loads a class at runtime on purpose (a `{templateType}` class, a
   template factory's class) it goes through `RuntimeClasses`, which answers a class whose file fails to load as absent
   (`VendorFollowingWarmRunTest` runs a consumer-like project cold and warm).
 

@@ -3,10 +3,10 @@
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use Nette\Application\UI\Template as UiTemplate;
+use PHPStan\Reflection\ReflectionProvider;
 use ReflectionMethod;
 use ReflectionNamedType;
 use ReflectionUnionType;
-use function is_a;
 
 /**
  * The template-class parameters of a method: where it renders one, it renders what its callers pass.
@@ -18,7 +18,7 @@ final class TemplateParameters
 	{
 	}
 
-	public static function takesTemplate(ReflectionMethod $method): bool
+	public static function takesTemplate(ReflectionMethod $method, ReflectionProvider $reflectionProvider): bool
 	{
 		foreach ($method->getParameters() as $parameter) {
 			$type = $parameter->getType();
@@ -26,7 +26,8 @@ final class TemplateParameters
 				if (
 					$member instanceof ReflectionNamedType
 					&& !$member->isBuiltin()
-					&& is_a($member->getName(), UiTemplate::class, true)
+					&& $reflectionProvider->hasClass($member->getName())
+					&& $reflectionProvider->getClass($member->getName())->is(UiTemplate::class)
 				) {
 					return true;
 				}

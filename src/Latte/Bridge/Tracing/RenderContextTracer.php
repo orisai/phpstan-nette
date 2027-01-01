@@ -1811,7 +1811,7 @@ final class RenderContextTracer
 				&& (!$method->isStatic() || $this->createsItsClass(
 					$method,
 					$class,
-				) || TemplateParameters::takesTemplate($method))
+				) || TemplateParameters::takesTemplate($method, $this->reflectionProvider))
 				&& !$method->isAbstract()
 				&& !$method->isConstructor()
 				&& $file !== false
@@ -1945,7 +1945,7 @@ final class RenderContextTracer
 				($method->isStatic() && !$this->createsItsClass(
 					$method,
 					$class,
-				) && !TemplateParameters::takesTemplate($method))
+				) && !TemplateParameters::takesTemplate($method, $this->reflectionProvider))
 				|| $method->isAbstract()
 				|| isset($entered[Composer::methodKey($method->getDeclaringClass()->getName(), $method->getName())])
 				|| ($createTemplate !== null && $method->getName() === $createTemplate->getName())

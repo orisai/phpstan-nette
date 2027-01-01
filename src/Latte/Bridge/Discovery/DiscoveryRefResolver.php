@@ -5,9 +5,9 @@ namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 use LogicException;
 use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
 use OriPhpstan\Nette\Latte\Compile\DiscoveryClassName;
-use OriPhpstan\Trace\Support\RuntimeClasses;
 use OriPhpstan\Trace\VendorBoundary;
 use PHPStan\DependencyInjection\Container;
+use PHPStan\Reflection\ReflectionProvider;
 use function array_keys;
 use function array_merge;
 use function sort;
@@ -71,7 +71,7 @@ final class DiscoveryRefResolver
 			// A record class deleted since the store was written must never be referenced.
 			$className = $record['class'];
 			$script = ScriptUnit::is($className);
-			if (!$script && !RuntimeClasses::isClass($className)) {
+			if (!$script && !$this->isDeclared($className)) {
 				continue;
 			}
 
@@ -85,7 +85,7 @@ final class DiscoveryRefResolver
 				}
 
 				$readSetClass = $this->scanner->firstClassLikeIn($file);
-				if ($readSetClass === null || !RuntimeClasses::isClassLike($readSetClass)) {
+				if ($readSetClass === null || !$this->isDeclared($readSetClass)) {
 					continue;
 				}
 
@@ -97,6 +97,14 @@ final class DiscoveryRefResolver
 		sort($list, SORT_STRING);
 
 		return $list;
+	}
+
+	/**
+	 * Asked without loading the class: a file PHP cannot compile would end the process.
+	 */
+	private function isDeclared(string $className): bool
+	{
+		return $this->container->getByType(ReflectionProvider::class)->hasClass($className);
 	}
 
 	private function recordSource(): DiscoveryRecordSource

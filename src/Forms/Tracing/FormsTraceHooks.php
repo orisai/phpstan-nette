@@ -85,7 +85,6 @@ use function array_values;
 use function count;
 use function explode;
 use function in_array;
-use function is_a;
 use function is_array;
 use function is_int;
 use function is_string;
@@ -371,6 +370,11 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return $state->withDomain($domain);
 	}
 
+	private function isA(string $class, string $of): bool
+	{
+		return $this->reflectionProvider->hasClass($class) && $this->reflectionProvider->getClass($class)->is($of);
+	}
+
 	/**
 	 * @param class-string $class
 	 */
@@ -385,7 +389,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		$tree = $domain->getComponentTree();
 		foreach (Values::of($parent, $frame, $state, $this) as $id => $_) {
 			foreach ($tree->held($id, $literal) as $child => $__) {
-				if (ValueId::isAllocation($child) && is_a(ValueId::allocatedClass($child), $class, true)) {
+				if (ValueId::isAllocation($child) && $this->isA(ValueId::allocatedClass($child), $class)) {
 					continue;
 				}
 
@@ -1529,7 +1533,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			}
 
 			$tagged = $this->taggedClass($call, $frame);
-			if ($tagged !== null && !is_a($class, $tagged, true)) {
+			if ($tagged !== null && !$this->isA($class, $tagged)) {
 				$record = $record->withTaggedClass($tagged);
 			}
 

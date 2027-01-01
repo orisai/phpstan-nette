@@ -1080,7 +1080,7 @@ final class RenderFactsAssembler
 			$classReflection->getNativeReflection(),
 			[$this->boundary, 'isFirstParty'],
 		) as $method) {
-			if (TemplateParameters::takesTemplate($method)) {
+			if (TemplateParameters::takesTemplate($method, $this->reflectionProvider)) {
 				return true;
 			}
 		}

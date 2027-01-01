@@ -104,7 +104,6 @@ use function assert;
 use function count;
 use function explode;
 use function in_array;
-use function is_a;
 use function is_array;
 use function is_float;
 use function is_int;
@@ -933,7 +932,10 @@ final class ComponentTreeModel
 			}
 		}
 
-		if (is_a($class, IContainer::class, true)) {
+		if (
+			$this->reflectionProvider->hasClass($class)
+			&& $this->reflectionProvider->getClass($class)->is(IContainer::class)
+		) {
 			$tree = $tree->withParent($created);
 			if ($this->adds !== null) {
 				$this->adds->created($created, $frame);

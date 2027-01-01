@@ -134,7 +134,7 @@ final class DiscoveryRefResolverTest extends PHPStanTestCase
 		}
 	}
 
-	public function testAFollowedVendorFileIsNoClassReferenceAndALibraryClassWithAMissingParentNeverCrashes(): void
+	public function testAFollowedVendorFileIsNoClassReferenceAndARendererWithAMissingParentIsOne(): void
 	{
 		$dir = $this->scratchDir();
 		$template = 'App/Opaque/opaque.latte';
@@ -168,7 +168,7 @@ final class DiscoveryRefResolverTest extends PHPStanTestCase
 			$refs = $resolver->refClassNamesFor($template);
 
 			self::assertContains(MissingParentVendorControl::class, $refs);
-			self::assertNotContains(OutsideMissingParentFiller::class, $refs);
+			self::assertContains(OutsideMissingParentFiller::class, $refs);
 			self::assertContains(
 				(string) realpath(__DIR__ . '/../Fixtures/Outside/OutsideMissingParentFiller.php'),
 				$this->recordSource()->factsFor(MissingParentVendorControl::class)->getReadSet(),
