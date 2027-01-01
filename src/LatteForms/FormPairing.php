@@ -181,8 +181,14 @@ final class FormPairing
 	{
 		$answer = $this->shapes->shapeOf($class, $formName);
 		$this->cache->recorder()->replay($answer->getDependencies());
+		if ($answer->getShape() !== null) {
+			return $answer->getShape();
+		}
 
-		return $answer->getShape();
+		$control = $this->shapes->controlOf($class, $formName);
+		$this->cache->recorder()->replay($control->getDependencies());
+
+		return $control->getShape();
 	}
 
 	/**

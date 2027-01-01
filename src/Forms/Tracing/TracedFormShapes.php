@@ -366,6 +366,16 @@ final class TracedFormShapes implements FormShapes
 		);
 	}
 
+	public function controlOf(string $ownerClass, string $name): ShapeAnswer
+	{
+		$ownerClass = $this->canonical($ownerClass);
+
+		return $this->answer(
+			"control\0" . $ownerClass . "\0" . $name,
+			fn (): array => $this->computeControl($ownerClass, $name),
+		);
+	}
+
 	private static function shapeKey(string $ownerClass, string $path): string
 	{
 		return "shape\0" . $ownerClass . "\0" . $path;
@@ -3512,6 +3522,38 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
+	 * None where a scanned subclass may give another component.
+	 *
+	 * @return array{FormShape|null, list<string>, list<string>}
+	 */
+	private function computeControl(string $ownerClass, string $name): array
+	{
+		if (!$this->reflectionProvider->hasClass($ownerClass)) {
+			return [null, [], [$ownerClass]]; // @codeCoverageIgnore asked of the class of a reflection found
+		}
+
+		$class = $this->reflectionProvider->getClass($ownerClass);
+		$files = self::ancestry($class);
+		if (!$class->is(IContainer::class) || $class->isAbstract() || !ComponentPath::isValidSegment($name)) {
+			return [null, $files, []];
+		}
+
+		$this->recordSubclasses($class);
+		$changing = $this->subclasses->changingSubclassesOf(
+			$class,
+			['createcomponent' . strtolower($name), 'createcomponent', '__construct'],
+		);
+		if ($changing !== null && $changing !== [[], false]) {
+			return [null, $files, []];
+		}
+
+		[$shape, $read, $absent] = $this->computeTraced($class, [$name], $files, false, BaseControl::class);
+		$given = $shape === null ? null : $shape->getClassName();
+
+		return [$given !== null && $this->isA($given, BaseControl::class) ? $shape : null, $read, $absent];
+	}
+
+	/**
 	 * A class's answer joined with those of its concrete scanned subclasses declaring one of the methods: as they are in
 	 * a closed project, strictly (taking away, adding nothing) in an open one; a vendor class's subclasses are not joined.
 	 *
@@ -3573,9 +3615,16 @@ final class TracedFormShapes implements FormShapes
 	/**
 	 * @param list<string> $segments
 	 * @param list<string> $files
+	 * @param class-string $kind of a component that is no form answered by its class
 	 * @return array{FormShape|null, list<string>, list<string>}
 	 */
-	private function computeTraced(ClassReflection $class, array $segments, array $files, bool $exact = false): array
+	private function computeTraced(
+		ClassReflection $class,
+		array $segments,
+		array $files,
+		bool $exact = false,
+		string $kind = IContainer::class
+	): array
 	{
 		$trace = $this->trace($class, $segments, null, $exact);
 		if ($trace === null) {
@@ -3631,10 +3680,11 @@ final class TracedFormShapes implements FormShapes
 		if ($forms === []) {
 			$holder = $segments === [] || !self::certainlyHeld($tree, $parents, $segments[count($segments) - 1])
 				? null
-				: $this->componentClassOf($ids) ?? $this->declaredComponentClass(
+				: $this->componentClassOf($ids, $kind) ?? $this->declaredComponentClass(
 					$parentClass,
 					$segments[count($segments) - 1],
 					$ids,
+					$kind,
 				);
 			if ($holder !== null) {
 				return [FormShape::empty($holder)->withUnknownReason(UnknownReason::UNFOLLOWED_CALL), $read, []];
@@ -3699,8 +3749,9 @@ final class TracedFormShapes implements FormShapes
 	 * interface factory): what is below them is that class's answer.
 	 *
 	 * @param array<string, true> $ids
+	 * @param class-string $kind
 	 */
-	private function componentClassOf(array $ids): ?string
+	private function componentClassOf(array $ids, string $kind = IContainer::class): ?string
 	{
 		$class = null;
 		foreach ($ids as $id => $_) {
@@ -3708,7 +3759,7 @@ final class TracedFormShapes implements FormShapes
 			if (
 				$one === null
 				|| ($class !== null && $class !== $one)
-				|| !$this->isA($one, IContainer::class)
+				|| !$this->isA($one, $kind)
 				|| $this->isA($one, Container::class)
 			) {
 				return null;
@@ -3721,12 +3772,18 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * A component of unknown origin (a property never assigned in code the trace reads) is of the one component holder
-	 * class that is no form its factory declares.
+	 * A component of unknown origin (a property never assigned in code the trace reads) is of the one component class
+	 * that is no form its factory declares.
 	 *
 	 * @param array<string, true> $ids
+	 * @param class-string $kind
 	 */
-	private function declaredComponentClass(?string $holderClass, string $segment, array $ids): ?string
+	private function declaredComponentClass(
+		?string $holderClass,
+		string $segment,
+		array $ids,
+		string $kind = IContainer::class
+	): ?string
 	{
 		foreach ($ids as $id => $_) {
 			if (ValueId::isAllocation($id)) {
@@ -3749,7 +3806,7 @@ final class TracedFormShapes implements FormShapes
 			)->getVariants()[0]->getReturnType(),
 		)->getObjectClassReflections();
 
-		return count($classes) === 1 && $classes[0]->is(IContainer::class) && !$classes[0]->is(Container::class)
+		return count($classes) === 1 && $classes[0]->is($kind) && !$classes[0]->is(Container::class)
 			? $classes[0]->getName()
 			: null;
 	}

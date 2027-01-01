@@ -118,6 +118,8 @@ by an interface or a trait), or of a name the class does not declare, is answere
 The trace's answer for `$this['control']` of a component that is no form is the class the creating code creates (a
 `new`, an interface factory's declared `create()`, else the factory's one declared component-holder class), open for
 `UNFOLLOWED_CALL` (the trace does not enumerate a control's children); a read below it is that class's answer.
+A form control holds nothing, so it is no answer there; `FormShapes::controlOf()` gives its class to a `{form x}`
+naming it.
 
 ## Which machinery answers
 

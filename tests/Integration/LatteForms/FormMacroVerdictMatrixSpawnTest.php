@@ -54,6 +54,8 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 
 	private const CONTROL_AS_CONTAINER = 'controlAsContainer';
 
+	private const NO_FORM = 'noForm';
+
 	private const POSSIBLY = 'possibly ';
 
 	private const KINDS = [
@@ -85,6 +87,19 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 			['is', 'may be'],
 			'It is a control on %s.',
 		],
+		self::NO_FORM => [
+			LatteFormsRule::UNKNOWN_FORM_IDENTIFIER,
+			LatteFormsRule::POSSIBLY_UNKNOWN_FORM_IDENTIFIER,
+			"Component '%s' %s a form (%s).",
+			['is not', 'may not be'],
+			'It is a form on %s.',
+		],
+	];
+
+	private const OPENINGS = [
+		[1, self::NO_FORM, 'form'],
+		[10, self::NO_FORM, 'form'],
+		[14, self::NO_FORM, 'form'],
 	];
 
 	/** The names of the macros, per line, that the form of the matrix lacks. */
@@ -125,7 +140,7 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 		'AbstractOwn' => 'AbstractOwn0, AbstractOwnBase',
 		'AbstractForms' => 'AbstractForms0, AbstractForms1, AbstractFormsBase',
 		'AbstractComponent' => 'AbstractComponent0, AbstractComponent1, AbstractComponentBase',
-		'AbstractMixed' => 'AbstractMixed0, AbstractMixed1, AbstractMixedBase',
+		'AbstractMixed' => 'AbstractMixed0, AbstractMixedBase',
 		'Empty' => 'EmptyControl',
 		'AbstractEmpty' => 'AbstractEmpty0, AbstractEmpty1, AbstractEmptyBase',
 		'AbstractInterface' => 'AbstractInterface0, AbstractInterfaceBase',
@@ -180,13 +195,22 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 
 		$unresolved = [
 			'AbstractComponent' => [['0', '1'], 'The form of AbstractComponentBase is not resolved.'],
-			'AbstractMixed' => [['0'], 'The forms of AbstractMixed1, AbstractMixedBase are not resolved.'],
+			'AbstractMixed' => [['0'], 'The form of AbstractMixedBase is not resolved.'],
+		];
+		$noForm = 'It is not a form on AbstractMixed1. It is a form on AbstractMixed0';
+		$openings = [
+			'AbstractComponent' => [],
+			'AbstractMixed' => self::possibly(
+				self::OPENINGS,
+				"$noForm. What it is on AbstractMixedBase is not known.",
+			),
 		];
 		foreach ($unresolved as $family => [$subclasses, $why]) {
 			$forms = self::formsOf($family, $subclasses);
 			$open[$family] = [
 				...self::possibly(self::MISSING, "It is missing on $forms. $why"),
 				...self::possibly(self::MISMATCHED, $why, $forms),
+				...$openings[$family],
 			];
 		}
 
@@ -207,26 +231,26 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 				'the forms of AbstractEmpty1, AbstractEmptyBase',
 			),
 		];
-		$mixed = 'The form of AbstractMixed1 is not resolved.';
 		$closedAbstract['AbstractMixed'] = [
 			...self::possibly(
 				self::MISSING,
-				"It is missing on the form of AbstractMixed0. The form of AbstractMixedBase opened by: unfollowed_call. $mixed",
+				'It is missing on the form of AbstractMixed0. The form of AbstractMixedBase opened by: unfollowed_call.',
 			),
-			...self::possibly(self::MISMATCHED, $mixed, 'the forms of AbstractMixed0, AbstractMixedBase'),
+			...self::MISMATCHED,
+			...self::possibly(self::OPENINGS, "$noForm, AbstractMixedBase."),
 		];
 
 		$checks = ['{ifset $form[\'name\']}', '{ifset $form[\'box\']}', 'n:ifset="$form[\'name\']"'];
 		foreach (self::HELD as $index => $held) {
 			foreach (
 				[
-					'AbstractEmpty' => ['the form of AbstractEmpty1', 'It is missing on the form of AbstractEmpty0.'],
-					'AbstractMixed' => ['the form of AbstractMixed0', $mixed],
+					'AbstractEmpty' => ['the form of AbstractEmpty1', ' It is missing on the form of AbstractEmpty0.'],
+					'AbstractMixed' => ['the form of AbstractMixed0', ''],
 				] as $template => [$holder, $other]
 			) {
 				$closedAbstract[$template][] = self::possibly(
 					[$held],
-					"It exists on the form of {$template}Base on some paths only. $other Check it with $checks[$index] first.",
+					"It exists on the form of {$template}Base on some paths only.$other Check it with $checks[$index] first.",
 					$holder,
 				)[0];
 			}
@@ -338,6 +362,9 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 		);
 		$renderers = self::RENDERERS[$template] ?? null;
 		self::assertNotNull($renderers);
+		if ($kind === self::POSSIBLY . self::NO_FORM) {
+			$renderers = 'AbstractMixed0, AbstractMixed1, AbstractMixedBase';
+		}
 
 		return sprintf('%s.latte:%d %s ', $template, $line, $possibly ? $possiblyIdentifier : $certainIdentifier)
 			. sprintf($message, $path, $claims[(int) $possibly], $renderers)

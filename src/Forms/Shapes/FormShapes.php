@@ -23,6 +23,11 @@ interface FormShapes
 	public function exactShapeOf(string $ownerClass, string $name): ShapeAnswer;
 
 	/**
+	 * The form control an object of the class holds under the name, as an empty shape of its class.
+	 */
+	public function controlOf(string $ownerClass, string $name): ShapeAnswer;
+
+	/**
 	 * The form a handler method of the class is given at a parameter.
 	 */
 	public function handlerParam(string $class, string $method, int $index): ShapeAnswer;
