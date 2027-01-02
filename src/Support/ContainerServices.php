@@ -4,7 +4,6 @@ namespace OriPhpstan\Nette\Support;
 
 use LogicException;
 use Nette\DI\Container;
-use OriPhpstan\Trace\Support\RuntimeClasses;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
@@ -79,7 +78,7 @@ final class ContainerServices
 
 			if ($returned->getName() === $type) {
 				$exact[] = $name;
-			} elseif (RuntimeClasses::isA($returned->getName(), $type)) {
+			} elseif (ReflectedClasses::isA($returned->getName(), $type)) {
 				$others[] = $name;
 			}
 		}

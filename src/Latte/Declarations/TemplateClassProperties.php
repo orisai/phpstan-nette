@@ -3,8 +3,8 @@
 namespace OriPhpstan\Nette\Latte\Declarations;
 
 use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
+use OriPhpstan\Nette\Support\ReflectedClasses;
 use OriPhpstan\Trace\Support\FileReplacement;
-use OriPhpstan\Trace\Support\RuntimeClasses;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr;
@@ -22,7 +22,6 @@ use PHPStan\DependencyInjection\Container;
 use PHPStan\Node\Expr\TypeExpr;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Reflection\ReflectionProvider;
-use ReflectionException;
 use ReflectionProperty;
 use Throwable;
 use function array_key_exists;
@@ -70,20 +69,16 @@ final class TemplateClassProperties
 		$this->replacement = $replacement ?? new FileReplacement();
 	}
 
-	public static function runtime(): self
+	public static function withoutContainer(): self
 	{
 		return new self(null);
 	}
 
 	public function isClass(string $class): bool
 	{
-		if ($this->container === null) {
-			return RuntimeClasses::isClass($class);
-		}
+		$reflection = ReflectedClasses::find($class);
 
-		$reflectionProvider = $this->reflectionProvider();
-
-		return $reflectionProvider->hasClass($class) && $reflectionProvider->getClass($class)->isClass();
+		return $reflection !== null && $reflection->isClass();
 	}
 
 	/**
@@ -95,17 +90,13 @@ final class TemplateClassProperties
 			return $this->read[$class];
 		}
 
-		if (!$this->isClass($class)) {
+		$reflection = ReflectedClasses::find($class);
+		if ($reflection === null || !$reflection->isClass()) {
 			return $this->read[$class] = null;
 		}
 
 		if ($this->container === null) {
-			try {
-				/** @var class-string $class */
-				return $this->read[$class] = PropertyTypeResolver::resolveAllPublic($class);
-			} catch (ReflectionException $e) { // @codeCoverageIgnoreStart the class was found loaded just above
-				return $this->read[$class] = null;
-			} // @codeCoverageIgnoreEnd
+			return $this->read[$class] = PropertyTypeResolver::resolveAllPublic($reflection->getNativeReflection());
 		}
 
 		$reflection = $this->reflectionProvider()->getClass($class);

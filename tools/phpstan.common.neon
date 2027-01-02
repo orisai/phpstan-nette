@@ -159,7 +159,7 @@ parameters:
 			path: ../src/Latte/Includes/TemplateTypeChecker.php
 		-
 			identifier: cast.useless
-			count: 6
+			count: 4
 			path: ../src/Latte/Postprocess/CallableTargetResolution.php
 		-
 			identifier: cast.useless
@@ -189,10 +189,6 @@ parameters:
 			identifier: cast.useless
 			count: 1
 			path: ../tools/smoke/app-bootstrap.php
-		-
-			identifier: function.alreadyNarrowedType
-			message: '#^Call to function method_exists\(\) with ReflectionProperty and ''getAttributes'' will always evaluate to true\.$#'
-			path: ../src/Latte/Includes/FactoryProvidedVars.php
 
 		# nette/utils 4 and nette/forms 3.2 deprecate constants whose replacements need PHP 8 or a newer release.
 		-
@@ -475,8 +471,7 @@ parameters:
 		-
 			identifier: catch.internalClass
 			paths:
-				- ../src/Latte/Bridge/Discovery/DiscoveryResolver.php
-				- ../src/NetteTracing/ComponentTree/ComponentTreeModel.php
+				- ../src/NetteTracing/ComponentTree/ConstantValues.php
 		# The forms shape store re-asks the class hierarchy values its answers rest on the same way.
 		-
 			identifier: phpstanApi.method

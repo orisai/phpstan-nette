@@ -9,13 +9,12 @@ use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
 use Nette\Forms\Container as FormsContainer;
 use PHPStan\Reflection\ClassReflection;
-use ReflectionClass;
+use PHPStan\Type\ObjectType;
 use ReflectionMethod;
 use function in_array;
 use function realpath;
 use function strncmp;
 use function strtolower;
-use function trait_exists;
 
 /**
  * The calls of nette/component-model, and nette/forms' override of addComponent(), that move a component's parent, each
@@ -91,13 +90,10 @@ final class AttachmentTransitions
 		}
 
 		$file = $method->getFileName();
-		if ($file === false || !trait_exists(ArrayAccess::class)) {
-			return false;
-		}
+		$trait = (new ObjectType(ArrayAccess::class))->getClassReflection();
+		$traitFile = $trait !== null ? $trait->getFileName() : null;
 
-		$trait = (new ReflectionClass(ArrayAccess::class))->getFileName();
-
-		return $trait !== false && realpath($file) === realpath($trait);
+		return $file !== false && $traitFile !== null && realpath($file) === realpath($traitFile);
 	}
 
 	/**

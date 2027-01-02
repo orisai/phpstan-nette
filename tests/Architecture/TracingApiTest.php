@@ -83,7 +83,6 @@ use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
 use OriPhpstan\Trace\Support\ProjectInstalledVersions;
 use OriPhpstan\Trace\Support\QuestionMemo;
 use OriPhpstan\Trace\Support\RerunValueExtension;
-use OriPhpstan\Trace\Support\RuntimeClasses;
 use OriPhpstan\Trace\Support\SentText;
 use OriPhpstan\Trace\Support\SourceTreeDigest;
 use OriPhpstan\Trace\Support\SpawnedJob;
@@ -179,7 +178,6 @@ final class TracingApiTest
 				Selector::classname(ProjectInstalledVersions::class),
 				Selector::classname(QuestionMemo::class),
 				Selector::classname(RerunValueExtension::class),
-				Selector::classname(RuntimeClasses::class),
 				Selector::classname(SentText::class),
 				Selector::classname(SourceTreeDigest::class),
 				Selector::classname(SpawnedJob::class),

@@ -3,6 +3,8 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Declarations;
 
 use OriPhpstan\Nette\Latte\Declarations\PropertyTypeResolver;
+use OriPhpstan\Nette\Support\ReflectedClasses;
+use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Unit\Latte\Declarations\Fixtures\DeclaredSurfaceFixture;
@@ -24,6 +26,11 @@ use function ksort;
 
 final class PropertyTypeResolverTest extends BaseTestCase
 {
+
+	public static function setUpBeforeClass(): void
+	{
+		PHPStanTestCase::getContainer();
+	}
 
 	/**
 	 * A property typed by a template parameter nothing binds resolves to the parameter's bound, never to a class named
@@ -49,7 +56,7 @@ final class PropertyTypeResolverTest extends BaseTestCase
 				'controls' => "list<$leaf>",
 				'item' => 'string|null',
 			],
-			PropertyTypeResolver::resolveAllPublic(BoundTemplateLeaf::class),
+			PropertyTypeResolver::resolveAllPublic(self::reflection(BoundTemplateLeaf::class)),
 		);
 	}
 
@@ -63,7 +70,7 @@ final class PropertyTypeResolverTest extends BaseTestCase
 				'controls' => "list<$bound>",
 				'item' => 'mixed|null',
 			],
-			PropertyTypeResolver::resolveAllPublic(UnboundTemplateLeaf::class),
+			PropertyTypeResolver::resolveAllPublic(self::reflection(UnboundTemplateLeaf::class)),
 		);
 	}
 
@@ -77,11 +84,11 @@ final class PropertyTypeResolverTest extends BaseTestCase
 
 		self::assertSame(
 			$own + ['bound' => '\\ArrayObject', 'either' => '\\ArrayObject|\\stdClass'],
-			PropertyTypeResolver::resolveAllPublic(PrefixedBase::class),
+			PropertyTypeResolver::resolveAllPublic(self::reflection(PrefixedBase::class)),
 		);
 		self::assertSame(
 			$own + ['bound' => '\\ArrayIterator', 'either' => '\\ArrayIterator|\\stdClass'],
-			PropertyTypeResolver::resolveAllPublic(PrefixedLeaf::class),
+			PropertyTypeResolver::resolveAllPublic(self::reflection(PrefixedLeaf::class)),
 		);
 	}
 
@@ -107,12 +114,12 @@ final class PropertyTypeResolverTest extends BaseTestCase
 	{
 		self::assertSame(
 			[
+				'inheritedNoDefault' => 'bool',
 				'typedNoDefault' => 'int',
 				'defaulted' => 'string',
 				'docblockTyped' => 'string',
-				'inheritedNoDefault' => 'bool',
 			],
-			PropertyTypeResolver::resolveAllPublic(DeclaredSurfaceFixture::class),
+			PropertyTypeResolver::resolveAllPublic(self::reflection(DeclaredSurfaceFixture::class)),
 		);
 	}
 
@@ -146,11 +153,22 @@ final class PropertyTypeResolverTest extends BaseTestCase
 			'inherited' => "list<$imported>",
 			'inheritedSibling' => '\\' . BaseOnly::class . '|null',
 		];
-		$actual = PropertyTypeResolver::resolveAllPublic(NameScopeTemplate::class);
+		$actual = PropertyTypeResolver::resolveAllPublic(self::reflection(NameScopeTemplate::class));
 		ksort($expected);
 		ksort($actual);
 
 		self::assertSame($expected, $actual);
+	}
+
+	/**
+	 * @return ReflectionClass<covariant object>
+	 */
+	private static function reflection(string $class): ReflectionClass
+	{
+		$reflection = ReflectedClasses::find($class);
+		self::assertNotNull($reflection);
+
+		return $reflection->getNativeReflection();
 	}
 
 }

@@ -14,6 +14,7 @@ use OriPhpstan\Nette\Support\NamedPath;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Nette\Support\Presenter\PresenterNames;
 use OriPhpstan\Nette\Support\Presenter\PresenterNamesFactory;
+use OriPhpstan\Nette\Support\PropertyDefaults;
 use OriPhpstan\Trace\Support\FileReplacement;
 use PhpParser\Node;
 use PhpParser\Node\Expr\Assign;
@@ -24,17 +25,17 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\NodeFinder;
-use PHPStan\BetterReflection\NodeCompiler\Exception\UnableToCompileNode;
-use PHPStan\BetterReflection\Reflector\Exception\IdentifierNotFound;
 use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Type\MixedType;
 use ReflectionClass;
 use Throwable;
 use function array_diff_key;
 use function array_map;
 use function array_merge;
 use function array_values;
+use function count;
 use function implode;
 use function in_array;
 use function is_array;
@@ -78,6 +79,8 @@ final class DiscoveryResolver
 
 	private ?Parser $parser;
 
+	private ?PropertyDefaults $propertyDefaults;
+
 	/** @var array<string, string|array<string, string>> */
 	private array $formulas;
 
@@ -101,10 +104,12 @@ final class DiscoveryResolver
 		?ContainerLoader $containerLoader = null,
 		?Parser $parser = null,
 		?FileReplacement $replacement = null,
-		?PresenterNamesFactory $namesFactory = null
+		?PresenterNamesFactory $namesFactory = null,
+		?PropertyDefaults $propertyDefaults = null
 	)
 	{
 		$this->namesFactory = $namesFactory;
+		$this->propertyDefaults = $propertyDefaults;
 		$this->replacement = $replacement ?? new FileReplacement();
 		$this->parser = $parser;
 		$this->containerLoaderFile = $containerLoaderFile;
@@ -891,7 +896,6 @@ final class DiscoveryResolver
 				return $none;
 			}
 
-			// Never key presence in getDefaultProperties(): BetterReflection maps a typed property with no default to null.
 			$property = $native->getProperty($nameProperty);
 			if (!$property->hasDefaultValue()) {
 				$opaques[] = [
@@ -903,13 +907,9 @@ final class DiscoveryResolver
 				return $none;
 			}
 
-			try {
-				$name = $property->getDefaultValue();
-			} catch (IdentifierNotFound | UnableToCompileNode $e) {
-				$name = false; // The default names a class or a constant that does not exist.
-			}
-
-			if ($name !== null && !is_string($name)) {
+			$default = $this->propertyDefaults !== null ? $this->propertyDefaults->typeOf($property) : new MixedType();
+			$strings = $default->getConstantStrings();
+			if (!$default->isNull()->yes() && count($strings) !== 1) {
 				$opaques[] = [
 					'reason' => "name property $nameProperty on " . $entryClass->getName()
 						. ' has a default that is neither a string nor null',
@@ -919,6 +919,7 @@ final class DiscoveryResolver
 				return $none;
 			}
 
+			$name = $strings !== [] ? $strings[0]->getValue() : null;
 			if ($assigned === FormulaVocabulary::DIRNAME_PROPERTY_LCFIRST) {
 				return [
 					'path' => FormulaVocabulary::conventionPropertyCandidate($classFile, $name),

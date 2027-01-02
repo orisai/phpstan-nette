@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Component\Model\NamedMethods;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use PHPStan\BetterReflection\Reflection\Adapter\ReflectionClass as ClassAdapter;
 use PHPStan\BetterReflection\Reflection\Adapter\ReflectionEnum as EnumAdapter;
+use PHPStan\Type\ObjectType;
 use ReflectionClass;
 use ReflectionMethod;
 use function lcfirst;
@@ -20,7 +21,6 @@ use function strpos;
 use function strrpos;
 use function strtolower;
 use function substr;
-use function trait_exists;
 
 /**
  * The component model's operations on a container's children as nette/component-model runs them: a lazy read holds the
@@ -205,13 +205,10 @@ final class ComponentTree
 	private static function isArrayAccess(ReflectionMethod $method): bool
 	{
 		$file = $method->getFileName();
-		if ($file === false || !trait_exists(ArrayAccess::class)) {
-			return false;
-		}
+		$trait = (new ObjectType(ArrayAccess::class))->getClassReflection();
+		$traitFile = $trait !== null ? $trait->getFileName() : null;
 
-		$trait = (new ReflectionClass(ArrayAccess::class))->getFileName();
-
-		return $trait !== false && realpath($file) === realpath($trait);
+		return $file !== false && $traitFile !== null && realpath($file) === realpath($traitFile);
 	}
 
 }

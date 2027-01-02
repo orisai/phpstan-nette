@@ -1,0 +1,10 @@
+includes:
+	- ../../extension.neon
+
+parameters:
+	level: 5
+	fileExtensions: [php, latte]
+	orisai:
+		nette:
+			latte:
+				enabled: true
