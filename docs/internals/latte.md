@@ -137,6 +137,11 @@ report only what the template writes.
   `$form`/`$formContainer` of `{form}`, `{formContainer}` and their dynamic spellings and the `$latteInput`,
   `$latteLabel` and `$latteElem` a field is kept in (*value*). Latte forbids `$ʟ_*` in
   templates on every line, so a `$ʟ_*` assignment is a *value* binding by its name.
+- Latte hands a block `get_defined_vars()` of its place. Where the analysed call does not name what the block reads (a
+  variable assigned on some ways only, a block of an `{embed}`, a name known at runtime), `Helpers::handed()` reads it
+  before the call, as a variable marked with `BlockDispatchEliminator::HANDED`, on which no rule reports. A block is
+  given only what it may read before it assigns it (`ImplicitBindingPruner::readOnEntry()`): another one would be
+  declared, or kept as read, for nothing.
 - A counter is dropped unless the function reads `$iterations`; any other binding is dropped when no read is reachable
   from it — a backward liveness walk over the statement containers that unions both branches of every condition,
   iterates loops to a fixpoint, sends `break`/`continue` to their loop's exit and head, and keeps a `try` body's writes

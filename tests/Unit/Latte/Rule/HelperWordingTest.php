@@ -83,6 +83,7 @@ final class HelperWordingTest extends BaseTestCase
 			'untypedFilter',
 			'untypedFunction',
 			'analyzed',
+			'handed',
 			'edgeScope', // called by the compiled code with values of its own
 			'blockArgument',
 			'startCache',

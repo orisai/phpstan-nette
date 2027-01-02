@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Postprocess\Eliminator;
 
 use OriPhpstan\Nette\Latte\Compile\BlockMethodName;
+use OriPhpstan\Nette\Latte\Postprocess\BlockEntryScopes;
 use OriPhpstan\Nette\Latte\Postprocess\GlobalPropertyFetchMatcher;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use PhpParser\Node;
@@ -30,9 +31,14 @@ use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\TryCatch;
+use function array_diff;
+use function array_intersect;
 use function array_key_exists;
+use function array_keys;
 use function array_pop;
 use function array_slice;
+use function array_unique;
+use function assert;
 use function count;
 use function in_array;
 use function is_int;
@@ -79,12 +85,24 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 	 */
 	public const HEAD_VARIABLE = 'oriBlockHeadVariable';
 
+	/**
+	 * The variables the template itself assigns before the place of the block and the block reads, which
+	 * DeclarationInjector sets on the block method.
+	 */
+	public const ENTRY_VARIABLES = 'oriBlockEntryVariables';
+
+	/** Marks a read of a variable a block is handed, whether it is defined there or not. */
+	public const HANDED = 'latte.handed';
+
 	private const HELPERS_CLASS = Helpers::class;
 
 	private const BLOCK_ARGS = 'ʟ_blockArgs';
 
 	/** @var array<string, ClassMethod> */
 	private array $methodsByName = [];
+
+	/** @var array<int|string, list<string>> the methods of the blocks of an {embed}, by its layer */
+	private array $embedLayers = [];
 
 	/** @var array<ClassMethod> */
 	private array $methodStack = [];
@@ -124,6 +142,7 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 				continue;
 			}
 
+			$this->embedLayers = BlockEntryScopes::embedLayers($node);
 			foreach ($node->stmts as $stmt) {
 				if ($stmt instanceof ClassMethod) {
 					$this->methodsByName[$stmt->name->toString()] = $stmt;
@@ -159,9 +178,18 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 				return $unpacking;
 			}
 
-			$replacement = $this->rebuildDirectCall($node->expr) ?? $this->dropGetDefinedVarsArg($node->expr);
+			$direct = $this->rebuildDirectCall($node->expr);
+			$block = $node->expr->args[0] ?? null;
+			$read = $this->readOfHanded(
+				$block instanceof Arg && $block->value instanceof String_
+					? [BlockMethodName::of($block->value->value)]
+					: array_keys($this->methodsByName),
+				$node,
+				$direct !== null,
+			);
+			$replacement = $direct ?? $this->dropGetDefinedVarsArg($node->expr);
 			if ($replacement !== null) {
-				return new Expression($replacement);
+				return [...$read, new Expression($replacement)];
 			}
 		}
 
@@ -295,7 +323,60 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 			return null;
 		}
 
-		return [$cursor + 1 - $i, $this->normalizeStmts($this->rebuildEmbedBody($body))];
+		$enter = $stmts[$i] ?? null;
+		assert($enter instanceof Expression && $enter->expr instanceof MethodCall);
+		$layer = $enter->expr->args[0] ?? null;
+		$methods = $layer instanceof Arg && $layer->value instanceof Int_
+			? $this->embedLayers[$layer->value->value] ?? []
+			: [];
+
+		return [
+			$cursor + 1 - $i,
+			[...$this->readOfHanded($methods, $enter), ...$this->normalizeStmts($this->rebuildEmbedBody($body))],
+		];
+	}
+
+	/**
+	 * Reads the variables the method assigns for the blocks rendered here, which get them by get_defined_vars().
+	 *
+	 * @param list<string> $methods
+	 * @param bool $areCalled whether the methods are called with their parameters
+	 * @return list<Stmt>
+	 */
+	private function readOfHanded(array $methods, Stmt $at, bool $areCalled = false): array
+	{
+		$names = [];
+		foreach ($methods as $name) {
+			$method = $this->methodsByName[$name] ?? null;
+			/** @var list<string> $variables */
+			$variables = $method === null ? [] : $method->getAttribute(self::ENTRY_VARIABLES) ?? [];
+			$names = [...$names, ...array_diff(
+				$variables,
+				$areCalled && $method !== null ? self::parameterNames($method) : [],
+			)];
+		}
+
+		$caller = $this->methodStack[count($this->methodStack) - 1] ?? null;
+		$args = [];
+		foreach ($names === [] || $caller === null ? [] : array_unique(
+			array_intersect($names, BlockEntryScopes::namesIn($caller->stmts ?? [])),
+		) as $name) {
+			$args[] = new Arg(new Variable($name, [self::HANDED => true] + $at->getAttributes()));
+		}
+
+		return $args === []
+			? []
+			: [
+				new Expression(
+					new StaticCall(
+						new FullyQualified(self::HELPERS_CLASS),
+						new Identifier('handed'),
+						$args,
+						$at->getAttributes(),
+					),
+					$at->getAttributes(),
+				),
+			];
 	}
 
 	private function matchEnterBlockLayer(?Stmt $stmt): bool
@@ -427,6 +508,21 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 		);
 
 		return $result;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private static function parameterNames(ClassMethod $method): array
+	{
+		$names = [];
+		foreach ($method->params as $param) {
+			if ($param->var instanceof Variable && is_string($param->var->name)) {
+				$names[] = $param->var->name;
+			}
+		}
+
+		return $names;
 	}
 
 	private function isEmptyArrayLiteral(Expr $expr): bool
@@ -594,12 +690,7 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 			return null; // @codeCoverageIgnore Latte calls renderBlock() only inside a method of the template class
 		}
 
-		$callerParamNames = [];
-		foreach ($callerMethod->params as $callerParam) {
-			if ($callerParam->var instanceof Variable && is_string($callerParam->var->name)) {
-				$callerParamNames[] = $callerParam->var->name;
-			}
-		}
+		$callerParamNames = self::parameterNames($callerMethod);
 
 		$varsArg = $node->args[1] ?? null;
 		$extraValues = $varsArg instanceof Arg ? $this->extractExtraValues($varsArg->value) : null;
@@ -671,12 +762,7 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 			return null;
 		}
 
-		$callerParamNames = [];
-		foreach ($callerMethod->params as $callerParam) {
-			if ($callerParam->var instanceof Variable && is_string($callerParam->var->name)) {
-				$callerParamNames[] = $callerParam->var->name;
-			}
-		}
+		$callerParamNames = self::parameterNames($callerMethod);
 
 		$at = $node->getAttributes();
 		$newArgs = [];

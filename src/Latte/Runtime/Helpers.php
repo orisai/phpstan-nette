@@ -354,6 +354,15 @@ final class Helpers
 	}
 
 	/**
+	 * The variables a block rendered here is handed.
+	 *
+	 * @param mixed ...$variables
+	 */
+	public static function handed(...$variables): void
+	{
+	}
+
+	/**
 	 * What Latte binds a block parameter to: `$ʟ_args[position] ?? $ʟ_args['name']`.
 	 *
 	 * @param array<mixed> $args

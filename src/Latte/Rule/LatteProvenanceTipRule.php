@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Rule;
 
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
+use OriPhpstan\Nette\Latte\Postprocess\Eliminator\BlockDispatchEliminator;
 use OriPhpstan\Nette\Latte\Postprocess\FilterRewriter;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Trace\Support\SentText;
@@ -89,6 +90,10 @@ final class LatteProvenanceTipRule implements Rule
 			}
 
 			return $errors;
+		}
+
+		if ($node->getAttribute(BlockDispatchEliminator::HANDED) === true) {
+			return [];
 		}
 
 		$tip = self::tipOf($node, $scope, $this->templateEdgeIndex);

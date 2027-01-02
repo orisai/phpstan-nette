@@ -7,10 +7,14 @@ use OriPhpstan\Nette\Latte\Postprocess\Eliminator\IteratorEliminator;
 use OriPhpstan\Nette\Latte\Postprocess\ImplicitBindingPruner;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\NodeFinder;
 use PhpParser\PrettyPrinter\Standard;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\EliminatorRun;
+use function array_keys;
+use function sort;
 
 final class ImplicitBindingPrunerTest extends BaseTestCase
 {
@@ -379,6 +383,50 @@ PHP),
             $iterations++;
         }
 PHP), (new Standard())->prettyPrintFile((new ImplicitBindingPruner())->prune($stmts)));
+	}
+
+	public function testReadOnEntryIsWhatIsReadBeforeItIsAssigned(): void
+	{
+		$body = EliminatorRun::template(<<<'PHP'
+		$assigned = 1;
+		echo $assigned;
+		echo $early;
+		$early = 1;
+		foreach ($items as $key => $item) {
+			echo $key, $item, $carried;
+			$carried = 1;
+		}
+		foreach ($items as $after) {
+			echo 'x';
+		}
+		echo $after;
+		foreach ($pairs as [$left, $right]) {
+			echo $left;
+		}
+PHP);
+		$read = array_keys(ImplicitBindingPruner::readOnEntry(self::body($body), []));
+		sort($read);
+		self::assertSame(['after', 'carried', 'early', 'items', 'left', 'pairs', 'right'], $read);
+
+		$handing = EliminatorRun::template(<<<'PHP'
+		$this->renderBlock('b', get_defined_vars(), 'html');
+		$later = 1;
+PHP);
+		self::assertArrayHasKey(
+			'later',
+			ImplicitBindingPruner::readOnEntry(self::body($handing), ['later' => true]),
+		);
+	}
+
+	/**
+	 * @return array<Stmt>
+	 */
+	private static function body(string $template): array
+	{
+		$method = (new NodeFinder())->findFirstInstanceOf(EliminatorRun::eliminate($template), ClassMethod::class);
+		self::assertInstanceOf(ClassMethod::class, $method);
+
+		return $method->stmts ?? [];
 	}
 
 	private static function pruneLatte2(string $body): string

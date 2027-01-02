@@ -287,6 +287,14 @@ final class DeclarationInjector
 				$this->blockPathVariables['maybe'] += $headOnly;
 			}
 
+			$assigned = array_diff_key(
+				$entries[$methodName]['certain'] + $entries[$methodName]['maybe'],
+				$this->tagTemporaries + ['iterations' => true],
+			);
+			$stmt->setAttribute(
+				BlockDispatchEliminator::ENTRY_VARIABLES,
+				array_keys(array_intersect_key($assigned, $needed[$methodName] ?? $assigned)),
+			);
 			$blockParams = $this->withEntryVariables(
 				$blockParams,
 				$entries[$methodName],
@@ -788,7 +796,10 @@ final class DeclarationInjector
 		$rendered = [];
 		foreach ($class->getMethods() as $method) {
 			$name = $method->name->toString();
-			$needed[$name] = self::readVariables($method);
+			$read = self::readVariables($method);
+			$needed[$name] = $read === null
+				? null
+				: array_intersect_key($read, ImplicitBindingPruner::readOnEntry($method->stmts ?? [], $read));
 			$rendered[$name] = BlockEntryScopes::renderedIn($method->stmts ?? []);
 		}
 

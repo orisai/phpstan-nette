@@ -42,6 +42,7 @@ use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor;
 use PhpParser\NodeVisitorAbstract;
+use function array_diff_key;
 use function array_pop;
 use function count;
 use function in_array;
@@ -92,6 +93,9 @@ final class ImplicitBindingPruner
 
 	/** @var array<int, true> */
 	private array $statementLevel = [];
+
+	/** @var array<string, true> */
+	private array $handedOn = [];
 
 	/**
 	 * @param array<Stmt> $stmts
@@ -166,6 +170,19 @@ final class ImplicitBindingPruner
 		$pruned = $traverser->traverse($stmts);
 
 		return $pruned;
+	}
+
+	/**
+	 * @param array<Stmt> $body
+	 * @param array<string, true> $handedOn the variables get_defined_vars() reads
+	 * @return array<string, true> the variables the body may read before it assigns them
+	 */
+	public static function readOnEntry(array $body, array $handedOn): array
+	{
+		$pruner = new self();
+		$pruner->handedOn = $handedOn;
+
+		return $pruner->stmts($body, []);
 	}
 
 	/**
@@ -461,13 +478,23 @@ final class ImplicitBindingPruner
 			$header = $loop->cond;
 		}
 
+		$targets = [];
+		if ($loop instanceof Foreach_) {
+			foreach ([1 => $loop->keyVar, 2 => $loop->valueVar] as $position => $target) {
+				if ($target instanceof Variable && is_string($target->name)) {
+					$targets[$target->name] = true;
+					unset($header[$position]);
+				}
+			}
+		}
+
 		$headerNames = [];
 		$ignored = [];
 		$this->readNames($header, $headerNames, $ignored);
 
 		$head = [];
 		do {
-			$next = $out + $headerNames + $head;
+			$next = $out + $headerNames + array_diff_key($head, $targets);
 			$this->loopExits[] = [$out, $next];
 			$body = $this->stmts($loop->stmts, $next);
 			array_pop($this->loopExits);
@@ -476,7 +503,7 @@ final class ImplicitBindingPruner
 			$head = $grown;
 		} while (!$stable);
 
-		return $this->reads($header, $head + $out);
+		return $this->reads($header, array_diff_key($head, $targets) + $out);
 	}
 
 	/**
@@ -606,6 +633,14 @@ final class ImplicitBindingPruner
 				foreach ($this->manifest($node) as $name) {
 					$names[$name] = true;
 				}
+			}
+
+			if (
+				$node instanceof FuncCall
+				&& $node->name instanceof Name
+				&& strtolower($node->name->toString()) === 'get_defined_vars'
+			) {
+				$names += $this->handedOn;
 			}
 
 			if (($node instanceof Assign || $node instanceof AssignRef) && $node->var instanceof Variable) {

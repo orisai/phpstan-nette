@@ -36,12 +36,15 @@ use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\Node\Stmt\Unset_;
 use PhpParser\Node\Stmt\While_;
 use PhpParser\NodeFinder;
+use function array_diff;
 use function array_diff_key;
 use function array_fill_keys;
 use function array_intersect_key;
 use function array_key_first;
 use function array_keys;
+use function array_merge;
 use function array_pop;
+use function array_values;
 use function in_array;
 use function is_array;
 use function is_string;
@@ -124,8 +127,10 @@ final class BlockEntryScopes
 			$scopes->statements($main, self::none());
 		}
 
-		// A layout renders the blocks main() would, with the variables of the head only.
-		foreach ([...($isMainRun === true ? [] : self::renderedIn($main)), ...$elsewhere] as $method) {
+		// A layout renders the blocks main() would, with the variables of the head only; never one of an {embed}.
+		$embedded = array_merge([], ...array_values($scopes->layers));
+		$others = [...($isMainRun === true ? [] : self::renderedIn($main)), ...$elsewhere];
+		foreach (array_diff($others, $embedded) as $method) {
 			$scopes->enter($method, self::none());
 		}
 
@@ -692,9 +697,9 @@ final class BlockEntryScopes
 	}
 
 	/**
-	 * @return array<int|string, list<string>>
+	 * @return array<int|string, list<string>> the methods of the blocks of an {embed}, by its layer
 	 */
-	private static function embedLayers(Class_ $class): array
+	public static function embedLayers(Class_ $class): array
 	{
 		$layers = [];
 		foreach ($class->getConstants() as $constants) {
