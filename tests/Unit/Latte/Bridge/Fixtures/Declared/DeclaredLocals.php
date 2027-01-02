@@ -49,6 +49,13 @@ final class DeclaredLocals
 		self::read($value);
 	}
 
+	public function prefixed(): void
+	{
+		/** @phpstan-var DeclaredLocals $value */
+		$value = self::other();
+		self::read($value);
+	}
+
 	private static function other(): object
 	{
 		return new self();

@@ -901,7 +901,7 @@ component context is likely irrelevant; inside an `IComponent` it may matter. Bo
 5. **An explicit `mixed` is data; a missing type is not** (`ComponentAdds::isData()`). A value, parameter, return or
    property declared `mixed` (native, `@param`, `@return`, `@var`, so also nette's `mixed` getters such as
    `getParameter()`), and a call or property read on it, is no container in either tier; a vendor parameter declared
-   `mixed` takes nothing. The syntax drops a parameter whose native type or every `@param` tag says `mixed` (origin
+   `mixed` takes nothing. The syntax drops a parameter whose native type or the `@param` tag PHPStan takes says `mixed` (origin
    `none`); the types read it from reflection and PHPStan's scope (`MixedType::isExplicitMixed()`,
    `TypedAddSites::UNRELATED`). A template type is not data. Reason: an explicit `mixed` means data (scalars, null,
    recursive arrays, `stdClass`) PHPStan cannot express well; an implicit one is a missing type that may be a

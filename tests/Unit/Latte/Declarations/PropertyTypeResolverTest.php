@@ -11,6 +11,8 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Declarations\Fixtures\NameScope\Imported\I
 use Tests\OriPhpstan\Nette\Unit\Latte\Declarations\Fixtures\NameScope\NameScopeTemplate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Declarations\Fixtures\NameScope\SiblingOption;
 use Tests\OriPhpstan\Nette\Unit\Latte\Declarations\Fixtures\NameScope\Traits\TraitOnly;
+use Tests\OriPhpstan\Nette\Unit\Latte\Declarations\Fixtures\Prefixed\PrefixedBase;
+use Tests\OriPhpstan\Nette\Unit\Latte\Declarations\Fixtures\Prefixed\PrefixedLeaf;
 use Tests\OriPhpstan\Nette\Unit\Latte\Declarations\Fixtures\TemplateBinding\BoundControlBase;
 use Tests\OriPhpstan\Nette\Unit\Latte\Declarations\Fixtures\TemplateBinding\Leaf\BoundTemplateLeaf;
 use Tests\OriPhpstan\Nette\Unit\Latte\Declarations\Fixtures\TemplateBinding\Leaf\LeafControl;
@@ -62,6 +64,24 @@ final class PropertyTypeResolverTest extends BaseTestCase
 				'item' => 'mixed|null',
 			],
 			PropertyTypeResolver::resolveAllPublic(UnboundTemplateLeaf::class),
+		);
+	}
+
+	public function testThePrefixedTagsOverrideThePlainOnes(): void
+	{
+		$own = [
+			'prefixed' => 'list<int>',
+			'overridden' => 'list<int>',
+			'phan' => 'list<bool>',
+		];
+
+		self::assertSame(
+			$own + ['bound' => '\\ArrayObject', 'either' => '\\ArrayObject|\\stdClass'],
+			PropertyTypeResolver::resolveAllPublic(PrefixedBase::class),
+		);
+		self::assertSame(
+			$own + ['bound' => '\\ArrayIterator', 'either' => '\\ArrayIterator|\\stdClass'],
+			PropertyTypeResolver::resolveAllPublic(PrefixedLeaf::class),
 		);
 	}
 

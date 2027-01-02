@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Declarations;
 
+use OriPhpstan\Nette\Support\TypeTags;
 use OriPhpstan\Trace\Support\RuntimeClasses;
 use PhpParser\Error;
 use PhpParser\Node;
@@ -18,6 +19,7 @@ use ReflectionProperty;
 use function array_key_exists;
 use function array_keys;
 use function array_map;
+use function array_search;
 use function array_values;
 use function explode;
 use function file_get_contents;
@@ -34,6 +36,8 @@ use const PREG_SET_ORDER;
  */
 final class ClassNameScope
 {
+
+	private const TEMPLATE_PREFIXES = ['', 'phan-', 'psalm-', 'phpstan-'];
 
 	private const KEYWORDS = [
 		'int',
@@ -194,9 +198,8 @@ final class ClassNameScope
 			return [];
 		}
 
-		preg_match_all('~@(?:phpstan-|psalm-)?(?:extends|template-extends)\s+(.+?)\s*(?:\*/)?$~m', $doc, $m);
 		$extends = [];
-		foreach ($m[1] as $type) {
+		foreach (TypeTags::matches($doc, TypeTags::Extends, '\s+(.+?)\s*(?:\*/)?$', 'm') as [, $type]) {
 			$node = PhpDocTypeQualifier::parse($type);
 			if (!$node instanceof GenericTypeNode) {
 				continue;
@@ -298,22 +301,30 @@ final class ClassNameScope
 		}
 
 		preg_match_all(
-			'~@(?:phpstan-|psalm-)?template(?:-covariant|-contravariant)?\s+(\w+)(?:\s+(?:of|as)\s+([\\\\\w]+)(?=\s|$))?~m',
+			'~@(phan-|psalm-|phpstan-)?template(?:-covariant|-contravariant)?\s+(\w+)(?:\s+(?:of|as)\s+([\\\\\w]+)(?=\s|$))?~m',
 			$doc,
 			$m,
 			PREG_SET_ORDER,
 		);
 		$types = [];
+		$bounds = [];
+		$priorities = [];
 		foreach ($m as $match) {
-			$types[$match[1]] = 'mixed';
+			$name = $match[2];
+			$types[$name] = 'mixed';
+			// As FileTypeMapper::chooseTemplateTagValueNodesByPriority().
+			$priority = (int) array_search($match[1], self::TEMPLATE_PREFIXES, true);
+			if (!isset($priorities[$name]) || $priority > $priorities[$name]) {
+				$priorities[$name] = $priority;
+				$bounds[$name] = $match[3] ?? '';
+			}
 		}
 
 		[$namespace, $uses] = self::fileScopeOf($class);
 		$scope = new self($namespace, $uses, $class->getName(), null, $types);
-		foreach ($m as $match) {
-			$bound = $match[2] ?? '';
+		foreach ($bounds as $name => $bound) {
 			if ($bound !== '' && !in_array(strtolower($bound), self::KEYWORDS, true)) {
-				$types[$match[1]] = $scope->resolveClassName($bound);
+				$types[$name] = $scope->resolveClassName($bound);
 			}
 		}
 

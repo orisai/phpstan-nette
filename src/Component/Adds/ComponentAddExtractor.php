@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Tree\ComponentRemovals;
 use OriPhpstan\Nette\Support\DeclaredNames;
+use OriPhpstan\Nette\Support\TypeTags;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ArrayItem;
@@ -3039,10 +3040,7 @@ final class ComponentAddExtractor
 		$doc = $function->getDocComment();
 
 		return $doc !== null
-			&& preg_match(
-				'~@(?:phpstan-|psalm-)?(?:param' . ($return ? '|return' : '') . ')\b~',
-				$doc->getText(),
-			) === 1;
+			&& TypeTags::areIn($doc->getText(), $return ? [...TypeTags::Param, ...TypeTags::Return] : TypeTags::Param);
 	}
 
 	/**
@@ -3120,17 +3118,19 @@ final class ComponentAddExtractor
 	}
 
 	/**
-	 * Whether a PHPDoc tag of the parameter names anything but the types no object can be (scalars, arrays of them):
+	 * Whether the PHPDoc of the parameter names anything but the types no object can be (scalars, arrays of them):
 	 * `array<IComponent>`, `list<Control>`, a shape, an alias.
 	 */
 	private static function documentsObjects(FunctionLike $function, string $name): bool
 	{
-		foreach (self::documentedTypes($function, $name) as $type) {
-			preg_match_all('~[a-z_\\\\\x80-\xff][\w\\\\\x80-\xff-]*~i', $type, $names);
-			foreach ($names[0] as $typeName) {
-				if (!in_array(strtolower($typeName), self::SCALAR_DOC_TYPES, true)) {
-					return true;
-				}
+		preg_match_all(
+			'~[a-z_\\\\\x80-\xff][\w\\\\\x80-\xff-]*~i',
+			self::documentedType($function, $name) ?? '',
+			$names,
+		);
+		foreach ($names[0] as $typeName) {
+			if (!in_array(strtolower($typeName), self::SCALAR_DOC_TYPES, true)) {
+				return true;
 			}
 		}
 
@@ -3145,41 +3145,36 @@ final class ComponentAddExtractor
 		return $type instanceof Identifier && in_array($type->toLowerString(), ['array', 'iterable'], true);
 	}
 
-	/** Whether every PHPDoc tag naming the parameter says what the items of its array are. */
+	/** Whether the PHPDoc of the parameter says what the items of its array are. */
 	private static function documentsItems(FunctionLike $function, string $name): bool
 	{
-		$types = self::documentedTypes($function, $name);
-		foreach ($types as $type) {
-			if (preg_match('~[<\[{]~', $type) !== 1) {
-				return false;
-			}
-		}
-
-		return $types !== [];
+		return preg_match('~[<\[{]~', self::documentedType($function, $name) ?? '') === 1;
 	}
 
 	/**
-	 * @return list<string>
+	 * The type of the tag PHPStan takes of those naming the parameter.
 	 */
-	private static function documentedTypes(FunctionLike $function, string $name): array
+	private static function documentedType(FunctionLike $function, string $name): ?string
 	{
 		$doc = $function->getDocComment();
-		if ($doc === null || preg_match_all(
-			'~@(?:phpstan-|psalm-)?param\s+(.+?)\s+(?:&\s*)?(?:\.\.\.\s*)?\$' . preg_quote(
-				$name,
-				'~',
-			) . '(?![\w\x80-\xff])~',
-			$doc->getText(),
-			$matches,
-		) === 0) {
-			return [];
+		if ($doc === null) {
+			return null;
 		}
 
-		return $matches[1];
+		$type = null;
+		foreach (TypeTags::matches(
+			$doc->getText(),
+			TypeTags::Param,
+			'\s+(.+?)\s+(?:&\s*)?(?:\.\.\.\s*)?\$' . preg_quote($name, '~') . '(?![\w\x80-\xff])',
+		) as $match) {
+			$type = $match[1];
+		}
+
+		return $type;
 	}
 
 	/**
-	 * Whether the parameter is declared `mixed`, natively or by every PHPDoc tag naming it.
+	 * Whether the parameter is declared `mixed`, natively or by its PHPDoc.
 	 */
 	private static function declaresData(FunctionLike $function, Param $param, string $name): bool
 	{
@@ -3187,25 +3182,11 @@ final class ComponentAddExtractor
 			return $param->type instanceof Identifier && $param->type->toLowerString() === 'mixed';
 		}
 
-		$doc = $function->getDocComment();
-		if ($doc === null || preg_match_all(
-			'~@(?:phpstan-|psalm-)?param\s+(\S+)\s+(?:&\s*)?(?:\.\.\.\s*)?\$' . preg_quote(
-				$name,
-				'~',
-			) . '(?![\w\x80-\xff])~',
-			$doc->getText(),
-			$matches,
-		) === 0) {
-			return false;
-		}
-
-		foreach ($matches[1] as $type) {
-			if (!in_array(strtolower($type), ['mixed', 'mixed|null', 'null|mixed', '?mixed'], true)) {
-				return false;
-			}
-		}
-
-		return true;
+		return in_array(
+			strtolower(self::documentedType($function, $name) ?? ''),
+			['mixed', 'mixed|null', 'null|mixed', '?mixed'],
+			true,
+		);
 	}
 
 	/**

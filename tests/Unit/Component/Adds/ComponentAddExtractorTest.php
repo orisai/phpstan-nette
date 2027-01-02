@@ -10,6 +10,7 @@ use PhpParser\ParserFactory;
 use PHPUnit\Framework\TestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_filter;
+use function array_map;
 use function array_values;
 
 final class ComponentAddExtractorTest extends TestCase
@@ -245,6 +246,36 @@ class A
 }
 PHP),
 		);
+	}
+
+	public function testTheTypeOfAParameterIsThatOfTheTagPhpstanTakes(): void
+	{
+		$receivers = [];
+		foreach ([
+			'mixed data' => "@param object \$c\n * @phpstan-param mixed \$c",
+			'not mixed' => "@phpstan-param object \$c\n * @param mixed \$c",
+			'phan' => '@phan-param mixed $c',
+		] as $case => $tags) {
+			$adds = self::adds("<?php\n/**\n * {$tags}\n */\nfunction m(\$c) {\n\t\$c['x'] = v();\n}\n");
+			$receivers[$case] = array_map(static fn (array $add): string => $add[2][0][0], $adds);
+		}
+
+		self::assertSame(['mixed data' => [], 'not mixed' => ['untyped'], 'phan' => []], $receivers);
+	}
+
+	public function testTheItemsOfAParameterAreThoseOfTheTagPhpstanTakes(): void
+	{
+		$receivers = [];
+		foreach ([
+			'items' => "@param array \$c\n * @phpstan-param list<Grid> \$c",
+			'no items' => "@phpstan-param array \$c\n * @param list<Grid> \$c",
+			'none' => '@return void',
+		] as $case => $tags) {
+			$adds = self::adds("<?php\n/**\n * {$tags}\n */\nfunction m(array \$c) {\n\t\$c[0]['x'] = v();\n}\n");
+			$receivers[$case] = array_map(static fn (array $add): string => $add[2][0][1], $adds);
+		}
+
+		self::assertSame(['items' => ['declared'], 'no items' => ['untyped'], 'none' => ['untyped']], $receivers);
 	}
 
 	/**

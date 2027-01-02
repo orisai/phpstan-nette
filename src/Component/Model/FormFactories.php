@@ -19,6 +19,7 @@ use Nette\Forms\Controls\TextArea;
 use Nette\Forms\Controls\TextInput;
 use Nette\Forms\Controls\UploadControl;
 use Nette\Forms\Form;
+use OriPhpstan\Nette\Support\TypeTags;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
@@ -333,7 +334,12 @@ final class FormFactories
 			return true;
 		}
 
-		return preg_match('~@return\\s+(static|self|\\$this)\\b~', (string) $method->getDocComment()) === 1;
+		$returned = '';
+		foreach (TypeTags::matches((string) $method->getDocComment(), TypeTags::Return, '\s+(\S+)') as $match) {
+			$returned = $match[1];
+		}
+
+		return preg_match('~^(static|self|\$this)\b~', $returned) === 1;
 	}
 
 	/**

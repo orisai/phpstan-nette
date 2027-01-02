@@ -176,6 +176,63 @@ PHP);
 		);
 	}
 
+	public function testThePrefixedTagsOverrideThePlainOnes(): void
+	{
+		$uses = $this->uses(<<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace App;
+
+final class Host
+{
+
+	/**
+	 * @phpstan-var Child
+	 * @var Control
+	 */
+	private $child;
+
+	/**
+	 * @phan-param Child $given
+	 * @param Control $given
+	 */
+	public function fill($given): void
+	{
+		$given->template->given = 1;
+		$this->child->template->held = 1;
+		$this->made()->template->made = 1;
+		/**
+		 * @phpstan-var Child $local
+		 * @var Control $local
+		 */
+		$local = make();
+		$local->template->local = 1;
+	}
+
+	/**
+	 * @phpstan-return Child
+	 * @return Control
+	 */
+	private function made()
+	{
+		return $this->child;
+	}
+
+}
+
+PHP);
+
+		$owners = [];
+		foreach ($uses->templateWrites() as $write) {
+			$owners[implode(', ', $write['names'])] = $write['owners'];
+		}
+
+		self::assertSame(
+			['given' => ['app\\child'], 'held' => ['app\\child'], 'made' => ['app\\child'], 'local' => ['app\\child']],
+			$owners,
+		);
+	}
+
 	public function testAWriteOfANameTheCodeDoesNotSpellIsOfAnyName(): void
 	{
 		$uses = $this->uses(<<<'PHP'

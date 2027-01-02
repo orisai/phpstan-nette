@@ -58,7 +58,7 @@ final class VendorCatalogFreshness
 	/**
 	 * Member tags a redeclaring stub drops, capturing the member name.
 	 */
-	private const MEMBER_TAGS = '~^@(property-read|property-write|property|method)(?![\w-])[^$]*(?:\$(\w+)|\b(\w+)\s*\()~';
+	private const MEMBER_TAGS = '~^@(?:phan-|psalm-|phpstan-)?(property-read|property-write|property|method)(?![\w-])[^$]*(?:\$(\w+)|\b(\w+)\s*\()~';
 
 	/**
 	 * Where the gated files are read from: the project itself, or a test's throwaway copy.

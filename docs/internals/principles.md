@@ -871,6 +871,15 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
 - **Every tag the library reads is a method or class tag, or is listed as none, and has a place**
   (`EveryTagIsCheckedTest`), so a new tag states its compatibility and where it is read.
 
+## Standard PHPDoc tags
+
+A tag PHPStan reads too is read as PHPStan reads it: from its resolved PHPDoc (`FileTypeMapper`, reflection) where there is
+one, else from the doc comment by `Support\TypeTags`, which holds PHPStan's order of the prefixed tags (`@phpstan-var`
+over `@psalm-var` over `@phan-var` over `@var`, whatever their order in the comment). `@template` differs, the first tag
+of the strongest prefix counts (`ClassNameScope`). Not known from the text: PHPStan skips a `@psalm-` tag whose type it cannot
+resolve. What only the framework reads at runtime (`@inject`, `@persistent`, `@filter`, `@function`, the `@property` tags
+behind `SmartObject`'s `__get()`) has no prefixed form there, so none is read.
+
 ## Soundness
 
 - **Every pattern is analysed, used or not.** A construct being unused in an application, or forbidden by another rule,

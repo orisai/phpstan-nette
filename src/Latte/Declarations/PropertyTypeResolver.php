@@ -2,11 +2,11 @@
 
 namespace OriPhpstan\Nette\Latte\Declarations;
 
+use OriPhpstan\Nette\Support\TypeTags;
 use ReflectionClass;
 use ReflectionException;
 use ReflectionNamedType;
 use ReflectionProperty;
-use function preg_match;
 
 final class PropertyTypeResolver
 {
@@ -37,8 +37,20 @@ final class PropertyTypeResolver
 	public static function resolve(ReflectionProperty $property, ?ReflectionClass $leaf = null): string
 	{
 		$doc = $property->getDocComment();
-		if ($doc !== false && preg_match('~@var\s+(.+?)(?:\s+\$\w+.*)?\s*(?:\*/)?\s*$~m', $doc, $m) === 1) {
-			return PhpDocTypeQualifier::qualify($m[1], ClassNameScope::forProperty($property, $leaf));
+		$documented = null;
+		if ($doc !== false) {
+			foreach (TypeTags::grouped(
+				$doc,
+				TypeTags::Var,
+				'\s+(.+?)(?:\s+\$\w+.*)?\s*(?:\*/)?\s*$',
+				'm',
+			) as $matches) {
+				$documented = $matches[0][1] ?? $documented;
+			}
+		}
+
+		if ($documented !== null) {
+			return PhpDocTypeQualifier::qualify($documented, ClassNameScope::forProperty($property, $leaf));
 		}
 
 		$type = $property->getType();

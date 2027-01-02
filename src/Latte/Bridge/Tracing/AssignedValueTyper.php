@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use Closure as PhpClosure;
 use OriPhpstan\Nette\Support\PassedArguments;
+use OriPhpstan\Nette\Support\TypeTags;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Facts\Assumptions;
@@ -93,7 +94,6 @@ use function is_int;
 use function is_string;
 use function ltrim;
 use function spl_object_id;
-use function strpos;
 use function strtolower;
 
 /**
@@ -1112,7 +1112,7 @@ final class AssignedValueTyper
 		) as $stmt) {
 			assert($stmt instanceof Stmt);
 			$doc = $stmt->getDocComment();
-			if ($doc === null || strpos($doc->getText(), '@var') === false) {
+			if ($doc === null || !TypeTags::areIn($doc->getText(), TypeTags::Var)) {
 				continue;
 			}
 

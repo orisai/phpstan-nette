@@ -53,17 +53,19 @@ final class VendorCatalogFreshnessTest extends BaseTestCase
 	 */
 	public function testAPropertyTagVendorAddsToARedeclaredClassIsReported(): void
 	{
-		$root = $this->rootWithMutated(
-			self::VENDOR_CHOICE_CONTROL,
-			self::VENDOR_CHOICE_CONTROL_DESCRIPTION,
-			self::VENDOR_CHOICE_CONTROL_DESCRIPTION . "\n *\n * @property-read string \$prompt",
-		);
+		foreach (['', 'phpstan-'] as $prefix) {
+			$root = $this->rootWithMutated(
+				self::VENDOR_CHOICE_CONTROL,
+				self::VENDOR_CHOICE_CONTROL_DESCRIPTION,
+				self::VENDOR_CHOICE_CONTROL_DESCRIPTION . "\n *\n * @{$prefix}property-read string \$prompt",
+			);
 
-		$drifts = (new VendorCatalogFreshness($root, $root . '/' . self::PACKAGE_COPY))->drifts();
+			$drifts = (new VendorCatalogFreshness($root, $root . '/' . self::PACKAGE_COPY))->drifts();
 
-		self::assertCount(1, $drifts);
-		self::assertStringContainsString('property-read $prompt', $drifts[0]);
-		self::assertStringContainsString(VendorCatalogFreshness::STUB_FIX_HINT, $drifts[0]);
+			self::assertCount(1, $drifts);
+			self::assertStringContainsString('property-read $prompt', $drifts[0]);
+			self::assertStringContainsString(VendorCatalogFreshness::STUB_FIX_HINT, $drifts[0]);
+		}
 	}
 
 	/**

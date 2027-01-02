@@ -37,6 +37,7 @@ final class AssignedValueTyperDeclarationTest extends PHPStanTestCase
 		self::assertSame('object', $this->typed('rebound', 25));
 		self::assertSame(DeclaredLocals::class, $this->typed('passedByValue', 36));
 		self::assertSame('object', $this->typed('passedByReference', 44));
+		self::assertSame(DeclaredLocals::class, $this->typed('prefixed', 52));
 	}
 
 	private function typed(string $method, int $line): string
