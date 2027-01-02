@@ -254,7 +254,7 @@ final class PassedReads
 		}
 
 		if (self::named($call, 'getparameter')) {
-			$key = $call->getArgs()[0]->value ?? null;
+			$key = $call->isPartialFunctionApplication() ? null : ($call->getArgs()[0]->value ?? null);
 		} elseif (self::named($call, 'getparameters')) {
 			$key = $parent instanceof ArrayDimFetch && $parent->var === $call ? $parent->dim : null;
 		} else {
@@ -335,7 +335,7 @@ final class PassedReads
 		}
 
 		$position = 0;
-		foreach (array_values($call->getArgs()) as $index => $candidate) {
+		foreach (array_values($call->getRawArgs()) as $index => $candidate) {
 			if ($candidate === $argument) {
 				$position = $index;
 			}

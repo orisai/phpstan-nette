@@ -7,6 +7,7 @@ use Nette\Application\UI\Component;
 use OriPhpstan\Nette\Support\ActionParameter;
 use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
+use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
@@ -190,7 +191,9 @@ final class ParameterReads
 				($expression instanceof MethodCall || $expression instanceof NullsafeMethodCall)
 				&& self::named($expression, 'getparameter')
 			) {
-				$argument = $expression->getArgs()[0]->value ?? null;
+				$argument = $expression->isPartialFunctionApplication()
+					? null
+					: ($expression->getArgs()[0]->value ?? null);
 				$action = $action || (ActionParameter::isKey($argument) && !$decided->contains($expression));
 				if (!self::readsRequest($expression->var, $class, $files)) {
 					continue;
@@ -294,7 +297,11 @@ final class ParameterReads
 			}
 
 			$target = $call->name->toLowerString();
-			foreach ($call->getArgs() as $position => $argument) {
+			foreach ($call->getRawArgs() as $position => $argument) {
+				if (!$argument instanceof Arg) {
+					continue;
+				}
+
 				$passed = $argument->value instanceof Variable && is_string($argument->value->name)
 					? isset($holders[$argument->value->name])
 					: self::isParameters($argument->value, null, $none);

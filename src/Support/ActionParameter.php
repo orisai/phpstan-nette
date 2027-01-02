@@ -66,7 +66,11 @@ final class ActionParameter
 	 */
 	public static function isRead(Expr $expression): bool
 	{
-		if ($expression instanceof MethodCall && self::named($expression, 'getparameter')) {
+		if (
+			$expression instanceof MethodCall
+			&& self::named($expression, 'getparameter')
+			&& !$expression->isPartialFunctionApplication()
+		) {
 			$key = $expression->getArgs()[0]->value ?? null;
 
 			return self::isThis($expression->var) && self::isKey($key);
