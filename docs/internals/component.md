@@ -1355,6 +1355,13 @@ renderer (`TemplateComponentTipsSpawnTest`).
 - Where only a tag computing its target may render the template
   ([latte.md](latte.md#computed-include-targets)), every finding is the possible one.
 
+**Checked exceptions** (`ComponentCheckedExceptionRule`): a read creating the child throws what its factory declares,
+which neither `getComponent()` nor an offset read says. Each factory of the path on each renderer is asked
+(`Component\Tree\FactoryThrows`; `createComponent()` of the class itself where it has no factory of the name), and for
+`{control}` the render method of the component. A read of a child checked or read before creates nothing, so only its
+render method counts. The findings are [Latte's](latte.md#checked-exceptions). It is no throw type extension: one is
+asked per method, so it would change every PHP read too.
+
 **Invalidation**: each renderer's answer declares its read files (`ComponentTreeValueExtension`) to the template's
 scope; a read the outside adds decide is [judged at the end of the run](#judged-at-the-end-of-the-run); the renderer set
 is the template's discovery records (`LatteTemplateValueExtension`), so a factory added to one renderer in another file

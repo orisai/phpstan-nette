@@ -79,6 +79,9 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 	 */
 	public const HEAD_VARIABLE = 'oriBlockHeadVariable';
 
+	/** The layer of the blocks in the body of an {embed}, on the call it is compiled to. */
+	public const EMBED_LAYER = 'oriEmbedLayer';
+
 	private const HELPERS_CLASS = Helpers::class;
 
 	private const BLOCK_ARGS = 'ʟ_blockArgs';
@@ -295,7 +298,19 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 			return null;
 		}
 
-		return [$cursor + 1 - $i, $this->normalizeStmts($this->rebuildEmbedBody($body))];
+		return [
+			$cursor + 1 - $i,
+			$this->normalizeStmts($this->rebuildEmbedBody($body, self::enteredLayer($stmts[$i]))),
+		];
+	}
+
+	/** The layer enterBlockLayer() enters. */
+	private static function enteredLayer(Stmt $stmt): ?int
+	{
+		$call = $stmt instanceof Expression ? $stmt->expr : null;
+		$layer = $call instanceof MethodCall ? ($call->args[0] ?? null) : null;
+
+		return $layer instanceof Arg && $layer->value instanceof Int_ ? $layer->value->value : null;
 	}
 
 	private function matchEnterBlockLayer(?Stmt $stmt): bool
@@ -362,11 +377,11 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 	 * @param array<Stmt> $stmts
 	 * @return array<Stmt>
 	 */
-	private function rebuildEmbedBody(array $stmts): array
+	private function rebuildEmbedBody(array $stmts, ?int $layer): array
 	{
 		$result = [];
 		foreach ($stmts as $stmt) {
-			$rebuilt = $this->rebuildCreateTemplateCall($stmt);
+			$rebuilt = $this->rebuildCreateTemplateCall($stmt, $layer);
 			if ($rebuilt !== null) {
 				foreach ($rebuilt as $rebuiltStmt) {
 					$result[] = $rebuiltStmt;
@@ -384,7 +399,7 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 	/**
 	 * @return array<Stmt>|null
 	 */
-	private function rebuildCreateTemplateCall(Stmt $stmt): ?array
+	private function rebuildCreateTemplateCall(Stmt $stmt, ?int $layer): ?array
 	{
 		if (!$stmt instanceof Expression || !$stmt->expr instanceof MethodCall) {
 			return null;
@@ -420,7 +435,12 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 		}
 
 		$result[] = new Expression(
-			new StaticCall(new FullyQualified(self::HELPERS_CLASS), new Identifier('embedTemplate'), [$targetArg]),
+			new StaticCall(
+				new FullyQualified(self::HELPERS_CLASS),
+				new Identifier('embedTemplate'),
+				[$targetArg],
+				[self::EMBED_LAYER => $layer],
+			),
 		);
 
 		return $result;

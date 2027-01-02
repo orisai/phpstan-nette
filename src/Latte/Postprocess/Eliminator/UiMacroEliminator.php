@@ -444,7 +444,9 @@ final class UiMacroEliminator extends EliminatorVisitor
 					new FullyQualified(self::HELPERS_CLASS),
 					new Identifier('component'),
 					[new Arg($nameExpr, false, false, $lines)],
-					$lines,
+					$lines + ($renderCall->name instanceof Identifier
+						? [Helpers::RENDER_METHOD_ATTRIBUTE => $renderCall->name->toString()]
+						: []),
 				),
 				$lines,
 			),

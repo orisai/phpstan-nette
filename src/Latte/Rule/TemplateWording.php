@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Rule;
 
 use OriPhpstan\Nette\Latte\Postprocess\WrittenBlockTags;
+use OriPhpstan\Nette\Latte\Throws\TemplateThrows;
 use PHPStan\Reflection\ClassReflection;
 use function array_key_exists;
 use function count;
@@ -37,6 +38,12 @@ final class TemplateWording
 
 	/** The findings about the values assigned to a declared variable, of which the compiled property gets one only. */
 	private const PROPERTY_USAGE = ['property.onlyRead', 'property.tooWideBool', 'property.unusedType'];
+
+	/** The finding of a `{try}` around what PHPStan knows no exception of. */
+	private const DEAD_TRY = 'catch.neverThrown';
+
+	/** What PHPStan's finding of a checked exception advises, which CheckedExceptionRule reports in a template. */
+	private const THROWS_TAG = 'PHPDoc @throws tag';
 
 	/** @var array<string, string> lowercase method => what it is compiled from */
 	private array $methods;
@@ -114,6 +121,8 @@ final class TemplateWording
 		}
 
 		return strpos($message, self::COMPILER_VARIABLE) !== false
+			|| $identifier === self::DEAD_TRY
+			|| ($identifier === TemplateThrows::IDENTIFIER && strpos($message, self::THROWS_TAG) !== false)
 			|| (
 				in_array($identifier, self::PROPERTY_USAGE, true)
 				&& preg_match('~' . self::COMPILED_CLASS . '::' . self::DECLARED_VARIABLE . '~', $message) === 1

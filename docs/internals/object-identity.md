@@ -81,6 +81,7 @@ table below and in the test.
 | `Latte/Postprocess/FormCheckMarker::enterNode`, `leaveNode`, `under`, `check` | nodes | one traversal | b: the tree marked |
 | `Latte/Postprocess/ImplicitBindingPruner::collect` ×4, `readNames` ×4 | nodes | one call | c ×6; a ×2 (`$candidates` keeps the node) |
 | `Latte/Postprocess/ImplicitBindingPruner::leaveNode` ×2, `expression` | nodes | one prune | b: the tree pruned |
+| `Latte/Throws/RenderCalls::read` ×2 | call nodes | one call | c: the method read |
 | `NetteTracing/ComponentTree/ComponentAdds::add` | call | the hooks', trace | a: the entry keeps the call |
 | `NetteTracing/ComponentTree/ComponentTreeModel::definitions`, `writesItems`, `referencesItems`, `stores` ×2 | function-like, statement | the hooks', trace | a |
 | `NetteTracing/ComponentTree/ComponentTreeTraceHooks::construction` | call | trace | b: summaries, the composer |

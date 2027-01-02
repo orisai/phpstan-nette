@@ -21,6 +21,9 @@ final class Helpers
 	/** Node attribute of the call a `{form scope x}` is compiled to, which may read a container of the open form. */
 	public const FORM_SCOPE_ATTRIBUTE = 'latte.formScope';
 
+	/** Node attribute of component(): the method `{control}` renders it by, none where its name is computed. */
+	public const RENDER_METHOD_ATTRIBUTE = 'latte.renderMethod';
+
 	private function __construct()
 	{
 	}

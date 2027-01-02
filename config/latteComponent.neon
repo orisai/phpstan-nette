@@ -40,6 +40,16 @@ services:
 			- phpstan.rules.rule
 
 	-
+		class: OriPhpstan\Nette\LatteComponent\ComponentCheckedExceptionRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			throws: @latteTemplateThrows
+			renderers: @latteComponentRenderers
+			overridden: @orisai.nette.component.overriddenReads
+		tags:
+			- phpstan.rules.rule
+
+	-
 		class: OriPhpstan\Nette\LatteComponent\RendererOverrides
 		arguments:
 			guard: @orisai.nette.configurationGuard
