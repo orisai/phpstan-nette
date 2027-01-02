@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `setTemplateParameters()`); the grid's own template variables are possibly defined; a file that does not exist is
   `orisai.nette.latte.templateMissing`, a relative path or one that is not a constant string
   `orisai.nette.latte.fileDiscoveryOpaque`
+- Components: a catch of the exception a `createComponent<Name>()` factory declares is no dead catch
+  (`catch.neverThrown`) around a read of the component
 - Latte: with PHPStan's `exceptions.check.missingCheckedExceptionInThrows`, a checked exception a template lets out is
   reported at its line, those of component factories and render methods included; a `{try}` around an include or a block
   counts
