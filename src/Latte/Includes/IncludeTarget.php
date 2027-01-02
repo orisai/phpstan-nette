@@ -173,6 +173,22 @@ final class IncludeTarget
 	}
 
 	/**
+	 * The site with its target known.
+	 */
+	public function resolvedTo(string $path): self
+	{
+		return new self(
+			$this->tag,
+			self::KIND_STATIC_FILE,
+			$this->rawTarget,
+			$path,
+			$this->argsSource,
+			$this->latteLine,
+			$this->block,
+		);
+	}
+
+	/**
 	 * @return array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null, patterns: list<string>, possible: bool}
 	 */
 	public function toArray(): array

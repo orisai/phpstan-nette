@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Includes;
 
 use LogicException;
+use Nette\Utils\FileSystem;
 use Nette\Utils\Finder;
 use OriPhpstan\Nette\Latte\Compile\ProjectRelativePath;
 use OriPhpstan\Nette\Latte\TemplatePath;
@@ -12,6 +13,7 @@ use function array_key_exists;
 use function in_array;
 use function is_dir;
 use function is_file;
+use function preg_match;
 use function sha1;
 use function sha1_file;
 use function sort;
@@ -104,6 +106,21 @@ final class LatteUniverse
 
 		return $this->absolutePaths[$relativePath]
 			?? $this->replacement->toAnalysed($this->projectRoot . '/' . $relativePath);
+	}
+
+	/**
+	 * The project-relative path of a target given to Latte at runtime, null for one outside the project.
+	 */
+	public function targetPath(string $template, string $target): ?string
+	{
+		if (preg_match('#/|\\\\|[a-z]:|phar:#iA', $target) !== 1) {
+			return IncludePath::normalize($template, $target);
+		}
+
+		$absolute = FileSystem::normalizePath($target);
+		$relative = $this->relativePath($absolute);
+
+		return $relative === $absolute ? null : $relative;
 	}
 
 	public function projectRoot(): string

@@ -502,6 +502,8 @@ possible findings only:
   `"$name.latte"` every template in its directory and below.
 - Where only literals give the value, exactly those: a `{foreach ['text', 'date'] as $type}`, a `{var $type = 'text'}`, a
   `'text'|'date'` property of the `{templateType}` class, literals of a condition in the path itself.
+- A PHP constant is read: `{extends Paths::LAYOUT}`, `{include Paths::DIR . '/row.latte'}` name one file as a literal
+  does.
 - `{include $file}` has no text to match and names no template: include by a path with a literal part.
 - A template a constant include reaches too is checked by that one alone.
 

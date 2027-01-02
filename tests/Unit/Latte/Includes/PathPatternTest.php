@@ -62,6 +62,20 @@ final class PathPatternTest extends BaseTestCase
 
 		yield 'a default of a value' => ["'sub/' . (\$x ?? 'row') . '.latte'", [], ['app/sub/_field.text.latte', 'app/sub/row.latte']];
 
+		yield 'the strings of a constant' => [
+			"Files::ROW . '.latte'",
+			['Files::ROW' => ['_other']],
+			['app/_other.latte'],
+		];
+
+		yield 'any value of an unknown constant' => ["'_field.' . \\App\\Files::TYPE . '.latte'", [], $fields];
+
+		yield 'a constant of the class of the template' => ["'_field.' . self::TYPE . '.latte'", [], $fields];
+
+		yield 'a global constant' => ['TYPE . ".latte"', ['::TYPE' => ['_other']], ['app/_other.latte']];
+
+		yield 'a number' => ["'_field.' . 1 . '.latte'", [], []];
+
 		yield 'a directory above' => ['"../lib/$t.latte"', [], ['lib/_field.text.latte', 'lib/row.latte']];
 
 		yield 'a directory known at runtime' => ["\$dir . '/row.latte'", [], ['app/sub/row.latte', 'lib/row.latte']];
@@ -85,6 +99,32 @@ final class PathPatternTest extends BaseTestCase
 		yield 'no expression' => ['"_field', [], []];
 
 		yield 'a statement' => ['if (true) { }', [], []];
+	}
+
+	/**
+	 * @param array<string, list<string>> $constants
+	 *
+	 * @dataProvider provideExact
+	 */
+	public function testTheOnePathAnExpressionNames(string $expression, array $constants, ?string $expected): void
+	{
+		self::assertSame($expected, PathPattern::exact(PathPattern::ofExpression($expression), $constants));
+	}
+
+	/**
+	 * @return Generator<string, array{string, array<string, list<string>>, string|null}>
+	 */
+	public static function provideExact(): Generator
+	{
+		yield 'literals' => ["'a' . 1 . '.latte'", [], 'a1.latte'];
+
+		yield 'a known constant' => ['Files::ROW', ['Files::ROW' => ['/app/row.latte']], '/app/row.latte'];
+
+		yield 'an unknown constant' => ['Files::ROW', [], null];
+
+		yield 'two paths' => ["\$x ? 'a.latte' : 'b.latte'", [], null];
+
+		yield 'a part known at runtime' => ['Files::DIR . $x', ['Files::DIR' => ['/app/']], null];
 	}
 
 	public function testMoreAlternativesThanTheCapAreAValue(): void

@@ -237,7 +237,8 @@ final class TemplateFactExtractor
 			);
 		}
 
-		if (strpos($name, '$') !== false || strpos($name, '(') !== false) {
+		$patterns = self::patterns(trim($name));
+		if (PathPattern::isComputed($name, $patterns)) {
 			return new IncludeTarget(
 				$tag,
 				IncludeTarget::KIND_DYNAMIC,
@@ -247,7 +248,7 @@ final class TemplateFactExtractor
 				$token->line,
 				null,
 				null,
-				$isBlockMode ? [] : self::patterns(trim($name)),
+				$isBlockMode ? [] : $patterns,
 			);
 		}
 
@@ -264,7 +265,7 @@ final class TemplateFactExtractor
 			);
 		}
 
-		$literal = $this->dequote(trim($name));
+		$literal = PathPattern::exact($patterns) ?? $this->dequote(trim($name));
 		$resolvedPath = IncludePath::normalize($projectRelativePath, $literal);
 
 		return new IncludeTarget(
@@ -282,8 +283,15 @@ final class TemplateFactExtractor
 	 */
 	private static function patterns(string $word): array
 	{
-		// PhpWriter::formatWord() takes any other word as the inside of a double-quoted string.
-		return PathPattern::ofExpression(preg_match('~^[$([]|[\'" ]~', $word) === 1 ? $word : '"' . $word . '"');
+		return PathPattern::ofExpression(self::isExpression($word) ? $word : '"' . $word . '"');
+	}
+
+	/**
+	 * Whether PhpWriter::formatWord() takes the word as PHP, not as the inside of a double-quoted string.
+	 */
+	private static function isExpression(string $word): bool
+	{
+		return preg_match('~^[$([]|[\'" ]|^[\w\\\\]{3,}::[A-Z][A-Za-z0-9_]{2,}$~D', $word) === 1;
 	}
 
 	private function blockFromSite(
@@ -295,7 +303,12 @@ final class TemplateFactExtractor
 		string $projectRelativePath
 	): IncludeTarget
 	{
-		if (strpos($block . $file, '$') !== false || strpos($block . $file, '(') !== false) {
+		$patterns = self::patterns($file);
+		$blockName = PathPattern::isComputed($block, self::patterns($block)) ? null : ltrim(
+			$this->dequote($block),
+			'#',
+		);
+		if ($blockName === null || PathPattern::isComputed($file, $patterns)) {
 			return new IncludeTarget(
 				$tag,
 				IncludeTarget::KIND_DYNAMIC,
@@ -303,13 +316,13 @@ final class TemplateFactExtractor
 				null,
 				$argsSource,
 				$line,
+				$blockName,
 				null,
-				null,
-				self::patterns($file),
+				$patterns,
 			);
 		}
 
-		$literal = $this->dequote($file);
+		$literal = PathPattern::exact($patterns) ?? $this->dequote($file);
 
 		return new IncludeTarget(
 			$tag,
@@ -318,7 +331,7 @@ final class TemplateFactExtractor
 			IncludePath::normalize($projectRelativePath, $literal),
 			$argsSource,
 			$line,
-			ltrim($this->dequote($block), '#'),
+			$blockName,
 		);
 	}
 

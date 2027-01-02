@@ -113,7 +113,7 @@
                 "resolvedPath": null,
                 "argsSource": "a: 1",
                 "latteLine": 4,
-                "block": null,
+                "block": "blk",
                 "patterns": [
                     "\u0000file\u0000"
                 ],

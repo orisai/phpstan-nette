@@ -483,6 +483,10 @@ A file target only known at runtime keeps what its expression says of the path (
   union (Latte 2, Latte 3 parses no literal there) or a `{templateType}` property's, never assigned in the template; or
   every `{var}` and `{foreach}` of it takes literals, the first of them stands before any other use, and the template has
   no block, which another template may render without the tags above it.
+- **PHP constants**: a class or global constant is read through PHPStan, one built of `__DIR__`, which PHPStan types as any
+  string, from its declaration (`ConstantStrings`). A target constants give whole is a static one
+  (`TemplateEdgeIndex::resolveConstantTargets()`); the facts of a template keep it as written, their key being the
+  content of the template alone.
 - **Matching**: the literal text before and after each value, a value being any text, directories included. The path
   counts from the directory of the template; one starting with a value also from any directory, where the text after it
   is more than the extension. A path with no literal text names no template: counted as any, it would open the

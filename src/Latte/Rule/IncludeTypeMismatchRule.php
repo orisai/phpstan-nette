@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Latte\Includes\DeclaredVarsResolver;
 use OriPhpstan\Nette\Latte\Includes\IncludeContractChecker;
 use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
+use OriPhpstan\Nette\Latte\Includes\PathPattern;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use PhpParser\Node;
@@ -18,6 +19,7 @@ use PhpParser\Node\Expr\BinaryOp\Plus;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\PrettyPrinter\Standard;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\PhpDoc\TypeStringResolver;
@@ -102,7 +104,7 @@ final class IncludeTypeMismatchRule implements Rule
 		}
 
 		$includer = $this->universe->relativePath($scope->getFile());
-		$site = $this->siteOf($includer, $node);
+		$site = $this->siteOf($includer, $node, $scope);
 		$target = $site === null ? null : $this->index->headerFile($site);
 		if ($site === null || $target === null) {
 			return [];
@@ -181,19 +183,26 @@ final class IncludeTypeMismatchRule implements Rule
 			: ($whole->isSuperTypeOf($here)->yes() ? $here : $whole);
 	}
 
-	private function siteOf(string $includer, MethodCall $call): ?IncludeTarget
+	private function siteOf(string $includer, MethodCall $call, Scope $scope): ?IncludeTarget
 	{
 		$name = $call->getArgs()[0]->value;
-		if (!$name instanceof String_) {
-			return null;
-		}
+		$strings = $scope->getType($name)->getConstantStrings();
+		$target = count($strings) === 1 ? $this->universe->targetPath($includer, $strings[0]->getValue()) : null;
+		// PHPStan types a constant path of `__DIR__` as any string, so such a target is compared as written.
+		$patterns = $target === null ? PathPattern::ofExpression((new Standard())->prettyPrintExpr($name)) : [];
 
 		foreach ($this->index->outgoingSites($includer) as $site) {
 			if (
-				$site->getLatteLine() === $call->getStartLine()
-				&& $site->getRawTarget() === $name->value
-				&& $site->getBlock() === null
-				&& $site->getKind() === IncludeTarget::KIND_STATIC_FILE
+				$site->getLatteLine() !== $call->getStartLine()
+				|| $site->getBlock() !== null
+				|| $site->getKind() !== IncludeTarget::KIND_STATIC_FILE
+			) {
+				continue;
+			}
+
+			if (
+				$site->getResolvedPath() === $target
+				|| ($patterns !== [] && PathPattern::ofExpression($site->getRawTarget()) === $patterns)
 			) {
 				return $site;
 			}

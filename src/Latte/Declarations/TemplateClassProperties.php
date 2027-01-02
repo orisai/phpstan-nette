@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Declarations;
 
 use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
+use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\RuntimeClasses;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ArrayItem;
@@ -28,6 +29,7 @@ use function array_key_exists;
 use function array_keys;
 use function assert;
 use function count;
+use function explode;
 use function in_array;
 use function is_string;
 use function ltrim;
@@ -45,6 +47,8 @@ final class TemplateClassProperties
 
 	private ?Container $container;
 
+	private FileReplacement $replacement;
+
 	private ?ReflectionProvider $reflectionProvider = null;
 
 	private ?TypeStringResolver $typeStringResolver = null;
@@ -55,9 +59,15 @@ final class TemplateClassProperties
 	/** @var array<string, array{type: string, classes: list<string>}|null> */
 	private array $returns = [];
 
-	public function __construct(?Container $container)
+	private ?ConstantStrings $constantStrings = null;
+
+	/** @var array<string, string|null> */
+	private array $constants = [];
+
+	public function __construct(?Container $container, ?FileReplacement $replacement = null)
 	{
 		$this->container = $container;
+		$this->replacement = $replacement ?? new FileReplacement();
 	}
 
 	public static function runtime(): self
@@ -162,6 +172,32 @@ final class TemplateClassProperties
 			),
 			'classes' => array_keys($classes),
 		];
+	}
+
+	/**
+	 * The string PHPStan knows a constant to hold, null without a container.
+	 *
+	 * @param string $name `Class::NAME` or `::NAME` of a global constant
+	 */
+	public function constantString(string $name): ?string
+	{
+		if ($this->container === null) {
+			return null;
+		}
+
+		if (!array_key_exists($name, $this->constants)) {
+			$this->constantStrings ??= new ConstantStrings(
+				$this->reflectionProvider(),
+				$this->container->getByType(ScopeFactory::class),
+				$this->replacement,
+			);
+			[$class, $constant] = explode('::', $name, 2);
+			$this->constants[$name] = $class === ''
+				? $this->constantStrings->ofGlobal($constant)
+				: $this->constantStrings->ofClass($class, $constant);
+		}
+
+		return $this->constants[$name];
 	}
 
 	/**

@@ -28,14 +28,15 @@ final class Latte3FactsDivergenceTest extends BaseTestCase
 		self::assertNull($site->getResolvedPath());
 	}
 
-	/** `{embed #x}` and `{include Foo::BAR}` give the same static file target as on Latte 2. */
-	public function testHashPrefixedEmbedAndClassConstantIncludeStayStaticFiles(): void
+	/** `{embed #x}` and `{include Foo::BAR}` give the same target as on Latte 2. */
+	public function testHashPrefixedEmbedIsAFileAndAClassConstantIncludeIsRead(): void
 	{
 		[$embed] = $this->facts("{embed #x}{/embed}\n")->getTemplateFacts()->getIncludeSites();
 		[$include] = $this->facts("{include Foo::BAR}\n")->getTemplateFacts()->getIncludeSites();
 
 		self::assertSame([IncludeTarget::KIND_STATIC_FILE, '#x', 'version/#x'], $this->target($embed));
-		self::assertSame([IncludeTarget::KIND_STATIC_FILE, 'Foo::BAR', 'version/Foo::BAR'], $this->target($include));
+		self::assertSame([IncludeTarget::KIND_DYNAMIC, 'Foo::BAR', null], $this->target($include));
+		self::assertSame(["\0Foo::BAR\0"], $include->getPatterns());
 	}
 
 	/** Latte 2 gives up on the two tokens (mixed); Latte 3's AST has no parentheses. */

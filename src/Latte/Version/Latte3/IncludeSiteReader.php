@@ -21,7 +21,6 @@ use function in_array;
 use function ltrim;
 use function preg_replace;
 use function strlen;
-use function strpos;
 use function substr;
 use function trim;
 
@@ -93,7 +92,8 @@ final class IncludeSiteReader
 		}
 
 		$isBlockMode = $node instanceof IncludeBlockNode || ($node instanceof EmbedNode && $node->mode === 'block');
-		if (strpos($word, '$') !== false || strpos($word, '(') !== false) {
+		$patterns = self::patterns(self::nameExpression($node));
+		if (PathPattern::isComputed($word, $patterns)) {
 			return new IncludeTarget(
 				$tag,
 				IncludeTarget::KIND_DYNAMIC,
@@ -103,7 +103,7 @@ final class IncludeSiteReader
 				$record->getLine(),
 				null,
 				null,
-				$isBlockMode ? [] : self::patterns(self::nameExpression($node)),
+				$isBlockMode ? [] : $patterns,
 			);
 		}
 
@@ -118,7 +118,7 @@ final class IncludeSiteReader
 			);
 		}
 
-		$literal = self::dequote($word);
+		$literal = PathPattern::exact($patterns) ?? self::dequote($word);
 
 		return new IncludeTarget(
 			$tag,
@@ -152,7 +152,11 @@ final class IncludeSiteReader
 		$fileWord = SourceText::slice($source, $span) ?? ($from === null ? '' : $from->print(new PrintContext()));
 		$argsSource = $span === null ? '' : self::argsSource($node, $record, $source, $span[1]);
 
-		if (strpos($blockWord . $fileWord, '$') !== false || strpos($blockWord . $fileWord, '(') !== false) {
+		$patterns = self::patterns($from);
+		$blockName = PathPattern::isComputed($blockWord, self::patterns($node->name))
+			? null
+			: ltrim(self::dequote($blockWord), '#');
+		if ($blockName === null || PathPattern::isComputed($fileWord, $patterns)) {
 			return new IncludeTarget(
 				$record->getName(),
 				IncludeTarget::KIND_DYNAMIC,
@@ -160,13 +164,13 @@ final class IncludeSiteReader
 				null,
 				$argsSource,
 				$record->getLine(),
+				$blockName,
 				null,
-				null,
-				self::patterns($from),
+				$patterns,
 			);
 		}
 
-		$literal = self::dequote($fileWord);
+		$literal = PathPattern::exact($patterns) ?? self::dequote($fileWord);
 
 		return new IncludeTarget(
 			$record->getName(),
@@ -175,7 +179,7 @@ final class IncludeSiteReader
 			IncludePath::normalize($projectRelativePath, $literal),
 			$argsSource,
 			$record->getLine(),
-			ltrim(self::dequote($blockWord), '#'),
+			$blockName,
 		);
 	}
 

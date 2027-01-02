@@ -291,7 +291,7 @@ final class TemplateEdgeIndex
 				continue;
 			}
 
-			foreach ($this->factsFor($absolute)->getIncludeSites() as $site) {
+			foreach ($this->sitesOf($rel, $absolute) as $site) {
 				if (
 					$site->getKind() === IncludeTarget::KIND_DYNAMIC
 					&& in_array($site->getTag(), self::LAYOUT_CHAIN_TAGS, true)
@@ -426,10 +426,79 @@ final class TemplateEdgeIndex
 		$this->incoming = $this->hydrateIncoming($maps['incoming']);
 		$this->outgoing = $this->hydrateOutgoing($maps['outgoing']);
 
-		// Not cached with the folded maps: their key holds neither a template class, an outside template nor a store record.
+		// Not cached with the folded maps: their key holds neither a PHP class, an outside template nor a store record.
+		$this->resolveConstantTargets();
 		$this->ingestPossible();
 		$this->ingestOutside();
 		$this->ingestDiscovery();
+	}
+
+	/**
+	 * Makes a site whose target PHP constants give a static one.
+	 */
+	private function resolveConstantTargets(): void
+	{
+		$resolvedAny = false;
+		foreach ($this->outgoing as $rel => $sites) {
+			$this->outgoing[$rel] = [];
+			foreach ($sites as $site) {
+				$resolved = $this->resolveConstantTarget($rel, $site);
+				$this->outgoing[$rel][] = $resolved;
+				if ($resolved !== $site && $this->targetExists($resolved)) {
+					$this->incoming[(string) $resolved->getResolvedPath()][] = ['includer' => $rel, 'site' => $resolved];
+					$resolvedAny = true;
+				}
+			}
+		}
+
+		if ($resolvedAny) {
+			$this->incoming = self::sortedEdges($this->incoming);
+		}
+	}
+
+	private function resolveConstantTarget(string $template, IncludeTarget $site): IncludeTarget
+	{
+		if ($site->getKind() !== IncludeTarget::KIND_DYNAMIC) {
+			return $site;
+		}
+
+		$constants = $this->phpConstants($site->getPatterns());
+		$target = $constants === [] ? null : PathPattern::exact($site->getPatterns(), $constants);
+		$path = $target === null ? null : $this->universe->targetPath($template, $target);
+
+		return $path === null ? $site : $site->resolvedTo($path);
+	}
+
+	/**
+	 * The strings of the PHP constants of the patterns.
+	 *
+	 * @param list<string> $patterns
+	 * @return array<string, list<string>>
+	 */
+	private function phpConstants(array $patterns): array
+	{
+		$constants = [];
+		foreach ($patterns as $pattern) {
+			foreach (PathPattern::variables($pattern) as $name) {
+				$string = PathPattern::isConstant($name) ? $this->templateClassProperties->constantString($name) : null;
+				if ($string !== null) {
+					$constants[$name] = [$string];
+				}
+			}
+		}
+
+		return $constants;
+	}
+
+	/**
+	 * @return list<IncludeTarget>
+	 */
+	private function sitesOf(string $rel, string $absolute): array
+	{
+		return array_map(
+			fn (IncludeTarget $site): IncludeTarget => $this->resolveConstantTarget($rel, $site),
+			$this->factsFor($absolute)->getIncludeSites(),
+		);
 	}
 
 	/**
@@ -464,7 +533,7 @@ final class TemplateEdgeIndex
 				continue; // @codeCoverageIgnore only a readable outside template is queued
 			}
 
-			$sites = $this->factsFor($absolute)->getIncludeSites();
+			$sites = $this->sitesOf($rel, $absolute);
 			$this->outsideOutgoing[$rel] = $sites;
 			foreach ($sites as $site) {
 				$resolvedPath = $site->getResolvedPath();
@@ -583,16 +652,20 @@ final class TemplateEdgeIndex
 	}
 
 	/**
-	 * The strings of the variables of the patterns only literals give a value.
+	 * The strings of the constants of the patterns and of their variables only literals give a value.
 	 *
 	 * @param list<string> $patterns
 	 * @return array<string, list<string>>
 	 */
 	private function constantStrings(string $template, array $patterns): array
 	{
-		$constants = [];
+		$constants = $this->phpConstants($patterns);
 		foreach ($patterns as $pattern) {
 			foreach (PathPattern::variables($pattern) as $name) {
+				if (PathPattern::isConstant($name)) {
+					continue;
+				}
+
 				$file = $this->universe->absolutePath($template);
 				$declarations = $this->declarationsFor($file);
 				$class = $declarations->getTemplateTypeClass();
@@ -846,7 +919,7 @@ final class TemplateEdgeIndex
 			$origins[$name][] = $rel;
 		}
 
-		foreach ($facts->getIncludeSites() as $site) {
+		foreach ($this->sitesOf($rel, $absolute) as $site) {
 			if (
 				$site->getKind() !== IncludeTarget::KIND_STATIC_FILE
 				|| !in_array($site->getTag(), self::LAYOUT_CHAIN_TAGS, true)

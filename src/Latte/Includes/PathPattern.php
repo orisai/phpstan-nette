@@ -6,10 +6,15 @@ use PhpParser\Error;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp\Concat;
+use PhpParser\Node\Expr\ClassConstFetch;
+use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\Match_;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\InterpolatedStringPart;
+use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\InterpolatedString;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Expression;
@@ -29,6 +34,8 @@ use function preg_match;
 use function preg_quote;
 use function preg_replace;
 use function strncmp;
+use function strpos;
+use function trim;
 
 /**
  * The paths an include target computed at runtime may name: the literal parts of its expression around the values.
@@ -36,7 +43,7 @@ use function strncmp;
 final class PathPattern
 {
 
-	/** Encloses the name of the variable a value of the path is read from, empty for any other value. */
+	/** Encloses the name of the variable a value of the path is read from, `Class::NAME` or `::NAME` of a constant, empty for any other value. */
 	private const VALUE = "\0";
 
 	private const MAX_ALTERNATIVES = 64;
@@ -113,7 +120,42 @@ final class PathPattern
 	}
 
 	/**
-	 * @return list<string> the variables whose strings make the paths exact
+	 * The one path the patterns name, null where a value is left or there are several.
+	 *
+	 * @param list<string> $patterns
+	 * @param array<string, list<string>> $constants
+	 */
+	public static function exact(array $patterns, array $constants = []): ?string
+	{
+		$paths = self::withConstants($patterns, $constants);
+
+		return count($paths) === 1 && strpos($paths[0], self::VALUE) === false ? $paths[0] : null;
+	}
+
+	/**
+	 * Whether the name of a template or a block is known at runtime only.
+	 *
+	 * @param list<string> $patterns of the word
+	 */
+	public static function isComputed(string $word, array $patterns): bool
+	{
+		return strpos($word, '$') !== false
+			|| strpos($word, '(') !== false
+			|| (
+				$patterns !== []
+				&& self::exact($patterns) === null
+				// A literal holding a null byte, which no pattern does, is written out still.
+				&& preg_match('~^(?:\'[^\']*\'|"[^"]*")$~D', trim($word)) !== 1
+			);
+	}
+
+	public static function isConstant(string $name): bool
+	{
+		return strpos($name, '::') !== false;
+	}
+
+	/**
+	 * @return list<string> the variables and constants whose strings make the paths exact
 	 */
 	public static function variables(string $pattern): array
 	{
@@ -182,8 +224,25 @@ final class PathPattern
 			return [$expr->value];
 		}
 
+		if ($expr instanceof Int_) {
+			return [(string) $expr->value];
+		}
+
 		if ($expr instanceof Variable) {
 			return [self::VALUE . (is_string($expr->name) ? $expr->name : '') . self::VALUE];
+		}
+
+		if (
+			$expr instanceof ClassConstFetch
+			&& $expr->class instanceof Name
+			&& !$expr->class->isSpecialClassName()
+			&& $expr->name instanceof Identifier
+		) {
+			return [self::VALUE . $expr->class->toString() . '::' . $expr->name->toString() . self::VALUE];
+		}
+
+		if ($expr instanceof ConstFetch) {
+			return [self::VALUE . '::' . $expr->name->toString() . self::VALUE];
 		}
 
 		if ($expr instanceof InterpolatedString) {

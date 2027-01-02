@@ -48,6 +48,15 @@ final class LatteUniverseTest extends BaseTestCase
 		self::assertSame($universe->files(), array_keys($universe->contentHashes()));
 	}
 
+	public function testTheFileATargetNames(): void
+	{
+		$universe = new LatteUniverse([], '/app');
+
+		self::assertSame('ui/part.latte', $universe->targetPath('ui/page/default.latte', '../part.latte'));
+		self::assertSame('ui/part.latte', $universe->targetPath('ui/page/default.latte', '/app/ui/page/../part.latte'));
+		self::assertNull($universe->targetPath('ui/page/default.latte', '/elsewhere/part.latte'));
+	}
+
 	public function testFileOutsideProjectRootThrowsLogicException(): void
 	{
 		$fixturesDir = dirname(__DIR__) . '/Fixtures';
