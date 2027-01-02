@@ -55,7 +55,7 @@ presenters your factory maps one by one, unless its `formatMappedPresenterName()
 
 | What is reported | Identifier | Notes |
 |---|---|---|
-| A destination not built from constant strings, in PHP or in a template | `orisai.nette.link.dynamicDestination` | the link is not checked; ignore the identifier where it is intended |
+| A destination whose [constant strings](#destinations-of-several-values) are not known, in PHP or in a template | `orisai.nette.link.dynamicDestination` | the link is not checked; type the destination as the strings it may be, or ignore the identifier where it is intended |
 | A destination nette/application refuses to parse | `orisai.nette.link.invalidDestination` | also a `//`, a query or a fragment in a destination of `forward()`, `isLinkCurrent()` or `{ifCurrent}` on nette/application 3.2 and newer, which reads them as a part of the action or presenter name |
 | A component other than a presenter linking a presenter (`':Front:'`) | `orisai.nette.link.componentLinksPresenter` | link it through `$this->getPresenter()` or `{plink}` |
 | A presenter name the mapping gives no presenter class for | `orisai.nette.link.presenterNotFound` | a missing, abstract class or one that is no presenter |
@@ -99,6 +99,25 @@ only is reported with the `possibly` variant of the identifier (`orisai.nette.li
 An `*Opaque` identifier marks a link the analysis cannot judge, once per link: where one of its readings is judged and
 another is not, the judged findings are reported too.
 
+## Destinations of several values
+
+A destination that is one of at most 32 constant strings is checked as each of them, and a finding names the one it is
+about. The strings come from the type of the destination (a class constant, a ternary, a `match`, a local, a parameter
+typed `'Shop:default'|'Shop:detail'`) or, where the type is `string`, from the code giving it:
+
+```php
+private function section(Kind $kind): string
+{
+	return $kind === Kind::Front ? Links::Front : Links::Admin;
+}
+
+$this->redirect($this->section($kind)); // checked as both
+```
+
+A method is followed where no other method can run instead: a private or a final one, one of a final class, and in a
+closed project ([tracing options](README.md#tracing-options)) one no subclass overrides. Where one of its returns is
+not known, give the method a return type: `@return 'Shop:default'|'Shop:detail'`.
+
 ## The page of an action
 
 nette/application makes a link to any action. The request of an action with neither its action nor its render method
@@ -113,8 +132,8 @@ part outside the analysed paths.
 
 ## Limitations
 
-- A destination passed through a variable, a parameter or a property is not followed: it is reported as
-  `dynamicDestination`. Indirect calls (`call_user_func()`, a callable) are not checked.
+- A destination read from a property or an array, passed through a parameter typed `string` or held in a `{var}` of a
+  template is not followed: it is reported as `dynamicDestination` unless its type is constant strings. Indirect calls (`call_user_func()`, a callable) are not checked.
 - The persistent parameters of components are not checked.
 - A relative destination or an own signal of a class that may have subclasses is checked only in a closed project
   ([tracing options](README.md#tracing-options)), as each concrete class an object of it may be, and not where a

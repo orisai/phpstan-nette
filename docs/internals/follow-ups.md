@@ -231,9 +231,12 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   composed names (`grid-x`) included, across the scanned set, as the hierarchy index is built; a name read there is
   declared, one read nowhere is certain in a closed project where no read of a name not known may be of the target;
   start at `ParameterReads`.
-- **Destinations passed through a variable or a parameter** — `$this->redirect($action)` of a private method is reported
-  as `dynamicDestination` — read the constant strings the callers pass (the trace's argument values of the method's
-  call sites) as several destinations; start at `LinkCallRule::processNode()`.
+- **Destinations passed through a parameter** — `$this->redirect($action)` of a private method, and a method returning a
+  string it is given, are `dynamicDestination` — read the constant strings the callers pass (the trace's argument values
+  of the method's call sites) as several destinations; start at `DestinationValues::assigned()`.
+- **Destinations held in a template's local** — `{var $target = $control->section()}{link $target}` is
+  `dynamicDestination`, as `DestinationValues::inSource()` does not find the variable of a compiled template; start
+  there.
 - **Subclass readings beside test doubles** — `LinkJudge::runtimeClasses()` gives no readings where a generated or
   unknown test double of the linking class exists, counted or not, so a relative destination of such a class is
   `linkingClassOpaque` — a double replaces no link method's mapping, so its readings could be those of the class it doubles;

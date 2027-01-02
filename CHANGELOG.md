@@ -35,8 +35,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Links: `link()`, `lazyLink()`, `redirect()`, `redirectPermanent()`, `forward()`, `isLinkCurrent()`,
   `canonicalize()`, `LinkGenerator::link()` and the links of templates (`{link}`, `n:href`, `{plink}`,
   `isLinkCurrent()`, `{ifCurrent}`, judged per class rendering the template or one including it) are checked as the
-  installed nette/application reads them: the destination, the presenter the presenter factory maps it to, the alias,
-  the signal method, the page of the action, the count, presence, names and types of the arguments
+  installed nette/application reads them: the destination (each of the constant strings its type, a local or the method
+  returning it gives), the presenter the presenter factory maps it to, the alias, the signal method, the page of the action, the count, presence, names and types of the arguments
   (`orisai.nette.link.*`, options `link.enabled` and `link.reportUndefinedParameters`; a named argument the target does
   not declare and no followed code reads is `orisai.nette.link.possiblyUndefinedParameter`, as code elsewhere may read
   it); a link the analysis cannot judge is reported by an identifier of its own (`*Opaque`, `dynamicDestination`); any

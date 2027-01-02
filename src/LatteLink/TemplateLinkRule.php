@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Nette\LatteComponent\TemplateRenderers;
+use OriPhpstan\Nette\Link\Destination\DestinationValues;
 use OriPhpstan\Nette\Link\Destination\LinkContext;
 use OriPhpstan\Nette\Link\LinkArgumentReader;
 use OriPhpstan\Nette\Link\LinkFinding;
@@ -62,6 +63,8 @@ final class TemplateLinkRule implements Rule
 
 	private LinkReadings $readings;
 
+	private DestinationValues $destinations;
+
 	private ReflectionProvider $reflectionProvider;
 
 	private bool $enabled;
@@ -75,6 +78,7 @@ final class TemplateLinkRule implements Rule
 		ConfigurationGuard $guard,
 		TemplateRenderers $renderers,
 		LinkReadings $readings,
+		DestinationValues $destinations,
 		ReflectionProvider $reflectionProvider,
 		bool $unparsedDestinations
 	)
@@ -83,6 +87,7 @@ final class TemplateLinkRule implements Rule
 		$guard->validate();
 		$this->renderers = $renderers;
 		$this->readings = $readings;
+		$this->destinations = $destinations;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->enabled = $guard->isLinkEnabled() && $guard->isLatteEnabled() && $guard->isLatteDiscoveryEnabled();
 	}
@@ -134,17 +139,16 @@ final class TemplateLinkRule implements Rule
 		}
 
 		$destinationType = $scope->getType($arguments[0]->value);
-		$destinations = [];
-		foreach ($destinationType->getConstantStrings() as $constant) {
-			$destinations[] = $constant->getValue();
+		if ($destinationType->isNull()->yes() || $destinationType->isString()->no()) {
+			return [];
 		}
 
-		if ($destinations === []) {
-			return $destinationType->isNull()->yes() || $destinationType->isString()->no()
-				? []
-				: [self::dynamic($node)];
+		$values = $this->destinations->of($arguments[0]->value, $scope);
+		if ($values === null) {
+			return [self::dynamic($node)];
 		}
 
+		[$destinations, $assumptions] = $values;
 		$readers = $this->readers($this->renderers->linkingClassesOf($scope), $ofPresenter);
 		$possibleReaders = $this->readers($this->renderers->possiblyLinkingClassesOf($scope), $ofPresenter);
 		$roots = $this->renderers->rootsWithoutRenderer($scope);
@@ -169,6 +173,8 @@ final class TemplateLinkRule implements Rule
 				$test,
 				$scope,
 				$unparsed,
+				null,
+				$assumptions,
 			);
 
 		$possibleReaders = array_diff_key($possibleReaders, $readers);
@@ -183,6 +189,7 @@ final class TemplateLinkRule implements Rule
 				$scope,
 				$unparsed,
 				TemplateEdgeIndex::POSSIBLE_TIP,
+				$assumptions,
 			);
 			foreach ($possible as $error) {
 				if (!in_array($error->getMessage(), $messages, true)) {
@@ -283,7 +290,7 @@ final class TemplateLinkRule implements Rule
 		)
 			->identifier(LinkReadings::PREFIX . LinkFinding::DYNAMIC_DESTINATION)
 			->line($node->getStartLine())
-			->tip('A destination passed in or read from a structure is not followed yet.')
+			->tip(DestinationValues::TIP)
 			->build();
 	}
 

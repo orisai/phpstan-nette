@@ -164,6 +164,63 @@ final class LinkInvalidationTest extends BaseTestCase
 	}
 
 	/**
+	 * @dataProvider provideWorkers
+	 */
+	public function testTheLinkFollowsTheMethodGivingItsDestination(bool $spawned): void
+	{
+		$scenario = InvalidationScenario::create(
+			dirname(__DIR__, 4),
+			'link-destination-invalidation',
+			static fn (array $paths, string $tmpDir): string => IsolatedPhpstanConfig::create(
+				__DIR__ . '/link-invalidation.neon',
+				$paths,
+				$tmpDir,
+				['orisai.nette.dic.containerLoader' => $paths[0] . '/loader.php'],
+			)->getConfigPath(),
+		);
+		if ($spawned) {
+			$scenario->spawnWorkers();
+		}
+
+		try {
+			$scenario->write('loader.php', self::loader('LinkApp\*Presenter'));
+			$scenario->write('Source.php', self::givenSource());
+			$scenario->write('Giver.php', self::giver('Names::SHOW'));
+			$scenario->write('Names.php', self::names(':Target:show'));
+			$scenario->write('Base.php', self::base('public function actionShow(): void'));
+			$scenario->write('Target.php', self::target(''));
+			$first = $scenario->settle();
+			self::assertSame([], self::findings($first), $first->getErrorText());
+
+			$scenario->write('Giver.php', self::giver("':Gone:show'"));
+			$body = $scenario->run();
+			self::assertSame(['Giver.php', 'Source.php'], $body->getAnalysedFiles(), $body->getDiagnostics());
+			self::assertSame([self::gone('Gone')], self::findings($body));
+
+			$scenario->write('Giver.php', self::giver('Names::SHOW'));
+			self::assertSame([], self::findings($scenario->settle()));
+
+			$scenario->write('Names.php', self::names(':Lost:show'));
+			$constant = $scenario->run();
+			self::assertSame(
+				['Giver.php', 'Names.php', 'Source.php'],
+				$constant->getAnalysedFiles(),
+				$constant->getDiagnostics(),
+			);
+			self::assertSame([self::gone('Lost')], self::findings($constant));
+			self::assertSame([self::gone('Lost')], self::findings($scenario->cold()));
+		} finally {
+			$scenario->cleanup();
+		}
+	}
+
+	private static function gone(string $presenter): string
+	{
+		return "Source.php:11 :: orisai.nette.link.presenterNotFound :: Link destination ':$presenter:show' names presenter "
+			. "'$presenter', but class LinkApp\\{$presenter}Presenter does not exist.";
+	}
+
+	/**
 	 * @return list<string>
 	 */
 	private static function findings(AnalysisRun $run): array
@@ -302,6 +359,59 @@ trait Reads
 	{
 		\$this->getParameter('$name');
 	}
+}
+
+PHP;
+	}
+
+	private static function givenSource(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace LinkApp;
+
+use Nette\Application\UI\Presenter;
+
+final class SourcePresenter extends Presenter
+{
+	public function actionDefault(): void
+	{
+		$this->link((new Giver())->destination());
+	}
+}
+
+PHP;
+	}
+
+	private static function giver(string $destination): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+namespace LinkApp;
+
+final class Giver
+{
+	public function destination(): string
+	{
+		return $destination;
+	}
+}
+
+PHP;
+	}
+
+	private static function names(string $destination): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+namespace LinkApp;
+
+final class Names
+{
+	public const SHOW = '$destination';
 }
 
 PHP;

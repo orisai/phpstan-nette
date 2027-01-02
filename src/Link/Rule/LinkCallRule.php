@@ -6,6 +6,7 @@ use Nette\Application\LinkGenerator;
 use Nette\Application\UI\Component;
 use Nette\Application\UI\Presenter;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Link\Destination\DestinationValues;
 use OriPhpstan\Nette\Link\Destination\LinkContext;
 use OriPhpstan\Nette\Link\LinkArgumentReader;
 use OriPhpstan\Nette\Link\LinkFinding;
@@ -51,6 +52,8 @@ final class LinkCallRule implements MultipleNodeTypesRule
 
 	private LinkReadings $readings;
 
+	private DestinationValues $destinations;
+
 	private bool $enabled;
 
 	private bool $unparsedDestinations;
@@ -61,11 +64,13 @@ final class LinkCallRule implements MultipleNodeTypesRule
 	public function __construct(
 		ConfigurationGuard $guard,
 		LinkReadings $readings,
+		DestinationValues $destinations,
 		bool $unparsedDestinations
 	)
 	{
 		$guard->validate();
 		$this->readings = $readings;
+		$this->destinations = $destinations;
 		$this->enabled = $guard->isLinkEnabled();
 		$this->unparsedDestinations = $unparsedDestinations;
 	}
@@ -138,15 +143,12 @@ final class LinkCallRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		$destinations = [];
-		foreach ($destinationType->getConstantStrings() as $constant) {
-			$destinations[] = $constant->getValue();
-		}
-
-		if ($destinations === []) {
+		$values = $this->destinations->of($arguments[0]->value, $scope);
+		if ($values === null) {
 			return [self::dynamic($node, $method)];
 		}
 
+		[$destinations, $assumptions] = $values;
 		$linkArguments = $context === LinkContext::GENERATOR
 			? LinkArgumentReader::generator($arguments, $scope)
 			: LinkArgumentReader::component($arguments, $scope);
@@ -159,6 +161,8 @@ final class LinkCallRule implements MultipleNodeTypesRule
 			self::METHODS[$method],
 			$scope,
 			$this->unparsedDestinations && isset(self::UNPARSED[$method]) ? self::UNPARSED[$method] : null,
+			null,
+			$assumptions,
 		);
 	}
 
@@ -169,7 +173,7 @@ final class LinkCallRule implements MultipleNodeTypesRule
 		)
 			->identifier(LinkReadings::PREFIX . LinkFinding::DYNAMIC_DESTINATION)
 			->line($node->getStartLine())
-			->tip('A destination passed in or read from a structure is not followed yet.')
+			->tip(DestinationValues::TIP)
 			->build();
 	}
 

@@ -40,9 +40,19 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   unknown presenter (`presenterOpaque`), a destination relative to a presenter no container maps (`presenterNameOpaque`,
   only where no container's reading of that class maps it: a container not mapping the class never creates it), a
   subcomponent signal (`subcomponentSignalOpaque`). `LinkReadings` reports the first one of a link, once, beside the
-  findings of the judged readings; it still counts as a reading, so those are `possibly`. A destination not built from
-  constant strings (a non-constant string, `mixed`, an unpacked destination) is `dynamicDestination`, in PHP and in
-  templates.
+  findings of the judged readings; it still counts as a reading, so those are `possibly`. A destination whose constant
+  strings are not all known (a non-constant string, `mixed`, an unpacked destination, one of more than
+  `DestinationValues::LIMIT`) is `dynamicDestination`, in PHP and in templates.
+- `Destination\DestinationValues` gives the strings: PHPStan's type of the expression first, where every string of it is
+  constant (`'a:b'|class-string` is not known, `'a:b'|null` is one string), else the syntax: the arms of a ternary, a
+  `match` and `??`, a concatenation, the writes reaching a local (`VariableEffects`), the returns of a method. One part
+  not known makes the whole not known: judging the known ones only would say nothing of the rest.
+- A method is read where the call runs that very method (`Finality::ofMethod()`; `self::`, `parent::` and a private
+  method of the calling class by the language), its declared type first, and its file is a dependency of the link. What
+  the closed project decides is the tip of every finding. The arguments of the call are not bound to its parameters: a
+  parameter gives strings only by its type.
+- The limit is higher than the one of component names (8, [forms.md](forms.md)): each name there is an optional key every
+  read of the form meets, here each string is one more judgement of one link.
 - Every unjudged reading and every `dynamicDestination` is reported, each wherever it applies: no option turns one off
   and none is narrowed to fewer links. Where the analysis learns to judge such a link, it stops being unjudged; a
   project that accepts a kind ignores its identifier.

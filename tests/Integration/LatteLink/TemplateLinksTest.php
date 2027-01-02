@@ -6,6 +6,8 @@ use OriPhpstan\Nette\Link\ApplicationVersion;
 use Tests\OriPhpstan\Nette\Integration\Latte\Invalidation\LatteInvalidationMatrixCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
+use function str_replace;
+use function ucfirst;
 
 /**
  * The links of a template are judged per class rendering it: `{link}` and `n:href` against the control, `{plink}`
@@ -163,6 +165,69 @@ LATTE);
 					. 'ScratchPanel has no public method handleNope().',
 			],
 		);
+	}
+
+	public function testADestinationAMethodGivesIsJudgedAsWhatItReturns(): void
+	{
+		$this->setParameter('projectType', 'closed');
+		$this->assertScenario(
+			'template-given-links',
+			[],
+			static function (InvalidationScenario $scenario): void {
+				self::seedLoader($scenario);
+				$scenario->write('ScratchPanel.php', str_replace(
+					"\tpublic function render()",
+					"\tpublic function destination(): string\n\t{\n\t\treturn 'nope!';\n\t}\n\n\tpublic function render()",
+					self::renderingControlSource('ScratchPanel', 'panel.latte', 'ScratchPanelTemplate'),
+				));
+				$scenario->write('panel.latte', <<<'LATTE'
+{templateType ScratchPanelTemplate}
+<a href="{link $control->destination()}">method</a>
+<a href="{link $typed}">typed</a>
+{var $local = $control->destination()}
+<a href="{link $local}">local</a>
+
+LATTE);
+				$scenario->write('ScratchPanelTemplate.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ScratchPanelTemplate extends Nette\Bridges\ApplicationLatte\Template
+{
+
+	public ScratchPanel $control;
+
+	/** @var 'nope!'|'gone!' */
+	public string $typed;
+
+}
+
+PHP);
+			},
+			[
+				self::UNUSED_TYPE,
+				self::deadProperty(6, 'control', 'neverRead', 'read'),
+				self::deadProperty(6, 'control', 'neverWritten', 'written'),
+				self::deadProperty(9, 'typed', 'neverRead', 'read'),
+				self::deadProperty(9, 'typed', 'neverWritten', 'written'),
+				self::panelSignalNotFound(2, 'nope'),
+				self::panelSignalNotFound(3, 'gone'),
+				self::panelSignalNotFound(3, 'nope'),
+				'panel.latte:5 :: orisai.nette.link.dynamicDestination :: The destination of a template link is not a constant '
+					. 'string: the link is not checked.',
+			],
+		);
+	}
+
+	private static function deadProperty(int $line, string $property, string $identifier, string $use): string
+	{
+		return "ScratchPanelTemplate.php:$line :: shipmonk.deadProperty.$identifier :: Property "
+			. "ScratchPanelTemplate::\$$property is never $use";
+	}
+
+	private static function panelSignalNotFound(int $line, string $signal): string
+	{
+		return "panel.latte:$line :: orisai.nette.link.signalNotFound :: Link destination '$signal!' names signal "
+			. "'$signal', but ScratchPanel has no public method handle" . ucfirst($signal) . '().';
 	}
 
 	public function testIfCurrentIsJudgedAgainstThePresenters(): void

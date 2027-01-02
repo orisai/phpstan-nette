@@ -10,6 +10,7 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\RuleErrorBuilder;
+use function array_fill_keys;
 use function array_keys;
 use function is_array;
 use function strpos;
@@ -42,6 +43,7 @@ final class LinkReadings
 	 * @param Scope&DependencyTracker $scope
 	 * @param string|null $unparsed the method taking the destination, where it does not parse its URL parts
 	 * @param string|null $possible why the readers may be none of the link
+	 * @param list<string> $destinationAssumptions the tips of the closed project the destinations rest on
 	 * @return list<IdentifierRuleError>
 	 */
 	public function judge(
@@ -52,7 +54,8 @@ final class LinkReadings
 		bool $test,
 		Scope $scope,
 		?string $unparsed = null,
-		?string $possible = null
+		?string $possible = null,
+		array $destinationAssumptions = []
 	): array
 	{
 		$mappings = $this->mappings->get() ?? [null];
@@ -148,7 +151,7 @@ final class LinkReadings
 				$node,
 				$finding,
 				($kindCounts[$finding->getKind()] ?? 0) >= $readings,
-				array_keys($assumptions[$key] ?? []),
+				array_keys(($assumptions[$key] ?? []) + array_fill_keys($destinationAssumptions, true)),
 				$possible,
 			);
 		}

@@ -6,6 +6,7 @@ use Nette\Application\UI\Component;
 use Nette\Application\UI\Control;
 use OriPhpstan\Nette\Link\ApplicationVersion;
 use OriPhpstan\Nette\Link\Destination\DestinationGrammar;
+use OriPhpstan\Nette\Link\Destination\DestinationValues;
 use OriPhpstan\Nette\Link\LinkJudge;
 use OriPhpstan\Nette\Link\LinkReadings;
 use OriPhpstan\Nette\Link\Mapping\PresenterMappings;
@@ -58,7 +59,7 @@ final class LinkCallRuleTest extends RuleTestCase
 
 	private const SHOW = TargetPresenter::class . '::actionShow()';
 
-	private const DYNAMIC = 'A destination passed in or read from a structure is not followed yet.';
+	private const DYNAMIC = DestinationValues::TIP;
 
 	private const INNER = "Link destination 'inner:deep' names a signal of subcomponent 'inner': the link is not checked.";
 
@@ -101,6 +102,7 @@ final class LinkCallRuleTest extends RuleTestCase
 					$reflectionProvider,
 				),
 			), new PresenterMappings($this->loader, new PresenterNamesFactory($reflectionProvider))),
+			self::getContainer()->getService('orisai.nette.link.destinations'),
 			ApplicationVersion::atLeast('3.2.0'),
 		);
 	}
@@ -626,6 +628,93 @@ final class LinkCallRuleTest extends RuleTestCase
 	private function missingClass(string $relative): string
 	{
 		return 'Tests\\OriPhpstan\\Nette\\Unit\\Link\\Fixtures\\' . $relative;
+	}
+
+	public function testDestinationsOfAFewConstantStrings(): void
+	{
+		$missing = sprintf(
+			"Link destination 'Missing:%%s' names presenter 'Missing', but class %s does not exist.",
+			$this->missingClass('MissingPresenter'),
+		);
+		$show = sprintf($missing, 'show');
+		$this->analyse([self::FIXTURES . '/DestinationsPresenter.php', self::FIXTURES . '/DestinationsTrait.php'], [
+			[sprintf($missing, 'own'), 16],
+			[
+				"Link destination 'Target:show' passes no value for \$id, which " . self::SHOW . ' requires.',
+				23,
+				self::POSSIBLY,
+			],
+			[$show, 24],
+			[$show, 25, self::POSSIBLY],
+			[$show, 26, self::POSSIBLY],
+			[$show, 27, self::POSSIBLY],
+			[$show, 28],
+			[sprintf($missing, 'made'), 29],
+			[$show, 30, self::POSSIBLY],
+			[sprintf($missing, 'joined'), 31],
+			[$show, 32, self::POSSIBLY],
+			[sprintf($missing, 'own'), 33],
+			[$show, 34],
+			['The destination of link() is not a constant string: the link is not checked.', 35, self::DYNAMIC],
+			['The destination of link() is not a constant string: the link is not checked.', 36, self::DYNAMIC],
+			['The destination of link() is not a constant string: the link is not checked.', 37, self::DYNAMIC],
+			['The destination of link() is not a constant string: the link is not checked.', 38, self::DYNAMIC],
+			['The destination of link() is not a constant string: the link is not checked.', 39, self::DYNAMIC],
+			[$show, 40, self::POSSIBLY],
+			['The destination of link() is not a constant string: the link is not checked.', 41, self::DYNAMIC],
+			['The destination of link() is not a constant string: the link is not checked.', 42, self::DYNAMIC],
+			['The destination of link() is not a constant string: the link is not checked.', 43, self::DYNAMIC],
+			['The destination of link() is not a constant string: the link is not checked.', 44, self::DYNAMIC],
+			[$show, 51, self::POSSIBLY],
+			[
+				"Link destination 'Target:show' passes no value for \$id, which " . self::SHOW . ' requires.',
+				51,
+				self::POSSIBLY,
+			],
+			['The destination of link() is not a constant string: the link is not checked.', 53, self::DYNAMIC],
+			[$show, 56],
+			['The destination of link() is not a constant string: the link is not checked.', 57, self::DYNAMIC],
+			[
+				"Link destination 'Target:list' passes parameter 'id', which " . TargetPresenter::class
+					. '::renderList() does not declare and no known code reads.',
+				59,
+				'• ' . self::POSSIBLY . "\n• " . self::UNDECLARED,
+			],
+		]);
+	}
+
+	public function testADestinationNotKnownOnEveryPathIsNotChecked(): void
+	{
+		$dynamic = 'The destination of link() is not a constant string: the link is not checked.';
+		$missing = "Link destination 'Missing:show' names presenter 'Missing', but class "
+			. $this->missingClass('MissingPresenter') . ' does not exist.';
+		$errors = [[$missing, 18], [$missing, 19, self::POSSIBLY]];
+		for ($line = 20; $line <= 33; $line++) {
+			$errors[] = [$dynamic, $line, self::DYNAMIC];
+		}
+
+		$this->analyse([self::FIXTURES . '/UnknownDestinationsPresenter.php'], $errors);
+		$this->analyse([self::FIXTURES . '/top-level-links.php'], [
+			[$dynamic, 7, self::DYNAMIC],
+			[$dynamic, 9, self::DYNAMIC],
+		]);
+	}
+
+	/**
+	 * @requires PHP >= 8.1
+	 */
+	public function testDestinationsOfAnEnumAndAMatch(): void
+	{
+		$missing = sprintf(
+			"Link destination 'Missing:%%s' names presenter 'Missing', but class %s does not exist.",
+			$this->missingClass('MissingPresenter'),
+		);
+		$this->analyse([self::FIXTURES . '/DestinationKindPresenter.php'], [
+			[sprintf($missing, 'kind'), 13, self::POSSIBLY],
+			[sprintf($missing, 'kind'), 14, self::POSSIBLY],
+			[sprintf($missing, 'show'), 15, self::POSSIBLY],
+			[sprintf($missing, 'kind'), 16, self::POSSIBLY],
+		]);
 	}
 
 	public static function getAdditionalConfigFiles(): array

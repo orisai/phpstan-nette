@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Link;
 
 use Nette\Application\UI\Presenter;
+use OriPhpstan\Nette\Link\Destination\DestinationValues;
 
 final class SubclassReadingsClosedTest extends SubclassReadingsCase
 {
@@ -41,6 +42,19 @@ final class SubclassReadingsClosedTest extends SubclassReadingsCase
 	public function testAnAbstractClassNothingExtendsLinksNothing(): void
 	{
 		$this->analyse([self::FIXTURES . '/LonePresenter.php'], []);
+	}
+
+	public function testTheDestinationOfAMethodNoSubclassOverridesIsTheOneItReturns(): void
+	{
+		$tip = 'Closed project: no subclass of ' . self::NS . 'ChosenPresenter overrides kept().';
+		$dynamic = 'The destination of link() is not a constant string: the link is not checked.';
+		$this->analyse([self::FIXTURES . '/ChosenPresenter.php'], [
+			[self::signPresenterNotFound(':Sub:Sign:in'), 12, $tip],
+			[$dynamic, 13, DestinationValues::TIP],
+			[self::signPresenterNotFound(':Sub:Sign:in'), 14, $tip],
+			[self::signPresenterNotFound(':Sub:Sign:in'), 15],
+			[$dynamic, 16, DestinationValues::TIP],
+		]);
 	}
 
 	public static function getAdditionalConfigFiles(): array

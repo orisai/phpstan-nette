@@ -272,9 +272,12 @@ final class LayeringTest
 			)
 			->excluding(
 				Selector::inNamespace(self::TRACE . '\Support'),
+				Selector::inNamespace(self::TRACE . '\Facts'),
 				Selector::inNamespace(self::TRACE . '\Hierarchy'),
 			)
-			->because('links read only nette/application and the closed project\'s class hierarchy');
+			->because(
+				'links read only nette/application, the facts of one body and the closed project\'s class hierarchy',
+			);
 	}
 
 	public function testTemplateLinksJoinOnlyLinksAndTheTemplates(): Rule

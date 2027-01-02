@@ -47,6 +47,14 @@ services:
 		tags:
 			- phpstan.resultCacheValueExtension
 
+	orisai.nette.link.destinations:
+		class: OriPhpstan\Nette\Link\Destination\DestinationValues
+		arguments:
+			parser: @orisai.trace.sharedRichParser
+			reflectionProvider: @reflectionProvider
+			finality: @orisai.trace.finality
+		autowired: false
+
 	orisai.nette.link.readings:
 		class: OriPhpstan\Nette\Link\LinkReadings
 		arguments:
@@ -66,6 +74,7 @@ services:
 		arguments:
 			guard: @orisai.nette.configurationGuard
 			readings: @orisai.nette.link.readings
+			destinations: @orisai.nette.link.destinations
 			unparsedDestinations: OriPhpstan\Nette\Link\ApplicationVersion::atLeast('3.2.0')
 		tags:
 			- phpstan.rules.rule

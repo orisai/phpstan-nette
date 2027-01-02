@@ -57,6 +57,7 @@ abstract class SubclassReadingsCase extends RuleTestCase
 				__DIR__ . '/Fixtures/container-loader.php',
 				new PresenterNamesFactory($reflectionProvider),
 			)),
+			self::getContainer()->getService('orisai.nette.link.destinations'),
 			ApplicationVersion::atLeast('3.2.0'),
 		);
 	}

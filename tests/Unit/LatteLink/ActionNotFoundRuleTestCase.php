@@ -56,6 +56,7 @@ abstract class ActionNotFoundRuleTestCase extends RuleTestCase
 				$container->getService('orisai.trace.finality'),
 				$this->withPages ? $pages : null,
 			), new PresenterMappings($this->loader, new PresenterNamesFactory($reflectionProvider))),
+			$container->getService('orisai.nette.link.destinations'),
 			ApplicationVersion::atLeast('3.2.0'),
 		);
 	}
