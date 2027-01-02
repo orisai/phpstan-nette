@@ -21,7 +21,6 @@ final class LoadedClassesTest extends BaseTestCase
 	private const BY_NAME = '~\bis_subclass_of\(|\bis_a\((?:[^()]|(\((?:[^()]|(?1))*\)))*,\s*true,?\s*\)~';
 
 	private const LOADED_ON_PURPOSE = [
-		'Dic/Metadata/ContainerMetadataFactory.php' => 1,
 		'Latte/Declarations/CommonClassAncestor.php' => 1,
 		'Latte/Includes/FactoryProvidedVars.php' => 2,
 	];

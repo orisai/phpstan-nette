@@ -4,13 +4,13 @@ namespace OriPhpstan\Nette\Dic\Metadata;
 
 use LogicException;
 use Nette\DI\Container;
+use OriPhpstan\Trace\Support\RuntimeClasses;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
 use ReflectionProperty;
 use function get_class;
 use function in_array;
-use function is_a;
 use function lcfirst;
 use function preg_match;
 use function sprintf;
@@ -106,7 +106,7 @@ final class ContainerMetadataFactory
 
 		foreach ($candidates as $candidate) {
 			foreach ($candidates as $other) {
-				if (!is_a($candidate, $other, true)) {
+				if (!RuntimeClasses::isA($candidate, $other)) {
 					continue 2;
 				}
 			}

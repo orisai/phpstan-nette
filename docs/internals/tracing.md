@@ -241,7 +241,8 @@ following: it is backed by tests that run the real vendor logic, so a vendor upg
   class a generated template references: the discovery references name first-party read-set files only, asked from
   reflection, so they load no class. Where the analysis loads a class at runtime on purpose (a `{templateType}` class, a
   template factory's class) it goes through `RuntimeClasses`, which answers a class whose file fails to load as absent
-  (`VendorFollowingWarmRunTest` runs a consumer-like project cold and warm).
+  (`VendorFollowingWarmRunTest` runs a consumer-like project cold and warm) and drops what PHP warns of meanwhile, which
+  only the run loading the class would report (`LoadWarningSpawnTest`).
 
 Pins against the installed vendor: `ModelledNetteMethodsParityTest` runs a real presenter (the methods the model takes as
 changing no template — `link()`, `getParameter()`, `redrawControl()`, `getComponent()`, … — leave the sent template's
