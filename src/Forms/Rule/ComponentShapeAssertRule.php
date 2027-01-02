@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use PhpParser\Node\Expr\FuncCall;
 use PHPStan\Analyser\Scope;
 use function count;
+use function str_replace;
 
 /**
  * The assert counterpart of ComponentShapeDumpRule: reports a mismatch of the first argument's shape, rendered as
@@ -39,7 +40,7 @@ final class ComponentShapeAssertRule extends BaseDumpAssertRule
 			return [];
 		}
 
-		$expected = $expectedStrings[0]->getValue();
+		$expected = str_replace("\r\n", "\n", $expectedStrings[0]->getValue());
 		$maxDepth = ComponentShapeDescriber::intArg($args[2] ?? null, $scope);
 		$formValues = ComponentShapeDescriber::boolArg($args[3] ?? null, $scope);
 

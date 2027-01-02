@@ -85,6 +85,7 @@ final class Latte3Adapter implements LatteVersionAdapter
 	 */
 	public function compile(string $source, string $className, string $relativePath): CompiledTemplate
 	{
+		$source = SourceText::normalized($source);
 		if ($this->cache === null) {
 			return $this->doCompile($source, $className, $relativePath);
 		}
@@ -132,6 +133,7 @@ final class Latte3Adapter implements LatteVersionAdapter
 
 	public function extractFacts(string $source, string $relativePath): ExtractedFacts
 	{
+		$source = SourceText::normalized($source);
 		$key = $this->factsKey($source, $relativePath);
 		$known = $this->facts[$key] ?? null;
 		if ($known !== null) {
