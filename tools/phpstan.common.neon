@@ -77,6 +77,7 @@ parameters:
 			- ../tests/Integration/LatteForms/Fixtures
 			- ../tests/Unit/Tracing/Fixtures
 			- ../tests/Unit/NetteTracing/Fixtures
+			- ../tests/Unit/Toolkit/Fixtures/ClassLoading
 
 	checkBenevolentUnionTypes: true
 	checkMissingCallableSignature: true
@@ -465,6 +466,44 @@ parameters:
 		-
 			identifier: phpstanApi.method
 			path: ../src/Latte/Bridge/ValueDependencyLog.php
+		# What may load a class (ClassLoadingRule), each on purpose: nothing here is given a name from the analysed code.
+		# The constants evaluated reach no enum case, the one value PHPStan loads a class for.
+		-
+			identifier: orisai.classLoading
+			message: '#^ReflectionClass\:\:getConstant\(\)#'
+			count: 1
+			path: ../src/NetteTracing/ComponentTree/ConstantValues.php
+		# The container the configured loader returns is an object of the application: the class it has, and the private
+		# state of Nette's services taken from it.
+		-
+			identifier: orisai.classLoading
+			paths:
+				- ../src/Dic/Metadata/ContainerMetadataFactory.php
+				- ../src/Latte/Bridge/Discovery/DiscoveryResolver.php
+				- ../src/Latte/Bridge/TemplateFactoryDefaultResolver.php
+				- ../src/Link/Mapping/PresenterMapping.php
+		# Templates are compiled by the installed Latte with the engine the configured loader returns: the callables,
+		# nodes and extensions are its objects.
+		-
+			identifier: orisai.classLoading
+			paths:
+				- ../src/Latte/Customs/ExtensionSourceSalt.php
+				- ../src/Latte/Customs/FilterLoaderProbe.php
+				- ../src/Latte/Customs/HarvestedCustoms.php
+				- ../src/Latte/Postprocess/CallableTargetResolution.php
+				- ../src/Latte/Version/Latte3/AnalysisExtension.php
+				- ../src/Latte/Version/Latte3/DeterministicCacheNode.php
+				- ../src/Latte/Version/Latte3/Latte3Compiler.php
+				- ../src/Latte/Version/Latte3/Latte3EngineReader.php
+				- ../src/Latte/Version/Latte3/TagRecorder.php
+		# Nette converts link arguments itself; which class does it depends on the installed version.
+		-
+			identifier: orisai.classLoading
+			path: ../src/Link/Target/NetteLinkRuntime.php
+		# A test of the library compares the stubs with the nette/forms it is installed with, no analysis asks it.
+		-
+			identifier: orisai.classLoading
+			path: ../src/Forms/Catalog/Stub/VendorCatalogFreshness.php
 		# A constant's value naming what does not exist is read as an unknown one.
 		-
 			identifier: catch.internalClass
@@ -596,6 +635,14 @@ parameters:
 			reportUnmatched: false
 
 services:
+	# A class of the analysed project is asked of PHPStan's reflection; what loads one on purpose is listed in ignoreErrors
+	# under orisai.classLoading.
+	-
+		class: Tests\OriPhpstan\Nette\Toolkit\ClassLoading\ClassLoadingRule
+		arguments:
+			directory: %currentWorkingDirectory%/src/
+		tags: [phpstan.rules.rule]
+
 	-
 		class: Tests\OriPhpstan\Nette\Architecture\LayeringTest
 		tags:
