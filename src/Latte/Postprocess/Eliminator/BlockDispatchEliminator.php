@@ -94,6 +94,9 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 	/** Marks a read of a variable a block is handed, whether it is defined there or not. */
 	public const HANDED = 'latte.handed';
 
+	/** The layer of the blocks in the body of an {embed}, on the call it is compiled to. */
+	public const EMBED_LAYER = 'oriEmbedLayer';
+
 	private const HELPERS_CLASS = Helpers::class;
 
 	private const BLOCK_ARGS = 'ʟ_blockArgs';
@@ -326,13 +329,15 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 		$enter = $stmts[$i] ?? null;
 		assert($enter instanceof Expression && $enter->expr instanceof MethodCall);
 		$layer = $enter->expr->args[0] ?? null;
-		$methods = $layer instanceof Arg && $layer->value instanceof Int_
-			? $this->embedLayers[$layer->value->value] ?? []
-			: [];
+		$layer = $layer instanceof Arg && $layer->value instanceof Int_ ? $layer->value->value : null;
+		$methods = $layer === null ? [] : $this->embedLayers[$layer] ?? [];
 
 		return [
 			$cursor + 1 - $i,
-			[...$this->readOfHanded($methods, $enter), ...$this->normalizeStmts($this->rebuildEmbedBody($body))],
+			[
+				...$this->readOfHanded($methods, $enter),
+				...$this->normalizeStmts($this->rebuildEmbedBody($body, $layer)),
+			],
 		];
 	}
 
@@ -443,11 +448,11 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 	 * @param array<Stmt> $stmts
 	 * @return array<Stmt>
 	 */
-	private function rebuildEmbedBody(array $stmts): array
+	private function rebuildEmbedBody(array $stmts, ?int $layer): array
 	{
 		$result = [];
 		foreach ($stmts as $stmt) {
-			$rebuilt = $this->rebuildCreateTemplateCall($stmt);
+			$rebuilt = $this->rebuildCreateTemplateCall($stmt, $layer);
 			if ($rebuilt !== null) {
 				foreach ($rebuilt as $rebuiltStmt) {
 					$result[] = $rebuiltStmt;
@@ -465,7 +470,7 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 	/**
 	 * @return array<Stmt>|null
 	 */
-	private function rebuildCreateTemplateCall(Stmt $stmt): ?array
+	private function rebuildCreateTemplateCall(Stmt $stmt, ?int $layer): ?array
 	{
 		if (!$stmt instanceof Expression || !$stmt->expr instanceof MethodCall) {
 			return null;
@@ -503,7 +508,12 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 		}
 
 		$result[] = new Expression(
-			new StaticCall(new FullyQualified(self::HELPERS_CLASS), new Identifier('embedTemplate'), [$targetArg], $at),
+			new StaticCall(
+				new FullyQualified(self::HELPERS_CLASS),
+				new Identifier('embedTemplate'),
+				[$targetArg],
+				[self::EMBED_LAYER => $layer] + $at,
+			),
 			$at,
 		);
 

@@ -242,6 +242,7 @@ final class ObjectIdentityTest extends BaseTestCase
 				'leaveNode' => 'bb',
 				'readNames' => 'ccac',
 			],
+			'Latte/Throws/RenderCalls.php' => ['read' => 'cc'],
 			'Latte/Version/Latte2/Latte2EngineReader.php' => ['macroSets' => 'c'],
 			'LatteComponent/RendererReadTypeResolver.php' => ['getType' => 'c'],
 			'LatteForms/FormMacroTypeResolver.php' => ['offsetType' => 'c'],

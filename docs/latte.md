@@ -494,8 +494,28 @@ Open at the call:
 | Linked template without `{templateType}` | `orisai.nette.latte.templateTypeRequired` | `templateTypeRequired` |
 | Template nothing renders, includes or uses as a layout | `orisai.nette.latte.orphanTemplate` | advisory; its render-dependent findings are not reported |
 | `{control}`, `{link}`, `{snippet}`, … where no control renders the template / where one renderer gives none | `orisai.nette.latte.providerUnavailable`, `orisai.nette.latte.providerPossiblyUnavailable` | discovery |
+| Checked exception the template lets out | `missingType.checkedException` | [checked exceptions](#checked-exceptions-in-templates) |
 | Debugging output | `orisai.nette.latte.debugDump` | |
 | Narrowing store rewritten | `orisai.nette.latte.narrowingStoreChanged` | non-ignorable |
+
+### Checked exceptions in templates
+
+With PHPStan's `exceptions.check.missingCheckedExceptionInThrows` on, a [checked exception](https://phpstan.org/blog/bring-your-exceptions-under-control)
+a template lets out is reported at the line throwing it, also where the PHP code rendering the template catches it:
+
+```latte
+{$service->load()}                  {* Checked exception LoadFailed is thrown here and not caught in the template. *}
+{try}{$service->load()}{/try}
+{try}{include 'detail.latte'}{/try} {* covers detail.latte when nothing else renders it *}
+```
+
+- Reported are calls with `@throws`, and for `{control x}`, `{form x}` and `$control['x']` the `@throws` of
+  `createComponentX()` and of the rendered `render*()` method.
+- Put the code in `{try}`, catch the exception in the called code, or declare the exception unchecked.
+- A `{try}` around `{include}`, `{embed}` or a block counts when every tag rendering it is in one. A template in the
+  directory of a presenter's views is also a view of its own, and a snippet is also rendered alone by an AJAX request:
+  put the `{try}` inside them.
+- `InvalidLinkException` of a link is not reported, [the link itself is checked](links.md).
 
 ### Includes with a computed target
 

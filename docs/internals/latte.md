@@ -556,6 +556,30 @@ the same file is not the one rendered: it exists when a layout (the automatic on
 embedded template has the block (`TemplateEdgeIndex::parentBlockOrigins()`). A layout needs no exception for its
 unknown extenders, whose blocks come before its own. What the parent takes is not checked.
 
+### Checked exceptions
+
+`Rule\CheckedExceptionRule` replaces PHPStan's finding of a missing `@throws` in a template, whose advice has no place
+there (`TemplateWording::isOfCompiledCode()` drops it). `Throws\TemplateThrows` builds every such finding: PHPStan's
+switch `exceptions.check.missingCheckedExceptionInThrows` turns it on, its `ExceptionTypeResolver` says what is checked.
+
+- **The line of the template is the place.** Nothing is reported at the PHP render, and a render catching the exception
+  silences nothing: a template is not meant to throw.
+- **A `{try}` around the tag rendering the place counts** (`Throws\RenderWays`): from the method of the compiled
+  template back over the tags rendering it, through the blocks and templates holding them, read from the processed code
+  (`Throws\RenderCalls`). Silent only where at least one way is in a `{try}` and none is known outside one. A way PHP
+  starts (a discovery edge, a view by its file included), an include tag not found in the code, a template nothing
+  includes and a block nothing renders are outside.
+- A layout is rendered by the template extending it, an import by the importing one, a block by any template sharing its
+  block table; the main content of a template with a layout renders nothing. A block in an `{embed}` is rendered by the
+  tag, in a `{try}` also where the embedded template renders the block in one (`BlockDispatchEliminator::EMBED_LAYER`
+  ties the block to its tag).
+- **A snippet is always outside**: an AJAX request renders it without the code around it. The tip says so.
+- **The links' `InvalidLinkException` is no finding**: a valid link never throws it. `link()` of a component and the tags
+  never report it, `isLinkCurrent()` and `LinkGenerator::link()` while the analysis of links, which checks them, is on.
+- Each template read is a value dependency on its content: a `{try}` changes no member a file dependency compares.
+- PHPStan's `catch.neverThrown` of a `{try}` is dropped: the tag says nothing about what its content throws.
+- The exceptions of components are the [component bridge's](component.md#reads-in-templates).
+
 ### Possibly-undefined names
 
 A name a template uses is reported when nothing provably defines it: certainly undefined with the established

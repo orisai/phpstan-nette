@@ -1114,6 +1114,32 @@ services:
 			handedTypes: OriPhpstan\Nette\Latte\Declarations\HandedTypeDescriptions()
 		autowired: false
 
+	latteRenderWays:
+		class: OriPhpstan\Nette\Latte\Throws\RenderWays
+		arguments:
+			index: @latteTemplateEdgeIndex
+			universe: @latteUniverse
+			parser: @defaultAnalysisParser
+		autowired: false
+
+	# The checked exceptions a template lets out, by PHPStan's own switch and its own classification.
+	latteTemplateThrows:
+		class: OriPhpstan\Nette\Latte\Throws\TemplateThrows
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			exceptions: @exceptionTypeResolver
+			ways: @latteRenderWays
+			universe: @latteUniverse
+			reported: %exceptions.check.missingCheckedExceptionInThrows%
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Latte\Rule\CheckedExceptionRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			throws: @latteTemplateThrows
+		tags: [phpstan.rules.rule]
+
 	# typeStringResolver is deliberately not listed: PHPStan\PhpDoc\TypeStringResolver is a core
 	# #[AutowiredService]-tagged service (see AutowiredAttributeServicesExtension in the phar's own
 	# conf/config.neon), resolved by type rather than by explicit @name reference.

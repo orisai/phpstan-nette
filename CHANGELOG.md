@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `setTemplateParameters()`); the grid's own template variables are possibly defined; a file that does not exist is
   `orisai.nette.latte.templateMissing`, a relative path or one that is not a constant string
   `orisai.nette.latte.fileDiscoveryOpaque`
+- Latte: with PHPStan's `exceptions.check.missingCheckedExceptionInThrows`, a checked exception a template lets out is
+  reported at its line, those of component factories and render methods included; a `{try}` around an include or a block
+  counts
 - Links: `link()`, `lazyLink()`, `redirect()`, `redirectPermanent()`, `forward()`, `isLinkCurrent()`,
   `canonicalize()`, `LinkGenerator::link()` and the links of templates (`{link}`, `n:href`, `{plink}`,
   `isLinkCurrent()`, `{ifCurrent}`, judged per class rendering the template or one including it) are checked as the
