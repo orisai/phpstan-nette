@@ -601,14 +601,6 @@ parameters:
 			reportUnmatched: false
 
 services:
-	# The paths are given on the command line, which %paths% (the first-party code) does not hold; declaring them as
-	# paths would also fill the universes the domains read from %paths%.
-	orisai.trace.projectPaths:
-		arguments:
-			paths:
-				- %currentWorkingDirectory%/src
-				- %currentWorkingDirectory%/tests
-
 	-
 		class: Tests\OriPhpstan\Nette\Architecture\LayeringTest
 		tags:

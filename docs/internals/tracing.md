@@ -35,10 +35,10 @@ Following calls, stopping at interfaces and the open and closed project are prin
   (`TraceConfiguration`), never through this library's `Configuration`. The tags this library defines for its own
   extension points stay `orisai.nette.*`: `orisai.nette.tracing.eventHandlerSource` (read by
   `NetteTracing\EventHandlerValues`) and `orisai.nette.firstPartyFileReader` (read by the discovery build).
-- **First-party code is the configured `paths`.** One core service, `orisai.trace.projectPaths` (`ProjectPaths`,
-  `%paths%`), gives every domain the set; no option narrows it. It is not PHPStan's analysed set: paths on the command
-  line do not narrow it (a run over a few files must draw the line where a whole-project run does, and the stores key
-  on it), and `excludePaths` stay inside it (a vendored library excluded from the analysis is first-party). A test whose
+- **First-party code is the paths given to PHPStan**, in the configuration or on the command line. One core service,
+  `orisai.trace.projectPaths` (`ProjectPaths`), gives every domain the set; no option narrows it, nor do paths on the
+  command line naming a part of the configured ones (a run over a few files must draw the line where a whole-project run
+  does, and the stores key on it), and `excludePaths` stay inside it (a vendored library excluded from the analysis is first-party). A test whose
   analysed files are not its first-party code overrides the service (`Tests\…\Toolkit\FirstPartyPaths`).
   Whether a file is inside is `VendorBoundary`'s answer in every area, no area compares paths itself
   (`FirstPartyDefinitionTest`); a store keys on the paths by `Support\PathsIdentity`.

@@ -31,7 +31,7 @@ services:
 	orisai.nette.dic.callInjects:
 		class: OriPhpstan\Nette\Dic\Inject\CallInjectsIndex
 		arguments:
-			paths: %paths%
+			paths: @orisai.trace.givenPaths::get()
 			fileFinder: @fileFinderAnalyse
 			parser: @orisai.trace.sharedRichParser
 			replacement: @orisai.trace.fileReplacement
@@ -103,7 +103,7 @@ services:
 		arguments:
 			registry: @dicContainerRegistry
 			containers: @orisai.nette.dic.containerUsages
-			analysedPaths: %paths%
+			analysedPaths: @orisai.trace.givenPaths::get()
 			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 		autowired: false
 

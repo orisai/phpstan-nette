@@ -1047,9 +1047,9 @@ excluded) only for `UnannotatedRegistrarRule`. `Graph\RegisteringMethodName` is 
 (every `add*` but `addError`, `addRule`, `addCondition`, `addConditionOn`, `addFilter`, `addGroup`, plus `offsetSet`):
 an unknown `add*` counts, since treating it as something else drops a component the reader can see.
 
-**The analysed-path line** is drawn from the config's declared `paths` with realpath containment
+**The analysed-path line** is drawn from the project's paths with realpath containment
 (the core's `VendorBoundary`), never from a `vendor/` spelling or PHPStan's CLI-narrowed file list,
-so a single-file or IDE run draws it where a whole-project run does.
+so a run over a part of the configured paths draws it where a whole-project run does.
 
 - **Inside the analysed paths** a container method registering exactly one component under a parameter without
   `@orisai-nette-form-adds` is `orisai.nette.forms.unannotatedRegistrar` (`UnannotatedRegistrarRule`, through the same

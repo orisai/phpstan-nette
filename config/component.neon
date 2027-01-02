@@ -63,7 +63,7 @@ services:
 	orisai.nette.component.eventAppends:
 		class: OriPhpstan\Nette\Component\Tracing\Events\EventAppendIndex
 		arguments:
-			paths: %paths%
+			paths: @orisai.trace.givenPaths::get()
 			fileFinder: @fileFinderAnalyse
 			parser: @orisai.trace.sharedRichParser
 			replacement: @orisai.trace.fileReplacement
@@ -98,7 +98,7 @@ services:
 	orisai.nette.component.addIndex:
 		class: OriPhpstan\Nette\Component\Adds\ComponentAddIndex
 		arguments:
-			paths: %paths%
+			paths: @orisai.trace.givenPaths::get()
 			fileFinder: @fileFinderAnalyse
 			parser: @orisai.trace.sharedRichParser
 			models: @orisai.nette.component.modelledMembers

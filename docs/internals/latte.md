@@ -613,7 +613,7 @@ creates the directory with its first write.
   cache-restored run cannot remove a slice it merely did not see. The recorded path counts only when the slice's file
   name is the one `SliceClassName` gives that path, so a copied or hand-edited file is never attributed to another
   template. A slice without the header is attributed through its first entry key; one without entries is removed only
-  by a run whose normalised `%analysedPaths%` equal `%analysedPathsFromConfig%` and which analysed at least one
+  by a run whose normalised `%analysedPaths%` equal `%analysedPathsFromConfig%`, where there are any, and which analysed at least one
   template without rewriting that file (such a run rewrites every live template's slice with the header). A template
   still on disk but moved out of `%paths%` keeps its slice, never read by an edge.
 
@@ -1057,7 +1057,7 @@ facts ladder (no convention rung) floor-resolves it, and a convention hook whose
 shows the literal `*dynamic*` marker, never a class name. A file-derived view appears under `dumpLatteDiscovery()`'s
 candidates while `views:` stays `(none)` (the method-less presenter).
 
-The facts extraction is bounded by the first-party paths (the configured `paths`, `orisai.trace.projectPaths`);
+The facts extraction is bounded by the first-party paths (`orisai.trace.projectPaths`);
 `orisai.nette.latte.templateFactoryContainerLoader` (may be the file of `orisai.nette.dic.containerLoader`) supplies
 the `factoryDefault` rung.
 
@@ -1306,7 +1306,7 @@ rebuild. No setup, no init target, no freshness gate.
   2.3 has no other pre-analysis hook). It needs only a `ReflectionProvider` and its own parser: the scope-free
   `RenderFactsAssembler` consumes no analysis results. The build contributes no term to the meta hash, because a
   moving meta hash would wipe the whole result cache. The store directory is created if absent.
-- **Universe**: `%paths%` minus `%excludePaths%`, never the CLI-narrowed set, for both the classes it indexes and the
+- **Universe**: the project's paths (`orisai.trace.givenPaths`) minus `%excludePaths%`, for both the classes it indexes and the
   templates it writes a (possibly empty) file for, so a path-narrowed spawn derives the same index as a full run. An
   excluded template gains no store file even when an analysed template includes it; a template whose findings are all
   ignored is analysed normally and gets one.
@@ -1778,7 +1778,7 @@ by its name, so editing the script or a function it calls, or deleting it, recom
 T $local */` types the local (PHPStan's `FileTypeMapper`, the declaration winning over the assignments), which turns a
 script's untyped service lookup into a receiver a locator can match. `echo $latte->renderToString(…)` is a render.
 Which script directories are analysed is the application's choice of `paths`: the scripts read are those of the
-configured paths minus `excludePaths`.
+project's paths minus `excludePaths`.
 
 **Only patterns.** A template every known way reaches only through a pattern or an unknown file alternative may have
 renderers the trace does not know (a procedural script, a name from the database): its variable set is open

@@ -24,7 +24,7 @@ use function strcmp;
 use function strtolower;
 
 /**
- * The order-independent fold over the registration facts of every file of the declared paths: the sites mutating a
+ * The order-independent fold over the registration facts of every file of the project's paths: the sites mutating a
  * component of each name from outside its builder, and a fingerprint of each such set.
  */
 class RegistrationIndex implements FingerprintValidator

@@ -41,7 +41,7 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Benchmark/Outside/ListPresenter.php:27:656-668' => self::EVERY_LIST,
 		'Benchmark/Outside/ListPresenter.php:28:730-742' => self::EVERY_LIST,
 		// A child a check holds in the branch it is entered on, and one the constructor adds on some paths.
-		'Doubles/Component/Access/App/ClosedPresenter.php:20:520-541' => 'mixed -> Nette\\Application\\UI\\Form{note?: string}',
+		'Doubles/Component/Access/App/ClosedPresenter.php:20:520-541' => 'mixed -> Nette\\Application\\UI\\Form{note?: string, mine?: string}',
 		'Doubles/Component/Access/App/ClosedPresenter.php:20:520-550' => 'mixed -> *ERROR*',
 		'Doubles/Component/Access/App/ClosedPresenter.php:21:573-586'
 			=> 'array{form: mixed}|(ArrayAccess&Nette\\ComponentModel\\IComponent&hasOffsetValue(\'form\', mixed)) -> ~Doubles\\Component\\Access\\App\\OrderControl&hasOffsetValue(\'form\', mixed)',

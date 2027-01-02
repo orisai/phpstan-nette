@@ -39,7 +39,7 @@ use function substr_compare;
 use const SORT_STRING;
 
 /**
- * The only writer of the discovery store: builds it before the first parse of a run, from the configured paths minus
+ * The only writer of the discovery store: builds it before the first parse of a run, from the project's paths minus
  * the excluded ones, consuming no analysis result.
  */
 final class PreAnalysisIndexBuilder

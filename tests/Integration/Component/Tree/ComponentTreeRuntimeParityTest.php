@@ -213,7 +213,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 		self::assertSame(['child'], $container->created);
 
 		$this->expectException(InvalidArgumentException::class);
-		// @phpstan-ignore orisai.nette.component.noSuchComponent
+		// @phpstan-ignore orisai.nette.component.possiblyNoSuchComponent
 		$container->getComponent('child-missing');
 	}
 

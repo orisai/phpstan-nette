@@ -12,7 +12,7 @@ use function trim;
 use const PHP_BINARY;
 
 /**
- * The vendor line of ContainerModel's vendor shapes is drawn from the declared paths, not the CLI-narrowed analysed
+ * The vendor line of ContainerModel's vendor shapes is drawn from the project's paths, not the CLI-narrowed analysed
  * paths: a single-file run answers as a full run does.
  */
 final class VendorGateContainmentTest extends BaseTestCase

@@ -1,7 +1,7 @@
 <?php declare(strict_types = 1);
 
 // Runs Latte's discovery build of a config in a process of its own and prints, as JSON, the
-// files the renderers it linked read: argv[1] the config, argv[2] its tmpDir, argv[3] the analysed path, argv[4] a fault
+// files the renderers it linked read: argv[1] the config, argv[2] its tmpDir, argv[3] the path symbols are looked up in besides the config's, argv[4] a fault
 // of the build's forked workers ('kill' ends the worker computing argv[5], a class of both steps), with the counts of the
 // build's work (bodies entered, files' reader facts extracted and values computed in this process); argv[6] the number of forked workers,
 // on a machine with fewer CPU cores too, without it PHPStan's parallel.maximumNumberOfProcesses.
@@ -31,7 +31,7 @@ $factory = new ContainerFactory($root);
 $container = $factory->create(
 	$tmpDir,
 	[$factory->getConfigDirectory() . '/config.level8.neon', $config],
-	[$path],
+	[],
 	[$root],
 	[$path],
 	'8',

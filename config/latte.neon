@@ -595,7 +595,7 @@ services:
 	latteMethodCallIndex:
 		class: OriPhpstan\Nette\Latte\Bridge\Callers\MethodCallIndex
 		arguments:
-			paths: %paths%
+			paths: @orisai.trace.givenPaths::get()
 			fileFinder: @fileFinderAnalyse
 			parser: @orisai.trace.sharedRichParser
 			configured: @orisai.nette.configuredCalls
@@ -665,7 +665,7 @@ services:
 
 	# First user-visible pairing diagnostics (SP2): per-class render facts judged into
 	# conflict/opaque reports on InClassNode. Same walk/cache seam as latteDebugDumpRule's
-	# dumpLatteRenderFacts; classes outside the first-party paths (%paths%) never qualify, so consumers without
+	# dumpLatteRenderFacts; classes outside the first-party paths never qualify, so consumers without
 	# app-rooted render-side classes in the analysed set get zero findings. Errors are ordinary
 	# ignorable diagnostics (unlike the dump rule's nonIgnorable output) - a baseline must be able
 	# to hold adjudicated findings. Gated on orisai.nette.latte.enabled (the LatteEdgeScopeCollector
@@ -733,14 +733,10 @@ services:
 			walk: @latteRenderFactsAssembler
 		autowired: false
 
-	# The configured paths, never the CLI-narrowed %analysedPaths% - the same choice
-	# the first-party paths (orisai.trace.projectPaths) make. A path-narrowing
-	# spawn must derive the SAME index a full run does, or it empties records it has no authority
-	# over; keying the universe to the declared paths is what makes that true by construction.
 	latteDiscoveryPreAnalysisIndexBuilder:
 		class: OriPhpstan\Nette\Latte\Bridge\Discovery\PreAnalysisIndexBuilder
 		arguments:
-			paths: %paths%
+			paths: @orisai.trace.givenPaths::get()
 			store: @latteDiscoveryStore
 			recordSource: @latteDiscoveryRecordSource
 			reflectionProvider: @reflectionProvider
@@ -916,13 +912,13 @@ services:
 		factory: @latteInnerSourceLocatorFactory::create
 		autowired: false
 
-	# Shared %paths% .latte enumeration; a single instance so every consumer agrees on the same
-	# sorted file list and content hashes. A template PHPStan excludes from scanning is not read at
+	# Shared .latte enumeration of the project's paths; a single instance so every consumer agrees on the
+	# same sorted file list and content hashes. A template PHPStan excludes from scanning is not read at
 	# all, as PHPStan reads no file it excludes; one outside the paths is read for its header only.
 	latteUniverse:
 		class: OriPhpstan\Nette\Latte\Includes\LatteUniverse
 		arguments:
-			paths: %paths%
+			paths: @orisai.trace.givenPaths::get()
 			projectRoot: %currentWorkingDirectory%
 			scanExcluder: @fileExcluderScan
 			replacement: @orisai.trace.fileReplacement

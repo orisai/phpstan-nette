@@ -74,8 +74,9 @@ final class LatteSiteScopeWriterRule implements Rule
 		$this->edgeIndex = $edgeIndex;
 		$this->projectRoot = $projectRoot;
 		$this->enabled = $guard->isLatteNarrowingEnabled();
-		$this->analysesConfiguredPaths = self::normalisePaths($analysedPaths)
-			=== self::normalisePaths($analysedPathsFromConfig);
+		// Without paths in the configuration PHPStan takes the analysed ones for the whole project.
+		$this->analysesConfiguredPaths = $analysedPathsFromConfig === []
+			|| self::normalisePaths($analysedPaths) === self::normalisePaths($analysedPathsFromConfig);
 	}
 
 	public function getNodeType(): string

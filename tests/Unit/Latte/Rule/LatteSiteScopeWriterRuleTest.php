@@ -549,7 +549,13 @@ final class LatteSiteScopeWriterRuleTest extends BaseTestCase
 		}
 	}
 
-	public function testAnEmptyHeaderlessSliceIsPrunedOnlyByARunOverTheConfiguredPaths(): void
+	/**
+	 * @param list<string> $configuredPaths
+	 *
+	 * @testWith [["/project/app/"]]
+	 *           [[]]
+	 */
+	public function testAnEmptyHeaderlessSliceIsPrunedOnlyByARunOverTheWholeProject(array $configuredPaths): void
 	{
 		$dir = $this->scratchDir();
 
@@ -567,10 +573,13 @@ final class LatteSiteScopeWriterRuleTest extends BaseTestCase
 			self::assertSame([], $this->writer($dir, ['/project/app/Admin'])->processNode($data, $this->scope()));
 			self::assertFileExists($legacy, 'a run over part of the paths cannot tell which template it belonged to');
 
-			self::assertSame([], $this->writer($dir)->processNode(new CollectedDataNode([], false), $this->scope()));
+			self::assertSame([], $this->writer($dir, ['/project/app'], $configuredPaths)->processNode(
+				new CollectedDataNode([], false),
+				$this->scope(),
+			));
 			self::assertFileExists($legacy, 'a run which analysed no template does not empty the store');
 
-			$errors = $this->writer($dir)->processNode($data, $this->scope());
+			$errors = $this->writer($dir, ['/project/app'], $configuredPaths)->processNode($data, $this->scope());
 			self::assertCount(1, $errors);
 			self::assertStringStartsWith(
 				'The Latte narrowing store removed 1 slice of deleted templates: ',

@@ -49,7 +49,7 @@ final class FormsCodeVersion
 	}
 
 	/**
-	 * Digest of the declared paths, which decide what counts as project code; a reordered, duplicated or symlinked
+	 * Digest of the project's paths, which decide what counts as project code; a reordered, duplicated or symlinked
 	 * declaration of the same universe shares one store.
 	 *
 	 * @param list<string> $analysedPaths

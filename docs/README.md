@@ -120,8 +120,9 @@ The options live under `orisai.nette`, those of the tracing core under `orisai.t
 Unknown keys, missing keys and values of a wrong type are rejected before the analysis starts. A key directly under
 `orisai` that no installed orisai extension owns is not reported: every such extension validates only its own key.
 
-Your code is the `paths` of your configuration: it is traced and reported, code outside it is only used. Paths given on
-the command line narrow what is analysed, not what is yours, so declare `paths` in the configuration.
+Your code is the paths given to PHPStan, in the configuration or on the command line alike: it is traced and reported,
+code outside it is only used. Where you also run PHPStan over a part of the project, declare all its `paths` in the
+configuration.
 
 ### Project or library
 

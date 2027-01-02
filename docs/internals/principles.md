@@ -938,10 +938,10 @@ behind `SmartObject`'s `__get()`) has no prefixed form there, so none is read.
   substring matching on paths false-hits (a vendor directory containing `/libs/`). Inject PHPStan's resolved parameter
   through the service config and test containment by realpath directory boundary
   (`$f === $base || str_starts_with($f, $base . DIRECTORY_SEPARATOR)`).
-- **Project code is the declared `%paths%`.** "Is this project code?" reads `%paths%` (the core's
-  `orisai.trace.projectPaths`, `ProjectPaths`) through the core's `VendorBoundary`, never the CLI-narrowed
-  `%analysedPaths%`, because a run over one file must not change what counts as project code, and the stores key on it
-  (`FormsCodeVersion::pathsDigest()` in the shape store). `excludePaths` stay inside it: a vendored library excluded
+- **Project code is the paths given to PHPStan**, configured or on the command line. "Is this project code?" reads the
+  core's `orisai.trace.projectPaths` (`ProjectPaths`) through its `VendorBoundary`, an index over the project's files
+  `orisai.trace.givenPaths`, neither the CLI-narrowed `%analysedPaths%` alone, because a run over one file must not
+  change what counts as project code, and the stores key on it (`FormsCodeVersion::pathsDigest()` in the shape store). `excludePaths` stay inside it: a vendored library excluded
   from the analysis is still first-party. `%analysedPaths%` answers only "what did this run see", e.g. whether the
   narrowing store may prune a slice without an includer record. A test overrides the service's argument.
 - **Structural reflection over configured class lists.** Where reflection can carry a decision, it does: the Latte

@@ -131,7 +131,7 @@ PHPStan's editor mode analyses a temporary copy instead of a file
   root joined with its relative path.
 - A finding or a tip names a file by its project path or name, the copy may be named otherwise.
 - A value of the result cache made of a file's text is `FileHashes::ofContent()`.
-- A store keyed by the configured paths takes `ProjectPaths::configured()`, a comparison of a file with them
+- A store keyed by the project's paths takes `ProjectPaths::configured()`, a comparison of a file with them
   `ProjectPaths::firstParty()`, which holds the copy.
 - `LatteRenderFactsValueExtension` hashes the facts with the project's names, so an edit has only the readers of what it
   changed analysed again.

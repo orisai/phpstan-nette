@@ -59,6 +59,8 @@ final class InvalidationScenario
 
 	private ?string $commandLinePath = null;
 
+	private bool $configuresPaths = true;
+
 	/**
 	 * @param callable(list<string>, string): string $configFactory receives the analysed paths and
 	 * the PHPStan tmpDir, returns the path of a ready-to-use isolated config file
@@ -116,6 +118,15 @@ final class InvalidationScenario
 	public function pathsOnTheCommandLine(string $part = ''): self
 	{
 		$this->commandLinePath = $part;
+
+		return $this;
+	}
+
+	/** The analysed paths on the command line alone, or back in the configuration alone. */
+	public function configurePaths(bool $configure): self
+	{
+		$this->configuresPaths = $configure;
+		$this->commandLinePath = $configure ? null : '';
 
 		return $this;
 	}
@@ -270,7 +281,16 @@ final class InvalidationScenario
 	{
 		$configFactory = $this->configFactory;
 		// The analysed path is the source directory: PHPStan disables the result cache when given only files.
-		$log = new AnalysedFileLog($configFactory([$this->sourceDir], $this->tmpDir), $this->tmpDir);
+		$projectConfig = $configFactory([$this->sourceDir], $this->tmpDir);
+		if (!$this->configuresPaths) {
+			FileSystem::write(
+				$this->tmpDir . '/without-paths.neon',
+				"includes:\n\t- " . $projectConfig . "\n\nparameters:\n\tpaths!: []\n",
+			);
+			$projectConfig = $this->tmpDir . '/without-paths.neon';
+		}
+
+		$log = new AnalysedFileLog($projectConfig, $this->tmpDir);
 		$configPath = $log->getConfigPath();
 
 		$process = new Process(
