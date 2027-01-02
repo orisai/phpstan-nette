@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Customs;
 
+use OriPhpstan\Trace\Support\FilePaths;
 use OriPhpstan\Trace\Support\ProjectInstalledVersions;
 use ReflectionClass;
 use ReflectionException;
@@ -16,7 +17,6 @@ use function sha1;
 use function sha1_file;
 use function sort;
 use function strlen;
-use function strncmp;
 use function substr;
 use function substr_compare;
 
@@ -267,7 +267,7 @@ final class ExtensionSourceSalt
 
 	private static function isWithin(string $path, string $directory): bool
 	{
-		return $path === $directory || strncmp($path, $directory . '/', strlen($directory) + 1) === 0;
+		return $path === $directory || !FilePaths::isAbsolute(FilePaths::relative($directory, $path));
 	}
 
 	private static function relative(string $root, string $path): string

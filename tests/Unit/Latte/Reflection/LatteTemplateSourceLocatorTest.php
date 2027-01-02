@@ -5,12 +5,12 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Reflection;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Compile\DiscoveryClassName;
-use OriPhpstan\Nette\Latte\Compile\ProjectRelativePath;
 use OriPhpstan\Nette\Latte\Compile\SliceClassName;
 use OriPhpstan\Nette\Latte\Compile\TemplateClassName;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use OriPhpstan\Nette\Latte\Reflection\LatteTemplateSourceLocator;
+use OriPhpstan\Trace\Support\FilePaths;
 use PHPStan\BetterReflection\Identifier\Identifier;
 use PHPStan\BetterReflection\Identifier\IdentifierType;
 use PHPStan\BetterReflection\Reflection\ReflectionClass;
@@ -90,7 +90,7 @@ final class LatteTemplateSourceLocatorTest extends BaseTestCase
 		$fixture = $this->createTempLatteFixture();
 
 		try {
-			$relativePath = ProjectRelativePath::relativize($fixture['projectRoot'], $fixture['latteFile']);
+			$relativePath = FilePaths::relative($fixture['projectRoot'], $fixture['latteFile']);
 			$className = TemplateClassName::forPath($relativePath);
 
 			$signal = new RuntimeException('LatteTemplateSourceLocatorTest delegation probe');
@@ -288,7 +288,7 @@ final class LatteTemplateSourceLocatorTest extends BaseTestCase
 		$fixture = $this->createTempLatteFixture();
 
 		try {
-			$relativePath = ProjectRelativePath::relativize($fixture['projectRoot'], $fixture['latteFile']);
+			$relativePath = FilePaths::relative($fixture['projectRoot'], $fixture['latteFile']);
 			$className = TemplateClassName::edgeForPath($relativePath);
 
 			$factory = $this->createMock(OptimizedSingleFileSourceLocatorFactory::class);
@@ -341,7 +341,7 @@ final class LatteTemplateSourceLocatorTest extends BaseTestCase
 			$unknown = new Identifier('LatteEdge_deadbeef', new IdentifierType(IdentifierType::IDENTIFIER_CLASS));
 			$known = new Identifier(
 				TemplateClassName::edgeForPath(
-					ProjectRelativePath::relativize($fixture['projectRoot'], $fixture['latteFile']),
+					FilePaths::relative($fixture['projectRoot'], $fixture['latteFile']),
 				),
 				new IdentifierType(IdentifierType::IDENTIFIER_CLASS),
 			);

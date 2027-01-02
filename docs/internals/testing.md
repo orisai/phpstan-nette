@@ -186,6 +186,19 @@ Version groups gate tests at runtime (`VersionGroupGate`, `InstalledVersionsGuar
 visibly, when the installed versions do not match it, so each suite runs everything its versions support; a test
 exercising the Latte 2 path carries `@group latte2`. An unknown group name throws.
 
+## Windows and line endings
+
+CI runs the tests of the group `windows` on Windows, with the newest versions: one small application
+(`PortabilitySpawnTest`) with a presenter, a layout, includes, a control, a form and links, analysed cold, warm, after an
+edit and in the editor mode. The same application runs on Linux, and with CRLF line endings on both.
+
+- A path PHPStan gives has backslashes on Windows, one the analysed code builds has both separators. Compare, shorten and
+  store paths through the core's `Support\FilePaths`; only paths that both come from `realpath()` may be compared with
+  `DIRECTORY_SEPARATOR`.
+- Latte turns CRLF into LF before it reads a template, so its offsets count in the changed source: Latte 3's adapter
+  cuts words out of `SourceText::normalized()`, never out of the file. `LineEndingsTest` compiles every facts fixture
+  with both endings.
+
 ## Static analysis
 
 PHPStan analyses for one fixed PHP version per config, the highest the analysed set supports, so it sees every feature
@@ -273,9 +286,8 @@ Wall-clock assertions get close to their budget under coverage at `-p$(nproc)` o
 ## Temporary files
 
 - A test creates temporary paths only through `Toolkit\TempDirectory`: `path()` under the system temp directory,
-  `inProject()` under the project root, for a spawned analysis (`ProjectRelativePath` relativizes by a bare prefix, a
-  path outside the root never matches). Both are removed when the process that asked for them ends, not by a forked
-  child of it.
+  `inProject()` under the project root, for a spawned analysis (a template outside the working directory is refused). Both
+  are removed when the process that asked for them ends, not by a forked child of it.
 - `make tests` points the temp directory of every process of the run (`sys_temp_dir`, `TMPDIR`) into the directory
   of the run, removed when the run ends, and fails when anything but PHPStan's own directories is left there.
 - A failed run keeps its complete output as plain text in `var/tests/failed/<UTC time>-<pid>.log`, named by its last

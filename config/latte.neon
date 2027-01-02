@@ -929,7 +929,7 @@ services:
 	# directory-shaped `paths` entry containing templates leaves every LatteTpl_* class
 	# unreflectable. This locator answers those identifiers itself, from a className->file map
 	# built off latteUniverse and deriving names the same way LatteRoutingParser does
-	# (ProjectRelativePath + TemplateClassName), then delegates to a real
+	# (latteUniverse relativePath() + TemplateClassName), then delegates to a real
 	# OptimizedSingleFileSourceLocator (which already resolves .latte files correctly - it parses
 	# via defaultAnalysisParser instead of regexing). Also serves LatteSlice_* classes straight off
 	# sliceStoreDirPath - those ARE plain .php files the directory-mode

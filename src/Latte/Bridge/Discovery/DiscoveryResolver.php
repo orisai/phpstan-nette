@@ -14,6 +14,7 @@ use OriPhpstan\Nette\Support\ContainerLoader;
 use OriPhpstan\Nette\Support\NamedPath;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Nette\Support\PresenterNames;
+use OriPhpstan\Trace\Support\FilePaths;
 use OriPhpstan\Trace\Support\FileReplacement;
 use PhpParser\Node;
 use PhpParser\Node\Expr\Assign;
@@ -44,12 +45,8 @@ use function is_file;
 use function is_string;
 use function ltrim;
 use function realpath;
-use function strlen;
-use function strncmp;
 use function strtr;
-use function substr;
 use function version_compare;
-use const DIRECTORY_SEPARATOR;
 
 /**
  * @phpstan-type SetFileEntry array{kind: SetFileFact::KIND_*, path: string|null, certainty: Certainty::*, line: int, phase: MutationFact::PHASE_*, effectiveness: MutationFact::EFFECTIVE_*, scope: 'view'|'class'|'open', scopeView: string|null, conventionMethod: string|null, conventionPath: string|null, method: string|null, unreachable?: bool, chosen?: bool}
@@ -536,7 +533,7 @@ final class DiscoveryResolver
 
 				if ($candidate['fallbackPath'] === null) {
 					$list[] = new CandidatePath(
-						self::relativized($candidate['path'], $this->projectRootPath),
+						FilePaths::relative($this->projectRootPath, $candidate['path']),
 						$exists,
 						$chosen,
 						$candidate['kind'],
@@ -548,13 +545,13 @@ final class DiscoveryResolver
 				// As the shared-fallback locators choose: the derived path when it is a file, else an existing fallback.
 				$fallbackExists = $probeFile($candidate['fallbackPath']);
 				$list[] = new CandidatePath(
-					self::relativized($candidate['path'], $this->projectRootPath),
+					FilePaths::relative($this->projectRootPath, $candidate['path']),
 					$exists,
 					$chosen && ($exists || !$fallbackExists),
 					$candidate['kind'],
 				);
 				$list[] = new CandidatePath(
-					self::relativized($candidate['fallbackPath'], $this->projectRootPath),
+					FilePaths::relative($this->projectRootPath, $candidate['fallbackPath']),
 					$fallbackExists,
 					$chosen && !$exists && $fallbackExists,
 					$candidate['kind'],
@@ -585,7 +582,7 @@ final class DiscoveryResolver
 					$chosen = !$chosenTaken && $exists;
 					$chosenTaken = $chosenTaken || $chosen;
 					$list[] = new CandidatePath(
-						self::relativized($path, $this->projectRootPath),
+						FilePaths::relative($this->projectRootPath, $path),
 						$exists,
 						$chosen,
 						CandidatePath::KIND_FORMULA,
@@ -1057,7 +1054,7 @@ final class DiscoveryResolver
 			}
 
 			$candidates[] = new CandidatePath(
-				self::relativized($path, $this->projectRootPath),
+				FilePaths::relative($this->projectRootPath, $path),
 				$exists,
 				$chosen,
 				CandidatePath::KIND_LAYOUT,
@@ -1170,7 +1167,7 @@ final class DiscoveryResolver
 	 */
 	public function relativize(string $path): string
 	{
-		return self::relativized($this->replacement->toProject($path), $this->projectRootPath);
+		return FilePaths::relative($this->projectRootPath, $this->replacement->toProject($path));
 	}
 
 	/**
@@ -1178,19 +1175,7 @@ final class DiscoveryResolver
 	 */
 	public function absolutize(string $path): string
 	{
-		return strncmp($path, DIRECTORY_SEPARATOR, 1) === 0
-			? $path
-			: $this->projectRootPath . DIRECTORY_SEPARATOR . $path;
-	}
-
-	private static function relativized(string $path, string $projectRootPath): string
-	{
-		$prefix = $projectRootPath . DIRECTORY_SEPARATOR;
-		if (strncmp($path, $prefix, strlen($prefix)) === 0) {
-			return (string) substr($path, strlen($prefix));
-		}
-
-		return $path;
+		return FilePaths::absolute($this->projectRootPath, $path);
 	}
 
 }

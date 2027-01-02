@@ -4,8 +4,8 @@ namespace OriPhpstan\Nette\Latte\Includes;
 
 use LogicException;
 use Nette\Utils\Finder;
-use OriPhpstan\Nette\Latte\Compile\ProjectRelativePath;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Trace\Support\FilePaths;
 use OriPhpstan\Trace\Support\FileReplacement;
 use PHPStan\File\FileExcluder;
 use function array_key_exists;
@@ -15,8 +15,6 @@ use function is_file;
 use function sha1;
 use function sha1_file;
 use function sort;
-use function strlen;
-use function substr_compare;
 
 final class LatteUniverse
 {
@@ -90,7 +88,7 @@ final class LatteUniverse
 
 	public function relativePath(string $file): string
 	{
-		return ProjectRelativePath::relativize($this->projectRoot, $this->replacement->toProject($file));
+		return FilePaths::relative($this->projectRoot, $this->replacement->toProject($file));
 	}
 
 	public function absolutePath(string $relativePath): string
@@ -103,12 +101,13 @@ final class LatteUniverse
 		}
 
 		return $this->absolutePaths[$relativePath]
-			?? $this->replacement->toAnalysed($this->projectRoot . '/' . $relativePath);
+			?? $this->replacement->toAnalysed($this->projectPath($relativePath));
 	}
 
-	public function projectRoot(): string
+	/** The path of a file of the project, whether it exists or not, never the one of its temporary copy. */
+	public function projectPath(string $relativePath): string
 	{
-		return $this->projectRoot;
+		return FilePaths::absolute($this->projectRoot, $relativePath);
 	}
 
 	public function contains(string $file): bool
@@ -128,8 +127,9 @@ final class LatteUniverse
 			return $this->outsideFiles[$relativePath];
 		}
 
-		$absolute = $this->replacement->toAnalysed($this->projectRoot . '/' . $relativePath);
-		$readable = TemplatePath::is($absolute)
+		$absolute = $this->replacement->toAnalysed($this->projectPath($relativePath));
+		$readable = !FilePaths::isAbsolute($relativePath)
+			&& TemplatePath::is($absolute)
 			&& is_file($absolute)
 			&& !$this->contains($absolute)
 			&& !$this->isExcluded($absolute);
@@ -148,12 +148,12 @@ final class LatteUniverse
 	 */
 	public function outsideDigest(string $relativePath): string
 	{
-		$absolute = $this->replacement->toAnalysed($this->projectRoot . '/' . $relativePath);
+		$absolute = $this->replacement->toAnalysed($this->projectPath($relativePath));
 		if ($this->isExcluded($absolute)) {
 			return 'excluded';
 		}
 
-		$hash = is_file($absolute) ? sha1_file($absolute) : false;
+		$hash = !FilePaths::isAbsolute($relativePath) && is_file($absolute) ? sha1_file($absolute) : false;
 
 		return $hash === false ? 'absent' : $hash;
 	}
@@ -178,6 +178,7 @@ final class LatteUniverse
 			}
 
 			foreach (Finder::findFiles('*.latte')->from($path) as $pathname => $fileInfo) {
+				$pathname = FilePaths::absolute($this->projectRoot, $pathname);
 				if ($this->isExcluded($pathname)) {
 					continue;
 				}
@@ -186,10 +187,9 @@ final class LatteUniverse
 			}
 		}
 
-		// ProjectRelativePath::relativize() silently keeps a path outside projectRoot, breaking the class-name scheme.
-		$prefix = $this->projectRoot . '/';
+		// FilePaths::relative() silently keeps a path outside projectRoot, breaking the class-name scheme.
 		foreach ($files as $file) {
-			if (substr_compare($file, $prefix, 0, strlen($prefix)) !== 0) {
+			if (FilePaths::isAbsolute(FilePaths::relative($this->projectRoot, $file))) {
 				throw new LogicException(
 					'Latte analysis requires cwd = project root; file ' . $file . ' is outside '
 					. $this->projectRoot . ' - run phpstan from the repository root.',

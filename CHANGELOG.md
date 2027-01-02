@@ -114,6 +114,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   3.1 – 3.3, nette/di 3.1 and 3.2, nette/component-model 3 and 4, kdyby/forms-replicator 2 and 3 and ublaboo/datagrid
   6.10 and 7.0 – 7.3; the installed
   lines are detected, nothing to configure
+- Windows, and templates and PHP files with CRLF line endings
 - Configuration under `orisai: nette:`, validated with nette/schema and cross-field checks reported with
   one-sentence messages; error identifiers `orisai.nette.*`; messages state the claim, the tip explains it
 - Patch for phpstan/phpstan-nette 2.0.15 – 2.0.16 making its competing extensions switchable

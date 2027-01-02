@@ -18,6 +18,7 @@ use function serialize;
 use function sha1;
 use function strlen;
 use function strncmp;
+use const DIRECTORY_SEPARATOR;
 
 /**
  * Whether an installed package may work with components: it, or a package replacing or providing it, reaches
@@ -143,7 +144,7 @@ final class ComponentModelPackages
 		$foundLength = 0;
 		foreach ($this->roots as $package => $root) {
 			$length = strlen($root);
-			if ($length > $foundLength && strncmp($real, $root . '/', $length + 1) === 0) {
+			if ($length > $foundLength && strncmp($real, $root . DIRECTORY_SEPARATOR, $length + 1) === 0) {
 				$found = $package;
 				$foundLength = $length;
 			}

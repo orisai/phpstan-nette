@@ -22,7 +22,6 @@ final class FirstPartyDefinitionTest extends BaseTestCase
 
 	private const OTHER_QUESTIONS = [
 		'Component/Adds/MethodImplementations.php' => 1,
-		'Latte/Customs/ExtensionSourceSalt.php' => 1,
 		'Support/ComponentModelPackages.php' => 1,
 	];
 

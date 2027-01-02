@@ -5,8 +5,7 @@ namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
-use function strncmp;
-use const DIRECTORY_SEPARATOR;
+use OriPhpstan\Trace\Support\FilePaths;
 
 /**
  * The discovery store records of a class: one per chosen, existing candidate inside the project root.
@@ -60,7 +59,7 @@ final class DiscoveryRecords
 
 		foreach ($discovery->getBindings() as $binding) {
 			// A file outside the project root stays absolute: no analysable template can carry its record.
-			if (strncmp($binding['path'], DIRECTORY_SEPARATOR, 1) === 0) {
+			if (FilePaths::isAbsolute($binding['path'])) {
 				continue;
 			}
 
@@ -132,7 +131,7 @@ final class DiscoveryRecords
 
 		// A candidate outside the project root stays absolute: no analysable template can carry its record.
 		$path = $candidate->getPath();
-		if (strncmp($path, DIRECTORY_SEPARATOR, 1) === 0) {
+		if (FilePaths::isAbsolute($path)) {
 			return;
 		}
 

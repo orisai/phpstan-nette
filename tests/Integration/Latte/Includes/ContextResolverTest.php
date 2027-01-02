@@ -5,7 +5,6 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Includes;
 use Nette\Neon\Neon;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
-use OriPhpstan\Nette\Latte\Compile\ProjectRelativePath;
 use OriPhpstan\Nette\Latte\Includes\CapturedOverlay;
 use OriPhpstan\Nette\Latte\Includes\ContextResolver;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
@@ -13,6 +12,7 @@ use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Version\Latte2\DeclarationScanner;
 use OriPhpstan\Nette\Latte\Version\Latte2\LatteCompiler;
+use OriPhpstan\Trace\Support\FilePaths;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
@@ -671,7 +671,7 @@ final class ContextResolverTest extends BaseTestCase
 
 	private function rel(string $basename): string
 	{
-		return ProjectRelativePath::relativize(dirname(__DIR__, 3), $this->treeDir() . '/' . $basename);
+		return FilePaths::relative(dirname(__DIR__, 3), $this->treeDir() . '/' . $basename);
 	}
 
 }
