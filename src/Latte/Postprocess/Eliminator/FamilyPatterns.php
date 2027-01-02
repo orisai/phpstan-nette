@@ -83,6 +83,8 @@ final class FamilyPatterns
 			PrologEliminator::ROLE_EXTENDS_GUARD => $latte2 ? ['getParentName'] : [],
 			PrologEliminator::ROLE_OVERWRITE_WARNING => ['array_intersect_key', 'trigger_error'],
 			PrologEliminator::ROLE_EMPTY_PREPARE => $latte2 ? ['lattePrepare'] : [],
+			PrologEliminator::ROLE_LAYOUT_NAME => ['parentName'],
+			PrologEliminator::ROLE_LAYOUT_ARGUMENTS => $line === ShapeFamily::LATTE_31 ? ['parentArgs'] : [],
 		]);
 	}
 

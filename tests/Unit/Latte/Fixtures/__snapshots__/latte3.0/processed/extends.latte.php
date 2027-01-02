@@ -12,7 +12,6 @@ final class LatteTpl_fixtures_extends_latte_4e7b036e extends \Latte\Runtime\Temp
      */
     public function latteMain($title): void
     {
-        $this->parentName = 'parent.latte';
         echo "\n";
         $this->blockTitle($title);
         echo "\n";

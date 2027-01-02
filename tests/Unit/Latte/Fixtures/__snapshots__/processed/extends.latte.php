@@ -18,13 +18,6 @@ final class LatteTpl_fixtures_extends_latte_4e7b036e extends \Latte\Runtime\Temp
     /**
      * @param string $title
      */
-    public function lattePrepare($title): void
-    {
-        $this->parentName = 'parent.latte';
-    }
-    /**
-     * @param string $title
-     */
     public function blockTitle($title): void
     {
         echo $title;

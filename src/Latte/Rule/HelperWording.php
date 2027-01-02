@@ -52,6 +52,7 @@ final class HelperWording
 		'uiIsLinkCurrentNamed' => ['ifCurrent'],
 		'snippetId' => ['snippet', 'snippetArea'],
 		'embedTemplate' => ['embed'],
+		'layoutName' => ['extends', 'layout'],
 		'translate' => ['_', 'translate'],
 		'classes' => [],
 	];

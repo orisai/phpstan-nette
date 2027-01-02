@@ -122,6 +122,14 @@ final class Helpers
 		throw new LogicException('never executed');
 	}
 
+	/**
+	 * @param string|false|null $name
+	 */
+	public static function layoutName($name): void
+	{
+		throw new LogicException('never executed');
+	}
+
 	public static function form(string $name): UiForm
 	{
 		throw new LogicException('never executed');

@@ -7,7 +7,9 @@ use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
+use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function basename;
+use function dirname;
 use function in_array;
 use function strpos;
 
@@ -22,6 +24,7 @@ final class RuntimeInternalsIgnoreSpawnTest extends BaseTestCase
 		'property.private',
 		'property.notFound',
 		'method.internal',
+		'property.internal',
 		'staticMethod.internalClass',
 	];
 
@@ -74,6 +77,11 @@ final class RuntimeInternalsIgnoreSpawnTest extends BaseTestCase
 			"{varType string \$x}\n{block content}{\$x}{/block}\n{snippet s}{\$x}{/snippet}\n{include #content}\n",
 		);
 		$this->project->write('src/xml.latte', "{contentType application/xml}\n{varType string \$x}\n<a>{\$x}</a>\n");
+		$this->project->write('src/layout.latte', "{layout none}\n{varType string \$x}\n{\$x}\n");
+		$this->project->write(
+			'src/computed.latte',
+			"{varType string \$x}\n{extends \$x === 'a' ? 'page.latte' : 'layout.latte'}\n{block content}child{/block}\n",
+		);
 		if (TestAdapter::factory()->family()->latteLine === ShapeFamily::LATTE_31) {
 			$this->project->write(
 				'src/child.latte',
@@ -88,6 +96,13 @@ final class RuntimeInternalsIgnoreSpawnTest extends BaseTestCase
 				'orisai' => ['nette' => ['latte' => ['enabled' => true]]],
 			],
 			['src'],
+			[],
+			[],
+			// Reports the access to an internal property.
+			[
+				dirname(__DIR__, 3) . '/' . VendorDirectory::name() . '/phpstan/phpstan/conf/bleedingEdge.neon',
+				$this->project->extensionConfig(),
+			],
 		);
 		self::assertSame([], $result['errors'], $result['stderr']);
 

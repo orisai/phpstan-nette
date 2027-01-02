@@ -118,7 +118,7 @@ final class DeclarationInjectorTest extends BaseTestCase
 	{
 		// No templateType, headerVarType or {parameters}: main()/prepare() stay zero-parameter, and the
 		// methods are renamed still, as in every generated class.
-		$php = $this->process("{layout 'parent.latte'}\n{var int \$x = 1}\n{\$x}\n");
+		$php = $this->process("{layout \$layout}\n{var int \$x = 1}\n{\$x}\n");
 
 		self::assertStringContainsString('function latteMain()', $php);
 		self::assertStringContainsString('function lattePrepare()', $php);
@@ -204,7 +204,7 @@ final class DeclarationInjectorTest extends BaseTestCase
 
 	public function testVarTypeThisNeverBecomesAParameter(): void
 	{
-		$php = $this->process("{layout 'parent.latte'}\n{varType App\\Foo\\Bar \$this}\n<p>static</p>\n");
+		$php = $this->process("{layout \$layout}\n{varType App\\Foo\\Bar \$this}\n<p>static</p>\n");
 
 		self::assertStringContainsString('function latteMain()', $php);
 		self::assertStringContainsString('function lattePrepare()', $php);
@@ -214,7 +214,7 @@ final class DeclarationInjectorTest extends BaseTestCase
 	public function testContextVarNamedThisNeverBecomesAParameter(): void
 	{
 		$php = $this->processWithContext(
-			"{layout 'parent.latte'}\n{\$x}\n",
+			"{layout \$layout}\n{\$x}\n",
 			TemplateContext::root(['this' => 'App\Foo\Bar', 'x' => 'int']),
 		);
 

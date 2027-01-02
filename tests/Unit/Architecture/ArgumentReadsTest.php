@@ -216,6 +216,7 @@ final class ArgumentReadsTest extends BaseTestCase
 			'Latte/Postprocess/Eliminator/IteratorEliminator.php::isIteratorRestore' => 'Reads the code Latte generates',
 			'Latte/Postprocess/Eliminator/PrologEliminator.php::isGetDefinedVarsCall' => 'Reads the code Latte generates',
 			'Latte/Postprocess/Eliminator/PrologEliminator.php::isThisMethodCall' => 'Reads the code Latte generates',
+			'Latte/Postprocess/Eliminator/PrologEliminator.php::leaveNode' => 'Reads the call it has built',
 			'Latte/Postprocess/Eliminator/UiMacroEliminator.php::cacheCall' => 'Reads the code Latte generates',
 			'Latte/Postprocess/Eliminator/UiMacroEliminator.php::leaveNode' => 'Reads the code Latte generates',
 			'Latte/Postprocess/FilterRewriter.php::isFilterContentCall' => 'Reads the code Latte generates',

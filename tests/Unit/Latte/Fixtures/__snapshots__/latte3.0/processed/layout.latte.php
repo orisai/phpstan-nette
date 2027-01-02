@@ -12,7 +12,6 @@ final class LatteTpl_fixtures_layout_latte_c2b2d2f9 extends \Latte\Runtime\Templ
      */
     public function latteMain($title): void
     {
-        $this->parentName = 'parent.latte';
         $this->createTemplate('blocks-snippets.latte', $this->params, "import")->render();
         $subtitle = 'sub';
         echo "\n";

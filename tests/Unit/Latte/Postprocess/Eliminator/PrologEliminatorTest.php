@@ -90,6 +90,43 @@ PHP, self::eliminate(ShapeFamily::LATTE_2, self::LATTE3_CLASS));
 	}
 
 	/**
+	 * @dataProvider provideLayoutWrites
+	 */
+	public function testALayoutTagKeepsOnlyTheValuesItComputes(string $latteLine, string $expected): void
+	{
+		self::assertSame(
+			"<?php\n\n" . $expected,
+			self::eliminate($latteLine, <<<'PHP'
+<?php
+$this->parentName = 'page.latte';
+$this->parentName = false;
+$this->parentName = null;
+$this->parentName = App\Paths::LAYOUT;
+$this->parentName = $layout;
+$this->parentArgs = ['a' => $a];
+$layout->parentName = $a;
+PHP),
+		);
+	}
+
+	/**
+	 * @return iterable<string, array{string, string}>
+	 */
+	public function provideLayoutWrites(): iterable
+	{
+		$name = "\\OriPhpstan\\Nette\\Latte\\Runtime\\Helpers::layoutName(\\App\\Paths::LAYOUT);\n"
+			. "\\OriPhpstan\\Nette\\Latte\\Runtime\\Helpers::layoutName(\$layout);\n";
+		$rest = "\n\$layout->parentName = \$a;";
+
+		yield 'latte 2' => [ShapeFamily::LATTE_2, "$name\$this->parentArgs = ['a' => \$a];$rest"];
+		yield 'latte 3.0' => [ShapeFamily::LATTE_30, "$name\$this->parentArgs = ['a' => \$a];$rest"];
+		yield 'latte 3.1' => [
+			ShapeFamily::LATTE_31,
+			"$name\\OriPhpstan\\Nette\\Latte\\Runtime\\Helpers::analyzed(['a' => \$a]);$rest",
+		];
+	}
+
+	/**
 	 * @return iterable<string, array{string}>
 	 */
 	public function provideLatte3Lines(): iterable

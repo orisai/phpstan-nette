@@ -87,6 +87,9 @@ The rules a pattern table does not show:
   (`Helpers::stringOrNull($ʟ_tmp = $name) ?? throw …`) to `addBlock($ʟ_nm = $name, …)`, its anonymous filtered
   `{block |f}` IIFE to the inline body, so the filtered-block capture shell is the same on every line;
   `{include parent}`'s `get_defined_vars()` is flattened like an unresolvable block dispatch.
+- `{extends}` and `{layout}` write the layout into an internal property of the template, its arguments too since 3.1.13:
+  a literal name goes, a computed one is `Helpers::layoutName(…)`, which takes what Latte takes. PHPStan reports the
+  access to the property under bleeding edge only.
 - `{ifchanged $a, $b}` is `if (Helpers::isChanged([$a, $b]))`: the values are read each time, the body may be left out.
 - Latte 2 keeps the component of `{control}`, `{input}` and `{label}` in a variable a block would get like any other the
   template assigns. `DeclarationInjector` leaves it out where a tag writes it; the name is the author's otherwise.
