@@ -202,7 +202,7 @@ final class IncludeTypeMismatchRule implements Rule
 
 			if (
 				$site->getResolvedPath() === $target
-				|| ($patterns !== [] && PathPattern::ofExpression($site->getRawTarget()) === $patterns)
+				|| ($patterns !== [] && $site->getPatterns() === $patterns)
 			) {
 				return $site;
 			}

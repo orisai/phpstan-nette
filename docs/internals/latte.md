@@ -495,6 +495,16 @@ A file target only known at runtime keeps what its expression says of the path (
   string, from its declaration (`ConstantStrings`). A target constants give whole is a static one
   (`TemplateEdgeIndex::resolveConstantTargets()`); the facts of a template keep it as written, their key being the
   content of the template alone.
+- **Other expressions**: whatever else gives a value is typed by PHPStan (`TargetExpressions`), its variables of the types
+  `{varType}`, `{parameters}` and `{templateType}` declare, where the template never assigns them. Constant strings, up to
+  a cap, are its values; a variable of no declared type and a function registered in Latte leave it unknown. What only
+  renderers give a variable is not used: who renders a template is known after its edges.
+- **All strings known** (`TemplateEdgeIndex::knownTargets()`): one string makes a static target. Each of several is
+  checked as one with the possible findings, a missing file as `possiblyUnknownInclude`; the type of an argument is not,
+  and a layout stays open.
+- **What is an expression** is the decision of the installed Latte. Latte 3 compiles every form but a bare word and a path
+  to PHP; Latte 2 only a word with a space or a quote, one starting with `$`, `[` or `(`, and `Class::NAME`. The rest is text,
+  a file that does not exist, and its finding says to add parentheses.
 - **Matching**: the literal text before and after each value, a value being any text, directories included. The path
   counts from the directory of the template; one starting with a value also from any directory, where the text after it
   is more than the extension. A path with no literal text names no template: counted as any, it would open the

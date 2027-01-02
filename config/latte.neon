@@ -957,6 +957,14 @@ services:
 			discoveryStore: @latteDiscoveryStore
 			discoveryStoreEnabled: @orisai.nette.configuration::get(latte.discovery.enabled)
 			templateClassProperties: @latteTemplateClassProperties
+			targetExpressions: @latteTargetExpressions
+		autowired: false
+
+	# The strings PHPStan gives the computed target of an include.
+	latteTargetExpressions:
+		class: OriPhpstan\Nette\Latte\Includes\TargetExpressions
+		arguments:
+			harvester: @latteCustomsHarvester
 		autowired: false
 
 	# What a template class declares, read through PHPStan's reflection (TemplateClassProperties); the container is

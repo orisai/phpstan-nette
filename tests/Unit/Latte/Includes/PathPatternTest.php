@@ -118,6 +118,10 @@ final class PathPatternTest extends BaseTestCase
 	{
 		yield 'literals' => ["'a' . 1 . '.latte'", [], 'a1.latte'];
 
+		yield 'a known expression' => ["'a/' . \$row->file()", ['($row->file())' => ['row.latte']], 'a/row.latte'];
+
+		yield 'an unknown expression' => ['rowFile()', [], null];
+
 		yield 'a known constant' => ['Files::ROW', ['Files::ROW' => ['/app/row.latte']], '/app/row.latte'];
 
 		yield 'an unknown constant' => ['Files::ROW', [], null];
@@ -125,6 +129,14 @@ final class PathPatternTest extends BaseTestCase
 		yield 'two paths' => ["\$x ? 'a.latte' : 'b.latte'", [], null];
 
 		yield 'a part known at runtime' => ['Files::DIR . $x', ['Files::DIR' => ['/app/']], null];
+	}
+
+	public function testAnExpressionIsNoConstant(): void
+	{
+		self::assertSame(['(Files::row())'], PathPattern::variables(PathPattern::ofExpression('Files::row()')[0]));
+		self::assertFalse(PathPattern::isConstant('(Files::row())'));
+		self::assertSame('Files::row()', PathPattern::expressionOf('(Files::row())'));
+		self::assertNull(PathPattern::expressionOf('Files::ROW'));
 	}
 
 	public function testMoreAlternativesThanTheCapAreAValue(): void

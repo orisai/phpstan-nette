@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Includes;
 
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
+use OriPhpstan\Nette\Latte\Version\ShapeFamily;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Type\VerbosityLevel;
 use Throwable;
@@ -13,13 +14,27 @@ use function basename;
 use function count;
 use function file_exists;
 use function in_array;
+use function preg_match;
 use function sprintf;
 use function strpos;
+use function strtr;
 
 final class IncludeContractChecker
 {
 
 	public const MISMATCH = 'orisai.nette.latte.includeTypeMismatch';
+
+	private const POSSIBLE = [
+		'orisai.nette.latte.unknownInclude' => 'orisai.nette.latte.possiblyUnknownInclude',
+		'orisai.nette.latte.unknownBlock' => 'orisai.nette.latte.possiblyUnknownBlock',
+		'orisai.nette.latte.includeMissingVariable' => 'orisai.nette.latte.includePossiblyMissingVariable',
+	];
+
+	private const POSSIBLE_WORDING = [
+		' does not exist.' => ' might not exist.',
+		' is not reachable from ' => ' might not be reachable from ',
+		' that is not provided and has no default.' => ' that might not be provided.',
+	];
 
 	private const DYNAMIC_EXTENDS_TAGS = ['extends', 'layout'];
 
@@ -129,7 +144,7 @@ final class IncludeContractChecker
 	): array
 	{
 		if ($site->getKind() === IncludeTarget::KIND_DYNAMIC) {
-			return [$this->dynamicDiagnostic($site)];
+			return $this->checkDynamic($projectRelativePath, $site, $context, $guardedBlocks);
 		}
 
 		if ($site->getKind() === IncludeTarget::KIND_STATIC_BLOCK) {
@@ -151,6 +166,7 @@ final class IncludeContractChecker
 					'orisai.nette.latte.unknownInclude',
 					$this->unknownIncludeMessage($site),
 					$site->getLatteLine(),
+					$this->writtenExpressionTip($site),
 				),
 			];
 		}
@@ -204,6 +220,24 @@ final class IncludeContractChecker
 		];
 	}
 
+	/**
+	 * Latte 2 takes an expression without parentheses, spaces and quotes for text.
+	 */
+	private function writtenExpressionTip(IncludeTarget $site): ?string
+	{
+		$target = $site->getRawTarget();
+
+		return $site->getPatterns() === []
+			&& $this->index->getAdapterAccessor()->get()->family()->latteLine === ShapeFamily::LATTE_2
+			&& preg_match('~^(?!.*\.latte$)[\w\\\\]+(?:::|\(|\\\\)[^/]*$~D', $target) === 1
+				? sprintf(
+					'Latte 2 reads the target as text. Write it in parentheses to have it evaluated: {%s (%s)}.',
+					$site->getTag(),
+					$target,
+				)
+				: null;
+	}
+
 	private function unknownIncludeMessage(IncludeTarget $site): string
 	{
 		$resolvedPath = (string) $site->getResolvedPath();
@@ -218,6 +252,60 @@ final class IncludeContractChecker
 		}
 
 		return sprintf("Include target '%s' does not exist.", $resolvedPath);
+	}
+
+	/**
+	 * Checks a computed target against each of the templates it may name, where they are all known.
+	 *
+	 * @param array<string, array<int, true>> $guardedBlocks
+	 * @return list<Diagnostic>
+	 */
+	private function checkDynamic(
+		string $projectRelativePath,
+		IncludeTarget $site,
+		TemplateContext $context,
+		array $guardedBlocks
+	): array
+	{
+		$targets = $this->index->knownTargets($projectRelativePath, $site);
+		if ($targets === null) {
+			return [$this->dynamicDiagnostic($site)];
+		}
+
+		$diagnostics = [];
+		foreach ($targets as $target) {
+			$possible = $site->possiblyTo($target);
+			$found = $this->checkSite($projectRelativePath, $possible, $context, $guardedBlocks);
+			$diagnostics = [...$diagnostics, ...self::asPossible($found)];
+		}
+
+		return $diagnostics;
+	}
+
+	/**
+	 * The findings of a target the tag only may render; of a type it does not take nothing is said.
+	 *
+	 * @param list<Diagnostic> $diagnostics
+	 * @return list<Diagnostic>
+	 */
+	private static function asPossible(array $diagnostics): array
+	{
+		$possible = [];
+		foreach ($diagnostics as $diagnostic) {
+			$identifier = self::POSSIBLE[$diagnostic->getIdentifier()] ?? null;
+			if ($identifier !== null) {
+				$possible[] = new Diagnostic(
+					$identifier,
+					strtr($diagnostic->getMessage(), self::POSSIBLE_WORDING),
+					$diagnostic->getLatteLine(),
+					'The target is computed: this is one of those it may be.',
+				);
+			} elseif (in_array($diagnostic->getIdentifier(), self::POSSIBLE, true)) {
+				$possible[] = $diagnostic;
+			}
+		}
+
+		return $possible;
 	}
 
 	private function dynamicDiagnostic(IncludeTarget $site): Diagnostic

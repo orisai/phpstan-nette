@@ -20,6 +20,7 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Parser;
 use PhpParser\ParserFactory;
+use PhpParser\PrettyPrinter\Standard;
 use function array_key_exists;
 use function array_keys;
 use function array_map;
@@ -35,6 +36,7 @@ use function preg_quote;
 use function preg_replace;
 use function strncmp;
 use function strpos;
+use function substr;
 use function trim;
 
 /**
@@ -43,7 +45,7 @@ use function trim;
 final class PathPattern
 {
 
-	/** Encloses the name of the variable a value of the path is read from, `Class::NAME` or `::NAME` of a constant, empty for any other value. */
+	/** Encloses what gives a value of the path: the name of a variable, `Class::NAME` or `::NAME` of a constant, any other expression in parentheses. */
 	private const VALUE = "\0";
 
 	private const MAX_ALTERNATIVES = 64;
@@ -85,6 +87,8 @@ final class PathPattern
 	{
 		$expressions = [];
 		foreach (self::withConstants($patterns, $constants) as $pattern) {
+			// What gives a value may have a separator of directories in it.
+			$pattern = (string) preg_replace('~\0[^\0]*\0~', self::VALUE . self::VALUE, $pattern);
 			$text = (string) preg_replace('~\0[^\0]*\0~', '', $pattern);
 			if ($text === '') {
 				continue;
@@ -135,23 +139,38 @@ final class PathPattern
 	/**
 	 * Whether the name of a template or a block is known at runtime only.
 	 *
-	 * @param list<string> $patterns of the word
+	 * @param list<string> $patterns of the word, none where it is no PHP
 	 */
 	public static function isComputed(string $word, array $patterns): bool
 	{
-		return strpos($word, '$') !== false
-			|| strpos($word, '(') !== false
-			|| (
-				$patterns !== []
-				&& self::exact($patterns) === null
-				// A literal holding a null byte, which no pattern does, is written out still.
-				&& preg_match('~^(?:\'[^\']*\'|"[^"]*")$~D', trim($word)) !== 1
-			);
+		if ($patterns === []) {
+			return strpos($word, '$') !== false || strpos($word, '(') !== false;
+		}
+
+		return self::exact($patterns) === null
+			// A literal holding a null byte, which no pattern does, is written out still.
+			&& preg_match('~^(?:\'[^\']*\'|"[^"$]*")$~D', trim($word)) !== 1;
+	}
+
+	/**
+	 * The expression of a value neither a variable nor a constant gives, null for those.
+	 */
+	public static function expressionOf(string $name): ?string
+	{
+		return strncmp($name, '(', 1) === 0 ? substr($name, 1, -1) : null;
+	}
+
+	/**
+	 * Whether a value known only at runtime is left in the pattern.
+	 */
+	public static function hasValue(string $pattern): bool
+	{
+		return strpos($pattern, self::VALUE) !== false;
 	}
 
 	public static function isConstant(string $name): bool
 	{
-		return strpos($name, '::') !== false;
+		return strpos($name, '::') !== false && self::expressionOf($name) === null;
 	}
 
 	/**
@@ -172,9 +191,9 @@ final class PathPattern
 	/**
 	 * @param list<string> $patterns
 	 * @param array<string, list<string>> $constants
-	 * @return list<string>
+	 * @return list<string> the patterns with the strings written in
 	 */
-	private static function withConstants(array $patterns, array $constants): array
+	public static function withConstants(array $patterns, array $constants): array
 	{
 		$written = [];
 		foreach ($patterns as $pattern) {
@@ -202,7 +221,7 @@ final class PathPattern
 			$written = [...$written, ...$alternatives];
 		}
 
-		return $written;
+		return array_values(array_unique($written));
 	}
 
 	private static function expression(string $pattern): string
@@ -276,7 +295,11 @@ final class PathPattern
 			));
 		}
 
-		return [self::VALUE . self::VALUE];
+		$written = (new Standard())->prettyPrintExpr($expr);
+
+		return [strpos($written, self::VALUE) === false
+			? self::VALUE . '(' . $written . ')' . self::VALUE
+			: self::VALUE . self::VALUE];
 	}
 
 	/**

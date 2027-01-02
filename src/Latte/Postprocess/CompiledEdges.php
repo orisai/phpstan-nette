@@ -115,7 +115,7 @@ final class CompiledEdges
 			if (
 				$edge['line'] !== $site->getLatteLine()
 				|| $edge['tag'] !== $site->getTag()
-				|| !self::isTarget($edge['name'], $site->getRawTarget())
+				|| !self::isTarget($edge['name'], $site)
 			) {
 				continue;
 			}
@@ -223,19 +223,19 @@ final class CompiledEdges
 			: ['tag' => self::BLOCK, 'name' => $call->name, 'args' => $call->args];
 	}
 
-	private static function isTarget(Node $name, string $target): bool
+	private static function isTarget(Node $name, IncludeTarget $site): bool
 	{
 		if (!$name instanceof Expr) {
 			return false; // @codeCoverageIgnore the name of a file is an expression
 		}
 
 		if ($name instanceof String_) {
-			return $name->value === $target;
+			return $name->value === $site->getRawTarget();
 		}
 
 		$patterns = PathPattern::ofExpression((new Standard())->prettyPrintExpr($name));
 
-		return PathPattern::exact($patterns) === $target || $patterns === PathPattern::ofExpression($target);
+		return PathPattern::exact($patterns) === $site->getRawTarget() || $patterns === $site->getPatterns();
 	}
 
 	/**

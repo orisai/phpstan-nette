@@ -469,7 +469,7 @@ Open at the call:
 | Template object the analysis cannot follow (PHP) | `orisai.nette.latte.templatePropertiesNotFollowed` | a note |
 | Unknown class in `{templateType}` or `{varType}` | `orisai.nette.latte.unknownType` | |
 | Include, extends or layout target not statically known | `orisai.nette.latte.dynamicInclude`, `orisai.nette.latte.dynamicExtends` | the templates it may name are [no orphans](#includes-with-a-computed-target) |
-| Included file does not exist or is excluded | `orisai.nette.latte.unknownInclude` | a template outside `paths` is read, never reported in |
+| Included file does not exist or is excluded / one of those a computed target may name | `orisai.nette.latte.unknownInclude`, `orisai.nette.latte.possiblyUnknownInclude` | a template outside `paths` is read, never reported in |
 | Included block in no reachable template / possibly in a template outside the analysis | `orisai.nette.latte.unknownBlock`, `orisai.nette.latte.possiblyUnknownBlock` | |
 | Include cycle | `orisai.nette.latte.includeCycle` | |
 | Declaration not accepting what PHP renders the template with / with some values or renders | `orisai.nette.latte.renderTypeMismatch`, `orisai.nette.latte.renderPossibleTypeMismatch` | the rule level, as for an argument |
@@ -507,9 +507,12 @@ possible findings only:
   `"$name.latte"` every template in its directory and below.
 - Where only literals give the value, exactly those: a `{foreach ['text', 'date'] as $type}`, a `{var $type = 'text'}`, a
   `'text'|'date'` property of the `{templateType}` class, literals of a condition in the path itself.
-- A PHP constant is read: `{extends Paths::LAYOUT}`, `{include Paths::DIR . '/row.latte'}` name one file as a literal
-  does.
-- `{include $file}` has no text to match and names no template: include by a path with a literal part.
+- A target is the PHP expression Latte compiles it to, and names the files PHPStan knows it to give: a constant, an enum
+  case value, a call returning `'row.latte'|'card.latte'`, a property of a variable typed by `{varType}` or
+  `{templateType}`. One file is checked as a literal is, each of several with the possible findings.
+- Latte 2 reads `{include rowFile()}` and `{include \App\ROW_FILE}` as text: write `{include (rowFile())}`.
+- `{include $file}` of any string names no template: declare its type as `'row.latte'|'card.latte'`, or include by a path
+  with a literal part.
 - A template a constant include reaches too is checked by that one alone.
 
 ## Forms in templates

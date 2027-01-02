@@ -38,6 +38,8 @@ final class TemplateEdgeIndex
 
 	private const LAYOUT_CHAIN_TAGS = ['import', 'layout', 'extends', 'includeblock'];
 
+	private ?TargetExpressions $targetExpressions;
+
 	private TemplateClassProperties $templateClassProperties;
 
 	private LatteUniverse $universe;
@@ -88,9 +90,11 @@ final class TemplateEdgeIndex
 		?LatteAnalysisCache $cache = null,
 		?DiscoveryStore $discoveryStore = null,
 		bool $discoveryStoreEnabled = false,
-		?TemplateClassProperties $templateClassProperties = null
+		?TemplateClassProperties $templateClassProperties = null,
+		?TargetExpressions $targetExpressions = null
 	)
 	{
+		$this->targetExpressions = $targetExpressions;
 		$this->templateClassProperties = $templateClassProperties ?? TemplateClassProperties::runtime();
 		$this->universe = $universe;
 		$this->adapterAccessor = $adapterAccessor;
@@ -443,6 +447,30 @@ final class TemplateEdgeIndex
 		return $this->readableFile($resolvedPath);
 	}
 
+	/**
+	 * Every template a computed target may name, null where its strings are not all known.
+	 *
+	 * @return list<string>|null project-relative, whether or not they exist
+	 */
+	public function knownTargets(string $projectRelativePath, IncludeTarget $site): ?array
+	{
+		$paths = [];
+		$absolute = $this->universe->absolutePath($projectRelativePath);
+		$patterns = $site->getPatterns();
+		foreach (PathPattern::withConstants($patterns, $this->constantStrings($absolute, $patterns)) as $target) {
+			$path = PathPattern::hasValue($target)
+				? null
+				: $this->universe->targetPath($projectRelativePath, $target);
+			if ($path === null) {
+				return null;
+			}
+
+			$paths[$path] = true;
+		}
+
+		return $paths === [] ? null : array_map('strval', array_keys($paths));
+	}
+
 	public function readableFile(string $relativePath): ?string
 	{
 		$absolute = $this->absoluteFor($relativePath);
@@ -546,8 +574,9 @@ final class TemplateEdgeIndex
 		$resolvedAny = false;
 		foreach ($this->outgoing as $rel => $sites) {
 			$this->outgoing[$rel] = [];
+			$absolute = $this->universe->absolutePath($rel);
 			foreach ($sites as $site) {
-				$resolved = $this->resolveConstantTarget($rel, $site);
+				$resolved = $this->resolveConstantTarget($rel, $absolute, $site);
 				$this->outgoing[$rel][] = $resolved;
 				if ($resolved !== $site && $this->targetExists($resolved)) {
 					$this->incoming[(string) $resolved->getResolvedPath()][] = ['includer' => $rel, 'site' => $resolved];
@@ -561,14 +590,16 @@ final class TemplateEdgeIndex
 		}
 	}
 
-	private function resolveConstantTarget(string $template, IncludeTarget $site): IncludeTarget
+	private function resolveConstantTarget(string $template, string $absolute, IncludeTarget $site): IncludeTarget
 	{
 		if ($site->getKind() !== IncludeTarget::KIND_DYNAMIC) {
 			return $site;
 		}
 
-		$constants = $this->phpConstants($site->getPatterns());
-		$target = $constants === [] ? null : PathPattern::exact($site->getPatterns(), $constants);
+		$target = PathPattern::exact(
+			$site->getPatterns(),
+			$this->constantStrings($absolute, $site->getPatterns()),
+		);
 		$path = $target === null ? null : $this->universe->targetPath($template, $target);
 
 		return $path === null ? $site : $site->resolvedTo($path);
@@ -601,7 +632,7 @@ final class TemplateEdgeIndex
 	private function sitesOf(string $rel, string $absolute): array
 	{
 		return array_map(
-			fn (IncludeTarget $site): IncludeTarget => $this->resolveConstantTarget($rel, $site),
+			fn (IncludeTarget $site): IncludeTarget => $this->resolveConstantTarget($rel, $absolute, $site),
 			$this->factsFor($absolute)->getIncludeSites(),
 		);
 	}
@@ -737,7 +768,7 @@ final class TemplateEdgeIndex
 		$possible = [];
 		foreach ($this->outgoing as $rel => $sites) {
 			foreach ($sites as $site) {
-				if ($site->getPatterns() === []) {
+				if ($site->getKind() !== IncludeTarget::KIND_DYNAMIC || $site->getPatterns() === []) {
 					continue;
 				}
 
@@ -745,7 +776,7 @@ final class TemplateEdgeIndex
 					fn (string $file): string => $this->universe->relativePath($file),
 					$this->universe->files(),
 				);
-				$constants = $this->constantStrings($rel, $site->getPatterns());
+				$constants = $this->constantStrings($this->universe->absolutePath($rel), $site->getPatterns());
 				foreach (PathPattern::matching($site->getPatterns(), $constants, $rel, $templates) as $target) {
 					$possible[$target][] = ['includer' => $rel, 'site' => $site->possiblyTo($target)];
 					$this->possibleTargets[$rel][$target] = true;
@@ -757,26 +788,30 @@ final class TemplateEdgeIndex
 	}
 
 	/**
-	 * The strings of the constants of the patterns and of their variables only literals give a value.
+	 * The strings of what gives the values of the patterns: constants, variables only literals give a value, and any
+	 * expression PHPStan gives constant strings, its variables typed as the template declares them.
 	 *
 	 * @param list<string> $patterns
 	 * @return array<string, list<string>>
 	 */
-	private function constantStrings(string $template, array $patterns): array
+	private function constantStrings(string $absolute, array $patterns): array
 	{
 		$constants = $this->phpConstants($patterns);
 		foreach ($patterns as $pattern) {
 			foreach (PathPattern::variables($pattern) as $name) {
-				if (PathPattern::isConstant($name)) {
+				if (PathPattern::isConstant($name) || isset($constants[$name])) {
 					continue;
 				}
 
-				$file = $this->universe->absolutePath($template);
-				$declarations = $this->declarationsFor($file);
-				$class = $declarations->getTemplateTypeClass();
-				$type = $declarations->getHeaderVarTypes()[$name]
-					?? ($class === null ? null : ($this->templateClassProperties->of($class)[$name] ?? null));
-				$strings = ConstantVariable::strings(FileSystem::read($file), $name, $type);
+				$expression = PathPattern::expressionOf($name);
+				$source = FileSystem::read($absolute);
+				$types = $this->declaredTypes($absolute, $source);
+				$strings = $expression === null
+					? ConstantVariable::strings($source, $name, $types[$name] ?? null)
+					: null;
+				$strings ??= $this->targetExpressions === null
+					? null
+					: $this->targetExpressions->strings($expression ?? '$' . $name, $types);
 				if ($strings !== null) {
 					$constants[$name] = $strings;
 				}
@@ -784,6 +819,24 @@ final class TemplateEdgeIndex
 		}
 
 		return $constants;
+	}
+
+	/**
+	 * @return array<string, string> the types of the variables the template declares and never assigns
+	 */
+	private function declaredTypes(string $absolute, string $source): array
+	{
+		$declarations = $this->declarationsFor($absolute);
+		$class = $declarations->getTemplateTypeClass();
+		$types = $declarations->getHeaderVarTypes()
+			+ ($class === null ? [] : ($this->templateClassProperties->of($class) ?? []));
+		foreach ($types as $name => $_) {
+			if (ConstantVariable::isWritten($source, $name)) {
+				unset($types[$name]);
+			}
+		}
+
+		return $types;
 	}
 
 	/**

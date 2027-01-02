@@ -39,7 +39,7 @@ final class BlockFromIncludeSpawnTest extends BaseTestCase
 		$p->write('src/more.latte', "{define imported, string \$s}{\$s}{/define}\n");
 		$p->write('src/lay.latte', "{layout 'base.latte'}\n{define child}{/define}\n");
 		$p->write('src/base.latte', "{define fromBase, int \$n}{\$n}{/define}\n");
-		$p->write('src/dyn.latte', "{var \$x = 'more.latte'}\n{import \$x}\n");
+		$p->write('src/dyn.latte', "{var \$x = trim('more.latte')}\n{import \$x}\n");
 		$p->write(
 			'src/user.latte',
 			"{include blk from 'blocks.latte', a: 1}\n"

@@ -76,6 +76,14 @@ final class ConstantVariable
 			: null;
 	}
 
+	public static function isWritten(string $source, string $name): bool
+	{
+		return preg_match(
+			sprintf(self::WRITTEN, preg_quote($name, '~')),
+			(string) preg_replace(self::DECLARATION, '', $source),
+		) === 1;
+	}
+
 	/**
 	 * The source from the variable the first literal is given to.
 	 */

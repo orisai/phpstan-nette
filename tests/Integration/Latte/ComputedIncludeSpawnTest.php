@@ -63,6 +63,7 @@ final class ComputedIncludeSpawnTest extends BaseTestCase
 			[
 				'panel' => "{form edit}$loop{/form}",
 				'_field.text' => "{input name}{input gone}\n{link save!}{link gone!}\n{control gone}{control edit}\n{\$missing}",
+				'_field.other' => 'text',
 			],
 			[
 				'_field.text:1 ' . self::possibly('gone', self::TIP),
@@ -77,7 +78,7 @@ final class ComputedIncludeSpawnTest extends BaseTestCase
 		];
 
 		yield 'a name none of the strings gives' => [
-			['panel' => $loop, '_field.date' => 'text', '_field.text' => 'text'],
+			['panel' => $loop, '_field.date' => 'text', '_field.text' => 'text', '_field.other' => 'text'],
 			['_field.date:1 ' . self::ORPHAN],
 		];
 
@@ -92,25 +93,27 @@ final class ComputedIncludeSpawnTest extends BaseTestCase
 		];
 
 		yield 'an include of the partial' => [
-			['panel' => "{form edit}$loop{/form}", '_field.text' => "{include '_deep.latte'}", '_deep' => '{input gone}'],
+			['panel' => "{form edit}$loop{/form}", '_field.text' => "{include '_deep.latte'}", '_deep' => '{input gone}', '_field.other' => 'text'],
 			['_deep:1 ' . self::possibly('gone', self::TIP)],
 		];
 
 		yield 'a form the partial opens' => [
-			['panel' => $loop, '_field.text' => '{form edit}{input gone}{/form}'],
+			['panel' => $loop, '_field.text' => '{form edit}{input gone}{/form}', '_field.other' => 'text'],
 			['_field.text:1 ' . self::possibly('gone', self::TIP)],
 		];
 
 		yield 'a constant include of the partial too, which decides' => [
-			['panel' => "{form edit}{include '_field.text.latte'}{/form}$loop", '_field.text' => '{input gone}'],
+			['panel' => "{form edit}{include '_field.text.latte'}{/form}$loop", '_field.text' => '{input gone}', '_field.other' => 'text'],
 			["_field.text:1 component.noSuchComponent Control 'gone' does not exist on form 'edit' (Panel)."],
 		];
 
+		$lost = self::ORPHAN . ' | Included only from templates that are themselves unreachable: src/lost.latte.';
+
 		yield 'an orphan computing the target' => [
-			['panel' => 'text', 'lost' => $loop, '_field.text' => 'text'],
+			['panel' => 'text', 'lost' => $loop, '_field.text' => 'text', '_field.other' => 'text'],
 			[
-				'_field.text:1 ' . self::ORPHAN . ' | Included only from templates that are themselves unreachable:'
-					. ' src/lost.latte.',
+				"_field.other:1 $lost",
+				"_field.text:1 $lost",
 				'lost:1 ' . self::ORPHAN,
 			],
 		];

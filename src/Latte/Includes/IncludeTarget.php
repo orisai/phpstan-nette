@@ -214,6 +214,8 @@ final class IncludeTarget
 			$this->argsSource,
 			$this->latteLine,
 			$this->block,
+			null,
+			$this->patterns,
 		);
 	}
 

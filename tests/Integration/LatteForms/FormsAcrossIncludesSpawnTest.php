@@ -295,7 +295,7 @@ final class FormsAcrossIncludesSpawnTest extends BaseTestCase
 		];
 
 		yield 'a define called by an expression' => [
-			['panel' => "{form edit}{include ('fi' . 'eld')}{/form}\n{define field}{input name}{input address}{/define}"],
+			['panel' => "{varType string \$x}{form edit}{include block (\$x)}{/form}\n{define field}{input name}{input address}{/define}"],
 			[
 				'panel:1 orisai.nette.latte.dynamicInclude Include target cannot be determined statically.',
 				'panel:2 method.notFound Call to an undefined method Nette\Forms\Container::getControl().',

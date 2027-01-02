@@ -271,7 +271,7 @@ final class TemplateFactExtractor
 		}
 
 		if ($isBlockMode) {
-			$rawTarget = ltrim($this->dequote(trim($name)), '#');
+			$rawTarget = ltrim(PathPattern::exact($patterns) ?? $this->dequote(trim($name)), '#');
 
 			return new IncludeTarget(
 				$tag,

@@ -127,7 +127,7 @@ final class IncludeSiteReader
 			return new IncludeTarget(
 				$tag,
 				IncludeTarget::KIND_STATIC_BLOCK,
-				ltrim(self::dequote($word), '#'),
+				ltrim(PathPattern::exact($patterns) ?? self::dequote($word), '#'),
 				null,
 				$argsSource,
 				$record->getLine(),
@@ -184,9 +184,10 @@ final class IncludeSiteReader
 		$argsSource = $span === null ? '' : self::argsSource($node, $record, $source, $span[1]);
 
 		$patterns = self::patterns($from);
-		$blockName = PathPattern::isComputed($blockWord, self::patterns($node->name))
+		$blockPatterns = self::patterns($node->name);
+		$blockName = PathPattern::isComputed($blockWord, $blockPatterns)
 			? null
-			: ltrim(self::dequote($blockWord), '#');
+			: ltrim(PathPattern::exact($blockPatterns) ?? self::dequote($blockWord), '#');
 		if ($blockName === null || PathPattern::isComputed($fileWord, $patterns)) {
 			return new IncludeTarget(
 				$record->getName(),
