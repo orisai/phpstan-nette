@@ -346,6 +346,11 @@ PHP),
 final class HostPresenter extends Presenter
 {
 
+	public function actionDefault(): void
+	{
+		$this->terminate();
+	}
+
 }
 PHP),
 			'StoredControl.php' => self::php(<<<'PHP'
@@ -399,6 +404,11 @@ PHP),
 			'StoredPresenter.php' => self::php(<<<'PHP'
 final class StoredPresenter extends Presenter
 {
+
+	public function actionDefault(): void
+	{
+		$this->terminate();
+	}
 
 	protected function createComponentStored(): StoredControl
 	{

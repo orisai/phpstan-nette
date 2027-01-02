@@ -36,7 +36,7 @@ final class LifecycleSiteFactsTest extends PHPStanTestCase
 		self::assertSame([
 			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_BEFORE_RENDER, MutationFact::EFFECTIVE_MAYBE, 23, null],
 		], self::mutationTuples($facts->getMutations()));
-		self::assertSame([], $facts->getViews());
+		self::assertSame(['default'], array_keys($facts->getViews()));
 		self::assertTrue($facts->hasOpenViewSet());
 	}
 

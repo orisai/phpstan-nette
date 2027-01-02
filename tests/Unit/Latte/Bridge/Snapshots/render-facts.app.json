@@ -145,11 +145,40 @@
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BoundaryMiddleFixture.php"
         ],
         "templateClassCandidates": [],
-        "views": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BoundaryChildPresenter.php",
+                        "line": 5
+                    }
+                ],
+                "sources": [
+                    "default"
+                ]
+            }
+        },
         "mutations": [],
         "hasOpenViewSet": false,
         "discovery": {
-            "viewCandidates": [],
+            "viewCandidates": {
+                "default": [
+                    {
+                        "path": "App/templates/BoundaryChild/default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/BoundaryChild.default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ]
+            },
             "layoutCandidates": [
                 {
                     "path": "App/templates/BoundaryChild/@layout.latte",
@@ -205,7 +234,17 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/BoundaryChild.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/BoundaryChild/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/BoundaryChild/default.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -222,10 +261,34 @@
         "openFilterSites": [],
         "functions": [],
         "openFunctionSites": [],
-        "renderContexts": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BoundaryChildPresenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "default"
+                },
+                "creations": [],
+                "writes": []
+            }
+        ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false,
+        "lifecycleTraced": true,
         "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BoundaryMiddleFixture": {
@@ -242,11 +305,27 @@
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BoundaryMiddleFixture.php"
         ],
         "templateClassCandidates": [],
-        "views": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/BoundaryMiddleFixture.php",
+                        "line": 7
+                    }
+                ],
+                "sources": [
+                    "default"
+                ]
+            }
+        },
         "mutations": [],
         "hasOpenViewSet": false,
         "discovery": {
-            "viewCandidates": [],
+            "viewCandidates": {
+                "default": []
+            },
             "layoutCandidates": [],
             "opaques": [
                 {
@@ -263,10 +342,34 @@
         "openFilterSites": [],
         "functions": [],
         "openFunctionSites": [],
-        "renderContexts": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BoundaryMiddleFixture",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "default"
+                },
+                "creations": [],
+                "writes": []
+            }
+        ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false,
+        "lifecycleTraced": true,
         "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BranchFilesPresenter": {
@@ -1577,11 +1680,40 @@
                 "sites": []
             }
         ],
-        "views": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/ConcreteActionlessHooksPresenter.php",
+                        "line": 11
+                    }
+                ],
+                "sources": [
+                    "default"
+                ]
+            }
+        },
         "mutations": [],
         "hasOpenViewSet": false,
         "discovery": {
-            "viewCandidates": [],
+            "viewCandidates": {
+                "default": [
+                    {
+                        "path": "App/templates/ConcreteActionlessHooks/default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/ConcreteActionlessHooks.default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ]
+            },
             "layoutCandidates": [
                 {
                     "path": "App/templates/ConcreteActionlessHooks/@layout.latte",
@@ -1637,7 +1769,17 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ConcreteActionlessHooks.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ConcreteActionlessHooks/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ConcreteActionlessHooks/default.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -1654,10 +1796,56 @@
         "openFilterSites": [],
         "functions": [],
         "openFunctionSites": [],
-        "renderContexts": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ConcreteActionlessHooksPresenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "shared": {
+                        "always": true,
+                        "type": "1",
+                        "reason": null
+                    },
+                    "started": {
+                        "always": true,
+                        "type": "1",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "default"
+                },
+                "creations": [],
+                "writes": {
+                    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ConcreteActionlessHooksPresenter::beforeRender() (App/ConcreteActionlessHooksPresenter.php)": {
+                        "shared": {
+                            "$this->template->shared = …": null
+                        }
+                    },
+                    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ConcreteActionlessHooksPresenter::startup() (App/ConcreteActionlessHooksPresenter.php)": {
+                        "started": {
+                            "$this->template->started = …": null
+                        }
+                    }
+                }
+            }
+        ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false,
+        "lifecycleTraced": true,
         "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ConditionalAfterUnconditionalPresenter": {
@@ -12584,6 +12772,19 @@
                     }
                 ]
             },
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/FormCallbackViewPresenter.php",
+                        "line": 8
+                    }
+                ],
+                "sources": [
+                    "default"
+                ]
+            },
             "saved": {
                 "name": "saved",
                 "certainty": "maybe",
@@ -12632,6 +12833,20 @@
                     },
                     {
                         "path": "App/templates/FormCallbackView.closureSaved.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "default": [
+                    {
+                        "path": "App/templates/FormCallbackView/default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/FormCallbackView.default.latte",
                         "exists": false,
                         "chosen": false,
                         "kind": "formula"
@@ -12712,6 +12927,11 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/FormCallbackView.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/FormCallbackView.saved.latte",
                     "kind": "file",
                     "result": false
@@ -12723,6 +12943,11 @@
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/FormCallbackView/closureSaved.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/FormCallbackView/default.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -12746,7 +12971,7 @@
         "openFunctionSites": [],
         "renderContexts": [
             {
-                "label": "an action of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\FormCallbackViewPresenter no method or template names (view 'saved')",
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\FormCallbackViewPresenter (view 'saved')",
                 "view": "saved",
                 "file": null,
                 "conventional": true,
@@ -12762,12 +12987,14 @@
                 "tags": [],
                 "lateTags": [],
                 "own": true,
-                "site": null,
+                "site": {
+                    "action": "default"
+                },
                 "creations": [],
                 "writes": []
             },
             {
-                "label": "an action of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\FormCallbackViewPresenter no method or template names (view 'closureSaved')",
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\FormCallbackViewPresenter (view 'closureSaved')",
                 "view": "closureSaved",
                 "file": null,
                 "conventional": true,
@@ -12783,14 +13010,39 @@
                 "tags": [],
                 "lateTags": [],
                 "own": true,
-                "site": null,
+                "site": {
+                    "action": "default"
+                },
+                "creations": [],
+                "writes": []
+            },
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\FormCallbackViewPresenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "default"
+                },
                 "creations": [],
                 "writes": []
             }
         ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false,
+        "lifecycleTraced": true,
         "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\GenericBaseControlDescendantFixture": {
@@ -13656,11 +13908,27 @@
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/LexicalScopeBaseFixture.php"
         ],
         "templateClassCandidates": [],
-        "views": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/LexicalScopeBaseFixture.php",
+                        "line": 7
+                    }
+                ],
+                "sources": [
+                    "default"
+                ]
+            }
+        },
         "mutations": [],
         "hasOpenViewSet": false,
         "discovery": {
-            "viewCandidates": [],
+            "viewCandidates": {
+                "default": []
+            },
             "layoutCandidates": [],
             "opaques": [
                 {
@@ -13677,10 +13945,34 @@
         "openFilterSites": [],
         "functions": [],
         "openFunctionSites": [],
-        "renderContexts": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\LexicalScopeBaseFixture",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "default"
+                },
+                "creations": [],
+                "writes": []
+            }
+        ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false,
+        "lifecycleTraced": true,
         "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\LexicalScopeEntryPresenter": {
@@ -13699,11 +13991,40 @@
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/LexicalScopeMiddleFixture.php"
         ],
         "templateClassCandidates": [],
-        "views": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/LexicalScopeEntryPresenter.php",
+                        "line": 5
+                    }
+                ],
+                "sources": [
+                    "default"
+                ]
+            }
+        },
         "mutations": [],
         "hasOpenViewSet": false,
         "discovery": {
-            "viewCandidates": [],
+            "viewCandidates": {
+                "default": [
+                    {
+                        "path": "App/templates/LexicalScopeEntry/default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/LexicalScopeEntry.default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ]
+            },
             "layoutCandidates": [
                 {
                     "path": "App/templates/LexicalScopeEntry/@layout.latte",
@@ -13759,7 +14080,17 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/LexicalScopeEntry.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/LexicalScopeEntry/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/LexicalScopeEntry/default.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -13776,10 +14107,34 @@
         "openFilterSites": [],
         "functions": [],
         "openFunctionSites": [],
-        "renderContexts": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\LexicalScopeEntryPresenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "default"
+                },
+                "creations": [],
+                "writes": []
+            }
+        ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false,
+        "lifecycleTraced": true,
         "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\LexicalScopeMiddleFixture": {
@@ -13797,11 +14152,27 @@
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/LexicalScopeMiddleFixture.php"
         ],
         "templateClassCandidates": [],
-        "views": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/LexicalScopeMiddleFixture.php",
+                        "line": 5
+                    }
+                ],
+                "sources": [
+                    "default"
+                ]
+            }
+        },
         "mutations": [],
         "hasOpenViewSet": false,
         "discovery": {
-            "viewCandidates": [],
+            "viewCandidates": {
+                "default": []
+            },
             "layoutCandidates": [],
             "opaques": [
                 {
@@ -13818,10 +14189,34 @@
         "openFilterSites": [],
         "functions": [],
         "openFunctionSites": [],
-        "renderContexts": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\LexicalScopeMiddleFixture",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "default"
+                },
+                "creations": [],
+                "writes": []
+            }
+        ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false,
+        "lifecycleTraced": true,
         "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\LifecycleViewsPresenter": {
@@ -15694,11 +16089,27 @@
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLine/OneLinePresenter.php"
         ],
         "templateClassCandidates": [],
-        "views": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLine/OneLinePresenter.php",
+                        "line": 7
+                    }
+                ],
+                "sources": [
+                    "default"
+                ]
+            }
+        },
         "mutations": [],
         "hasOpenViewSet": false,
         "discovery": {
-            "viewCandidates": [],
+            "viewCandidates": {
+                "default": []
+            },
             "layoutCandidates": [],
             "opaques": [
                 {
@@ -15715,10 +16126,34 @@
         "openFilterSites": [],
         "functions": [],
         "openFunctionSites": [],
-        "renderContexts": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLineDecoyPresenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "default"
+                },
+                "creations": [],
+                "writes": []
+            }
+        ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false,
+        "lifecycleTraced": true,
         "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLineGrid": {
@@ -15900,11 +16335,27 @@
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLine/OneLinePresenter.php"
         ],
         "templateClassCandidates": [],
-        "views": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLine/OneLinePresenter.php",
+                        "line": 7
+                    }
+                ],
+                "sources": [
+                    "default"
+                ]
+            }
+        },
         "mutations": [],
         "hasOpenViewSet": false,
         "discovery": {
-            "viewCandidates": [],
+            "viewCandidates": {
+                "default": []
+            },
             "layoutCandidates": [],
             "opaques": [
                 {
@@ -15921,10 +16372,34 @@
         "openFilterSites": [],
         "functions": [],
         "openFunctionSites": [],
-        "renderContexts": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLinePresenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "default"
+                },
+                "creations": [],
+                "writes": []
+            }
+        ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false,
+        "lifecycleTraced": true,
         "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\MissingParentVendorControl": {
@@ -55110,6 +55585,19 @@
         ],
         "templateClassCandidates": [],
         "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/PublicShutdownHelperViewPresenter.php",
+                        "line": 8
+                    }
+                ],
+                "sources": [
+                    "default"
+                ]
+            },
             "inner": {
                 "name": "inner",
                 "certainty": "maybe",
@@ -55168,6 +55656,20 @@
         "hasOpenViewSet": false,
         "discovery": {
             "viewCandidates": {
+                "default": [
+                    {
+                        "path": "App/templates/PublicShutdownHelperView/default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/PublicShutdownHelperView.default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
                 "inner": [
                     {
                         "path": "App/templates/PublicShutdownHelperView/inner.latte",
@@ -55252,6 +55754,11 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/PublicShutdownHelperView.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/PublicShutdownHelperView.inner.latte",
                     "kind": "file",
                     "result": false
@@ -55263,6 +55770,11 @@
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/PublicShutdownHelperView/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/PublicShutdownHelperView/default.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -55289,10 +55801,34 @@
         "openFilterSites": [],
         "functions": [],
         "openFunctionSites": [],
-        "renderContexts": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\PublicShutdownHelperViewPresenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "default"
+                },
+                "creations": [],
+                "writes": []
+            }
+        ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false,
+        "lifecycleTraced": true,
         "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ReassignmentPresenter": {
@@ -55674,11 +56210,40 @@
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/SamplePresenter.php"
         ],
         "templateClassCandidates": [],
-        "views": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/SamplePresenter.php",
+                        "line": 7
+                    }
+                ],
+                "sources": [
+                    "default"
+                ]
+            }
+        },
         "mutations": [],
         "hasOpenViewSet": false,
         "discovery": {
-            "viewCandidates": [],
+            "viewCandidates": {
+                "default": [
+                    {
+                        "path": "App/templates/Sample/default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/Sample.default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ]
+            },
             "layoutCandidates": [
                 {
                     "path": "App/templates/Sample/@layout.latte",
@@ -55734,7 +56299,17 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/Sample.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/Sample/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/Sample/default.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -55751,10 +56326,34 @@
         "openFilterSites": [],
         "functions": [],
         "openFunctionSites": [],
-        "renderContexts": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\SamplePresenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "default"
+                },
+                "creations": [],
+                "writes": []
+            }
+        ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false,
+        "lifecycleTraced": true,
         "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\SetFileConditionalPresenter": {
@@ -55999,7 +56598,21 @@
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/SetFilePhasePresenter.php"
         ],
         "templateClassCandidates": [],
-        "views": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/SetFilePhasePresenter.php",
+                        "line": 8
+                    }
+                ],
+                "sources": [
+                    "default"
+                ]
+            }
+        },
         "mutations": [
             {
                 "kind": "setFile",
@@ -56019,7 +56632,7 @@
         "hasOpenViewSet": false,
         "discovery": {
             "viewCandidates": {
-                "": [
+                "default": [
                     {
                         "path": "App/phase-before.latte",
                         "exists": false,
@@ -56118,8 +56731,8 @@
         "openFunctionSites": [],
         "renderContexts": [
             {
-                "label": "an action of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\SetFilePhasePresenter no method or template names",
-                "view": null,
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\SetFilePhasePresenter",
+                "view": "default",
                 "file": "App/phase-shutdown.latte",
                 "conventional": false,
                 "filters": [],
@@ -56134,14 +56747,16 @@
                 "tags": [],
                 "lateTags": [],
                 "own": true,
-                "site": null,
+                "site": {
+                    "action": "default"
+                },
                 "creations": [],
                 "writes": []
             }
         ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false,
+        "lifecycleTraced": true,
         "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\SetFileProvenancedLocalPresenter": {
@@ -56301,7 +56916,21 @@
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/ShutdownOnlyViewPresenter.php"
         ],
         "templateClassCandidates": [],
-        "views": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/ShutdownOnlyViewPresenter.php",
+                        "line": 8
+                    }
+                ],
+                "sources": [
+                    "default"
+                ]
+            }
+        },
         "mutations": [
             {
                 "kind": "setView",
@@ -56320,7 +56949,22 @@
         ],
         "hasOpenViewSet": false,
         "discovery": {
-            "viewCandidates": [],
+            "viewCandidates": {
+                "default": [
+                    {
+                        "path": "App/templates/ShutdownOnlyView/default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/ShutdownOnlyView.default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ]
+            },
             "layoutCandidates": [
                 {
                     "path": "App/templates/ShutdownOnlyView/@layout.latte",
@@ -56376,7 +57020,17 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ShutdownOnlyView.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ShutdownOnlyView/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/ShutdownOnlyView/default.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -56393,10 +57047,34 @@
         "openFilterSites": [],
         "functions": [],
         "openFunctionSites": [],
-        "renderContexts": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ShutdownOnlyViewPresenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "default"
+                },
+                "creations": [],
+                "writes": []
+            }
+        ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false,
+        "lifecycleTraced": true,
         "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\SubModule\\DiscoveryDeepPresenter": {
@@ -58416,6 +59094,19 @@
                         "argument": "contested"
                     }
                 ]
+            },
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/TwoPhaseHelperViewPresenter.php",
+                        "line": 8
+                    }
+                ],
+                "sources": [
+                    "default"
+                ]
             }
         },
         "mutations": [
@@ -58439,6 +59130,20 @@
                     },
                     {
                         "path": "App/templates/TwoPhaseHelperView.contested.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
+                "default": [
+                    {
+                        "path": "App/templates/TwoPhaseHelperView/default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/TwoPhaseHelperView.default.latte",
                         "exists": false,
                         "chosen": false,
                         "kind": "formula"
@@ -58505,12 +59210,22 @@
                     "result": false
                 },
                 {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/TwoPhaseHelperView.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/TwoPhaseHelperView/@layout.latte",
                     "kind": "file",
                     "result": false
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/TwoPhaseHelperView/contested.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/TwoPhaseHelperView/default.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -58529,7 +59244,7 @@
         "openFunctionSites": [],
         "renderContexts": [
             {
-                "label": "an action of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\TwoPhaseHelperViewPresenter no method or template names (view 'contested')",
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\TwoPhaseHelperViewPresenter (view 'contested')",
                 "view": "contested",
                 "file": null,
                 "conventional": true,
@@ -58545,14 +59260,16 @@
                 "tags": [],
                 "lateTags": [],
                 "own": true,
-                "site": null,
+                "site": {
+                    "action": "default"
+                },
                 "creations": [],
                 "writes": []
             }
         ],
         "renderTargetOpeners": [],
         "endContexts": [],
-        "lifecycleTraced": false,
+        "lifecycleTraced": true,
         "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\UnionAcrossBranchesPresenter": {

@@ -347,6 +347,19 @@ final class RenderFactsAssembler
 			foreach ($offered['views'] as $view) {
 				$actionNames[] = $view;
 			}
+
+			if ($actionNames === [] && self::answersByItsTemplateOnly($classReflection)) {
+				$viewBuilder[NetteModel::DEFAULT_ACTION] = self::mergedViewEntry(
+					null,
+					Certainty::HAPPENS,
+					[[
+						'file' => (string) $classReflection->getFileName(),
+						'line' => $classReflection->getNativeReflection()->getStartLine(),
+					]],
+					[NetteModel::DEFAULT_ACTION],
+				);
+				$actionNames[] = NetteModel::DEFAULT_ACTION;
+			}
 		}
 
 		$actionNames = array_values(array_unique($actionNames));
@@ -1246,6 +1259,26 @@ final class RenderFactsAssembler
 		}
 
 		return lcfirst((string) substr($name, $prefixLength));
+	}
+
+	/**
+	 * Whether no action, render or signal method, a library's included, may answer a request of the presenter.
+	 */
+	private static function answersByItsTemplateOnly(ClassReflection $classReflection): bool
+	{
+		if ($classReflection->isAbstract()) {
+			return false;
+		}
+
+		foreach ($classReflection->getNativeReflection()->getMethods() as $method) {
+			foreach ([self::ACTION_METHOD_PREFIX, self::RENDER_METHOD_PREFIX, 'handle'] as $prefix) {
+				if ($method->isPublic() && self::dispatchSuffixOf($method->getName(), $prefix) !== null) {
+					return false;
+				}
+			}
+		}
+
+		return true;
 	}
 
 	/**

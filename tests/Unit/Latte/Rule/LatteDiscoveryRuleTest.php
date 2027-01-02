@@ -289,6 +289,10 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 			[self::FixtureDir . '/ShutdownOnlyViewPresenter.php'],
 			[
 				[
+					'No template file found for Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ShutdownOnlyViewPresenter::default (tried: App/templates/ShutdownOnlyView/default.latte, App/templates/ShutdownOnlyView.default.latte).',
+					8,
+				],
+				[
 					'Call to setView() has no effect at this point of the presenter lifecycle.',
 					13,
 					'The template file of the view is chosen before shutdown() runs.',
@@ -422,9 +426,9 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 	{
 		$errors = $this->gatherAnalyserErrors([self::FixtureDir . '/ShutdownOnlyViewPresenter.php']);
 
-		self::assertCount(2, $errors);
-		self::assertSame(LatteDiscoveryRule::MUTATION_IDENTIFIER, $errors[0]->getIdentifier());
-		self::assertTrue($errors[0]->canBeIgnored(), 'ineffective mutations must stay baselineable');
+		self::assertCount(3, $errors);
+		self::assertSame(LatteDiscoveryRule::MUTATION_IDENTIFIER, $errors[1]->getIdentifier());
+		self::assertTrue($errors[1]->canBeIgnored(), 'ineffective mutations must stay baselineable');
 	}
 
 	/**
@@ -435,7 +439,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 	{
 		$this->analyse([self::FixtureDir . '/SetFilePhasePresenter.php'], [
 			[
-				'No template file found for Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\SetFilePhasePresenter (tried: App/phase-before.latte, App/phase-shutdown.latte).',
+				'No template file found for Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\SetFilePhasePresenter::default (tried: App/phase-before.latte, App/phase-shutdown.latte).',
 				8,
 			],
 		]);

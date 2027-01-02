@@ -77,7 +77,7 @@ final class NetteModel
 
 	public const VAR_SWITCH = 'switch';
 
-	private const DEFAULT_ACTION = 'default';
+	public const DEFAULT_ACTION = 'default';
 
 	public const VAR_SENT = 'sent';
 

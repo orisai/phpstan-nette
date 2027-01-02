@@ -1466,7 +1466,8 @@ guide; the rules:
   else on the class): every candidate missing for a view reaching file resolution — a `setFile` no certain
   `unsentTemplateSetup` covers, or a traced path sending the view's template with no file set; an action or render
   method redirecting or sending another response on every path sends none. Views sharing one tried list (a file set
-  for every view) are one finding on the class; a view `viewMissing` or `actionMissing` names is not repeated. A render
+  for every view) are one finding on the class; a presenter with no action, render or signal method and no template has
+  the view `default` (`RenderFactsAssembler::answersByItsTemplateOnly()`), which every request of it ends in; a view `viewMissing` or `actionMissing` names is not repeated. A render
   entered only by a protected or private method of an ancestor is no path: nothing outside calls it and the class does
   not. Opaque discovery, an open view set and abstract renderers skip (`LatteDiscoveryRule::missingViews()`).
 - **`templateTypeRequired`** (template side, opt-in, default off): a linked template without `{templateType}` whose

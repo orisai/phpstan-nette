@@ -1420,7 +1420,7 @@ PHP);
 
 		// The write in beforeRender() sends the view on every path; the one in shutdown() changes nothing.
 		$views = $facts->getViews();
-		self::assertSame(['contested'], array_keys($views));
+		self::assertSame(['contested', 'default'], array_keys($views));
 		self::assertSame(Certainty::HAPPENS, $views['contested']->getCertainty());
 	}
 
@@ -1428,7 +1428,7 @@ PHP);
 	{
 		$facts = $this->walk()->factsFor(ShutdownOnlyViewPresenter::class);
 
-		self::assertSame([], $facts->getViews());
+		self::assertSame(['default'], array_keys($facts->getViews()));
 		self::assertFalse($facts->hasOpenViewSet());
 
 		self::assertSame([
@@ -1449,7 +1449,7 @@ PHP);
 		], self::mutationTuples($facts->getMutations()));
 
 		$views = $facts->getViews();
-		self::assertSame(['inner', 'late'], array_keys($views));
+		self::assertSame(['default', 'inner', 'late'], array_keys($views));
 		self::assertSame(Certainty::MAYBE, $views['late']->getCertainty());
 		self::assertSame(Certainty::MAYBE, $views['inner']->getCertainty());
 		self::assertFalse($facts->hasOpenViewSet());
@@ -1523,13 +1523,13 @@ PHP);
 			],
 		], self::mutationTuples($facts->getMutations()));
 
-		self::assertSame([], $facts->getViews());
+		self::assertSame(['default'], array_keys($facts->getViews()));
 
 		// The file shutdown() sets is the one the response renders (SetFileParityTest).
 		$discovery = $facts->getDiscovery();
 		self::assertNotNull($discovery);
 		$chosen = [];
-		foreach ($discovery->getViewCandidates()[''] as $candidate) {
+		foreach ($discovery->getViewCandidates()['default'] as $candidate) {
 			$chosen[$candidate->getPath()] = $candidate->isChosen();
 		}
 
@@ -1630,7 +1630,7 @@ PHP);
 		], self::mutationTuples($facts->getMutations()));
 
 		$views = $facts->getViews();
-		self::assertSame(['closureSaved', 'saved'], array_keys($views));
+		self::assertSame(['closureSaved', 'default', 'saved'], array_keys($views));
 		self::assertSame(Certainty::MAYBE, $views['closureSaved']->getCertainty());
 		self::assertSame(Certainty::MAYBE, $views['saved']->getCertainty());
 	}

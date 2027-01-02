@@ -1987,8 +1987,11 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		self::assertSame(
 			'class: ' . ShutdownOnlyViewPresenter::class
 			. "\nopen view set: no"
-			. "\nviews: (none)"
-			. "\nview candidates: (none)"
+			. "\nviews:"
+			. "\ndefault (happens) @ " . (new ReflectionClass(ShutdownOnlyViewPresenter::class))->getFileName()
+			. ':8 from default'
+			. "\nview candidates:"
+			. "\ndefault: (none)"
 			. "\nlayout candidates: (none)"
 			. "\nopaques:"
 			. "\nno presenter factory is known to name class " . ShutdownOnlyViewPresenter::class
