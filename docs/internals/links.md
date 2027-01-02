@@ -11,7 +11,8 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
 - The cases of `tests/Integration/Link/Parity/DestinationCases.php` feed both the grammar's unit test and its parity
   test against the real nette/application, so the model and Nette cannot drift.
 - `Mapping\PresenterMapping` asks the real `PresenterFactory` of each container (`formatPresenterClass()`, the private
-  aliases), and maps a class back to its name by round trip. A container whose presenter factory is not Nette's, and a
+  aliases), and maps a class back to its name by round trip (`Support\PresenterNames`, shared with template discovery;
+  every star of a mask is the same name, `**` from 3.2.3 is `*\*`, and 3.3 maps to `**Presenter` by default). A container whose presenter factory is not Nette's, and a
   loader that fails, make the mapping unknown.
 - `Target\NetteLinkRuntime` calls Nette's own conversion (`ParameterConverter` from 3.2, `ComponentReflection` on 3.1)
   with sample values; `Target\ArgumentJudge` answers compatible, possible or incompatible per union member.

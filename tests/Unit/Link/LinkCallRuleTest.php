@@ -16,12 +16,14 @@ use OriPhpstan\Nette\Link\Target\ParameterReads;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\AbstractPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ContainerReadingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\DelegatingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\OutsideReadPresenter;
+use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\Presentation\Admin\Detail\DetailPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ProbeControl;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\PropertyReadingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ReadingControl;
@@ -289,6 +291,19 @@ final class LinkCallRuleTest extends RuleTestCase
 				'No presenter factory maps the class to a presenter name, so Nette does not create it: map the class, or '
 					. "state the destination absolutely (':Module:Presenter:action').",
 			],
+		]);
+	}
+
+	/** A double star is the default mapping of nette/application 3.3. */
+	public function testARelativeLinkOfAPresenterMappedByADoubleStarIsJudged(): void
+	{
+		InstalledVersionsGuard::requireNetteLine('nette/application', '>=3.2.3');
+		$this->loader = self::FIXTURES . '/double-star-container-loader.php';
+		$show = DetailPresenter::class . '::actionShow()';
+		$missing = str_replace('\Detail', '\Missing', DetailPresenter::class);
+		$this->analyse([self::FIXTURES . '/Presentation/Home/HomePresenter.php'], [
+			["Link destination 'Admin:Detail:show' passes no value for \$id, which $show requires.", 13],
+			["Link destination 'Admin:Missing:show' names presenter 'Admin:Missing', but class $missing does not exist.", 14],
 		]);
 	}
 

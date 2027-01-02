@@ -15,6 +15,7 @@ use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Discovery\Fixtures\NestedTrait\NestedConventionControl;
@@ -63,6 +64,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\DiscoveryRenderedEls
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\LegacyPaths\DiscoveryLegacyComputedControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\LegacyPaths\DiscoveryLegacyConstructedControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\LegacyPaths\DiscoveryLegacyNamedControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Presentation\Admin\Listing\ListingPresenter;
 use function array_keys;
 use function array_map;
 use function dirname;
@@ -641,6 +643,28 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 		self::assertCount(1, $discovery->getOpaques());
 		self::assertStringContainsString(DiscoveryVendorPresenter::class, $discovery->getOpaques()[0]['reason']);
 		self::assertSame([], $discovery->getExistenceSet());
+	}
+
+	/** A double star is the default mapping of nette/application 3.3. */
+	public function testAPresenterMappedByADoubleStarFindsItsTemplates(): void
+	{
+		InstalledVersionsGuard::requireNetteLine('nette/application', '>=3.2.3');
+		$discovery = $this->discoveryFor(
+			ListingPresenter::class,
+			__DIR__ . '/../Fixtures/double-star-mapping-container-loader.php',
+			self::AssignedFormulas,
+			['Presentation'],
+		);
+
+		self::assertSame([], $discovery->getOpaques());
+		$existing = [];
+		foreach ($discovery->getViewCandidates()['default'] as $candidate) {
+			if ($candidate->isChosen()) {
+				$existing[] = $candidate->getPath();
+			}
+		}
+
+		self::assertSame(['Presentation/Admin/Listing/default.latte'], $existing);
 	}
 
 	public function testALoaderReturningABareContainerResolvesTheSameMapping(): void

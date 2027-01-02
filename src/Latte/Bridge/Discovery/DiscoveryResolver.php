@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Support\ContainerLoader;
 use OriPhpstan\Nette\Support\NamedPath;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
+use OriPhpstan\Nette\Support\PresenterNames;
 use OriPhpstan\Trace\Support\FileReplacement;
 use PhpParser\Node;
 use PhpParser\Node\Expr\Assign;
@@ -42,12 +43,10 @@ use function is_dir;
 use function is_file;
 use function is_string;
 use function ltrim;
-use function preg_match;
-use function preg_replace;
 use function realpath;
-use function str_replace;
 use function strlen;
 use function strncmp;
+use function strtr;
 use function substr;
 use function version_compare;
 use const DIRECTORY_SEPARATOR;
@@ -1069,7 +1068,7 @@ final class DiscoveryResolver
 	}
 
 	/**
-	 * The presenter name of a class, as PresenterFactory::unformatPresenterClass() gives it.
+	 * The presenter name of a class, the one the mapping formats back to it.
 	 *
 	 * @return string|null null where the name does not format back to the identical class
 	 */
@@ -1082,15 +1081,7 @@ final class DiscoveryResolver
 
 		$class = ltrim($class, '\\');
 
-		foreach ($mapping as $moduleKey => $mask) {
-			$mask = str_replace(['\\', '*'], ['\\\\', '(\w+)'], $mask);
-			if (preg_match("#^\\\\?$mask[0]((?:$mask[1])*)$mask[2]$#Di", $class, $matches) !== 1) {
-				continue;
-			}
-
-			$name = ($moduleKey === '*' ? '' : $moduleKey . ':')
-				. preg_replace("#$mask[1]#iA", '$1:', $matches[1]) . $matches[3];
-
+		foreach (PresenterNames::candidates($class, $mapping) as $name) {
 			if (ltrim(self::formatPresenterClass($name, $mapping), '\\') === $class) {
 				return $name;
 			}
@@ -1110,7 +1101,7 @@ final class DiscoveryResolver
 			: ($mapping['*'] ?? ['', '*Module\\', '*Presenter']);
 
 		while (($part = array_shift($parts)) !== null && $part !== '') {
-			$mask[0] .= str_replace('*', $part, $mask[$parts === [] ? 2 : 1]);
+			$mask[0] .= strtr($mask[$parts === [] ? 2 : 1], ['**' => "$part\\$part", '*' => $part]);
 		}
 
 		return $mask[0];

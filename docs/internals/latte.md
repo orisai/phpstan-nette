@@ -1169,9 +1169,10 @@ extension will not interpret — beyond a single static `return` — so it must 
   default back as `null`, the value that derives a name); a default neither a string nor `null`. An
   `is_file($this->layout)` early return before the derivation is not modelled (the existence gate is invisible per
   class), as with the `$this->file` override gate of the convention formulas.
-- Presenter names come from the application's mapping through `templateFactoryContainerLoader`: the resolver mirrors
-  the deprecated vendor `unformatPresenterClass()` inverse and hardens it with a forward round-trip, so a class whose
-  inverse does not format back identically does not reverse-map (opaque, never a wrong name). Without a loader every
+- Presenter names come from the application's mapping through `templateFactoryContainerLoader`: Nette has no inverse
+  since 3.2 (`unformatPresenterClass()` is gone and never called), so `Support\PresenterNames` inverts the masks and a
+  forward round trip decides: a class whose name does not format back identically does not reverse-map (opaque, never a
+  wrong name). A presenter factory that is not Nette's gives no mapping, as no loader does. Without a loader every
   presenter's discovery is opaque (controls need no name). That opaque stays in the cached `DiscoveryFact`;
   `LatteDiscoveryRule` only suppresses its report without a loader (`ConfigurationGuard::
   hasTemplateFactoryContainerLoader()`). The suppression must not move into `DiscoveryResolver`: a cached fact

@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Link\Mapping;
 
 use Nette\Application\PresenterFactory;
+use OriPhpstan\Nette\Support\PresenterNames;
 use ReflectionProperty;
 use Throwable;
 use function array_key_exists;
@@ -10,9 +11,7 @@ use function is_array;
 use function is_string;
 use function ltrim;
 use function preg_match;
-use function preg_replace;
 use function property_exists;
-use function str_replace;
 use function strtolower;
 
 /**
@@ -104,27 +103,10 @@ final class PresenterMapping
 	{
 		$mappingProperty = new ReflectionProperty(PresenterFactory::class, 'mapping');
 		$mappingProperty->setAccessible(true);
+		/** @var array<string, array{string, string, string}> $mapping */
 		$mapping = $mappingProperty->getValue($this->factory);
-		if (!is_array($mapping)) {
-			return null; // @codeCoverageIgnore Nette keeps the mapping in an array
-		}
 
-		foreach ($mapping as $module => $mask) {
-			if (!is_array($mask) || !isset($mask[0], $mask[1], $mask[2])) {
-				continue; // @codeCoverageIgnore Nette keeps every mask as three parts
-			}
-
-			$mask = str_replace(
-				['\\', '*'],
-				['\\\\', '(\w+)'],
-				[(string) $mask[0], (string) $mask[1], (string) $mask[2]],
-			);
-			if (preg_match("#^\\\\?$mask[0]((?:$mask[1])*)$mask[2]$#Di", $class, $matches) !== 1) {
-				continue;
-			}
-
-			$name = ($module === '*' ? '' : $module . ':')
-				. preg_replace("#$mask[1]#iA", '$1:', $matches[1]) . ($matches[3] ?? '');
+		foreach (PresenterNames::candidates($class, $mapping) as $name) {
 			if (strtolower((string) $this->classOf($name)) === strtolower($class)) {
 				return $name;
 			}
