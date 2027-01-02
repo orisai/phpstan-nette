@@ -412,15 +412,18 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 			return null;
 		}
 
+		$at = $stmt->getAttributes();
 		$result = [];
 		if (!$this->isEmptyArrayLiteral($argsArg->value)) {
 			$result[] = new Expression(
-				new StaticCall(new FullyQualified(self::HELPERS_CLASS), new Identifier('analyzed'), [$argsArg]),
+				new StaticCall(new FullyQualified(self::HELPERS_CLASS), new Identifier('analyzed'), [$argsArg], $at),
+				$at,
 			);
 		}
 
 		$result[] = new Expression(
-			new StaticCall(new FullyQualified(self::HELPERS_CLASS), new Identifier('embedTemplate'), [$targetArg]),
+			new StaticCall(new FullyQualified(self::HELPERS_CLASS), new Identifier('embedTemplate'), [$targetArg], $at),
+			$at,
 		);
 
 		return $result;

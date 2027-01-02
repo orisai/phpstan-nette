@@ -16,8 +16,6 @@ use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
-use PhpParser\Node\Expr\Array_;
-use PhpParser\Node\Expr\ArrayItem;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
@@ -30,8 +28,6 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitorAbstract;
-use PHPStan\Parser\Parser;
-use Throwable;
 use function array_diff;
 use function array_keys;
 use function array_merge;
@@ -39,12 +35,16 @@ use function array_splice;
 use function array_values;
 use function count;
 use function in_array;
+use function is_int;
 use function is_string;
 use function sort;
 use const SORT_STRING;
 
 final class EdgeAnchorInjector
 {
+
+	/** The arguments of an anchor as the compiled tag has them, which PHPStan types without analysing them twice. */
+	public const ARGUMENTS = 'latte.edgeArguments';
 
 	private const FILE_FORM_TAGS = ['include', 'embed', 'sandbox', 'import'];
 
@@ -62,14 +62,11 @@ final class EdgeAnchorInjector
 
 	private ArgTyper $argTyper;
 
-	private Parser $phpParser;
-
 	private bool $includeIsolation;
 
 	public function __construct(
 		TemplateEdgeIndex $edgeIndex,
 		LatteUniverse $universe,
-		Parser $phpParser,
 		bool $includeIsolation = false
 	)
 	{
@@ -77,13 +74,12 @@ final class EdgeAnchorInjector
 		$this->declaredVarsResolver = new DeclaredVarsResolver($edgeIndex);
 		$this->universe = $universe;
 		$this->argTyper = new ArgTyper($edgeIndex->getAdapterAccessor(), $edgeIndex->getTemplateClassProperties());
-		$this->phpParser = $phpParser;
 		$this->includeIsolation = $includeIsolation;
 	}
 
 	/**
-	 * Injects into main() an anchor statement per outgoing file-form, layout-chain and block-dispatch edge, right before
-	 * the statement at the site's line, or into the block method holding that statement.
+	 * Injects an anchor statement per outgoing file-form, layout-chain and block-dispatch edge, right before the statement
+	 * the tag is compiled to, a layout's at the end of main().
 	 *
 	 * @param array<Stmt> $stmts
 	 */
@@ -111,20 +107,57 @@ final class EdgeAnchorInjector
 		}
 
 		$context ??= TemplateContext::root([]);
+		$edges = CompiledEdges::of($methodsByName);
 		foreach ($sites as $site) {
-			$anchor = $this->buildAnchor($site, $relativePath, $includerAbsolute, $context, $methodsByName);
-			if ($anchor === null) {
-				continue;
+			if ($site->getKind() === IncludeTarget::KIND_STATIC_BLOCK) {
+				$this->injectBlockAnchor(
+					$edges,
+					$main,
+					$site,
+					$relativePath,
+					$includerAbsolute,
+					$context,
+					$methodsByName,
+				);
+			} elseif ($site->getKind() === IncludeTarget::KIND_STATIC_FILE && $this->edgeIndex->targetExists($site)) {
+				$this->injectFileAnchor($edges, $main, $site, $relativePath, $includerAbsolute, $context);
 			}
+		}
+	}
 
-			if (in_array($site->getTag(), self::LAYOUT_TAGS, true)) {
-				$this->insertAtEnd($main, $anchor);
-			} elseif (
-				!$this->tryInsertAtLine($main, $site->getLatteLine(), $anchor)
-				&& $site->getKind() === IncludeTarget::KIND_STATIC_FILE
-			) {
-				$this->insertIntoBlockMethod($methodsByName, $site->getLatteLine(), $anchor);
-			}
+	private function injectFileAnchor(
+		CompiledEdges $edges,
+		ClassMethod $main,
+		IncludeTarget $site,
+		string $relativePath,
+		string $includerAbsolute,
+		TemplateContext $context
+	): void
+	{
+		$isLayout = in_array($site->getTag(), self::LAYOUT_TAGS, true);
+		if (!$isLayout && !in_array($site->getTag(), self::FILE_FORM_TAGS, true)) {
+			return;
+		}
+
+		$edge = $isLayout ? null : $edges->takeFile($site);
+		if (!$isLayout && $edge === null) {
+			return;
+		}
+
+		$manifest = $this->buildManifest($site, $includerAbsolute, $context);
+		$arguments = $edge === null ? $edges->analyzedArguments($site) : $edge['arguments'];
+		if ($manifest === [] && $arguments === []) {
+			return;
+		}
+
+		$anchor = $this->makeAnchorExpression($relativePath, $site, $manifest, $arguments);
+		if ($edge === null) {
+			$this->insertAtEnd($main, $anchor);
+		} elseif ($edge['method']->name->toString() === self::PREPARE_METHOD) {
+			// It gets no variables in the analysed template, main() starts with those it is run with
+			$main->stmts = [$anchor, ...$main->stmts ?? []];
+		} else {
+			$this->insertBefore($edge['method'], $edge['statement'], $anchor);
 		}
 	}
 
@@ -144,79 +177,52 @@ final class EdgeAnchorInjector
 	}
 
 	/**
-	 * @param array<string, ClassMethod> $methodsByName
-	 */
-	private function buildAnchor(
-		IncludeTarget $site,
-		string $relativePath,
-		string $includerAbsolute,
-		TemplateContext $context,
-		array $methodsByName
-	): ?Expression
-	{
-		if ($site->getKind() === IncludeTarget::KIND_STATIC_BLOCK) {
-			return $this->buildBlockAnchor($site, $relativePath, $includerAbsolute, $context, $methodsByName);
-		}
-
-		if (
-			!in_array($site->getTag(), self::FILE_FORM_TAGS, true)
-			&& !in_array($site->getTag(), self::LAYOUT_TAGS, true)
-		) {
-			return null;
-		}
-
-		if ($site->getKind() !== IncludeTarget::KIND_STATIC_FILE || !$this->edgeIndex->targetExists($site)) {
-			return null;
-		}
-
-		$manifest = $this->buildManifest($site, $includerAbsolute, $context);
-		$argItems = $this->buildArgItems($site);
-
-		if ($manifest === [] && $argItems === []) {
-			return null;
-		}
-
-		return $this->makeAnchorExpression($relativePath, $site, $manifest, $argItems);
-	}
-
-	/**
+	 * A block rendered in the body of another one is not captured.
+	 *
 	 * @param array<string, ClassMethod> $methodsByName the methods of the class, a same-file target's with its final
 	 *     params; a target not among them is dispatched by renderBlock()
 	 */
-	private function buildBlockAnchor(
+	private function injectBlockAnchor(
+		CompiledEdges $edges,
+		ClassMethod $main,
 		IncludeTarget $site,
 		string $relativePath,
 		string $includerAbsolute,
 		TemplateContext $context,
 		array $methodsByName
-	): ?Expression
+	): void
 	{
-		$calleeMethod = $methodsByName[BlockMethodName::of($site->getRawTarget())] ?? null;
-		$ownParams = $calleeMethod !== null
-			? $this->ownDefineParamsFor($includerAbsolute, $site->getRawTarget())
-			: [];
-
-		$manifest = $calleeMethod !== null
-			? $this->buildSameFileBlockManifest($includerAbsolute, $context, $calleeMethod, $site->getRawTarget())
-			: $this->buildImportedBlockManifest($context, $relativePath, $site->getRawTarget());
-		$argItems = $this->buildBlockArgItems($site, $ownParams);
-
-		if ($manifest === [] && $argItems === []) {
-			return null;
+		$block = $site->getRawTarget();
+		$edge = $edges->takeBlock($main, $site, BlockMethodName::of($block));
+		if ($edge === null) {
+			return;
 		}
 
-		return $this->makeAnchorExpression($relativePath, $site, $manifest, $argItems);
+		$calleeMethod = $methodsByName[BlockMethodName::of($block)] ?? null;
+		$manifest = $calleeMethod !== null
+			? $this->buildSameFileBlockManifest($includerAbsolute, $context, $calleeMethod, $block)
+			: $this->buildImportedBlockManifest($context, $relativePath, $block);
+		$arguments = $calleeMethod !== null
+			? $this->blockArguments($calleeMethod, $edge['args'], $this->ownDefineParamsFor($includerAbsolute, $block))
+			: [];
+		if ($manifest !== [] || $arguments !== []) {
+			$this->insertBefore(
+				$main,
+				$edge['statement'],
+				$this->makeAnchorExpression($relativePath, $site, $manifest, $arguments),
+			);
+		}
 	}
 
 	/**
 	 * @param list<string> $manifest
-	 * @param list<ArrayItem> $argItems
+	 * @param array<string, Expr> $arguments
 	 */
 	private function makeAnchorExpression(
 		string $relativePath,
 		IncludeTarget $site,
 		array $manifest,
-		array $argItems
+		array $arguments
 	): Expression
 	{
 		$key = SiteScopeStore::key($relativePath, $site->getLatteLine(), $site->getRawTarget());
@@ -224,13 +230,11 @@ final class EdgeAnchorInjector
 		$call = new StaticCall(
 			new FullyQualified(Helpers::class),
 			new Identifier('edgeScope'),
-			[
-				new Arg(new String_($key)),
-				new Arg(new Array_($argItems)),
-			],
+			[new Arg(new String_($key))],
 			['startLine' => $site->getLatteLine(), 'endLine' => $site->getLatteLine()],
 		);
 		$call->setAttribute('latte.edgeManifest', $manifest);
+		$call->setAttribute(self::ARGUMENTS, $arguments);
 
 		return new Expression($call, ['startLine' => $site->getLatteLine(), 'endLine' => $site->getLatteLine()]);
 	}
@@ -311,27 +315,28 @@ final class EdgeAnchorInjector
 	/**
 	 * The captured arguments of a block dispatch: only an untyped own param takes the captured type.
 	 *
+	 * @param array<Node> $args
 	 * @param array<int, array{string|null, string}> $ownParams
-	 * @return list<ArrayItem>
+	 * @return array<string, Expr>
 	 */
-	private function buildBlockArgItems(IncludeTarget $site, array $ownParams): array
+	private function blockArguments(ClassMethod $calleeMethod, array $args, array $ownParams): array
 	{
-		$items = [];
-		foreach ($this->argTyper->argSources($site) as $i => $exprSource) {
-			$param = $ownParams[$i] ?? null;
-			if ($param === null || $param[0] !== null) {
-				continue;
+		$arguments = [];
+		foreach ($calleeMethod->params as $i => $param) {
+			$position = $param->getAttribute(BlockDispatchEliminator::OWN_PARAM_POSITION);
+			$ownParam = is_int($position) ? $ownParams[$position] ?? null : null;
+			$arg = $args[$i] ?? null;
+			if (
+				$ownParam !== null
+				&& $ownParam[0] === null
+				&& $arg instanceof Arg
+				&& !CompiledEdges::isUnpacked($arg->value)
+			) {
+				$arguments[$ownParam[1]] = CompiledEdges::copy($arg->value);
 			}
-
-			$expr = $this->parseExpr($exprSource);
-			if ($expr === null) {
-				continue;
-			}
-
-			$items[] = new ArrayItem($expr, new String_($param[1]));
 		}
 
-		return $items;
+		return $arguments;
 	}
 
 	/**
@@ -364,81 +369,19 @@ final class EdgeAnchorInjector
 		return $manifest;
 	}
 
-	/**
-	 * @return list<ArrayItem>
-	 */
-	private function buildArgItems(IncludeTarget $site): array
+	private function insertBefore(ClassMethod $method, Stmt $statement, Expression $anchor): void
 	{
-		$items = [];
-		foreach ($this->argTyper->namedArgSources($site) as [$name, $exprSource]) {
-			$expr = $this->parseExpr($exprSource);
-			if ($expr === null) {
-				continue;
-			}
+		$traverser = new NodeTraverser();
+		$traverser->addVisitor(new class ($statement, $anchor) extends NodeVisitorAbstract {
 
-			$items[] = new ArrayItem($expr, new String_($name));
-		}
-
-		return $items;
-	}
-
-	/**
-	 * @return Expr|null null for an argument the PHP parser cannot parse, such as leftover filter syntax
-	 */
-	private function parseExpr(string $source): ?Expr
-	{
-		try {
-			$stmts = $this->phpParser->parseString('<?php ' . $source . ';');
-		} catch (Throwable $e) {
-			return null;
-		}
-
-		$first = $stmts[0] ?? null;
-
-		return $first instanceof Expression ? $first->expr : null;
-	}
-
-	/**
-	 * Inserts the anchor before the site's statement in a block method, never in main() or in lattePrepare, whose
-	 * statements borrow the head's last line.
-	 *
-	 * @param array<string, ClassMethod> $methodsByName
-	 */
-	private function insertIntoBlockMethod(array $methodsByName, int $line, Expression $anchor): void
-	{
-		foreach ($methodsByName as $name => $blockMethod) {
-			if (
-				$name !== self::MAIN_METHOD
-				&& $name !== self::PREPARE_METHOD
-				&& $this->tryInsertAtLine($blockMethod, $line, $anchor)
-			) {
-				return;
-			}
-		}
-	}
-
-	/**
-	 * Inserts the anchor before the statement starting at the line, at any nesting depth.
-	 */
-	private function tryInsertAtLine(ClassMethod $method, int $line, Expression $anchor): bool
-	{
-		$visitor = new class ($line, $anchor) extends NodeVisitorAbstract {
-
-			private int $line;
+			private Stmt $statement;
 
 			private Expression $anchor;
 
-			private bool $inserted = false;
-
-			public function __construct(int $line, Expression $anchor)
+			public function __construct(Stmt $statement, Expression $anchor)
 			{
-				$this->line = $line;
+				$this->statement = $statement;
 				$this->anchor = $anchor;
-			}
-
-			public function wasInserted(): bool
-			{
-				return $this->inserted;
 			}
 
 			/**
@@ -446,25 +389,14 @@ final class EdgeAnchorInjector
 			 */
 			public function leaveNode(Node $node)
 			{
-				if ($this->inserted || !$node instanceof Stmt || $node->getStartLine() !== $this->line) {
-					return null;
-				}
-
-				$this->inserted = true;
-
-				return [$this->anchor, $node];
+				return $node === $this->statement ? [$this->anchor, $this->statement] : null;
 			}
 
-		};
-
-		$traverser = new NodeTraverser();
-		$traverser->addVisitor($visitor);
+		});
 
 		/** @var array<Stmt> $stmts */
 		$stmts = $traverser->traverse($method->stmts ?? []);
 		$method->stmts = $stmts;
-
-		return $visitor->wasInserted();
 	}
 
 	private function insertAtEnd(ClassMethod $method, Expression $anchor): void

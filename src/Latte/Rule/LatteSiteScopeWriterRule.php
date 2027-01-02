@@ -17,6 +17,7 @@ use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use function array_intersect_assoc;
 use function array_key_exists;
 use function array_keys;
 use function array_slice;
@@ -202,10 +203,12 @@ final class LatteSiteScopeWriterRule implements Rule
 				}
 
 				$includers[$includerRel] = true;
+				// Sites of one line and target share their key: only what all of them pass is known of each
+				$same = $entries[$captured['key']] ?? $captured;
 				$entries[$captured['key']] = [
 					'sha' => $captured['sha'],
-					'vars' => $captured['vars'],
-					'args' => $captured['args'],
+					'vars' => array_intersect_assoc($captured['vars'], $same['vars']),
+					'args' => array_intersect_assoc($captured['args'], $same['args']),
 				];
 			}
 		}

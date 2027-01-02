@@ -112,7 +112,6 @@ final class AnalysisPipeline
 		$this->edgeAnchorInjector = new EdgeAnchorInjector(
 			$edgeIndex,
 			$universe,
-			$phpParser,
 			$includeIsolation,
 		);
 		$this->declarationInjector = new DeclarationInjector(

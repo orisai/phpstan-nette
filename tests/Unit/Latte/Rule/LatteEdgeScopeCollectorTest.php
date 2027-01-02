@@ -4,12 +4,11 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Rule;
 
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Latte\Postprocess\EdgeAnchorInjector;
 use OriPhpstan\Nette\Latte\Rule\LatteEdgeScopeCollector;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
-use PhpParser\Node\Expr\Array_;
-use PhpParser\Node\Expr\ArrayItem;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
@@ -87,7 +86,6 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 	{
 		$node = new StaticCall(new FullyQualified(Helpers::class), new Identifier('edgeScope'), [
 			new Arg(new Variable('dynamicKey')),
-			new Arg(new Array_([])),
 		]);
 		$scope = $this->scope('/project/a.latte', [], []);
 
@@ -241,11 +239,10 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 		self::assertSame([], $result['vars']);
 	}
 
-	public function testCapturesNoArgsWithoutAnArrayLiteral(): void
+	public function testCapturesNoArgsWithoutTheAttribute(): void
 	{
 		$node = new StaticCall(new FullyQualified(Helpers::class), new Identifier('edgeScope'), [
 			new Arg(new String_('k')),
-			new Arg(new Variable('args')),
 		]);
 		$scope = $this->scope($this->writeTempFile('x'), [], []);
 
@@ -255,21 +252,12 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 		self::assertSame([], $result['args']);
 	}
 
-	public function testSkipsArgsWithoutAStringKeyAndOverTheLengthCap(): void
+	public function testSkipsArgsOverTheLengthCap(): void
 	{
-		$positional = new Variable('positional');
 		$huge = new Variable('huge');
 		$small = new Variable('small');
-		$node = new StaticCall(new FullyQualified(Helpers::class), new Identifier('edgeScope'), [
-			new Arg(new String_('k')),
-			new Arg(new Array_([
-				new ArrayItem($positional),
-				new ArrayItem($huge, new String_('huge')),
-				new ArrayItem($small, new String_('small')),
-			])),
-		]);
+		$node = $this->edgeScopeCall('k', ['huge' => $huge, 'small' => $small]);
 		$scope = $this->scope($this->writeTempFile('x'), [], [
-			[$positional, 'string'],
 			[$huge, str_repeat('a', 1025)],
 			[$small, 'int'],
 		]);
@@ -332,15 +320,12 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 	 */
 	private function edgeScopeCall(string $key, array $args, array $manifest = []): StaticCall
 	{
-		$items = [];
-		foreach ($args as $name => $expr) {
-			$items[] = new ArrayItem($expr, new String_($name));
-		}
-
-		$call = new StaticCall(new FullyQualified(Helpers::class), new Identifier('edgeScope'), [
-			new Arg(new String_($key)),
-			new Arg(new Array_($items)),
-		]);
+		$call = new StaticCall(
+			new FullyQualified(Helpers::class),
+			new Identifier('edgeScope'),
+			[new Arg(new String_($key))],
+		);
+		$call->setAttribute(EdgeAnchorInjector::ARGUMENTS, $args);
 		$call->setAttribute('latte.edgeManifest', $manifest);
 
 		return $call;

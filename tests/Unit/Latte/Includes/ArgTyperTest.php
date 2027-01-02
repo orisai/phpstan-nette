@@ -7,8 +7,7 @@ use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
-use function array_map;
-use function str_replace;
+use function preg_replace;
 
 /** Pins the argument grammar through the installed adapter, on every Latte line. */
 final class ArgTyperTest extends BaseTestCase
@@ -101,7 +100,7 @@ final class ArgTyperTest extends BaseTestCase
 		);
 	}
 
-	public function testSpreadOpensTheArgListAndIsNeverASource(): void
+	public function testSpreadOpensTheArgList(): void
 	{
 		$site = $this->siteWithArgs('x: 1, (expand) $args, $y');
 
@@ -109,8 +108,6 @@ final class ArgTyperTest extends BaseTestCase
 			['vars' => ['x' => 'mixed'], 'maybe' => [], 'open' => true, 'opener' => 'unpacks $args (mixed), whose keys are not known'],
 			self::typer()->typeArgs($site, TemplateContext::root([])),
 		);
-		self::assertSame(['1', '$y'], self::typer()->argSources($site));
-		self::assertSame([['x', '1']], self::typer()->namedArgSources($site));
 	}
 
 	public function testSpreadOfShapesProvidesItsKeysInOrder(): void
@@ -166,7 +163,6 @@ final class ArgTyperTest extends BaseTestCase
 			self::typer()->typeArgs($this->siteWithArgs('a: 1, $n => 2'), $context),
 		);
 		self::assertFalse(self::typer()->hasPositionalArgs($this->siteWithArgs('$n => 2, ...$x')));
-		self::assertSame([], self::typer()->argSources($this->siteWithArgs('$n => 2, ...$x')));
 	}
 
 	public function testLiteralsAndTheirAssignmentsAreProvenByTheirType(): void
@@ -217,31 +213,41 @@ final class ArgTyperTest extends BaseTestCase
 		}
 	}
 
-	public function testArgSourcesKeepCallOrderAndStripNamePrefixes(): void
+	public function testArgumentsKeepTheirOrderAndStripTheirNames(): void
 	{
-		$site = $this->siteWithArgs("strtoupper('hi'), name: \$order->getItem(), 'A' . 'B', key => [1, 2]");
-
 		self::assertSame(
-			['strtoupper (\'hi\')', '$order->getItem()', '\'A\' . \'B\'', '[1, 2]'],
-			array_map(
-				static fn (string $source): string => str_replace('strtoupper(', 'strtoupper (', $source),
-				self::typer()->argSources($site),
-			),
-		);
-		self::assertSame(
-			[['name', '$order->getItem()'], ['key', '[1, 2]']],
-			self::typer()->namedArgSources($site),
+			[
+				[null, 'strtoupper (\'hi\')'],
+				['name', '$order->getItem()'],
+				[null, '\'A\' . \'B\''],
+				['key', '[1, 2]'],
+			],
+			self::sources("strtoupper('hi'), name: \$order->getItem(), 'A' . 'B', key => [1, 2]"),
 		);
 	}
 
 	public function testCommaInsideBracketsDoesNotSplitAnArgument(): void
 	{
-		$site = $this->siteWithArgs('a: f($x, $y), b: [1, 2], c: "s, t"');
-
 		self::assertSame(
-			[['a', 'f($x, $y)'], ['b', '[1, 2]'], ['c', '"s, t"']],
-			self::typer()->namedArgSources($site),
+			[['a', 'f ($x, $y)'], ['b', '[1, 2]'], ['c', '"s, t"']],
+			self::sources('a: f($x, $y), b: [1, 2], c: "s, t"'),
 		);
+	}
+
+	/**
+	 * @return list<array{string|null, string}>
+	 */
+	private static function sources(string $args): array
+	{
+		$sources = [];
+		foreach (TestAdapter::create()->parseTagArguments($args) as $argument) {
+			$sources[] = [
+				$argument->getName(),
+				(string) preg_replace('~(strtoupper|f)\(~', '$1 (', $argument->getSource()),
+			];
+		}
+
+		return $sources;
 	}
 
 	private static function typer(): ArgTyper

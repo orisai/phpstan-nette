@@ -631,7 +631,11 @@ creates the directory with its first write.
 
 An edge anchor is a statement `EdgeAnchorInjector` splices right before the include's statement in `latteMain`, keyed
 by the includer, the line and the target (`SiteScopeStore::key()`). A file include inside a `{block}`/`{define}`/
-`{snippet}` body is in the block's own method, so the anchor goes there. A type the include sites join is declared
+`{snippet}` body is in the block's own method, so the anchor goes there. `CompiledEdges` finds the statement by the call
+Latte compiled the tag to, not by the line alone: a template on one line has many statements there. The arguments are
+those of that call, as a filter, a function of the engine or a short ternary is not PHP in the template. They are an
+attribute of the anchor, which the collector types: as its arguments PHPStan would report their errors twice. Sites of one line and target share a key, so of them only
+what all pass with one type is kept. A type the include sites join is declared
 through `@phpstan-param` (PHPStan's union of the parsed types, `TypeDescriptionUnion`, so a member another holds — `0`
 beside `int` — is not repeated), as it is the analysis's union, not the author's, and PHPDoc style rules such as
 shipmonk's `nonNormalizedType` read only `@param`.

@@ -9,11 +9,12 @@ use OriPhpstan\Nette\Latte\Postprocess\EdgeAnchorInjector;
 use OriPhpstan\Nette\Latte\Version\Latte2\DeclarationScanner;
 use OriPhpstan\Nette\Latte\Version\Latte2\LatteCompiler;
 use PhpParser\Node;
-use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
@@ -23,6 +24,8 @@ use ReflectionProperty;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
+use function array_keys;
+use function array_values;
 use function count;
 use function strlen;
 use function substr;
@@ -132,7 +135,7 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 		yield 'includeblock' => ["{includeblock 'x.latte'}\n"];
 	}
 
-	public function testNamedArgumentThePhpParserCannotReadIsLeftOutOfTheAnchor(): void
+	public function testArgumentWrittenInTheSyntaxOfLatteIsTakenAsCompiled(): void
 	{
 		$this->withProject(
 			[
@@ -143,12 +146,13 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 				$call = $this->findEdgeScopeCall($this->processIncluder($projectRoot, 'includer.latte'), 'x.latte');
 
 				self::assertNotNull($call);
-				self::assertSame(['id'], $this->argKeys($call));
+				self::assertSame(['name', 'id'], $this->argKeys($call));
+				self::assertInstanceOf(Ternary::class, $this->arguments($call)['name']);
 			},
 		);
 	}
 
-	public function testBlockArgumentThePhpParserCannotReadProducesNoAnchor(): void
+	public function testBlockArgumentWrittenInTheSyntaxOfLatteIsTakenAsCompiled(): void
 	{
 		$this->withProject(
 			[
@@ -156,7 +160,10 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 					. "{include #wrap, \$user ? 'a'}\n",
 			],
 			function (string $projectRoot): void {
-				self::assertSame([], $this->edgeScopeCalls($this->processIncluder($projectRoot, 'includer.latte')));
+				$call = $this->findEdgeScopeCall($this->processIncluder($projectRoot, 'includer.latte'), 'wrap');
+
+				self::assertNotNull($call);
+				self::assertInstanceOf(Ternary::class, $this->arguments($call)['inner'] ?? null);
 			},
 		);
 	}
@@ -442,14 +449,10 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 					'both $x and $name end up covered by the callee\'s own final param set',
 				);
 
-				$arg = $call->args[1] ?? null;
-				self::assertInstanceOf(Node\Arg::class, $arg);
-				self::assertInstanceOf(Array_::class, $arg->value);
-				$item = $arg->value->items[0] ?? null;
-				self::assertNotNull($item);
+				$value = array_values($this->arguments($call))[0];
 				self::assertInstanceOf(
 					Concat::class,
-					$item->value,
+					$value,
 					'the captured value is the real compound arg expression, not a re-derived placeholder',
 				);
 			},
@@ -474,21 +477,17 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 					'the untyped own param $inner captures the call\'s arg expression by its own name',
 				);
 
-				$arg = $call->args[1] ?? null;
-				self::assertInstanceOf(Node\Arg::class, $arg);
-				self::assertInstanceOf(Array_::class, $arg->value);
-				$item = $arg->value->items[0] ?? null;
-				self::assertNotNull($item);
+				$value = array_values($this->arguments($call))[0];
 				self::assertInstanceOf(
 					FuncCall::class,
-					$item->value,
+					$value,
 					'a T_SYMBOL-leading positional arg not followed by "=>"/":" is a bare expression, not a '
 					. 'name: prefix - the speculative peek at "strtoupper" must be undone (re-prepended) '
 					. 'rather than dropped, or the captured expression degrades to just the parenthesised '
 					. 'argument (\'hi\')',
 				);
-				self::assertInstanceOf(Node\Name::class, $item->value->name);
-				self::assertSame('strtoupper', $item->value->name->toString());
+				self::assertInstanceOf(Node\Name::class, $value->name);
+				self::assertSame('strtoupper', $value->name->toString());
 			},
 		);
 	}
@@ -514,14 +513,10 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 				$manifest = $call->getAttribute('latte.edgeManifest');
 				self::assertSame([], $manifest, 'no ambient caller locals in this fixture');
 
-				$arg = $call->args[1] ?? null;
-				self::assertInstanceOf(Node\Arg::class, $arg);
-				self::assertInstanceOf(Array_::class, $arg->value);
-				$item = $arg->value->items[0] ?? null;
-				self::assertNotNull($item);
+				$value = array_values($this->arguments($call))[0];
 				self::assertInstanceOf(
 					Concat::class,
-					$item->value,
+					$value,
 					'the captured value must be the SECOND call arg\'s own expression ("\'A\' . \'B\'"\'s Concat) '
 					. '- a literal Int_ (arg 0) or String_ (arg 2) here would prove the positional zip '
 					. 'misaligned to a neighboring typed slot',
@@ -683,17 +678,18 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 	 */
 	private function argKeys(StaticCall $call): array
 	{
-		$arg = $call->args[1] ?? null;
-		self::assertInstanceOf(Node\Arg::class, $arg);
-		self::assertInstanceOf(Array_::class, $arg->value);
+		return array_keys($this->arguments($call));
+	}
 
-		$keys = [];
-		foreach ($arg->value->items as $item) {
-			self::assertInstanceOf(String_::class, $item->key);
-			$keys[] = $item->key->value;
-		}
+	/**
+	 * @return array<string, Expr>
+	 */
+	private function arguments(StaticCall $call): array
+	{
+		/** @var array<string, Expr> $arguments */
+		$arguments = $call->getAttribute(EdgeAnchorInjector::ARGUMENTS);
 
-		return $keys;
+		return $arguments;
 	}
 
 	/**

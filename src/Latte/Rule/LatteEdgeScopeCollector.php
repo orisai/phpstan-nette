@@ -6,12 +6,13 @@ use Nette\IOException;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
+use OriPhpstan\Nette\Latte\Postprocess\EdgeAnchorInjector;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Trace\Support\SentText;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
-use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
@@ -169,24 +170,15 @@ final class LatteEdgeScopeCollector implements Collector
 	 */
 	private function captureArgs(StaticCall $node, Scope $scope): array
 	{
-		$arg = $node->args[1] ?? null;
-		$arrayArg = $arg instanceof Arg ? $arg->value : null;
-		if (!$arrayArg instanceof Array_) {
-			return [];
-		}
-
 		$captured = [];
-		foreach ($arrayArg->items as $item) {
-			if (!$item->key instanceof String_) {
-				continue;
-			}
-
-			$name = $item->key->value;
+		/** @var array<string, Expr> $arguments */
+		$arguments = $node->getAttribute(EdgeAnchorInjector::ARGUMENTS) ?? [];
+		foreach ($arguments as $name => $argument) {
 			if ($this->isSkippedName($name)) {
 				continue;
 			}
 
-			$described = $this->describeCapped($scope->getType($item->value));
+			$described = $this->describeCapped($scope->getType($argument));
 			if ($described === null) {
 				continue;
 			}

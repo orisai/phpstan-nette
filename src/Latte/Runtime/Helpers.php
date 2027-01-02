@@ -364,10 +364,7 @@ final class Helpers
 		return ($position !== null ? $args[$position] ?? null : null) ?? $args[$name] ?? null;
 	}
 
-	/**
-	 * @param array<string, mixed> $args
-	 */
-	public static function edgeScope(string $edge, array $args = []): void
+	public static function edgeScope(string $edge): void
 	{
 	}
 

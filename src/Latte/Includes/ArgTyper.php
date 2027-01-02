@@ -353,39 +353,6 @@ final class ArgTyper
 	}
 
 	/**
-	 * Every non-spread argument's expression source in call order, a `name:`/`name =>` prefix stripped, as block
-	 * params bind by declaration order.
-	 *
-	 * @return list<string>
-	 */
-	public function argSources(IncludeTarget $site): array
-	{
-		$sources = [];
-		foreach ($this->parse($site) as $arg) {
-			if (!$arg->isSpread() && !$arg->isDynamicKey()) {
-				$sources[] = $arg->getSource();
-			}
-		}
-
-		return $sources;
-	}
-
-	/**
-	 * @return list<array{string, string}>
-	 */
-	public function namedArgSources(IncludeTarget $site): array
-	{
-		$pairs = [];
-		foreach ($this->parse($site) as $arg) {
-			if (!$arg->isSpread() && $arg->getName() !== null) {
-				$pairs[] = [$arg->getName(), $arg->getSource()];
-			}
-		}
-
-		return $pairs;
-	}
-
-	/**
 	 * @return list<TagArgument>
 	 */
 	private function parse(IncludeTarget $site): array
