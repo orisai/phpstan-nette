@@ -537,7 +537,7 @@ final class ComponentAddExtractor
 			return;
 		}
 
-		if ($node instanceof CallLike && !$node->isFirstClassCallable()) {
+		if ($node instanceof CallLike && !$node->isPartialFunctionApplication()) {
 			$this->writingCall($node, $context, $property);
 		}
 	}
@@ -922,7 +922,7 @@ final class ComponentAddExtractor
 	 */
 	private function callback(Node $node, AddContext $context): void
 	{
-		if (!$node instanceof FuncCall || !$node->name instanceof Name || $node->isFirstClassCallable()) {
+		if (!$node instanceof FuncCall || !$node->name instanceof Name || $node->isPartialFunctionApplication()) {
 			return;
 		}
 
@@ -1077,7 +1077,7 @@ final class ComponentAddExtractor
 		if ($node instanceof MethodCall || $node instanceof NullsafeMethodCall) {
 			if (!$node->name instanceof Identifier) {
 				$this->marker($context, 'm', $this->origins($node->var, $context, 0));
-			} elseif ($node->isFirstClassCallable()) {
+			} elseif ($node->isPartialFunctionApplication()) {
 				$this->references[0][$node->name->toLowerString()] = true;
 			} elseif (
 				$node->var instanceof Variable
@@ -1095,7 +1095,7 @@ final class ComponentAddExtractor
 					'm',
 					$node->class instanceof Name ? $this->classOrigins($node->class, $context) : [['unknown']],
 				);
-			} elseif ($node->isFirstClassCallable()) {
+			} elseif ($node->isPartialFunctionApplication()) {
 				$this->references[0][$node->name->toLowerString()] = true;
 			} elseif (
 				$node->class instanceof Name
@@ -1889,7 +1889,7 @@ final class ComponentAddExtractor
 	 */
 	private function invoked(FuncCall $node, AddContext $context): void
 	{
-		if (!$node->name instanceof Name || $node->isFirstClassCallable()) {
+		if (!$node->name instanceof Name || $node->isPartialFunctionApplication()) {
 			return;
 		}
 

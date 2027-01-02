@@ -394,12 +394,14 @@ What a version does that the library follows, by package. A fact names the test 
 
 ### nikic/php-parser
 
-- From 5.9, `CallLike::getArgs()` asserts no partial application: a `getArgs()` call is guarded by
-  `isPartialFunctionApplication()` in its own function or reached only where a partial application cannot arrive (the
-  tracer's call sites, where `SummaryBuilder` turns a partial application into a `CallableCreation`, never a
-  `CallSite`; `new` and compiled-container nodes; PHPStan entry points). `PartialApplicationSpawnTest` analyses a
-  partial application of every read call (DI lookups, component access, links, forms reads and writes, rules, a
-  constructor-built form, `setFile()` with discovery on) without an error or warning.
+- From 5.9, `CallLike::getArgs()` asserts no partial application; with assertions off it returns the placeholders, which
+  are no `Arg` and have no `value`. Creating a closure (`f(...)`, `f(1, ?)`) is never the call, so every method reading
+  arguments asks `isPartialFunctionApplication()` (true for both) or is listed in `ArgumentReadsTest` with why a created
+  closure cannot arrive: PHPStan asks its extensions about real calls only, the tracer hands the hooks call sites
+  (`SummaryBuilder` turns a created closure into a `CallableCreation`), compiled containers and the code Latte generates
+  hold none. `isFirstClassCallable()` is asked only where `f(...)` alone answers, its parameters being the callee's.
+  `PartialApplicationSpawnTest` analyses a partial application of every read call (DI lookups, component access, links,
+  forms reads and writes, rules, a constructor-built form, `setFile()` with discovery on) without an error or warning.
 
 ### latte/latte
 

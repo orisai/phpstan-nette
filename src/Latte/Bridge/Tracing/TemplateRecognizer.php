@@ -247,7 +247,11 @@ final class TemplateRecognizer
 		ClassReflection $declaringClass
 	): bool
 	{
-		if ((!$expr instanceof MethodCall && !$expr instanceof StaticCall) || !$expr->name instanceof Identifier) {
+		if (
+			(!$expr instanceof MethodCall && !$expr instanceof StaticCall)
+			|| !$expr->name instanceof Identifier
+			|| $expr->isPartialFunctionApplication()
+		) {
 			return false;
 		}
 

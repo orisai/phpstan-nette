@@ -280,7 +280,7 @@ final class EventAppendIndex
 			!$node instanceof FuncCall
 			|| !$node->name instanceof Name
 			|| strtolower($node->name->toString()) !== 'array_push'
-			|| $node->isFirstClassCallable()
+			|| $node->isPartialFunctionApplication()
 		) {
 			return [];
 		}
@@ -428,6 +428,7 @@ final class EventAppendIndex
 				$expr instanceof MethodCall
 				&& $expr->name instanceof Identifier
 				&& strtolower($expr->name->toString()) === 'getcomponent'
+				&& !$expr->isPartialFunctionApplication()
 				&& isset($expr->getArgs()[0])
 				&& $expr->getArgs()[0]->value instanceof String_
 			) {

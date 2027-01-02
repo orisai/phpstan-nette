@@ -3011,7 +3011,7 @@ final class ComponentTreeModel
 	{
 		return $expr instanceof FuncCall
 			&& $expr->name instanceof Name
-			&& !$expr->isFirstClassCallable()
+			&& !$expr->isPartialFunctionApplication()
 			&& count($expr->getArgs()) === 1
 			&& !$expr->getArgs()[0]->unpack
 			&& $this->reflectionProvider->hasFunction($expr->name, null)

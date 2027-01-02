@@ -955,6 +955,7 @@ final class ContainerModel
 			|| !$call->var instanceof Variable
 			|| !is_string($call->var->name)
 			|| $call->var->name === 'this'
+			|| $call->isPartialFunctionApplication()
 			|| !self::throwsByDefault($call)
 			|| $classReflection === null
 			|| $functionName === null

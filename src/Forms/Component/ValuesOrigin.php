@@ -315,6 +315,7 @@ final class ValuesOrigin
 		if (
 			!$expr instanceof MethodCall
 			|| !$expr->name instanceof Identifier
+			|| $expr->isPartialFunctionApplication()
 			|| !in_array($expr->name->toLowerString(), ['getvalues', 'getuntrustedvalues', 'getunsafevalues'], true)
 		) {
 			return false;

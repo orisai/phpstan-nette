@@ -204,7 +204,7 @@ final class ReadPoint
 			|| !$expr->var instanceof Variable
 			|| $expr->var->name !== 'this'
 			|| !$expr->name instanceof Identifier
-			|| $expr->isFirstClassCallable()
+			|| $expr->isPartialFunctionApplication()
 		) {
 			return null;
 		}
@@ -271,7 +271,9 @@ final class ReadPoint
 			$expr = $expr->expr;
 		}
 
-		$second = $expr instanceof MethodCall && !$expr->isFirstClassCallable() ? $expr->getArgs()[1] ?? null : null;
+		$second = $expr instanceof MethodCall && !$expr->isPartialFunctionApplication()
+			? $expr->getArgs()[1] ?? null
+			: null;
 
 		return $expr instanceof MethodCall
 			&& $expr->name instanceof Identifier
@@ -768,7 +770,7 @@ final class ReadPoint
 
 		if (
 			$add === null
-			|| $add->isFirstClassCallable()
+			|| $add->isPartialFunctionApplication()
 			|| !$add->name instanceof Identifier
 			|| (
 				strncmp(strtolower($add->name->toString()), 'add', 3) !== 0
@@ -817,7 +819,7 @@ final class ReadPoint
 		$container = $last->expr;
 		if (
 			$container instanceof MethodCall
-			&& !$container->isFirstClassCallable()
+			&& !$container->isPartialFunctionApplication()
 			&& $container->name instanceof Identifier
 			&& strtolower($container->name->toString()) === 'addcontainer'
 			&& ($container->getArgs()[0] ?? null) instanceof Arg
@@ -967,6 +969,7 @@ final class ReadPoint
 				$expr instanceof MethodCall
 				&& $expr->name instanceof Identifier
 				&& strtolower($expr->name->toString()) === 'getcomponent'
+				&& !$expr->isPartialFunctionApplication()
 				&& count($expr->getArgs()) === 1
 				&& $expr->getArgs()[0]->value instanceof String_
 			) {

@@ -188,7 +188,7 @@ final class EventHandlers
 		$method = null;
 		if ($expr instanceof MethodCall || $expr instanceof StaticCall) {
 			$isOwn = $expr instanceof MethodCall ? self::isOwn($expr->var) : self::isOwn($expr->class);
-			$method = $isOwn && $expr->isFirstClassCallable() && $expr->name instanceof Identifier
+			$method = $isOwn && $expr->isPartialFunctionApplication() && $expr->name instanceof Identifier
 				? $expr->name->toString()
 				: null;
 		} elseif ($expr instanceof Array_ && count($expr->items) === 2) {

@@ -486,7 +486,7 @@ final class MethodCallIndex
 		foreach ($called as $call) {
 			assert($call instanceof MethodCall || $call instanceof NullsafeMethodCall || $call instanceof StaticCall);
 			$name = $call->name instanceof Identifier ? strtolower($call->name->toString()) : self::DYNAMIC;
-			if ($call->isFirstClassCallable() && $name !== self::DYNAMIC) {
+			if ($call->isPartialFunctionApplication() && $name !== self::DYNAMIC) {
 				$names[$name] = true;
 
 				continue;

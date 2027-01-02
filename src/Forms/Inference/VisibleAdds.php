@@ -182,7 +182,7 @@ final class VisibleAdds
 			if (
 				!($node instanceof MethodCall || $node instanceof NullsafeMethodCall)
 				|| !$node->name instanceof Identifier
-				|| $node->isFirstClassCallable()
+				|| $node->isPartialFunctionApplication()
 			) {
 				continue;
 			}

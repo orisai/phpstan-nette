@@ -398,7 +398,7 @@ final class BlockEntryScopes
 			!$call->var instanceof Variable
 			|| $call->var->name !== 'this'
 			|| !$call->name instanceof Identifier
-			|| $call->isFirstClassCallable()
+			|| $call->isPartialFunctionApplication()
 		) {
 			return;
 		}
@@ -551,7 +551,7 @@ final class BlockEntryScopes
 	 */
 	private static function extracted(FuncCall $call): array
 	{
-		$array = $call->name instanceof Name && $call->name->toString() === 'extract' && !$call->isFirstClassCallable()
+		$array = $call->name instanceof Name && $call->name->toString() === 'extract' && !$call->isPartialFunctionApplication()
 			? $call->getArgs()[0]->value ?? null
 			: null;
 

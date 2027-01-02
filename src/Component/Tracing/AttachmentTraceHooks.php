@@ -442,7 +442,6 @@ final class AttachmentTraceHooks implements
 			$operation instanceof FuncCall
 			&& $operation->name instanceof Name
 			&& $operation->name->toLowerString() === 'clone'
-			&& !$operation->isFirstClassCallable()
 			&& !$operation->isPartialFunctionApplication()
 			&& isset($operation->getArgs()[0])
 			&& !$operation->getArgs()[0]->unpack
@@ -844,9 +843,11 @@ final class AttachmentTraceHooks implements
 		}
 
 		foreach ($mentions->getFunctionCalls() as $call) {
-			if ($this->keepsArguments($call)) {
-				foreach ($call->getArgs() as $arg) {
-					$expressions[] = $arg->value;
+			if ($call->isPartialFunctionApplication() || $this->keepsArguments($call)) {
+				foreach ($call->getRawArgs() as $arg) {
+					if ($arg instanceof Arg) {
+						$expressions[] = $arg->value;
+					}
 				}
 			}
 		}

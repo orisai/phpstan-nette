@@ -7,6 +7,7 @@ use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
@@ -19,7 +20,7 @@ use function strtolower;
 
 /**
  * Marks the values a statement adds to a container explicitly (an element write, addComponent(), offsetSet()) with the
- * receiver they are added to, and the arguments of is_callable(), which calls nothing.
+ * receiver they are added to, the arguments of is_callable(), which calls nothing, and a callable called where created.
  */
 final class DirectFactoryCallVisitor extends NodeVisitorAbstract
 {
@@ -27,6 +28,8 @@ final class DirectFactoryCallVisitor extends NodeVisitorAbstract
 	public const AddedTo = 'oriDirectFactoryAddedTo';
 
 	public const OnlyChecked = 'oriDirectFactoryOnlyChecked';
+
+	public const CalledInPlace = 'oriDirectFactoryCalledInPlace';
 
 	private const VALUE_ARGUMENTS = ['addcomponent' => [0, 'component'], 'offsetset' => [1, 'component']];
 
@@ -43,6 +46,11 @@ final class DirectFactoryCallVisitor extends NodeVisitorAbstract
 		}
 
 		if ($node instanceof FuncCall) {
+			$called = self::calledInPlace($node);
+			if ($called !== null) {
+				$called->setAttribute(self::CalledInPlace, true);
+			}
+
 			if (
 				$node->name instanceof Name
 				&& $node->name->toLowerString() === 'is_callable'
@@ -109,7 +117,20 @@ final class DirectFactoryCallVisitor extends NodeVisitorAbstract
 			$value = $value->expr;
 		}
 
-		$value->setAttribute(self::AddedTo, $receiver);
+		$called = $value instanceof FuncCall ? self::calledInPlace($value) : null;
+		($called ?? $value)->setAttribute(self::AddedTo, $receiver);
+	}
+
+	/**
+	 * The call `$this->create(...)()` makes: the one its callable is created of.
+	 */
+	private static function calledInPlace(FuncCall $call): ?CallLike
+	{
+		return $call->name instanceof CallLike
+			&& $call->name->isPartialFunctionApplication()
+			&& !$call->isPartialFunctionApplication()
+				? $call->name
+				: null;
 	}
 
 }

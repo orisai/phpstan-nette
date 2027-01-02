@@ -1197,6 +1197,8 @@ probes against nette/application (`tests/Integration/Latte/Parity/Lifecycle/`, `
 - **`setFile()` has no too-late window in full-render flows**: the file is read lazily when the response sends, after
   `shutdown()` (AJAX snippet responses send earlier, inside `run()`). A `setFile()` in a presenter's constructor fails:
   the template factory is injected later.
+- **A closure created of `setFile()` sets an unknown file**: where it is called is not followed, so the discovery is
+  opaque instead of reporting the formula's file as missing.
 - **`changeAction()` rewrites action and view, last write wins.** A presenter has no `setAction()`
   (`Nette\Application\UI\Form::setAction()` is unrelated).
 - **`switch()` (nette/application 3.2) is a view write**: `run()` turns its `SwitchException` into `changeAction()`

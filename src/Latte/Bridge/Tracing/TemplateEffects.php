@@ -576,7 +576,11 @@ final class TemplateEffects
 			return $kept;
 		}
 
-		if (!$stmt instanceof Expression || !$stmt->expr instanceof MethodCall) {
+		if (
+			!$stmt instanceof Expression
+			|| !$stmt->expr instanceof MethodCall
+			|| $stmt->expr->isPartialFunctionApplication()
+		) {
 			return [];
 		}
 
@@ -648,6 +652,8 @@ final class TemplateEffects
 	}
 
 	/**
+	 * The file a call sets; a closure created of setFile() sets any file wherever it is called.
+	 *
 	 * @param list<string> $readSet
 	 * @return array{kind: 'setFile', identity: string, path: string|null, argument: Expr|null}|null
 	 */
@@ -656,7 +662,6 @@ final class TemplateEffects
 		if (
 			!$call->name instanceof Identifier
 			|| $call->name->toLowerString() !== 'setfile'
-			|| $call->isPartialFunctionApplication()
 		) {
 			return null;
 		}
@@ -666,7 +671,9 @@ final class TemplateEffects
 			return null;
 		}
 
-		$argument = $this->recognizer->firstArgValue($call->args);
+		$argument = $call->isPartialFunctionApplication()
+			? null
+			: $this->recognizer->firstArgValue($call->args);
 
 		return [
 			'kind' => 'setFile',
@@ -693,6 +700,7 @@ final class TemplateEffects
 			[$expr],
 			fn (Node $node): bool => ($node instanceof MethodCall || $node instanceof StaticCall)
 				&& $node->name instanceof Identifier
+				&& !$node->isPartialFunctionApplication()
 				&& (
 					$this->locators->locates($node->name->toString())
 					|| in_array($node->name->toLowerString(), DatagridModel::METHOD_NAMES, true)
@@ -1037,7 +1045,8 @@ final class TemplateEffects
 			$effects = [];
 			foreach ((new NodeFinder())->find(
 				$stmts,
-				static fn (Node $node): bool => $node instanceof StaticCall || $node instanceof MethodCall,
+				static fn (Node $node): bool => ($node instanceof StaticCall || $node instanceof MethodCall)
+					&& !$node->isPartialFunctionApplication(),
 			) as $call) {
 				if ($call instanceof StaticCall) {
 					if (!$call->name instanceof Identifier || strtolower($call->name->toString()) !== 'install') {
@@ -1055,6 +1064,10 @@ final class TemplateEffects
 			}
 
 			return $effects;
+		}
+
+		if ($expr instanceof Expr\CallLike && $expr->isPartialFunctionApplication()) {
+			return null;
 		}
 
 		if ($stmt instanceof Expression && $expr instanceof StaticCall && $expr === $stmt->expr) {
@@ -1220,7 +1233,11 @@ final class TemplateEffects
 			$method[0]->stmts ?? [],
 			static fn (Node $node): bool => $node instanceof MethodCall || $node instanceof StaticCall,
 		) as $call) {
-			if ((!$call instanceof MethodCall && !$call instanceof StaticCall) || !$call->name instanceof Identifier) {
+			if (
+				(!$call instanceof MethodCall && !$call instanceof StaticCall)
+				|| !$call->name instanceof Identifier
+				|| $call->isPartialFunctionApplication()
+			) {
 				continue;
 			}
 
@@ -1866,6 +1883,7 @@ final class TemplateEffects
 		if (
 			!$expr instanceof MethodCall
 			|| !$expr->name instanceof Identifier
+			|| $expr->isPartialFunctionApplication()
 			|| !in_array(strtolower($expr->name->toString()), self::RENDER_METHODS, true)
 		) {
 			return null;
@@ -2172,6 +2190,7 @@ final class TemplateEffects
 		if (
 			(!$expr instanceof MethodCall && !$expr instanceof Expr\NullsafeMethodCall && !$expr instanceof StaticCall)
 			|| !$expr->name instanceof Identifier
+			|| $expr->isPartialFunctionApplication()
 		) {
 			return null;
 		}

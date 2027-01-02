@@ -200,6 +200,10 @@ final class TemplatePathResolver
 			return [$this->replacement->directoryOf($file)];
 		}
 
+		if ($expr instanceof Expr\CallLike && $expr->isPartialFunctionApplication()) {
+			return [null];
+		}
+
 		if ($expr instanceof Concat) {
 			return self::product(
 				$this->partsOrWildcard($expr->left, $entryClass, $lexicalClass, $file, $node, $depth + 1, $stack),

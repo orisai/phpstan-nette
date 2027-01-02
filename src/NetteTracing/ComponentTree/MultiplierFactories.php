@@ -256,7 +256,7 @@ final class MultiplierFactories
 		}
 
 		return $factory instanceof MethodCall
-			&& $factory->isFirstClassCallable()
+			&& $factory->isPartialFunctionApplication()
 			&& $factory->name instanceof Identifier
 				? [$factory->var, $factory->name->toString()]
 				: null;

@@ -45,7 +45,7 @@ final class DirectFactoryCallRuleTest extends RuleTestCase
 				[$datagrid, 30, self::tip('datagrid')],
 				[$datagrid, 31, self::tip('datagrid')],
 				[$datagrid, 32, self::tip('datagrid')],
-				[$datagrid, 33, self::tip('datagrid')],
+				[self::callableError('createComponentDatagrid', 'datagrid'), 33, self::tip('datagrid')],
 				[$datagrid, 34, self::tip('datagrid')],
 				[self::error('createComponentPanel', 'panel'), 72, self::tip('panel')],
 			],
@@ -91,7 +91,8 @@ final class DirectFactoryCallRuleTest extends RuleTestCase
 			[self::Fixtures . '/DirectFactoryCallables.php'],
 			[
 				[$datagrid, 10, self::tip('datagrid')],
-				[$datagrid, 12, self::tip('datagrid')],
+				[self::callableError('createComponentDatagrid', 'datagrid'), 12, self::tip('datagrid')],
+				[$datagrid, 14, self::tip('datagrid')],
 			],
 		);
 	}
@@ -102,6 +103,16 @@ final class DirectFactoryCallRuleTest extends RuleTestCase
 			"Call to %s() creates a component %s does not hold; reading component '%s' creates another one.",
 			$method,
 			$class,
+			$name,
+		);
+	}
+
+	private static function callableError(string $method, string $name): string
+	{
+		return sprintf(
+			"Calling the callable of %s() creates a component %s does not hold; reading component '%s' creates another one.",
+			$method,
+			DirectFactoryControl::class,
 			$name,
 		);
 	}

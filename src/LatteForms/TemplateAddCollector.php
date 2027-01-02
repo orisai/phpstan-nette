@@ -89,7 +89,11 @@ final class TemplateAddCollector implements Collector
 			return $node->var instanceof ArrayDimFetch ? [$node->var->var, $node->var->dim] : null;
 		}
 
-		if (!$node instanceof MethodCall || !$node->name instanceof Identifier || $node->isFirstClassCallable()) {
+		if (
+			!$node instanceof MethodCall
+			|| !$node->name instanceof Identifier
+			|| $node->isPartialFunctionApplication()
+		) {
 			return null;
 		}
 

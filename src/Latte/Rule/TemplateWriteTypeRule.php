@@ -172,7 +172,7 @@ final class TemplateWriteTypeRule implements Rule
 		if (
 			!$node instanceof MethodCall
 			|| !$node->name instanceof Identifier
-			|| $node->isFirstClassCallable()
+			|| $node->isPartialFunctionApplication()
 			|| !in_array(strtolower($node->name->toString()), ['render', 'rendertostring'], true)
 			|| !self::isOwnTemplate($node->var)
 		) {

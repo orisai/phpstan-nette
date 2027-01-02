@@ -62,7 +62,7 @@ final class TemplateAdds
 		if (
 			!$node instanceof MethodCall
 			|| !$node->name instanceof Identifier
-			|| $node->isFirstClassCallable()
+			|| $node->isPartialFunctionApplication()
 			|| !RegisteringMethodName::matches($node->name->toString())
 		) {
 			return null;

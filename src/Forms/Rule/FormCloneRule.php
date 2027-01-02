@@ -304,7 +304,6 @@ final class FormCloneRule implements MultipleNodeTypesRule
 			!$node instanceof FuncCall
 			|| !$node->name instanceof Name
 			|| $node->name->toLowerString() !== 'clone'
-			|| $node->isFirstClassCallable()
 			|| $node->isPartialFunctionApplication()
 		) {
 			return null;
@@ -525,6 +524,7 @@ final class FormCloneRule implements MultipleNodeTypesRule
 			$call === null
 			|| !$call->name instanceof Identifier
 			|| $call->name->toLowerString() !== 'monitor'
+			|| $call->isPartialFunctionApplication()
 			|| self::attachedHandler($call) !== $callback
 			|| !self::seenInCallback($call->var, $callback)
 		) {

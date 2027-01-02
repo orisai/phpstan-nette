@@ -409,7 +409,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 	private function callResultType(CallLike $expr, Scope $scope): ?Type
 	{
 		if (
-			$expr->isFirstClassCallable()
+			$expr->isPartialFunctionApplication()
 			|| (($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall)
 				&& (!$expr->name instanceof Identifier
 					|| in_array($expr->name->toLowerString(), ['getcomponent', 'offsetget'], true)))

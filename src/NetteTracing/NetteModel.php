@@ -475,6 +475,7 @@ final class NetteModel
 			$expression instanceof MethodCall
 			&& $expression->name instanceof Identifier
 			&& $expression->name->toLowerString() === 'getparameter'
+			&& !$expression->isPartialFunctionApplication()
 		) {
 			$key = $expression->getArgs()[0]->value ?? null;
 

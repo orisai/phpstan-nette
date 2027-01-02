@@ -419,7 +419,11 @@ final class TemplateClassCandidates
 
 	private function factoryStaticClassName(StaticCall $call): ?string
 	{
-		if (!$call->name instanceof Identifier || $call->name->toString() !== self::FACTORY_STATIC_METHOD) {
+		if (
+			!$call->name instanceof Identifier
+			|| $call->name->toString() !== self::FACTORY_STATIC_METHOD
+			|| $call->isPartialFunctionApplication()
+		) {
 			return null;
 		}
 

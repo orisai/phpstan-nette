@@ -60,18 +60,18 @@ final class DirectFactoryCallRule implements MultipleNodeTypesRule
 
 	public function processNode(Node $node, Scope $scope): array
 	{
+		if ($node instanceof MethodCallableNode) { // @phpstan-ignore phpstanApi.instanceofAssumption
+			$node = $node->getOriginalNode();
+		} elseif ($node instanceof StaticMethodCallableNode) { // @phpstan-ignore phpstanApi.instanceofAssumption
+			$node = $node->getOriginalNode();
+		}
+
 		if (!$this->enabled || $this->addedExplicitly($node, $scope) || self::inLazyRead($scope)) {
 			return [];
 		}
 
 		if ($node instanceof Array_) {
 			return $this->callableArray($node, $scope);
-		}
-
-		if ($node instanceof MethodCallableNode) { // @phpstan-ignore phpstanApi.instanceofAssumption
-			$node = $node->getOriginalNode();
-		} elseif ($node instanceof StaticMethodCallableNode) { // @phpstan-ignore phpstanApi.instanceofAssumption
-			$node = $node->getOriginalNode();
 		}
 
 		if (!($node instanceof MethodCall || $node instanceof StaticCall) || !$node->name instanceof Identifier) {
@@ -99,7 +99,14 @@ final class DirectFactoryCallRule implements MultipleNodeTypesRule
 			$classes = $this->receiverClasses($scope->getType($node->var));
 		}
 
-		return $this->report($classes, $method, $childName);
+		return $this->report(
+			$classes,
+			$method,
+			$childName,
+			!$node->isPartialFunctionApplication() || $node->getAttribute(
+				DirectFactoryCallVisitor::CalledInPlace,
+			) === true,
+		);
 	}
 
 	/**
@@ -140,6 +147,7 @@ final class DirectFactoryCallRule implements MultipleNodeTypesRule
 			$this->receiverClasses($scope->getType($object->value)),
 			$names[0]->getValue(),
 			$childName,
+			false,
 		);
 	}
 
@@ -207,7 +215,7 @@ final class DirectFactoryCallRule implements MultipleNodeTypesRule
 	 * @param list<ClassReflection> $classes
 	 * @return list<IdentifierRuleError>
 	 */
-	private function report(array $classes, string $method, string $childName): array
+	private function report(array $classes, string $method, string $childName, bool $isCalled): array
 	{
 		if ($classes === []) {
 			return [];
@@ -231,7 +239,9 @@ final class DirectFactoryCallRule implements MultipleNodeTypesRule
 
 		return [
 			RuleErrorBuilder::message(sprintf(
-				"Call to %s() creates a component %s does not hold; reading component '%s' creates another one.",
+				$isCalled
+					? "Call to %s() creates a component %s does not hold; reading component '%s' creates another one."
+					: "Calling the callable of %s() creates a component %s does not hold; reading component '%s' creates another one.",
 				$method,
 				$owner,
 				$childName,

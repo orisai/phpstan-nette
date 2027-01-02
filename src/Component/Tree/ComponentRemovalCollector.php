@@ -210,7 +210,7 @@ final class ComponentRemovalCollector implements Collector
 			return [];
 		}
 
-		$args = $node->isFirstClassCallable() || $node->isPartialFunctionApplication()
+		$args = $node->isPartialFunctionApplication()
 			? null
 			: array_values(
 				$node->getArgs(),
@@ -227,7 +227,7 @@ final class ComponentRemovalCollector implements Collector
 	 */
 	private function passedOn(CallLike $call, Scope $scope): array
 	{
-		if ($call->isFirstClassCallable()) {
+		if ($call->isPartialFunctionApplication()) {
 			return [];
 		}
 

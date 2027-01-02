@@ -251,6 +251,7 @@ final class HandlerSenders
 				$receiver instanceof MethodCall
 				&& $receiver->name instanceof Identifier
 				&& $receiver->name->toLowerString() === 'getcomponent'
+				&& !$receiver->isPartialFunctionApplication()
 				&& count($receiver->getArgs()) === 1
 				&& $receiver->getArgs()[0]->value instanceof String_
 			) {

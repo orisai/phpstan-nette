@@ -1503,10 +1503,13 @@ resolves: `ContainerLazyRead::childNameOfFactory()`, the inverse of `factoryMeth
 suffix whose `lcfirst()` is a valid name `ucfirst()` changes, so `createComponent_x()` and `createComponent0()` are no
 factories) on a receiver every class of which is a `Nette\ComponentModel\Container` whose `createComponent()` is the
 convention's (`ContainerLazyRead::factoryOf()`) and whose method may return a component: `$this->…()`, `$other->…()`,
-`$maybe?->…()`, `self::`, `static::`, `parent::`, a class name, a first-class callable, a callable array
-(`[$this, 'createComponentGrid']`, PHPStan typing it callable). `ComponentTreeRuntimeParityTest` pins the runtime: a
-direct call runs the body and attaches nothing, the container does not hold the child, a later read runs the factory
-again and holds another object, the first has no parent; an element write or `addComponent()` of the result attaches it.
+`$maybe?->…()`, `self::`, `static::`, `parent::`, a class name. A callable of the method
+(`$this->createComponentX(...)`, `createComponentX(?)`, `[$this, 'createComponentX']` where PHPStan types it callable)
+is reported where it is created, as its later calls are not followed: "Calling the callable of createComponentX()
+creates …", a call only where it is called in place (`$this->createComponentX(...)()`). `ComponentTreeRuntimeParityTest`
+pins the runtime: a direct call runs the body and attaches nothing, the container does not hold the child, a later read
+runs the factory again and holds another object, the first has no parent; an element write or `addComponent()` of the
+result attaches it.
 
 Not reported: `parent::createComponentX()` inside `createComponentX()` (extending a factory); any call inside an
 override of `createComponent()` (the lazy read's own dispatch); a call whose result the same expression adds explicitly

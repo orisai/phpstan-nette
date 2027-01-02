@@ -269,6 +269,7 @@ final class FormReadJudge
 	public static function readsChildByName(MethodCall $node): bool
 	{
 		return $node->name instanceof Identifier
+			&& !$node->isPartialFunctionApplication()
 			&& in_array($node->name->toString(), ['getComponent', 'offsetGet'], true);
 	}
 
@@ -731,7 +732,8 @@ final class FormReadJudge
 		$container = $node instanceof ArrayDimFetch || $node instanceof MethodCall ? $node->var : null;
 		$name = $container instanceof ArrayDimFetch
 			? $container->dim
-			: ($container instanceof MethodCall ? $container->getArgs()[0]->value ?? null : null);
+			: ($container instanceof MethodCall && !$container->isPartialFunctionApplication()
+				? $container->getArgs()[0]->value ?? null : null);
 		$names = $name === null ? [] : ComponentPath::offsetNames($scope->getType($name));
 		$read = count($names) === 1 ? ComponentPath::split($names[0]) : [];
 

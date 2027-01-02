@@ -103,6 +103,9 @@ use function version_compare;
 final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOperations
 {
 
+	/** What a partial application (`$this->saved(1, ?)`) appended to an event adds to the handler's name. */
+	public const PARTIALLY_APPLIED = '(?)';
+
 	public const RULES_PREFIX = 'rules:';
 
 	private const REPLICATOR_CLICKS = [
@@ -1072,7 +1075,6 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			$operation instanceof FuncCall
 			&& $operation->name instanceof Name
 			&& $operation->name->toLowerString() === 'clone'
-			&& !$operation->isFirstClassCallable()
 			&& !$operation->isPartialFunctionApplication()
 			&& isset($operation->getArgs()[0])
 			&& !$operation->getArgs()[0]->unpack
@@ -2043,7 +2045,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	{
 		return $factory instanceof Closure
 			|| $factory instanceof ArrowFunction
-			|| ($factory instanceof CallLike && $factory->isFirstClassCallable())
+			|| ($factory instanceof CallLike && $factory->isPartialFunctionApplication())
 			|| ($factory instanceof Array_ && count($factory->items) === 2)
 			|| ($factory instanceof New_ && $factory->class instanceof Name)
 			|| (
@@ -2166,12 +2168,12 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 
 		if (
 			$handler instanceof MethodCall
-			&& $handler->isFirstClassCallable()
+			&& $handler->isPartialFunctionApplication()
 			&& $handler->var instanceof Variable
 			&& $handler->var->name === 'this'
 			&& $handler->name instanceof Identifier
 		) {
-			return $handler->name->toString();
+			return $handler->name->toString() . ($handler->isFirstClassCallable() ? '' : self::PARTIALLY_APPLIED);
 		}
 
 		return '{closure}';

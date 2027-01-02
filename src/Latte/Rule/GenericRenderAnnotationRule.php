@@ -159,7 +159,7 @@ final class GenericRenderAnnotationRule implements Rule
 				return true;
 			}
 
-			if (!$node instanceof CallLike || $node->isFirstClassCallable()) {
+			if (!$node instanceof CallLike || $node->isPartialFunctionApplication()) {
 				return false;
 			}
 

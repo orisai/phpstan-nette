@@ -5,7 +5,6 @@ namespace OriPhpstan\Nette\Latte\Postprocess;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Support\ConditionTerm;
 use PhpParser\Node;
-use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
@@ -258,6 +257,7 @@ final class FormCheckMarker extends NodeVisitorAbstract
 			|| !is_string($assignment->var->name)
 			|| (!$read instanceof ArrayDimFetch && !$read instanceof MethodCall)
 			|| !$read->var instanceof Variable
+			|| ($read instanceof MethodCall && $read->isPartialFunctionApplication())
 		) {
 			return;
 		}
@@ -326,7 +326,8 @@ final class FormCheckMarker extends NodeVisitorAbstract
 				$read instanceof MethodCall
 				&& $read->name instanceof Identifier
 				&& $read->name->toString() === 'getComponent'
-				&& ($read->args[0] ?? null) instanceof Arg
+				&& !$read->isPartialFunctionApplication()
+				&& isset($read->getArgs()[0])
 			) {
 				$read = $read->var;
 			} else {

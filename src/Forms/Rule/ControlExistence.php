@@ -136,7 +136,7 @@ final class ControlExistence
 		if (
 			!$expr->name instanceof Identifier
 			|| !in_array(strtolower($expr->name->toString()), ['getcomponent', 'offsetget'], true)
-			|| $expr->isFirstClassCallable()
+			|| $expr->isPartialFunctionApplication()
 		) {
 			return null;
 		}
@@ -155,6 +155,7 @@ final class ControlExistence
 			!$read instanceof MethodCall
 			|| !$read->name instanceof Identifier
 			|| $read->name->toLowerString() !== 'getcomponent'
+			|| $read->isPartialFunctionApplication()
 		) {
 			return true;
 		}

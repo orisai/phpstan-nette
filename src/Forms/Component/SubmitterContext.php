@@ -179,6 +179,7 @@ final class SubmitterContext
 			if (
 				!$call->name instanceof Identifier
 				|| $call->name->toLowerString() !== 'issubmitted'
+				|| $call->isPartialFunctionApplication()
 				|| $call->getArgs() !== []
 			) {
 				continue;
@@ -295,6 +296,7 @@ final class SubmitterContext
 			if (
 				!$call->name instanceof Identifier
 				|| $call->name->toLowerString() !== 'issubmittedby'
+				|| $call->isPartialFunctionApplication()
 				|| $call->getArgs() !== []
 			) {
 				continue;
@@ -358,6 +360,7 @@ final class SubmitterContext
 		return $expr instanceof MethodCall
 			&& $expr->name instanceof Identifier
 			&& $expr->name->toLowerString() === 'issubmitted'
+			&& !$expr->isPartialFunctionApplication()
 			&& $expr->getArgs() === [];
 	}
 

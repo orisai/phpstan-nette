@@ -138,7 +138,11 @@ final class ReturnedObjectCalls
 	 */
 	private static function argument(MethodCall $call, array $methods): ?Expr
 	{
-		if (!$call->name instanceof Identifier || !isset($methods[$call->name->toLowerString()])) {
+		if (
+			!$call->name instanceof Identifier
+			|| $call->isPartialFunctionApplication()
+			|| !isset($methods[$call->name->toLowerString()])
+		) {
 			return null;
 		}
 

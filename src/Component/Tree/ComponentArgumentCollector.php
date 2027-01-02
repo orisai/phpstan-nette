@@ -72,7 +72,7 @@ final class ComponentArgumentCollector implements Collector
 	{
 		if (
 			!$this->enabled
-			|| $node->isFirstClassCallable()
+			|| $node->isPartialFunctionApplication()
 			|| $node->getRawArgs() === []
 			|| $this->testCode->isExcluded($scope->getFile())
 		) {

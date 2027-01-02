@@ -5,6 +5,8 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use function array_column;
+use function array_map;
 
 /**
  * PHP 8.6's partial function application: a call creating a closure, whose arguments the library never reads as Args.
@@ -60,7 +62,66 @@ PHP);
 
 		self::assertSame([], $result['errors'], $result['stderr']);
 		self::assertStringNotContainsString('Warning', $result['stderr']);
-		self::assertSame([], $result['messages']);
+		self::assertSame(
+			['13: Template file discovery is opaque. | setFile argument is not statically resolvable.'],
+			array_map(
+				static fn (array $message): string => $message['line'] . ': ' . $message['message'],
+				$result['messages'],
+			),
+		);
+	}
+
+	public function testAFileSetByACreatedClosureLeavesTheTemplateOpen(): void
+	{
+		$project = ScratchProject::create('created-set-file');
+		try {
+			$project->write('src/CreatedPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace App;
+
+use Nette\Application\UI\Presenter;
+
+final class CreatedPresenter extends Presenter
+{
+
+	public function renderDefault(): void
+	{
+		$set = $this->getTemplate()->setFile(...);
+		$set(__DIR__ . '/other.latte');
+	}
+
+}
+PHP);
+			$project->write('src/other.latte', "other\n");
+			$project->write('loader.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\LinkContainer;
+
+return new LinkContainer('App\*Presenter');
+PHP);
+			$result = $project->analyse(
+				ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+					'fileExtensions' => ['php', 'latte'],
+					'phpVersion' => 80100,
+					'orisai' => ['nette' => ['latte' => [
+						'enabled' => true,
+						'discovery' => ['enabled' => true],
+						'templateFactoryContainerLoader' => $project->path('loader.php'),
+					]]],
+				],
+				['src'],
+			);
+		} finally {
+			$project->cleanup();
+		}
+
+		self::assertSame([], $result['errors'], $result['stderr']);
+		self::assertSame(
+			['orisai.nette.latte.fileDiscoveryOpaque'],
+			array_column($result['messages'], 'identifier'),
+		);
 	}
 
 	/**

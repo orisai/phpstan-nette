@@ -11,6 +11,8 @@ final class DirectFactoryCallables
 		$control->addComponent(name: 'panel', component: $control->createComponentDatagrid());
 		$first = $control->createComponentDatagrid(...);
 		$first();
+		$second = $control->createComponentDatagrid(...)();
+		$control->addComponent($control->createComponentDatagrid(...)(), 'datagrid');
 	}
 
 }

@@ -358,7 +358,7 @@ final class RefusedArms
 			!$expr instanceof FuncCall
 			|| !$expr->name instanceof Name
 			|| $expr->name->toLowerString() !== 'assert'
-			|| $expr->isFirstClassCallable()
+			|| $expr->isPartialFunctionApplication()
 			|| !($expr->args[0] ?? null) instanceof Arg
 			|| $expr->args[0]->unpack
 		) {

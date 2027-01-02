@@ -72,6 +72,7 @@ final class ComponentTreeTraceLabeller implements TraceLabeller
 			$child instanceof MethodCall
 			&& $child->name instanceof Identifier
 			&& strtolower($child->name->toString()) === 'getcomponent'
+			&& !$child->isPartialFunctionApplication()
 			&& ($child->getArgs()[0] ?? null) instanceof Arg
 			&& $child->getArgs()[0]->value instanceof String_
 		) {

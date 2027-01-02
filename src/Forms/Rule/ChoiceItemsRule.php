@@ -54,7 +54,7 @@ final class ChoiceItemsRule implements Rule
 
 	public function processNode(Node $node, Scope $scope): array
 	{
-		if (!$this->enabled || $node->isFirstClassCallable()) {
+		if (!$this->enabled || $node->isPartialFunctionApplication()) {
 			return [];
 		}
 

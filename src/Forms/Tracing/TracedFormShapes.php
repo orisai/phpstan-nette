@@ -2302,6 +2302,7 @@ final class TracedFormShapes implements FormShapes
 	{
 		$seeds = [];
 		$complete = true;
+		$native = $reflection->getNativeReflection();
 		foreach ($this->registering($reflection, $method) as $registering) {
 			$factory = strncmp($registering->getName(), 'createComponent', 15) === 0 && $reflection->is(
 				IContainer::class,
@@ -2322,6 +2323,15 @@ final class TracedFormShapes implements FormShapes
 			$bound = [];
 			foreach ($state->getRecords() as $id => $record) {
 				foreach ($record->getHandlers() as $event => $handlers) {
+					if (
+						isset($handlers[$method . FormsTraceHooks::PARTIALLY_APPLIED])
+						&& $native->hasMethod($method)
+					) {
+						foreach (array_keys($native->getMethod($method)->getParameters()) as $position) {
+							$bound[$position][ValueId::UNKNOWN] = true;
+						}
+					}
+
 					if (!isset($handlers[$method])) {
 						continue;
 					}
@@ -2332,7 +2342,6 @@ final class TracedFormShapes implements FormShapes
 						$class = $id === ValueId::ENTRY
 							? $reflection->getName()
 							: (ValueId::isAllocation($id) ? ValueId::allocatedClass($id) : null);
-						$native = $reflection->getNativeReflection();
 						$positions = $class === null || !$native->hasMethod($method)
 							? []
 							: $this->senders->handlerPositions($class, $event, $native->getMethod($method));
@@ -2396,7 +2405,10 @@ final class TracedFormShapes implements FormShapes
 			[$state, $hooks, $read] = $trace;
 			$clicked = false;
 			foreach ($state->getRecords() as $record) {
-				$clicked = $clicked || isset($record->getHandlers()['onClick'][$method]);
+				$handlers = $record->getHandlers()['onClick'] ?? [];
+				$clicked = $clicked
+					|| isset($handlers[$method])
+					|| isset($handlers[$method . FormsTraceHooks::PARTIALLY_APPLIED]);
 			}
 
 			$forms = [];
@@ -2672,7 +2684,7 @@ final class TracedFormShapes implements FormShapes
 					&& $inner->var->name === 'this'
 					&& $inner->name instanceof Identifier
 				) {
-					if ($inner->isFirstClassCallable()) {
+					if ($inner->isPartialFunctionApplication()) {
 						$named[$inner->name->toLowerString()] = true;
 					} else {
 						$callers[$inner->name->toLowerString()][$name] = true;
@@ -2793,7 +2805,7 @@ final class TracedFormShapes implements FormShapes
 					}
 
 					return $inner instanceof MethodCall
-						&& $inner->isFirstClassCallable()
+						&& $inner->isPartialFunctionApplication()
 						&& $inner->name instanceof Identifier
 						&& $inner->name->toString() === $handler;
 				},
@@ -3429,6 +3441,7 @@ final class TracedFormShapes implements FormShapes
 			return ($receiver instanceof ArrayDimFetch && ComponentPath::offsetName($receiver->dim) === $name)
 				|| ($receiver instanceof MethodCall && $receiver->name instanceof Identifier
 					&& $receiver->name->toLowerString() === 'getcomponent'
+					&& !$receiver->isPartialFunctionApplication()
 					&& ($receiver->getArgs()[0]->value ?? null) instanceof String_
 					&& $receiver->getArgs()[0]->value->value === $name);
 		}) !== null;
@@ -4797,7 +4810,7 @@ final class TracedFormShapes implements FormShapes
 		?string $stated
 	): ?array
 	{
-		if ($expr instanceof StaticCall) {
+		if ($expr instanceof StaticCall && !$expr->isPartialFunctionApplication()) {
 			$expr = $expr->getArgs()[0]->value ?? null;
 		}
 
