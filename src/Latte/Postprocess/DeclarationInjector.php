@@ -63,9 +63,11 @@ use PHPStan\PhpDocParser\Ast\Type\UnionTypeNode;
 use function array_column;
 use function array_count_values;
 use function array_diff_key;
+use function array_fill_keys;
 use function array_filter;
 use function array_intersect_key;
 use function array_key_exists;
+use function array_keys;
 use function array_map;
 use function array_merge;
 use function array_pop;
@@ -94,6 +96,9 @@ use const SORT_STRING;
  */
 final class DeclarationInjector
 {
+
+	/** Whether the type of a parameter is not written in the template. */
+	public const INFERRED_TYPE = 'latte.inferredType';
 
 	private const L_ARGS = "\u{29F}_args";
 
@@ -129,6 +134,9 @@ final class DeclarationInjector
 
 	/** @var array<string, true> */
 	private array $contextUnions = [];
+
+	/** @var array<string, true> */
+	private array $writtenTypes = [];
 
 	/** @var array<string, true> */
 	private array $headVariables = [];
@@ -187,6 +195,10 @@ final class DeclarationInjector
 
 		[$headerParams, $diagnostics] = $this->buildHeaderParams($declarations);
 		$parameters = $declarations->getParameters();
+		$this->writtenTypes = array_fill_keys(
+			[...array_keys($declarations->getHeaderVarTypes()), ...array_column($parameters ?? [], 1)],
+			true,
+		);
 		$parameterNames = $declarations->getParameterNames();
 
 		$this->tagTemporaries = $latte2Layout ? $this->tagTemporaries($class) : [];
@@ -1333,6 +1345,7 @@ final class DeclarationInjector
 		foreach ($ownParams as [$type, $name]) {
 			$param = new Param(new Variable($name));
 			$param->setAttribute(BlockDispatchEliminator::OWN_PARAM_POSITION, $position++);
+			$param->setAttribute(self::INFERRED_TYPE, $type === null && !isset($bodyVarTypes[$name]));
 			$params[] = $param;
 			if ($type !== null) {
 				$docLines[] = " * @param $type \$$name";
@@ -1351,7 +1364,9 @@ final class DeclarationInjector
 					continue;
 				}
 
-				$params[] = new Param(new Variable($name));
+				$param = new Param(new Variable($name));
+				$param->setAttribute(self::INFERRED_TYPE, !isset($bodyVarTypes[$name]));
+				$params[] = $param;
 				$docLines[] = ' * @param ' . ($bodyVarTypes[$name] ?? $type) . " \$$name";
 			}
 		}
@@ -1524,7 +1539,9 @@ final class DeclarationInjector
 				continue;
 			}
 
-			$params[] = new Param(new Variable($name));
+			$param = new Param(new Variable($name));
+			$param->setAttribute(self::INFERRED_TYPE, !isset($this->writtenTypes[$name]));
+			$params[] = $param;
 			if ($type !== null) {
 				$docLines[] = ' * ' . (isset($this->contextUnions[$type]) ? '@phpstan-param' : '@param') . " $type \$$name";
 			}

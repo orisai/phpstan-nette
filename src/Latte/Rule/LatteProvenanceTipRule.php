@@ -3,13 +3,16 @@
 namespace OriPhpstan\Nette\Latte\Rule;
 
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
+use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
 use OriPhpstan\Nette\Latte\Postprocess\FilterRewriter;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Trace\Support\SentText;
 use PhpParser\Node;
+use PhpParser\Node\Expr\Variable;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;
+use PHPStan\Node\InClassMethodNode;
 use PHPStan\Rules\FileDependenciesRuleError;
 use PHPStan\Rules\FileRuleError;
 use PHPStan\Rules\FixableNodeRuleError;
@@ -26,6 +29,7 @@ use function implode;
 use function in_array;
 use function is_array;
 use function is_string;
+use function preg_match;
 use function sprintf;
 
 /**
@@ -95,6 +99,7 @@ final class LatteProvenanceTipRule implements Rule
 			if (
 				TemplateWording::isOfCompiledCode($error->getIdentifier(), $error->getMessage())
 				|| HelperWording::isOfCompiledCode($error, $node)
+				|| self::isOfInferredType($error, $node)
 			) {
 				continue;
 			}
@@ -120,6 +125,28 @@ final class LatteProvenanceTipRule implements Rule
 		}
 
 		return $kept;
+	}
+
+	/**
+	 * Whether the generic class without its types comes from the PHP code the type of a variable was inferred from.
+	 */
+	private static function isOfInferredType(IdentifierRuleError $error, Node $node): bool
+	{
+		if (
+			$error->getIdentifier() !== 'missingType.generics'
+			|| !$node instanceof InClassMethodNode // @phpstan-ignore phpstanApi.instanceofAssumption
+			|| preg_match('~ has parameter \$(\w+) with generic ~', $error->getMessage(), $match) !== 1
+		) {
+			return false;
+		}
+
+		foreach ($node->getOriginalNode()->params as $param) {
+			if ($param->var instanceof Variable && $param->var->name === $match[1]) {
+				return $param->getAttribute(DeclarationInjector::INFERRED_TYPE) === true;
+			}
+		}
+
+		return false;
 	}
 
 	/** The tip naming the filter, function or macro whose generated code the node is; null for a function call. */
