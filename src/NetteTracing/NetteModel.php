@@ -296,17 +296,20 @@ final class NetteModel
 		return false;
 	}
 
-	public function condition(Expr $condition, PathState $state): ?bool
+	/**
+	 * @param (callable(Expr): (bool|null))|null $other decides a part of the condition this model does not
+	 */
+	public function condition(Expr $condition, PathState $state, ?callable $other = null): ?bool
 	{
 		if ($condition instanceof BooleanNot) {
-			$inner = $this->condition($condition->expr, $state);
+			$inner = $this->condition($condition->expr, $state, $other);
 
 			return $inner === null ? null : !$inner;
 		}
 
 		if ($condition instanceof BooleanAnd || $condition instanceof LogicalAnd) {
-			$left = $this->condition($condition->left, $state);
-			$right = $this->condition($condition->right, $state);
+			$left = $this->condition($condition->left, $state, $other);
+			$right = $this->condition($condition->right, $state, $other);
 			if ($left === false || $right === false) {
 				return false;
 			}
@@ -315,8 +318,8 @@ final class NetteModel
 		}
 
 		if ($condition instanceof BooleanOr || $condition instanceof LogicalOr) {
-			$left = $this->condition($condition->left, $state);
-			$right = $this->condition($condition->right, $state);
+			$left = $this->condition($condition->left, $state, $other);
+			$right = $this->condition($condition->right, $state, $other);
 			if ($left === true || $right === true) {
 				return true;
 			}
@@ -353,7 +356,7 @@ final class NetteModel
 			return $this->membership($condition, $state);
 		}
 
-		return null;
+		return $other === null ? null : $other($condition);
 	}
 
 	private function comparison(Expr $subject, Expr $literal, PathState $state): ?bool

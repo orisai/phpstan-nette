@@ -6,8 +6,11 @@ use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use function array_values;
 use function in_array;
+use function preg_grep;
 use function sort;
+use function sprintf;
 use function str_replace;
 
 /**
@@ -88,6 +91,106 @@ PHP);
 			],
 			$this->analyse(),
 		);
+	}
+
+	public function testRegistrationUnderACheckOfTheTemplateClass(): void
+	{
+		$this->project->write('src/AppTemplate.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class AppTemplate extends Nette\Bridges\ApplicationLatte\Template
+{
+
+}
+
+PHP);
+		$this->project->write('src/OrderPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class OrderPresenter extends Nette\Application\UI\Presenter
+{
+
+	public function actionA(): void
+	{
+		$template = $this->template;
+		if ($template instanceof Nette\Bridges\ApplicationLatte\Template) {
+			$template->addFilter('certain', 'strtoupper');
+		}
+
+		if ($template instanceof AppTemplate) {
+			$template->addFilter('possible', 'strtoupper');
+		}
+
+		if ($this->template instanceof Countable) {
+			$this->template->addFilter('countable', 'strtoupper');
+		}
+
+		if (!$this->template instanceof Nette\Bridges\ApplicationLatte\Template || $this->getParameter('x') === null) {
+			return;
+		}
+
+		$this->template->addFilter('returned', 'strtoupper');
+	}
+
+}
+
+PHP);
+		$this->project->write(
+			'src/templates/Order/a.latte',
+			"{='x'|certain}\n{='x'|possible}\n{='x'|countable}\n{='x'|returned}\n",
+		);
+
+		$finding = "templates/Order/a.latte:%d orisai.nette.latte.possiblyUnknownFilter Latte filter '%s' might not exist. | Action 'a' of OrderPresenter registers it only conditionally in OrderPresenter::actionA().";
+		self::assertSame(
+			[
+				sprintf($finding, 2, 'possible'),
+				sprintf($finding, 3, 'countable'),
+				sprintf($finding, 4, 'returned'),
+			],
+			array_values((array) preg_grep('~^templates/~', $this->analyse())),
+		);
+	}
+
+	public function testRegistrationUnderACheckOfTheClassTheTemplateIsDeclaredOf(): void
+	{
+		$this->project->write('src/OrderPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class AppTemplate extends Nette\Bridges\ApplicationLatte\Template
+{
+
+}
+
+abstract class BasePresenter extends Nette\Application\UI\Presenter
+{
+
+	protected function beforeRender(): void
+	{
+		if (!$this->template instanceof AppTemplate) {
+			return;
+		}
+
+		$this->template->addFilter('certain', 'strtoupper');
+	}
+
+}
+
+/**
+ * @property-read AppTemplate $template
+ */
+final class OrderPresenter extends BasePresenter
+{
+
+	public function actionA(): void
+	{
+	}
+
+}
+
+PHP);
+		$this->project->write('src/templates/Order/a.latte', "{='x'|certain}\n");
+
+		self::assertSame([], (array) preg_grep('~^templates/~', $this->analyse()));
 	}
 
 	public function testRegistrationAfterAnExplicitRender(): void

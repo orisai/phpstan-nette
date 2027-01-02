@@ -7,6 +7,7 @@ use Nette\Application\Responses\TextResponse;
 use Nette\Application\UI\Presenter as UiPresenter;
 use Nette\Application\UI\Template as UiTemplate;
 use Nette\Application\UI\TemplateFactory as UiTemplateFactory;
+use Nette\Bridges\ApplicationLatte\Template as BridgeTemplate;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
@@ -2546,6 +2547,50 @@ final class TemplateEffects
 
 		return $reflection->isClass() && !$reflection->isAbstract() && $reflection->is(UiTemplate::class)
 			? $reflection->getName()
+			: null;
+	}
+
+	/**
+	 * Whether a check of a template object's class holds: of the bridge's template, which is what Nette renders a Latte
+	 * file by, or of a class the type of the object is one of.
+	 */
+	public function condition(Expr $condition, Frame $frame, PathState $state): ?bool
+	{
+		if (!$condition instanceof Expr\Instanceof_ || !$condition->class instanceof Name) {
+			return null;
+		}
+
+		$identities = self::identities(Values::of($condition->expr, $frame, $state, $this->hooks()));
+		$own = $identities !== [];
+		foreach ($identities as [$identity, $engine]) {
+			if ($engine) {
+				return null;
+			}
+
+			$own = $own && $identity === TemplateTraceState::OWN;
+		}
+
+		$type = $identities === [] ? null : $this->typer->typeOf($condition->expr, $frame, $this->typedFiles);
+		if ($type === null || !(new ObjectType(UiTemplate::class))->isSuperTypeOf($type)->yes()) {
+			return null;
+		}
+
+		$class = $this->recognizer->callableClassName(
+			new ClassConstFetch($condition->class, 'class'),
+			$frame->getEntryClass(),
+			$frame->getLexicalClass(),
+		);
+		if ($class === null) {
+			return null;
+		}
+
+		$checked = new ObjectType($class);
+		$declared = $own ? $this->recognizer->templatePropertyType($frame->getEntryClass()) : null;
+
+		return $checked->isSuperTypeOf(new ObjectType(BridgeTemplate::class))->yes()
+			|| $checked->isSuperTypeOf($type)->yes()
+			|| ($declared !== null && $checked->isSuperTypeOf($declared)->yes())
+			? true
 			: null;
 	}
 

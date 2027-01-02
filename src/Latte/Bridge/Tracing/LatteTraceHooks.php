@@ -1303,7 +1303,11 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 
 	public function condition(Expr $condition, Frame $frame, PathState $state): ?bool
 	{
-		return $this->nette->condition($condition, $state);
+		return $this->nette->condition(
+			$condition,
+			$state,
+			fn (Expr $part): ?bool => $this->effects->condition($part, $frame, $state),
+		);
 	}
 
 	public function allocation(

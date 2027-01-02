@@ -827,6 +827,9 @@ holding one, a fresh one, the engine of any of them, but not an engine of its ow
   the trace does not read opens the set (`CallableFact::OPEN_UNREAD_CALL`, `OPEN_STORED`, …). Within one path a later
   registration of a name replaces the earlier one, as Latte's `addFilter()` does. A statement in a `try`, `catch` or
   `finally` block is read where its paths run (a registration in a `try` body with a `catch` is `maybe`).
+- A check of the class of a template object (`$this->template instanceof Template`) holds for the bridge's template and
+  what it extends, as no other one renders a Latte file, and for a class its type or the renderer's own `$template`
+  property names (`TemplateEffects::condition()`). Any other class leaves both branches.
 - The result is `PhpRenderFacts`' `filters` (one `CallableFact` per name) and `hasOpenFilterSet`, persisted with the
   facts.
 
