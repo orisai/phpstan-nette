@@ -2,7 +2,7 @@
 
 .github export-ignore
 docs export-ignore
-patches export-ignore
+patches/composer-dev-patches.json export-ignore
 tests export-ignore
 tools export-ignore
 

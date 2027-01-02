@@ -9,9 +9,11 @@ the [guide](README.md).
 
 Enable it with `latte` in `fileExtensions` and `orisai.nette.latte.enabled: true` ([options](README.md#latte-options)).
 Presenter templates are linked through the presenter factory of the container `templateFactoryContainerLoader`
-returns; without the option a presenter's templates are not linked and not reported. A factory of your own works; one
-that cannot name a class needs a [`PresenterNaming`](links.md#presenter-names-of-your-own-factory) service. What your
-containers [do not give](di.md#services-the-analysis-reads) is reported once.
+returns; without the option they are linked only through [discovery formulas](#discovery-formulas), and not reported
+otherwise. A factory of your own works; one that cannot name a class needs a
+[`PresenterNaming`](links.md#presenter-names-of-your-own-factory) service. What your containers
+[do not give](di.md#services-the-analysis-reads) is reported once. The option does not supply filters, functions and
+tags: those are read [from `dic.containerLoader` or `engineLoader`](#filters-functions-and-tags).
 
 ## What is analysed
 
@@ -400,6 +402,9 @@ For a presenter `app/Ui/Admin/UserPresenter.php` (view `edit`) and a control `ap
 | `dirname-templates-lcfirst` | `<dir>/templates/<lcfirst class name>.latte` | `app/Ui/templates/userGrid.latte` |
 | `dirname-templates-lcfirst-fallback` | as above, or `<declaring dir>/templates/<sharedFallback>` when that does not exist | `app/Ui/templates/@grid.latte` |
 | `dirname-property-lcfirst` | `<dir>/<default of the nameProperty property>.latte`; for `null`, `<dir>/<lcfirst directory name>.latte` | `app/Ui/default.latte` |
+
+`<view>` is the view as Nette names it, with a lowercase first letter (`actionEdit()` renders `edit`), and file names are
+matched with their letter case: `User.Edit.latte` is not found.
 
 A leading `@` in a value is written `@@`. `nameProperty` is read from the rendered class: its default, or the string literal its constructor assigns. A method whose whole body is
 `return <path>;` with a static path (literals, `__DIR__`, concatenation) needs no formula. An override without either is

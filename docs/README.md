@@ -21,13 +21,15 @@ them.
 ## Quick start
 
 ```sh
-composer require --dev orisai/phpstan-nette
+composer require --dev orisai/phpstan-nette:v1.x-dev orisai/phpstan-trace:v1.x-dev
 ```
+
+There is no stable release yet, so both packages are named with their development version.
 
 Supported versions:
 
 - PHPStan 2.4
-- Latte 2.11, 3.0 and 3.1 (detected, nothing to configure)
+- Latte 2.11 from 2.11.7, 3.0 from 3.0.26 and 3.1 from 3.1.4 (detected, nothing to configure)
 - nette/application and nette/forms 3.1, 3.2 and 3.3 (3.3 with Latte 3.1 only; Latte 3.1 needs 3.2.7 or newer)
 - nette/component-model 3.0 to 3.2 and 4.0 (4.0 with nette/application and nette/forms 3.3, on PHP 8.3+)
 - nette/di 3.1 and 3.2, nette/utils 3.2 to 4.1, nette/schema 1.2 to 1.4
@@ -84,10 +86,12 @@ The patch is verified against phpstan/phpstan-nette 2.0.15 – 2.0.16.
 Forms and component analysis is on by default. DI analysis needs a [loader file](di.md#loader) returning your
 compiled containers (`return App\Bootstrap::boot()->createContainer();`). Latte analysis is off by default; point
 `templateFactoryContainerLoader` at a container loader so presenter templates are linked through your presenter
-mapping:
+mapping. Filters, functions and tags of templates come from the Latte factory of `dic.containerLoader`; both options may
+name the same file. List your code in `paths` of the config, as [what is yours](#configuration) is read from there:
 
 ```neon
 parameters:
+	paths: [app, tests]
 	projectType: closed # an application; leave it out for a library
 	fileExtensions: [php, latte]
 	orisai:
