@@ -60,7 +60,8 @@ node in it with one. Without a line PHPStan reports on line -1, which no ignore 
 parameters and locals (*Typing templates* below), after folding Latte 3's `main`/`prepare` split back into the Latte 2
 layout ([latte-versions.md](latte-versions.md#method-layout-and-line-markers)). A parameter whose type the template does
 not write carries `INFERRED_TYPE`: its generic class without types (`missingType.generics`) is the PHP code's, where
-PHPStan reports it, so the template gets no finding for it.
+PHPStan reports it, so the template gets no finding for it. So does a type of `{define}` and `{parameters}` under Latte 2,
+which fails to parse `Box<Item>` there.
 
 ### Plumbing elimination
 

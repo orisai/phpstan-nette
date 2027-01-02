@@ -138,6 +138,9 @@ final class DeclarationInjector
 	/** @var array<string, true> */
 	private array $writtenTypes = [];
 
+	/** Whether {define} and {parameters} take the types of a generic class, which Latte 2 fails to parse. */
+	private bool $genericTagTypes = true;
+
 	/** @var array<string, true> */
 	private array $headVariables = [];
 
@@ -196,9 +199,13 @@ final class DeclarationInjector
 		[$headerParams, $diagnostics] = $this->buildHeaderParams($declarations);
 		$parameters = $declarations->getParameters();
 		$this->writtenTypes = array_fill_keys(
-			[...array_keys($declarations->getHeaderVarTypes()), ...array_column($parameters ?? [], 1)],
+			[
+				...array_keys($declarations->getHeaderVarTypes()),
+				...($latte2Layout ? [] : array_column($parameters ?? [], 1)),
+			],
 			true,
 		);
+		$this->genericTagTypes = !$latte2Layout;
 		$parameterNames = $declarations->getParameterNames();
 
 		$this->tagTemporaries = $latte2Layout ? $this->tagTemporaries($class) : [];
@@ -1375,7 +1382,10 @@ final class DeclarationInjector
 		foreach ($ownParams as [$type, $name]) {
 			$param = new Param(new Variable($name));
 			$param->setAttribute(BlockDispatchEliminator::OWN_PARAM_POSITION, $position++);
-			$param->setAttribute(self::INFERRED_TYPE, $type === null && !isset($bodyVarTypes[$name]));
+			$param->setAttribute(
+				self::INFERRED_TYPE,
+				$type === null ? !isset($bodyVarTypes[$name]) : !$this->genericTagTypes,
+			);
 			$params[] = $param;
 			if ($type !== null) {
 				$docLines[] = " * @param $type \$$name";

@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte;
 
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function basename;
 use function dirname;
@@ -76,6 +77,11 @@ PHP);
 			'src/grid.latte',
 			"{\$control->getName()}\n{define own, \$untyped}{/define}\n{define row, Grid \$grid}{/define}\n{include own, \$control}\n",
 		);
+		$this->project->write('src/parameters.latte', "{parameters Grid \$grid}\n{\$grid->getName()}\n");
+		$this->project->write(
+			'src/stated.latte',
+			"{varType Grid<stdClass> \$grid}\n{\$grid->getName()}\n{define own, \$row}{varType Grid<stdClass> \$row}{\$row->getName()}{/define}\n",
+		);
 		$this->project->write('src/written.latte', "{varType Grid \$grid}\n{\$grid->getName()}\n");
 
 		$result = $this->project->analyse(
@@ -96,8 +102,15 @@ PHP);
 		}
 
 		sort($findings);
+		// Latte 2 parses no types of a generic class in {define} and {parameters}.
+		$ofTags = InstalledVersionsGuard::latteMajor() === 2
+			? []
+			: [
+				'grid.latte Block row has parameter $grid with generic class Grid but does not specify its types: T',
+				'parameters.latte File has parameter $grid with generic class Grid but does not specify its types: T',
+			];
 		self::assertSame([
-			'grid.latte Block row has parameter $grid with generic class Grid but does not specify its types: T',
+			...$ofTags,
 			'written.latte File has parameter $grid with generic class Grid but does not specify its types: T',
 		], $findings);
 	}
