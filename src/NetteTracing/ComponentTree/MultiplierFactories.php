@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\NetteTracing\ComponentTree;
 
 use Nette\Application\UI\Multiplier;
+use OriPhpstan\Nette\NetteTracing\ClosureFromCallable;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\ValueId;
 use OriPhpstan\Trace\Dispatch\ArgumentPassing;
@@ -23,7 +24,6 @@ use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\PropertyFetch;
-use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Throw_;
 use PhpParser\Node\Expr\Variable;
@@ -173,17 +173,7 @@ final class MultiplierFactories
 			return null;
 		}
 
-		$factory = $arg->value;
-
-		return $factory instanceof StaticCall
-			&& !$factory->isPartialFunctionApplication()
-			&& $factory->class instanceof Name
-			&& $factory->class->toLowerString() === 'closure'
-			&& $factory->name instanceof Identifier
-			&& $factory->name->toLowerString() === 'fromcallable'
-			&& isset($factory->getArgs()[0])
-				? $factory->getArgs()[0]->value
-				: $factory;
+		return ClosureFromCallable::callable($arg->value);
 	}
 
 	/**

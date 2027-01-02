@@ -9,12 +9,117 @@ use function basename;
 use function implode;
 use function preg_match;
 use function preg_replace;
+use function str_replace;
 
 /**
  * Creating a closure of a call (`f(...)`, `f(1, ?)`) makes none of the effects of the call.
  */
 final class CreatedCallablesSpawnTest extends BaseTestCase
 {
+
+	public function testAClosureFromACallableRegistersTheMethodItNames(): void
+	{
+		$code = <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace App;
+
+use Closure;
+use Nette\Application\UI\Form;
+use Nette\Application\UI\Presenter;
+use function PHPStan\dumpType;
+
+final class HandlerPresenter extends Presenter
+{
+
+	protected function createComponentFirst(): Form
+	{
+		$form = new Form();
+		$form->addText('a');
+		$form->onSuccess[] = [$this, 'saved'];
+
+		return $form;
+	}
+
+	protected function createComponentSecond(): Form
+	{
+		$form = new Form();
+		$form->addInteger('b');
+		$form->onSuccess[] = {second};
+
+		return $form;
+	}
+
+	private function saved(Form $form): void
+	{
+		dumpType($form->getValues('array'));
+	}
+
+}
+PHP;
+		$named = $this->analyse(['src/HandlerPresenter.php' => str_replace('{second}', "[\$this, 'saved']", $code)]);
+		$wrapped = $this->analyse([
+			'src/HandlerPresenter.php' => str_replace('{second}', "Closure::fromCallable([\$this, 'saved'])", $code),
+		]);
+
+		$dumped = '~^HandlerPresenter\.php:\d+ Dumped~';
+
+		self::assertSame(
+			['HandlerPresenter.php:33 Dumped type: array{a?: string, b?: int|null}'],
+			self::matching($named, $dumped),
+		);
+		self::assertSame(
+			['HandlerPresenter.php:33 Dumped type: array{a?: string, b?: int|null, ...<string, mixed>}'],
+			self::matching($wrapped, $dumped),
+		);
+	}
+
+	public function testAButtonHandlerFromACallableEndsTheRequestAsTheMethodItNames(): void
+	{
+		$code = <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace App;
+
+use Closure;
+use Nette\Application\UI\Form;
+use Nette\Application\UI\Presenter;
+use function PHPStan\dumpType;
+
+final class EndingPresenter extends Presenter
+{
+
+	protected function createComponentForm(): Form
+	{
+		$form = new Form();
+		$form->addInteger('a')->setRequired();
+		$form->addSubmit('send');
+		$form->addSubmit('cancel')->setValidationScope([])->onClick[] = {clicked};
+		$form->onSuccess[] = function (Form $form): void {
+			dumpType($form->getValues('array'));
+		};
+
+		return $form;
+	}
+
+	private function clicked(): void
+	{
+		$this->redirect('this');
+	}
+
+}
+PHP;
+		$named = $this->analyse(['src/EndingPresenter.php' => str_replace('{clicked}', "[\$this, 'clicked']", $code)]);
+		$wrapped = $this->analyse([
+			'src/EndingPresenter.php' => str_replace('{clicked}', "Closure::fromCallable([\$this, 'clicked'])", $code),
+		]);
+
+		self::assertSame(['EndingPresenter.php:20 Dumped type: array{a: int}'], $named);
+		self::assertSame(
+			['EndingPresenter.php:20 Dumped type: array{a: int, ...<string, mixed>}'],
+			$wrapped,
+		);
+	}
 
 	public function testAPartiallyAppliedHandlerLeavesItsFormOpen(): void
 	{

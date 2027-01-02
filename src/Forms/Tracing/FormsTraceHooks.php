@@ -22,6 +22,7 @@ use OriPhpstan\Nette\Forms\Catalog\ChoiceKeys;
 use OriPhpstan\Nette\Forms\Catalog\ChoiceModel;
 use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
+use OriPhpstan\Nette\NetteTracing\ClosureFromCallable;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentAdds;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
@@ -550,6 +551,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			return $state;
 		}
 
+		$handlers = array_map([ClosureFromCallable::class, 'callable'], $handlers);
 		$event = $target->name->toString();
 		$registers = false;
 		foreach ($handlers as $handler) {
