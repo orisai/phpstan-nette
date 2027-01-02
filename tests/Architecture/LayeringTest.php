@@ -41,6 +41,7 @@ use OriPhpstan\Nette\Latte\Rule\LatteAnalyzedFileMarkerCollector;
 use OriPhpstan\Nette\Latte\Rule\LatteProvenanceTipRule;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Nette\Latte\Throws\TemplateThrows;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
 use PHPat\Selector\Selector;
 use PHPat\Selector\SelectorInterface;
@@ -510,6 +511,7 @@ final class LayeringTest
 				Selector::classname(MissingFormCollector::class),
 				Selector::classname(TemplateEdgeIndex::class),
 				Selector::classname(TemplatePath::class),
+				Selector::classname(TemplateThrows::class),
 			)
 			->because(
 				'the bridge reads the renderers Latte resolves for a template and a line\'s provenance, never its internals',

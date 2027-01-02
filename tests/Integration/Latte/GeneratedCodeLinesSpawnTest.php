@@ -84,11 +84,9 @@ PHP);
 	 */
 	public static function provideTemplates(): Generator
 	{
-		$dead = ' catch.neverThrown Dead catch - Throwable is never thrown in the try block.';
-
 		yield 'a {try} around what throws nothing' => [
 			"text\n\n{try}\n{\$name}\n\n{else}\n{\$gone}{/try}\n\n<p n:try>x</p>\n{try}\n{rollback}{/try}\n",
-			['3' . $dead, '7 variable.undefined Undefined variable: $gone', '9' . $dead],
+			['7 variable.undefined Undefined variable: $gone'],
 		];
 
 		yield 'an {ifchanged}, whose body may be left out' => [
