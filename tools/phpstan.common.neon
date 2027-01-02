@@ -491,11 +491,6 @@ parameters:
 				- ../src/Latte/Customs/FilterLoaderProbe.php
 				- ../src/Latte/Customs/HarvestedCustoms.php
 				- ../src/Latte/Postprocess/CallableTargetResolution.php
-				- ../src/Latte/Version/Latte3/AnalysisExtension.php
-				- ../src/Latte/Version/Latte3/DeterministicCacheNode.php
-				- ../src/Latte/Version/Latte3/Latte3Compiler.php
-				- ../src/Latte/Version/Latte3/Latte3EngineReader.php
-				- ../src/Latte/Version/Latte3/TagRecorder.php
 		# Nette converts link arguments itself; which class does it depends on the installed version.
 		-
 			identifier: orisai.classLoading

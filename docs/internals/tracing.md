@@ -244,7 +244,7 @@ following: it is backed by tests that run the real vendor logic, so a vendor upg
   with every other finding. Ask PHPStan's reflection: `ReflectedClasses` for a class named by a string,
   `PropertyDefaults` for a default and `ConstantValues` for a constant, as PHPStan's reflection loads the enum of a case
   it evaluates (`getDefaultValue()`, `getConstant()`). `ClassLoadingRule` reports what may load a class; each exception
-  is listed with its reason in `tools/phpstan.common.neon`: the container and the engine the configured loaders return,
+  is listed with its reason in `tools/phpstan*.neon`: the container and the engine the configured loaders return,
   with the classes they create, are objects the analysis runs. `LoadedClassesSpawnTest` proves it on a project whose
   files record being run.
 
