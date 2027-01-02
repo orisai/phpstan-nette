@@ -1,16 +1,22 @@
 <?php declare(strict_types = 1);
 
-use PHPStan\PhpDocParser\ParserConfig;
-
 require __DIR__ . '/autoload.php';
 
-// The lowest set installs phpdoc-parser 1 (a coding-standard dependency) next to PHPStan's bundled 2;
+// A dependency of the coding standard installs a phpdoc-parser of its own version next to PHPStan's bundled one;
 // a PHPStan run loads the bundled one first, so the tests must too.
-if (!class_exists(ParserConfig::class)) {
-	require_once 'phar://' . dirname(__DIR__) . '/' . getenv(
-		'COMPOSER_VENDOR_DIR',
-	) . '/phpstan/phpstan/phpstan.phar/preload.php';
-}
+spl_autoload_register(static function (string $class): void {
+	$prefix = 'PHPStan\\PhpDocParser\\';
+	if (strncmp($class, $prefix, strlen($prefix)) !== 0) {
+		return;
+	}
+
+	$file = 'phar://' . dirname(__DIR__) . '/' . getenv('COMPOSER_VENDOR_DIR')
+		. '/phpstan/phpstan/phpstan.phar/vendor/phpstan/phpdoc-parser/src/'
+		. strtr(substr($class, strlen($prefix)), '\\', '/') . '.php';
+	if (is_file($file)) {
+		require $file;
+	}
+}, true, true);
 
 require __DIR__ . '/Doubles/Forms/functions.php';
 
