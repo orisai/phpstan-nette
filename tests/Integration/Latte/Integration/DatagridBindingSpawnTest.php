@@ -145,6 +145,38 @@ PHP);
 		self::assertSame('(no errors)', $this->errors());
 	}
 
+	public function testAPathLeadingUpFromTheDirectoryOfTheGrid(): void
+	{
+		$this->writePhp('GridPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class GridPresenter extends \Nette\Application\UI\Presenter
+{
+
+	protected function createComponentGrid(): GRID
+	{
+		$grid = new GRID();
+		$grid->addFilterText('name', 'Name')->setTemplate(__DIR__ . '/filters/../filter.latte');
+
+		return $grid;
+	}
+
+}
+
+PHP);
+		$this->scenario->write('filters/other.latte', "{parameters string \$other}\n{\$other}\n");
+		$this->scenario->write('filter.latte', "{\$filter->getKey()}{\$outer->foo()}\n");
+
+		self::assertSame(
+			implode("\n", [
+				'filter.latte:1 :: method.nonObject :: Cannot call method foo() on bool.',
+				'filters/other.latte:1 :: orisai.nette.latte.orphanTemplate :: No analysable render, include or layout path'
+					. ' reaches this template file.',
+			]),
+			$this->errors(),
+		);
+	}
+
 	public function testAFilterTemplateDeclaringParametersSeesOnlyThem(): void
 	{
 		$this->writePhp('GridPresenter.php', <<<'PHP'
