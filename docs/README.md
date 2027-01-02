@@ -167,11 +167,13 @@ parameters:
 	orisai:
 		trace:
 			testPaths: null
+			additionalTestPaths: []
 			traceModelledBodies: false
 			countTestDoubles: true
 ```
 
 - `testPaths` – your test code; `null` reads the `autoload-dev` paths of your root `composer.json`
+- `additionalTestPaths` – test code beside those, which Composer does not autoload
 - `traceModelledBodies` – trace the bodies a [model](#models-of-vendor-and-custom-code) replaces instead of running
   the model; compare the findings with it on and off to check a model
 - `countTestDoubles` – whether test doubles (generated and hand-written) count as subclasses of a closed project

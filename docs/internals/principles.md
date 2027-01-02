@@ -59,9 +59,9 @@ Each topical doc applies these rules and links here instead of restating them.
   The user guide tells an application to set `projectType: closed`, which serves PHPStan and this extension alike.
 - **The value is a PHPStan parameter**, so it is part of PHPStan's result-cache key, of every store's salt and of the
   `PhpFactsCache` envelope.
-- `Trace\Support\TestCode` (the `orisai.trace.testPaths`, by default the `autoload-dev` paths) excludes test code in a
-  project for `ComponentAdds`, `TypedAddsCollector`, `ComponentAddsValueExtension`, `TemplatePropertyJudge` and
-  `InjectInstantiationCollector`.
+- `Trace\Support\TestCode` (the `orisai.trace.testPaths`, by default the `autoload-dev` paths, and
+  `additionalTestPaths`) excludes test code in a project for `ComponentAdds`, `TypedAddsCollector`,
+  `ComponentAddsValueExtension`, `TemplatePropertyJudge` and `InjectInstantiationCollector`.
 
 ### A closed project is the scanned set
 

@@ -72,6 +72,7 @@ services:
 		arguments:
 			counted: null
 			testPaths: @orisai.trace.configuration::testPaths()
+			additionalTestPaths: @orisai.trace.configuration::additionalTestPaths()
 			packageType: @orisai.trace.packageType
 			installed: @orisai.trace.installedVersions
 			currentWorkingDirectory: %currentWorkingDirectory%

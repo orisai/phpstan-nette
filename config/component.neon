@@ -176,6 +176,7 @@ services:
 		arguments:
 			counted: @orisai.nette.configuration::get(component.adds.fromTests)
 			testPaths: @orisai.trace.configuration::testPaths()
+			additionalTestPaths: @orisai.trace.configuration::additionalTestPaths()
 			packageType: @orisai.trace.packageType
 			installed: @orisai.trace.installedVersions
 			currentWorkingDirectory: %currentWorkingDirectory%

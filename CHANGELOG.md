@@ -269,8 +269,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Components: debugging function `dumpComponentAdds()`, every reason what may add a child to an object of a container class
 - Tracing: the tracing core is the package orisai/phpstan-trace (`OriPhpstan\Trace\`), which this one requires; without
   phpstan/extension-installer include `vendor/orisai/phpstan-trace/extension.neon` before this extension's
-- Tracing: the options of the tracing core under `orisai.trace` (`testPaths`, `traceModelledBodies`, `countTestDoubles`),
-  validated as those under `orisai.nette`; the first-party code of every feature is the configured `paths`; a project
+- Tracing: the options of the tracing core under `orisai.trace` (`testPaths`, `additionalTestPaths`, `traceModelledBodies`, `countTestDoubles`),
+  validated as those under `orisai.nette`; the first-party code of every feature is the paths given to PHPStan; a project
   or a library is PHPStan's `projectType` (an application sets `projectType: closed`, else its tests count as usage)
 - Tracing: debugging function `OriPhpstan\Trace\Testing\dumpTrace($value)` (`orisai.trace.traceDump`), the objects the value holds at
   the call, where each came from, every call made on them or handed them on the paths reaching the call (how the trace
@@ -281,7 +281,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   from the Latte trace (its file, filters, functions, variables and renders), with what their models and tags answered
   and where and why the answer opened
 - Components: what test code adds counts as `component.adds.fromTests` says, by default in a library and not in a
-  project, test code being `orisai.trace.testPaths` or the root package's `autoload-dev` paths
+  project, test code being `orisai.trace.testPaths` or the root package's `autoload-dev` paths, and `additionalTestPaths`
 - Component attachment (`component.enabled`): `getPresenter()`, `getForm()` and `lookupPath()` not nullable with the
   default `$throw`, access to a parent that is not attached yet (`link()`, `redirect()`, `flashMessage()` and the
   other methods calling an accessor included, and the `$presenter`, `$linkCurrent` and `$form` magic properties) — traced into the methods, classes and files it calls,
