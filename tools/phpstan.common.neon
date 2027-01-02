@@ -204,9 +204,11 @@ parameters:
 		# run), so it is reported only sometimes. PHPStan 2.3.6 reports ILatteFactory::class too, as a fetch of the
 		# constant `class`.
 		-
-			identifier: classConstant.deprecatedInterface
-			message: '#^(Access to constant on|Fetching class constant class of) deprecated interface Nette\\Bridges\\ApplicationLatte\\ILatteFactory:#'
-			path: ../src/Latte/Customs/EngineSource.php
+			identifiers: [classConstant.deprecatedInterface, instanceof.deprecatedInterface]
+			message: '#^(Access to constant on|Fetching class constant class of|Instanceof references) deprecated interface Nette\\Bridges\\ApplicationLatte\\ILatteFactory:#'
+			paths:
+				- ../src/Dic/Rule/ContainerContentsRule.php
+				- ../src/Latte/Customs/EngineSource.php
 			reportUnmatched: false
 
 		# Links are judged by nette/application's own conversion and presenter mapping, which it keeps internal; the
