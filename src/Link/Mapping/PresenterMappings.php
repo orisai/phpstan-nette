@@ -4,13 +4,14 @@ namespace OriPhpstan\Nette\Link\Mapping;
 
 use Nette\DI\Container;
 use OriPhpstan\Nette\Support\ContainerLoader;
+use OriPhpstan\Nette\Support\MissingContainerService;
 use OriPhpstan\Nette\Support\Presenter\PresenterNamesFactory;
 use Throwable;
 use function is_array;
 use function is_file;
 
 /**
- * The presenter factories of the containers the DI loader builds, one per container.
+ * The presenter factories of the containers the DI loader builds; a container without one makes no links.
  */
 final class PresenterMappings
 {
@@ -38,8 +39,8 @@ final class PresenterMappings
 	}
 
 	/**
-	 * @return list<PresenterMapping>|null null where no loader is configured, it fails, or a container has no
-	 *                                     presenter factory
+	 * @return list<PresenterMapping>|null null where no loader is configured, it fails, or no container
+	 *                                     has a presenter factory
 	 */
 	public function get(): ?array
 	{
@@ -80,15 +81,16 @@ final class PresenterMappings
 				return null;
 			}
 
-			$names = $this->names->ofContainer($container);
-			if ($names === null) {
-				return null;
+			try {
+				$mappings[] = new PresenterMapping($this->names->ofContainer($container));
+			} catch (MissingContainerService $e) {
+				if (!$e->isAbsent()) {
+					return null;
+				}
 			}
-
-			$mappings[] = new PresenterMapping($names);
 		}
 
-		return $mappings;
+		return $mappings === [] ? null : $mappings;
 	}
 
 }

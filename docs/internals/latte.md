@@ -1171,12 +1171,11 @@ extension will not interpret — beyond a single static `return` — so it must 
   class), as with the `$this->file` override gate of the convention formulas.
 - Presenter names come from the presenter factory of the container `templateFactoryContainerLoader` returns, by the
   same `Support\Presenter\PresenterNames` links use ([links.md](links.md#model)): a class no name maps back to is
-  opaque, never wrongly named. Without a loader every presenter's discovery is opaque (controls need no name). The
-  facts' envelope holds the name of the facts' class, so a mapping or a naming change recomputes only the presenters
-  whose name moved. That opaque stays in the cached `DiscoveryFact`; `LatteDiscoveryRule` only suppresses its report
-  without a loader (`ConfigurationGuard::hasTemplateFactoryContainerLoader()`). The suppression must not move into
-  `DiscoveryResolver`: a cached fact depending on configuration the cache envelope does not compare would make warm
-  disagree with cold after a loader change, and `templateMissing` would lose its opaque escape.
+  opaque, never wrongly named. Without a presenter factory every presenter's discovery is opaque too, under a reason
+  of its own (`DiscoveryResolver::UNKNOWN_FACTORY_REASON`, controls need no name): the cached fact keeps it for
+  `templateMissing`, `LatteDiscoveryRule` never reports it, as `ContainerContentsRule` says it once for a configured
+  loader. The facts' envelope holds the name of the facts' class and whether there is a factory, so a mapping or a
+  naming change recomputes only the presenters whose answer moved.
 - `FormulaParityTest` byte-compares the mirrored path algebra against the real vendor
   `formatTemplateFiles()`/`formatLayoutTemplateFiles()` on fixture presenters, so a vendor upgrade moving a formula
   fails a test.

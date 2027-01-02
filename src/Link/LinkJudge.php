@@ -285,6 +285,10 @@ final class LinkJudge
 	{
 		$action = $parsed->getAction();
 		$presenter = $parsed->getPresenter();
+		if ($action === null && $presenter === null && $linking !== null) {
+			return $this->currentAction($destination, $linking, $arguments, $scope, $exact);
+		}
+
 		if ($action === null || ($action === '*' && $presenter === null)) {
 			return null;
 		}
@@ -413,6 +417,38 @@ final class LinkJudge
 		}
 
 		return $this->arguments($destination, $method, $arguments, $fromState, $declared, $tip);
+	}
+
+	/**
+	 * A link to the action being run: what none of the presenter's actions declares and no known code reads.
+	 *
+	 * @param Scope&DependencyTracker $scope
+	 * @return list<LinkFinding>|null null where a subclass may be the presenter
+	 */
+	private function currentAction(
+		string $destination,
+		ClassReflection $presenter,
+		LinkArguments $arguments,
+		Scope $scope,
+		bool $exact
+	): ?array
+	{
+		if ($arguments->isOpen() || (!$exact && $this->runtimeClassTip($presenter, $scope) !== null)) {
+			return null;
+		}
+
+		$scope->trackClassDependency($presenter->getName());
+		[$persistent, $parameters] = $this->targets->declaredParameters($presenter);
+		$read = $this->readParameters($presenter, $arguments, $scope);
+
+		return $this->undefined(
+			$destination,
+			$presenter->getName(),
+			$arguments->getNamed(),
+			$read === null
+				? null
+				: [...$persistent, ...$parameters, ...self::actionParameterNames($presenter), ...$read],
+		);
 	}
 
 	/**

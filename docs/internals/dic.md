@@ -25,9 +25,14 @@ hundreds of megabytes.
 ### Loader contract
 
 - The loader file returns `array<string, Nette\DI\Container>` keyed by profile name; `MultiContainerRegistry` also
-  accepts a bare `Container` as `['default' => $container]`. `DiscoveryResolver::doResolveMapping()` and
+  accepts a bare `Container` as `['default' => $container]`. `DiscoveryResolver` and
   `TemplateFactoryDefaultResolver` (the Latte side, `orisai.nette.latte.templateFactoryContainerLoader`) accept the same
   two shapes.
+- The services the other areas read are asked through `Support\ContainerServices`: `getByType()`, else the only
+  service whose `createService<Name>()` returns the type, as a container compiled with `di › export › types: false`
+  has no wiring. Several are not guessed. `Dic\Rule\ContainerContentsRule` reports a service no container of a
+  loader gives, once per loader and service, at the end of the analysis (never cached); containers without one are
+  fine beside one that has it.
 - A relative path resolves against the working directory. `Support\ContainerLoader` runs a loader file once per process,
   after the bootstrap files, for every reader of its containers (the registry, the presenter mappings, the Latte
   readers), and hands each reader a shallow copy: a service one reader creates, or a dynamic parameter it reads, is not

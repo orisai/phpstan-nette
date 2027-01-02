@@ -4,8 +4,9 @@ namespace OriPhpstan\Nette\Support\Presenter;
 
 use Nette\Application\IPresenterFactory;
 use Nette\DI\Container;
+use OriPhpstan\Nette\Support\ContainerServices;
+use OriPhpstan\Nette\Support\MissingContainerService;
 use PHPStan\Reflection\ReflectionProvider;
-use Throwable;
 
 /**
  * Gives the presenter names of a container: its presenter factory and the namings the project registers.
@@ -28,17 +29,15 @@ final class PresenterNamesFactory
 	}
 
 	/**
-	 * @return PresenterNames|null null where the container has no presenter factory
+	 * @throws MissingContainerService
 	 */
-	public function ofContainer(Container $container): ?PresenterNames
+	public function ofContainer(Container $container): PresenterNames
 	{
-		try {
-			$factory = $container->getByType(IPresenterFactory::class, false);
-		} catch (Throwable $e) {
-			return null;
-		}
-
-		return $factory === null ? null : new PresenterNames($factory, $this->lookup, $this->namings);
+		return new PresenterNames(
+			ContainerServices::get($container, IPresenterFactory::class),
+			$this->lookup,
+			$this->namings,
+		);
 	}
 
 }

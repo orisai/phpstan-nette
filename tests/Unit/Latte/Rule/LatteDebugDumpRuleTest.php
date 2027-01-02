@@ -1900,7 +1900,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 			. "\nswitched: (none)"
 			. "\nlayout candidates: (none)"
 			. "\nopaques:"
-			. "\npresenter name unresolved: no mapping reverse-maps class " . OverwriteOrderViewPresenter::class
+			. "\nno presenter factory is known to name class " . OverwriteOrderViewPresenter::class
 			. "\nineffective mutations: (none)",
 			$errors[0]->getMessage(),
 		);
@@ -1963,7 +1963,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 			. "\nother: (none)"
 			. "\nlayout candidates: (none)"
 			. "\nopaques:"
-			. "\npresenter name unresolved: no mapping reverse-maps class " . LifecycleViewsPresenter::class
+			. "\nno presenter factory is known to name class " . LifecycleViewsPresenter::class
 			. "\nineffective mutations: (none)",
 			$errors[0]->getMessage(),
 		);
@@ -1991,7 +1991,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 			. "\nview candidates: (none)"
 			. "\nlayout candidates: (none)"
 			. "\nopaques:"
-			. "\npresenter name unresolved: no mapping reverse-maps class " . ShutdownOnlyViewPresenter::class
+			. "\nno presenter factory is known to name class " . ShutdownOnlyViewPresenter::class
 			. "\nineffective mutations:"
 			. "\nsetView (shutdown) @ 13"
 			. "\nchangeAction (shutdown) @ 19",

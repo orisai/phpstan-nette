@@ -8,9 +8,10 @@ the [guide](README.md).
 ## Set up
 
 Enable it with `latte` in `fileExtensions` and `orisai.nette.latte.enabled: true` ([options](README.md#latte-options)).
-Presenter templates are linked through the presenter mapping of the container `templateFactoryContainerLoader`
-returns; without it only through [discovery formulas](#discovery-formulas), and a presenter whose name cannot be
-resolved is not reported.
+Presenter templates are linked through the presenter factory of the container `templateFactoryContainerLoader`
+returns; without the option a presenter's templates are not linked and not reported. A factory of your own works; one
+that cannot name a class needs a [`PresenterNaming`](links.md#presenter-names-of-your-own-factory) service. What your
+containers [do not give](di.md#services-the-analysis-reads) is reported once.
 
 ## What is analysed
 
@@ -394,6 +395,7 @@ For a presenter `app/Ui/Admin/UserPresenter.php` (view `edit`) and a control `ap
 | `vendor-two-candidate` | `<dir>/templates/<Presenter>/<view>.latte`, then `<dir>/templates/<Presenter>.<view>.latte`; `<dir>` one level up without `templates/`; with neither, `<dir>/<view>.latte` (nette/application 3.2.3+) | `app/Ui/Admin/templates/User/edit.latte` |
 | `vendor-layout-walk` | `@layout.latte` and every literal `setLayout()`: `<dir>/templates/<Presenter>/@layout.latte`, `<dir>/templates/<Presenter>.@layout.latte`, then `templates/@layout.latte` upwards; without `templates/`, `<dir>/@layout.latte` upwards (3.2.3+) | `app/Ui/Admin/templates/User/@layout.latte` |
 | `samedir-single` | `<dir>/<Presenter>.<view>.latte` | `app/Ui/Admin/User.edit.latte` |
+| `samedir-single-lcfirst` | `<dir>/<Presenter>.<lcfirst view>.latte` | `app/Ui/Admin/User.edit.latte` for `edit` and `Edit` |
 | `dirname-lcfirst` | `<dir>/<lcfirst class name>.latte`; with `nameProperty`, the lcfirst string that property holds instead, when it holds one | `app/Ui/userGrid.latte` |
 | `dirname-templates-lcfirst` | `<dir>/templates/<lcfirst class name>.latte` | `app/Ui/templates/userGrid.latte` |
 | `dirname-templates-lcfirst-fallback` | as above, or `<declaring dir>/templates/<sharedFallback>` when that does not exist | `app/Ui/templates/@grid.latte` |

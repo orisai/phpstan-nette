@@ -6,6 +6,7 @@ use Latte\Engine;
 use Nette\Bridges\ApplicationLatte\ILatteFactory;
 use Nette\DI\Container;
 use OriPhpstan\Nette\Support\ContainerLoader;
+use OriPhpstan\Nette\Support\ContainerServices;
 use Throwable;
 use function is_array;
 use function is_file;
@@ -89,17 +90,7 @@ final class EngineSource
 	private function resolveFromContainer(Container $container): ?Engine
 	{
 		try {
-			$factory = $container->getByType(ILatteFactory::class, false);
-		} catch (Throwable $e) {
-			return null;
-		}
-
-		if ($factory === null) {
-			return null;
-		}
-
-		try {
-			return $factory->create();
+			return ContainerServices::get($container, ILatteFactory::class)->create();
 		} catch (Throwable $e) {
 			return null;
 		}

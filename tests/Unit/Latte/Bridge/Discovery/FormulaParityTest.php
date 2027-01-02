@@ -46,6 +46,7 @@ final class FormulaParityTest extends BaseTestCase
 	private const INVERSION_PROBES = [
 		FormulaVocabulary::VENDOR_TWO_CANDIDATE => [DiscoveryFileViewPresenter::class, 'Fixture:DiscoveryFileView'],
 		FormulaVocabulary::SAMEDIR_SINGLE => [DiscoveryLocatorPresenter::class, 'Fixture:DiscoveryLocator'],
+		FormulaVocabulary::SAMEDIR_SINGLE_LCFIRST => [DiscoveryLocatorPresenter::class, 'Fixture:DiscoveryLocator'],
 	];
 
 	public function testVendorTwoCandidateMatchesFormatTemplateFilesOnTheTemplatesDirBranch(): void
@@ -177,6 +178,33 @@ final class FormulaParityTest extends BaseTestCase
 		self::assertSame(
 			['default', 'extra'],
 			self::mirroredOfferedViews(FormulaVocabulary::SAMEDIR_SINGLE, $presenter),
+		);
+	}
+
+	public function testSamedirSingleLcfirstFindsAndOffersViewsByAFirstLetterInLowerCase(): void
+	{
+		$isDir = static fn (string $path): bool => false;
+		self::assertSame(
+			['/app/Home.default.latte'],
+			FormulaVocabulary::viewCandidates(
+				FormulaVocabulary::SAMEDIR_SINGLE_LCFIRST,
+				'/app/HomePresenter.php',
+				'Home',
+				'Default',
+				$isDir,
+				true,
+			),
+		);
+		self::assertSame(
+			['default'],
+			FormulaVocabulary::offeredViews(
+				FormulaVocabulary::SAMEDIR_SINGLE_LCFIRST,
+				'/app/HomePresenter.php',
+				'Home',
+				$isDir,
+				static fn (string $directory): array => ['Home.Extra.latte', 'Home.default.latte'],
+				true,
+			),
 		);
 	}
 
@@ -411,7 +439,7 @@ final class FormulaParityTest extends BaseTestCase
 	}
 
 	/**
-	 * @param FormulaVocabulary::VENDOR_TWO_CANDIDATE|FormulaVocabulary::SAMEDIR_SINGLE $formula
+	 * @param FormulaVocabulary::VENDOR_TWO_CANDIDATE|FormulaVocabulary::SAMEDIR_SINGLE|FormulaVocabulary::SAMEDIR_SINGLE_LCFIRST $formula
 	 * @return list<string>
 	 */
 	private static function mirroredViewCandidates(string $formula, Presenter $presenter, string $view): array

@@ -201,7 +201,7 @@ final class PhpFactsCache
 				'facts' => $factsData,
 				'readSetHashes' => $this->recordsOf($facts->getReadSet(), new PositionedFiles($factsData)),
 				'factoryDefault' => $this->templateFactoryDefault->resolve(),
-				'presenterName' => $this->discoveryResolver->presenterNameOf($className),
+				'presenterName' => $this->presenterName($className),
 				'formulas' => $this->discoveryResolver->getFormulas(),
 				'firstPartyPaths' => $this->firstPartyPaths,
 				'templateLocators' => $this->templateLocators,
@@ -237,6 +237,16 @@ final class PhpFactsCache
 	}
 
 	/**
+	 * @return string|false|null false without a presenter factory, null where it gives the class no name
+	 */
+	private function presenterName(string $className)
+	{
+		return $this->discoveryResolver->knowsPresenterFactory()
+			? $this->discoveryResolver->presenterNameOf($className)
+			: false;
+	}
+
+	/**
 	 * @param array<mixed> $stored
 	 */
 	private function isFresh(array $stored, string $className): bool
@@ -259,7 +269,7 @@ final class PhpFactsCache
 
 		if (
 			!array_key_exists('presenterName', $stored)
-			|| $stored['presenterName'] !== $this->discoveryResolver->presenterNameOf($className)
+			|| $stored['presenterName'] !== $this->presenterName($className)
 		) {
 			return false;
 		}

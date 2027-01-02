@@ -22,6 +22,7 @@ use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\AbstractPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ContainerReadingPresenter;
+use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\CurrentActionPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\DelegatingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\Named\StartPage;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\Named\TargetPage;
@@ -354,6 +355,27 @@ final class LinkCallRuleTest extends RuleTestCase
 				'The presenter factory of the container threw: The list is not loaded.',
 			],
 		]);
+	}
+
+	public function testParametersOfTheCurrentActionAndReadsOfTheQueryAreKnown(): void
+	{
+		$current = CurrentActionPresenter::class;
+		$this->analyse(
+			[self::FIXTURES . '/CurrentActionPresenter.php', self::FIXTURES . '/QueryReadingPresenter.php'],
+			[
+				[
+					"Link destination 'this' passes parameter 'unknown', which $current does not declare and no known code reads.",
+					15,
+					self::UNDECLARED,
+				],
+				[
+					"Link destination 'default' passes parameter 'unknown', "
+					. "which $current::actionDefault() does not declare and no known code reads.",
+					19,
+					self::UNDECLARED,
+				],
+			],
+		);
 	}
 
 	public function testNamedCallArguments(): void

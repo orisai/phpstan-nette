@@ -58,8 +58,6 @@ final class LatteDiscoveryRule implements Rule
 
 	private bool $discoveryEnabled;
 
-	private bool $mappingSourceConfigured;
-
 	public function __construct(
 		ConfigurationGuard $guard,
 		RenderFactsAssembler $renderWalk,
@@ -71,7 +69,6 @@ final class LatteDiscoveryRule implements Rule
 		$this->renderFactsCache = $renderFactsCache;
 		$this->enabled = $guard->isLatteEnabled();
 		$this->discoveryEnabled = $guard->isLatteDiscoveryEnabled();
-		$this->mappingSourceConfigured = $guard->hasTemplateFactoryContainerLoader();
 	}
 
 	public function getNodeType(): string
@@ -127,11 +124,8 @@ final class LatteDiscoveryRule implements Rule
 			}
 
 			foreach ($discovery->getOpaques() as $opaque) {
-				// Without a mapping source every presenter is unmapped; the fact keeps the opaque for templateMissing.
-				if (
-					!$this->mappingSourceConfigured
-					&& strpos($opaque['reason'], DiscoveryResolver::UNRESOLVED_PRESENTER_REASON) === 0
-				) {
+				// One finding of ContainerGapsRule says it for all; the fact keeps the opaque for templateMissing.
+				if (strpos($opaque['reason'], DiscoveryResolver::UNKNOWN_FACTORY_REASON) === 0) {
 					continue;
 				}
 

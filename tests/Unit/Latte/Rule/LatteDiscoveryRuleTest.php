@@ -220,7 +220,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 				[
 					'Template file discovery is opaque.',
 					9,
-					'presenter name unresolved: no mapping reverse-maps class '
+					'the presenter factory maps no known name to class '
 					. DiscoveryUnmappedEndpoint::class . '.',
 				],
 			],
@@ -234,6 +234,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 	public function testWithoutAMappingSourceTheUnmappedPresenterOpaqueIsNotReported(): void
 	{
 		$this->guardLoader = null;
+		$this->mappingLoader = __DIR__ . '/../Bridge/Fixtures/no-such-loader.php';
 
 		$this->analyse([self::FixtureDir . '/DiscoveryUnmappedEndpoint.php'], []);
 
@@ -253,7 +254,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		self::assertSame(
 			[
 				[
-					'reason' => DiscoveryResolver::UNRESOLVED_PRESENTER_REASON . DiscoveryUnmappedEndpoint::class,
+					'reason' => DiscoveryResolver::UNKNOWN_FACTORY_REASON . DiscoveryUnmappedEndpoint::class,
 					'line' => null,
 				],
 			],
@@ -275,7 +276,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 				[
 					'Template file discovery is opaque.',
 					9,
-					'presenter name unresolved: no mapping reverse-maps class '
+					'the presenter factory maps no known name to class '
 					. DiscoveryUnmappedAbstractRenderer::class . '.',
 				],
 			],

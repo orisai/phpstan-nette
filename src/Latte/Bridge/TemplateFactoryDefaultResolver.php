@@ -6,6 +6,8 @@ use Nette\Application\UI\TemplateFactory;
 use Nette\Bridges\ApplicationLatte\TemplateFactory as BridgeTemplateFactory;
 use Nette\DI\Container;
 use OriPhpstan\Nette\Support\ContainerLoader;
+use OriPhpstan\Nette\Support\ContainerServices;
+use OriPhpstan\Nette\Support\MissingContainerService;
 use ReflectionMethod;
 use ReflectionNamedType;
 use ReflectionObject;
@@ -208,8 +210,8 @@ final class TemplateFactoryDefaultResolver
 	private static function bridgeFactoryOf(Container $container): ?BridgeTemplateFactory
 	{
 		try {
-			$factory = $container->getByType(TemplateFactory::class, false);
-		} catch (Throwable $e) {
+			$factory = ContainerServices::get($container, TemplateFactory::class);
+		} catch (MissingContainerService $e) {
 			return null;
 		}
 

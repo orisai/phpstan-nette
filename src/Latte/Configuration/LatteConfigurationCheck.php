@@ -20,6 +20,7 @@ final class LatteConfigurationCheck implements ConfigurationCheck
 		'vendor-two-candidate',
 		'vendor-layout-walk',
 		'samedir-single',
+		'samedir-single-lcfirst',
 		'dirname-lcfirst',
 		'dirname-templates-lcfirst',
 		'dirname-templates-lcfirst-fallback',

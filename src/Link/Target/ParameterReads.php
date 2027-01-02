@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Link\Target;
 
 use Nette\Application\Request;
 use Nette\Application\UI\Component;
+use Nette\Http\IRequest;
 use OriPhpstan\Nette\Support\ActionParameter;
 use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
@@ -204,6 +205,18 @@ final class ParameterReads
 				} else {
 					$open = true;
 				}
+			} elseif (
+				($expression instanceof MethodCall || $expression instanceof NullsafeMethodCall)
+				&& self::named($expression, 'getquery')
+			) {
+				$argument = $expression->isPartialFunctionApplication()
+					? null
+					: ($expression->getArgs()[0]->value ?? null);
+				if ($argument instanceof String_) {
+					$names[] = $argument->value;
+				} elseif ($argument !== null || self::isHttpRequest($expression->var, $class)) {
+					$open = true;
+				}
 			}
 		}
 
@@ -389,6 +402,26 @@ final class ParameterReads
 		}
 
 		return false;
+	}
+
+	/**
+	 * Whether a receiver of getQuery() is the HTTP request by its name or type: `getHttpRequest()`, a property of `$this`
+	 * that may hold one.
+	 */
+	private static function isHttpRequest(Expr $receiver, ClassReflection $class): bool
+	{
+		if ($receiver instanceof MethodCall) {
+			return self::named($receiver, 'gethttprequest');
+		}
+
+		return $receiver instanceof PropertyFetch
+			&& $receiver->var instanceof Variable
+			&& $receiver->var->name === 'this'
+			&& $receiver->name instanceof Identifier
+			&& $class->hasNativeProperty($receiver->name->toString())
+			&& (new ObjectType(IRequest::class))
+			->isSuperTypeOf($class->getNativeProperty($receiver->name->toString())->getReadableType())
+			->yes();
 	}
 
 	/**

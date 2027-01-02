@@ -29,6 +29,8 @@ final class FormulaVocabulary
 
 	public const SAMEDIR_SINGLE = 'samedir-single';
 
+	public const SAMEDIR_SINGLE_LCFIRST = 'samedir-single-lcfirst';
+
 	public const DIRNAME_LCFIRST = 'dirname-lcfirst';
 
 	public const DIRNAME_TEMPLATES_LCFIRST = 'dirname-templates-lcfirst';
@@ -42,6 +44,7 @@ final class FormulaVocabulary
 	public const VIEW_FORMULAS = [
 		self::VENDOR_TWO_CANDIDATE,
 		self::SAMEDIR_SINGLE,
+		self::SAMEDIR_SINGLE_LCFIRST,
 	];
 
 	public const CONVENTION_FORMULAS = [
@@ -67,7 +70,7 @@ final class FormulaVocabulary
 	}
 
 	/**
-	 * @param self::VENDOR_TWO_CANDIDATE|self::SAMEDIR_SINGLE $formula
+	 * @param self::VENDOR_TWO_CANDIDATE|self::SAMEDIR_SINGLE|self::SAMEDIR_SINGLE_LCFIRST $formula
 	 * @param callable(string): bool $isDir
 	 * @param bool $sameDirectory whether a presenter whose directory and parent have no templates/ directory has its
 	 *   templates beside it (nette/application 3.2.3+)
@@ -95,6 +98,7 @@ final class FormulaVocabulary
 		}
 
 		$dir = dirname($classFile);
+		$view = $formula === self::SAMEDIR_SINGLE_LCFIRST ? lcfirst($view) : $view;
 
 		return [
 			"$dir/$presenter.$view.latte",
@@ -127,7 +131,7 @@ final class FormulaVocabulary
 					["$dir/templates/$presenter", ''],
 					["$dir/templates", "$presenter."],
 				];
-		} elseif ($formula === self::SAMEDIR_SINGLE) {
+		} elseif ($formula === self::SAMEDIR_SINGLE || $formula === self::SAMEDIR_SINGLE_LCFIRST) {
 			$scans = [[dirname($classFile), "$presenter."]];
 		} elseif (in_array($formula, self::VIEW_FORMULAS, true)) {
 			// @codeCoverageIgnoreStart every view formula has its branch above
@@ -144,7 +148,11 @@ final class FormulaVocabulary
 		foreach ($scans as [$directory, $prefix]) {
 			foreach ($listDirectory($directory) as $name) {
 				$view = self::viewNameOf($name, $prefix);
-				if ($view !== null && !in_array($view, $views, true)) {
+				if (
+					$view !== null
+					&& ($formula !== self::SAMEDIR_SINGLE_LCFIRST || lcfirst($view) === $view)
+					&& !in_array($view, $views, true)
+				) {
 					$views[] = $view;
 				}
 			}

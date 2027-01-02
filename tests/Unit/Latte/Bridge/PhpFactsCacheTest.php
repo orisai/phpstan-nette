@@ -330,7 +330,7 @@ final class PhpFactsCacheTest extends BaseTestCase
 		self::assertSame(2, $calls);
 	}
 
-	public function testRememberKeepsTheFactsOfAClassThatHasNoNameEither(): void
+	public function testRememberRecomputesAClassWithNoNameWhenThePresenterFactoryIsGone(): void
 	{
 		$facts = new PhpRenderFacts([], [], null, [], [$this->writeFile('ClassFile.php', 'class-m-v1')]);
 		$mapped = new DiscoveryResolver(
@@ -350,7 +350,7 @@ final class PhpFactsCacheTest extends BaseTestCase
 
 			return $facts;
 		});
-		self::assertSame(0, $calls);
+		self::assertSame(1, $calls);
 	}
 
 	public function testRememberRecomputesWhenARecordedProbeFlipsFromAbsentToPresent(): void

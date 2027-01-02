@@ -30,6 +30,22 @@ return [
 - The analysis sees the containers your loader builds on the current machine, local config files included.
 - A DI config change re-analyses only the files whose question to the containers gets a different answer.
 
+## Services the analysis reads
+
+Links, Latte and template discovery read services of your containers:
+
+| Option | Service | Without it |
+|---|---|---|
+| `dic.containerLoader` | `Nette\Application\IPresenterFactory` | links to presenters are not checked |
+| `dic.containerLoader` | `Nette\Bridges\ApplicationLatte\ILatteFactory` | the filters, functions and tags of your engine are not known |
+| `latte.templateFactoryContainerLoader` | `Nette\Bridges\ApplicationLatte\TemplateFactory` | the template class and the factory's variables are not known |
+| `latte.templateFactoryContainerLoader` | `Nette\Application\IPresenterFactory` | templates are not linked to presenters |
+
+A service no container gives is reported once, at the loader file (`orisai.nette.containerLoader.missingService`, the
+tip says why), a Latte loader that throws as `orisai.nette.containerLoader.failed`. A container compiled with
+`di › export › types: false` gives a service that is the only one of its type; for several, export the type
+(`di › export › types: [Nette\Application\IPresenterFactory]`).
+
 ## Typed lookups
 
 - `getService()`, `getByName()`, `createService()` – the service's class, across every profile having it

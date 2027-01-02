@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Support\ContainerLoader;
+use OriPhpstan\Nette\Support\MissingContainerService;
 use OriPhpstan\Nette\Support\NamedPath;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Nette\Support\Presenter\PresenterNames;
@@ -53,7 +54,9 @@ final class DiscoveryResolver
 {
 
 	/** The opaque reason prefix for a presenter no configured mapping reverse-maps; the class name follows. */
-	public const UNRESOLVED_PRESENTER_REASON = 'presenter name unresolved: no mapping reverse-maps class ';
+	public const UNRESOLVED_PRESENTER_REASON = 'the presenter factory maps no known name to class ';
+
+	public const UNKNOWN_FACTORY_REASON = 'no presenter factory is known to name class ';
 
 	/** The opaque reason prefix for an abstract class whose convention method is abstract; "<method> on <class>" follows. */
 	public const ABSTRACT_CONVENTION_REASON = 'abstract convention method ';
@@ -134,12 +137,27 @@ final class DiscoveryResolver
 	 */
 	public function presenterNameOf(string $class): ?string
 	{
+		$names = $this->names();
+
+		return $names === null ? null : $names->nameOf($class);
+	}
+
+	/**
+	 * Whether the loader gives a presenter factory; the PhpFactsCache envelope compares it.
+	 */
+	public function knowsPresenterFactory(): bool
+	{
+		return $this->names() !== null;
+	}
+
+	private function names(): ?PresenterNames
+	{
 		if (!$this->namesResolved) {
 			$this->namesResolved = true;
 			$this->names = $this->resolveNames();
 		}
 
-		return $this->names === null ? null : $this->names->nameOf($class);
+		return $this->names;
 	}
 
 	/**
@@ -207,7 +225,8 @@ final class DiscoveryResolver
 			$name = $this->presenterNameOf($entryClass->getName());
 			if ($name === null) {
 				$opaques[] = [
-					'reason' => self::UNRESOLVED_PRESENTER_REASON . $entryClass->getName(),
+					'reason' => ($this->knowsPresenterFactory() ? self::UNRESOLVED_PRESENTER_REASON : self::UNKNOWN_FACTORY_REASON)
+						. $entryClass->getName(),
 					'line' => null,
 				];
 			} else {
@@ -360,7 +379,7 @@ final class DiscoveryResolver
 			return null;
 		}
 
-		/** @var FormulaVocabulary::VENDOR_TWO_CANDIDATE|FormulaVocabulary::SAMEDIR_SINGLE $formula */
+		/** @var FormulaVocabulary::VENDOR_TWO_CANDIDATE|FormulaVocabulary::SAMEDIR_SINGLE|FormulaVocabulary::SAMEDIR_SINGLE_LCFIRST $formula */
 		return FormulaVocabulary::viewCandidates(
 			$formula,
 			$classFile,
@@ -566,7 +585,7 @@ final class DiscoveryResolver
 				&& $viewFormula !== null
 				&& $presenterSegment !== null
 			) {
-				/** @var FormulaVocabulary::VENDOR_TWO_CANDIDATE|FormulaVocabulary::SAMEDIR_SINGLE $viewFormula */
+				/** @var FormulaVocabulary::VENDOR_TWO_CANDIDATE|FormulaVocabulary::SAMEDIR_SINGLE|FormulaVocabulary::SAMEDIR_SINGLE_LCFIRST $viewFormula */
 				$paths = FormulaVocabulary::viewCandidates(
 					$viewFormula,
 					$classFile,
@@ -1065,7 +1084,11 @@ final class DiscoveryResolver
 
 	private function resolveNames(): ?PresenterNames
 	{
-		if ($this->containerLoaderFile === null || !is_file($this->containerLoaderFile)) {
+		if (
+			$this->namesFactory === null
+			|| $this->containerLoaderFile === null
+			|| !is_file($this->containerLoaderFile)
+		) {
 			return null;
 		}
 
@@ -1088,9 +1111,10 @@ final class DiscoveryResolver
 				continue;
 			}
 
-			$names = $this->namesFactory === null ? null : $this->namesFactory->ofContainer($container);
-			if ($names !== null) {
-				return $names;
+			try {
+				return $this->namesFactory->ofContainer($container);
+			} catch (MissingContainerService $e) {
+				continue;
 			}
 		}
 

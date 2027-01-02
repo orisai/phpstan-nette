@@ -250,7 +250,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BoundaryMiddleFixture",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\BoundaryMiddleFixture",
                     "line": null
                 }
             ],
@@ -9582,7 +9582,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryUnmappedAbstractEndpoint",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryUnmappedAbstractEndpoint",
                     "line": null
                 }
             ],
@@ -9639,7 +9639,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryUnmappedAbstractRenderer",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryUnmappedAbstractRenderer",
                     "line": null
                 }
             ],
@@ -9720,7 +9720,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryUnmappedEndpoint",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryUnmappedEndpoint",
                     "line": null
                 }
             ],
@@ -10409,7 +10409,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\FilterBasePresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\FilterBasePresenter",
                     "line": null
                 }
             ],
@@ -10533,7 +10533,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\FilterPresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\FilterPresenter",
                     "line": null
                 }
             ],
@@ -13664,7 +13664,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\LexicalScopeBaseFixture",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\LexicalScopeBaseFixture",
                     "line": null
                 }
             ],
@@ -13805,7 +13805,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\LexicalScopeMiddleFixture",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\LexicalScopeMiddleFixture",
                     "line": null
                 }
             ],
@@ -15702,7 +15702,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLineDecoyPresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLineDecoyPresenter",
                     "line": null
                 }
             ],
@@ -15908,7 +15908,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLinePresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLinePresenter",
                     "line": null
                 }
             ],
@@ -18144,7 +18144,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\AppendedHandlerPresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\AppendedHandlerPresenter",
                     "line": null
                 }
             ],
@@ -18306,7 +18306,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\CompleteTemplatePresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\CompleteTemplatePresenter",
                     "line": null
                 }
             ],
@@ -18433,7 +18433,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\DetectedCsrfPresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\DetectedCsrfPresenter",
                     "line": null
                 }
             ],
@@ -18786,7 +18786,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter",
                     "line": null
                 }
             ],
@@ -18963,7 +18963,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\MayRespondPresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\MayRespondPresenter",
                     "line": null
                 }
             ],
@@ -19362,7 +19362,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\RequiresPresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\RequiresPresenter",
                     "line": null
                 }
             ],
@@ -21202,7 +21202,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\StressPresenter",
                     "line": null
                 }
             ],
@@ -49465,7 +49465,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiHelpPresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiHelpPresenter",
                     "line": null
                 }
             ],
@@ -49616,7 +49616,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiResourcePresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiResourcePresenter",
                     "line": null
                 }
             ],
@@ -49662,7 +49662,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiSecuredPresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiSecuredPresenter",
                     "line": null
                 }
             ],
@@ -50201,7 +50201,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionApplicationBasePresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionApplicationBasePresenter",
                     "line": null
                 }
             ],
@@ -50942,7 +50942,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionDownloadPresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionDownloadPresenter",
                     "line": null
                 }
             ],
@@ -51203,7 +51203,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionEarlySendPresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionEarlySendPresenter",
                     "line": null
                 }
             ],
@@ -51642,7 +51642,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionHomepagePresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionHomepagePresenter",
                     "line": null
                 }
             ],
@@ -52879,7 +52879,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionNeverPresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionNeverPresenter",
                     "line": null
                 }
             ],
@@ -53464,7 +53464,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPdfPresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPdfPresenter",
                     "line": null
                 }
             ],
@@ -53820,7 +53820,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPresenter",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionPresenter",
                     "line": null
                 }
             ],
@@ -60137,7 +60137,7 @@
             "layoutCandidates": [],
             "opaques": [
                 {
-                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\VendorSurfaceDescendantFixture",
+                    "reason": "the presenter factory maps no known name to class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\VendorSurfaceDescendantFixture",
                     "line": null
                 }
             ],

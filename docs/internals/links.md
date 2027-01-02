@@ -46,9 +46,9 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
 - Every unjudged reading and every `dynamicDestination` is reported, each wherever it applies: no option turns one off
   and none is narrowed to fewer links. Where the analysis learns to judge such a link, it stops being unjudged; a
   project that accepts a kind ignores its identifier.
-- `null` stays where nothing can be wrong or the user configured the check off: `this` and `*` (any action of the
+- `null` stays where nothing can be wrong or the user configured the check off: the arguments of `this` but undeclared ones and `*` (any action of the
   current presenter; of `Presenter:*` only the presenter is judged, as Nette resolves it first), an abstract class no concrete subclass extends in a closed project (no object
-  runs the link), an unknown or failing DI loader, a container without a presenter factory, a presenter overriding
+  runs the link), an unknown DI loader, containers giving no presenter factory (`ContainerContentsRule` says it once), a presenter overriding
   `formatActionMethod()`, `formatRenderMethod()` or `formatSignalMethod()`, an alias whose target is no action.
   Unjudged arguments (unpacked, an array of unknown keys, a target reading its parameters whole or overriding
   `loadState()`) leave the destination judged and give no finding of their own: a value the target may read is no
@@ -74,6 +74,12 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   own `loadState()` leave the target's named arguments unjudged. A receiver
   `$this->m()` or `$this->p` whose declared type can be neither a component nor a `Request` (the DI container) reads no
   request, and its type's files are tracked; any other receiver, one the syntax cannot type included, reads it.
+  A literal name in `getQuery()` of any receiver is a read, as the parameter travels in the URL; the whole query is read
+  by `getQuery()` of `getHttpRequest()` or of a property typed as the HTTP request only, as query builders have a method
+  of that name.
+- A `this` destination runs an unknown action of the linking presenter: a name is possibly undefined where no action or
+  render method of it declares it, and only where no subclass may be the presenter; positional and missing arguments are
+  not judged.
 - The reads of a callee the target passes `$this` to are the target's reads (`PassedReads`): the function or method a
   call resolves to by a class name, `new`, `$this`, or the native type of `$this->p`, `$this->m()` or a parameter of the
   calling function, read on the parameter receiving the object, a local assigned it and a private property holding it,

@@ -35,7 +35,7 @@ final class PresenterNamingSpawnTest extends BaseTestCase
 
 		self::assertStringContainsString("'Target:default' is relative to the module of App\StartPage", $messages);
 		self::assertStringContainsString("'Missing:show' is relative to the module of App\StartPage", $messages);
-		self::assertStringContainsString('no mapping reverse-maps class App\StartPage', $messages);
+		self::assertStringContainsString('the presenter factory maps no known name to class App\StartPage', $messages);
 		self::assertStringContainsString('default.latte:1 Undefined variable: $given', $messages);
 	}
 
