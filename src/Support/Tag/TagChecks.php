@@ -2,6 +2,8 @@
 
 namespace OriPhpstan\Nette\Support\Tag;
 
+use OriPhpstan\Trace\Support\PackageTag;
+use OriPhpstan\Trace\Support\TagViolation;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ExtendedMethodReflection;
@@ -12,19 +14,12 @@ use PHPStan\Reflection\ExtendedMethodReflection;
 interface TagChecks
 {
 
-	public function isEnabled(): bool;
-
-	/**
-	 * @return string the identifier prefix of the area, e.g. `orisai.nette.forms`
-	 */
-	public function getIdentifierPrefix(): string;
-
 	/**
 	 * Every tag of the area.
 	 *
-	 * @return list<TagPlace>
+	 * @return list<PackageTag>
 	 */
-	public function getPlaces(): array;
+	public function getTags(): array;
 
 	/**
 	 * Why a tag read on classes is not read on this one.

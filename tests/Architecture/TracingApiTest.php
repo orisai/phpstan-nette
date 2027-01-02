@@ -77,6 +77,7 @@ use OriPhpstan\Trace\Support\ForkedRunner;
 use OriPhpstan\Trace\Support\InstalledPackages;
 use OriPhpstan\Trace\Support\NamedSymbols;
 use OriPhpstan\Trace\Support\OpenQuestions;
+use OriPhpstan\Trace\Support\PackageTag;
 use OriPhpstan\Trace\Support\PackageType;
 use OriPhpstan\Trace\Support\PhpDocTags;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
@@ -90,6 +91,9 @@ use OriPhpstan\Trace\Support\SourceTreeDigest;
 use OriPhpstan\Trace\Support\SpawnedJob;
 use OriPhpstan\Trace\Support\SpawnedRunner;
 use OriPhpstan\Trace\Support\StoreDirectory;
+use OriPhpstan\Trace\Support\TagDefinition;
+use OriPhpstan\Trace\Support\TagRegistry;
+use OriPhpstan\Trace\Support\TagViolation;
 use OriPhpstan\Trace\Support\TestCode;
 use OriPhpstan\Trace\Support\TokenFactsStore;
 use OriPhpstan\Trace\Support\WrittenTag;
@@ -175,6 +179,7 @@ final class TracingApiTest
 				Selector::classname(NamedSymbols::class),
 				Selector::classname(OpenQuestions::class),
 				Selector::classname(PackageType::class),
+				Selector::classname(PackageTag::class),
 				Selector::classname(PhpDocTags::class),
 				Selector::classname(PhpstanConfigSalt::class),
 				Selector::classname(PhpstanRuntimeStubs::class),
@@ -187,6 +192,9 @@ final class TracingApiTest
 				Selector::classname(SpawnedJob::class),
 				Selector::classname(SpawnedRunner::class),
 				Selector::classname(StoreDirectory::class),
+				Selector::classname(TagDefinition::class),
+				Selector::classname(TagRegistry::class),
+				Selector::classname(TagViolation::class),
 				Selector::classname(TestCode::class),
 				Selector::classname(TokenFactsStore::class),
 				Selector::classname(WrittenTag::class),

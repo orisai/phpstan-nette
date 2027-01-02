@@ -854,8 +854,8 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
   The tags depart from it on purpose in two places. A class without the tag passes on the type and the bound it
   inherits, so a plain base class between two controls changes nothing. A bound under a fixed write type is refused,
   where PHPStan accepts a new template over a fixed parameter, although a caller holding the parent then breaks it.
-- **Every tag is checked where it is written** (`Support\Tag\TagCheck`). Each area lists its tags with the declarations
-  they are read on (`TagChecks::getPlaces()`) and says why one is not read on a class or a method and what is wrong
+- **Every tag is checked where it is written** (`Support\Tag\TagCheck`). Each area defines its tags for the
+  core's `Support\TagRegistry` (`TagChecks::getTags()`), which checks their names and places, and says why one is not read on a class or a method and what is wrong
   with it. `TagCheckRule` reports an unknown name (`orisai.nette.unknownTag`), a tag nothing reads (`misplacedTag`),
   one written twice (`duplicateTag`) and one that does not parse (`malformed`), which is not in effect either. What an
   area's own rule reports of analysed code (`FormAddsAnnotationRule`, `FormTypeTagRule`, `GenericRenderAnnotationRule`)

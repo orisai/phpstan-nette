@@ -8,8 +8,9 @@ use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Support\Tag\TagChecks;
 use OriPhpstan\Nette\Support\Tag\TagOperands;
-use OriPhpstan\Nette\Support\Tag\TagPlace;
-use OriPhpstan\Nette\Support\Tag\TagViolation;
+use OriPhpstan\Trace\Support\PackageTag;
+use OriPhpstan\Trace\Support\TagDefinition;
+use OriPhpstan\Trace\Support\TagViolation;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ExtendedMethodReflection;
@@ -53,21 +54,27 @@ final class ComponentTagChecks implements TagChecks
 		$this->children = $children;
 	}
 
-	public function isEnabled(): bool
-	{
-		return $this->enabled;
-	}
-
-	public function getIdentifierPrefix(): string
-	{
-		return 'orisai.nette.component';
-	}
-
-	public function getPlaces(): array
+	public function getTags(): array
 	{
 		return [
-			new TagPlace(GenericTag::Name, TagPlace::OnClass, self::OnComponent),
-			new TagPlace(ScopeTag::Name, TagPlace::OnClass, self::OnComponent, true),
+			new TagDefinition(
+				GenericTag::Name,
+				PackageTag::OnClass,
+				PackageTag::NotInherited,
+				self::OnComponent,
+				'orisai.nette.component',
+				false,
+				$this->enabled,
+			),
+			new TagDefinition(
+				ScopeTag::Name,
+				PackageTag::OnClass,
+				PackageTag::AddsUp,
+				self::OnComponent,
+				'orisai.nette.component',
+				true,
+				$this->enabled,
+			),
 		];
 	}
 

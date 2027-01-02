@@ -6,7 +6,7 @@ use Nette\Forms\Container;
 use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
 use OriPhpstan\Nette\Forms\Catalog\ControlAcceptedTypeResolver;
 use OriPhpstan\Nette\Support\Tag\TagOperands;
-use OriPhpstan\Nette\Support\Tag\TagViolation;
+use OriPhpstan\Trace\Support\TagViolation;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ExtendedMethodReflection;
 use function count;

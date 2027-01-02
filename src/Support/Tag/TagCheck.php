@@ -2,18 +2,14 @@
 
 namespace OriPhpstan\Nette\Support\Tag;
 
-use Nette\Utils\Helpers;
-use OriPhpstan\Trace\Support\WrittenTag;
+use OriPhpstan\Trace\Support\PackageTag;
+use OriPhpstan\Trace\Support\TagRegistry;
+use OriPhpstan\Trace\Support\TagViolation;
 use OriPhpstan\Trace\Support\WrittenTags;
 use PhpParser\Node;
-use PhpParser\Node\Stmt\ClassLike;
-use PhpParser\Node\Stmt\ClassMethod;
-use PhpParser\Node\Stmt\Trait_;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ExtendedMethodReflection;
-use function array_keys;
-use function sprintf;
 use function strpos;
 
 /**
@@ -24,19 +20,25 @@ final class TagCheck
 
 	public const Prefix = '@orisai-nette-';
 
-	/** @var array<string, array{TagChecks, TagPlace}> by tag */
-	private array $places = [];
+	private TagRegistry $registry;
+
+	/** @var array<string, array{TagChecks, PackageTag}> by tag */
+	private array $tags = [];
 
 	/**
 	 * @param array<TagChecks> $areas
 	 */
 	public function __construct(array $areas)
 	{
+		$tags = [];
 		foreach ($areas as $area) {
-			foreach ($area->getPlaces() as $place) {
-				$this->places[$place->getTag()] = [$area, $place];
+			foreach ($area->getTags() as $tag) {
+				$this->tags[$tag->getName()] = [$area, $tag];
+				$tags[] = $tag;
 			}
 		}
+
+		$this->registry = new TagRegistry(self::Prefix, 'orisai.nette.unknownTag', $tags);
 	}
 
 	/**
@@ -48,31 +50,19 @@ final class TagCheck
 	public function ofFile(string $file, array $nodes): array
 	{
 		$violations = [];
-		foreach (WrittenTags::ofFile($file, $nodes, self::Prefix) as $tag) {
-			$name = $tag->getName();
-			if (!isset($this->places[$name])) {
-				$suggestion = Helpers::getSuggestion(array_keys($this->places), $name);
-				$violations[] = [
-					$tag->getLine(),
-					new TagViolation(
-						'orisai.nette.unknownTag',
-						sprintf('Unknown PHPDoc tag %s.', $name),
-						$suggestion === null ? null : sprintf('Did you mean %s?', $suggestion),
-					),
-				];
-
+		foreach ($this->registry->writtenIn($file, $nodes) as $written) {
+			$violation = $this->registry->check($written);
+			if ($violation === null) {
 				continue;
 			}
 
-			[$area, $place] = $this->places[$name];
-			$reason = $area->isEnabled() ? self::elsewhere($tag, $place) : null;
-			if ($reason !== null) {
-				$declaration = $tag->getDeclaration();
-				$violations[] = [
-					$declaration === null ? $tag->getLine() : $declaration->getStartLine(),
-					self::misplaced($area, $name, $reason),
-				];
-			}
+			$declaration = $written->getDeclaration();
+			$violations[] = [
+				$declaration === null || !$this->registry->knows($written->getName())
+					? $written->getLine()
+					: $declaration->getStartLine(),
+				$violation,
+			];
 		}
 
 		return $violations;
@@ -85,16 +75,15 @@ final class TagCheck
 	public function ofClass(string $docComment, ClassReflection $class, ?Scope $scope): array
 	{
 		$violations = [];
-		foreach ($this->written($docComment, TagPlace::OnClass) as [$area, $place, $count]) {
-			$tag = $place->getTag();
-			$reason = $area->classMisplacement($tag, $docComment, $class, $scope);
+		foreach ($this->written($docComment, PackageTag::OnClass) as [$area, $tag, $count]) {
+			$reason = $area->classMisplacement($tag->getName(), $docComment, $class, $scope);
 			$violations = [
 				...$violations,
 				...($reason !== null
-					? [self::misplaced($area, $tag, $reason)]
+					? [$tag->misplaced($reason)]
 					: [
-						...self::duplicate($area, $place, $count),
-						...$area->classViolations($tag, $docComment, $class, $scope === null),
+						...self::repeated($tag, $count),
+						...$area->classViolations($tag->getName(), $docComment, $class, $scope === null),
 					]),
 			];
 		}
@@ -114,16 +103,15 @@ final class TagCheck
 	): array
 	{
 		$violations = [];
-		foreach ($this->written($docComment, TagPlace::OnMethod) as [$area, $place, $count]) {
-			$tag = $place->getTag();
-			$reason = $area->methodMisplacement($tag, $docComment, $class, $method);
+		foreach ($this->written($docComment, PackageTag::OnMethod) as [$area, $tag, $count]) {
+			$reason = $area->methodMisplacement($tag->getName(), $docComment, $class, $method);
 			$violations = [
 				...$violations,
 				...($reason !== null
-					? [self::misplaced($area, $tag, $reason)]
+					? [$tag->misplaced($reason)]
 					: [
-						...self::duplicate($area, $place, $count),
-						...$area->methodViolations($tag, $docComment, $class, $method, $inStub),
+						...self::repeated($tag, $count),
+						...$area->methodViolations($tag->getName(), $docComment, $class, $method, $inStub),
 					]),
 			];
 		}
@@ -139,10 +127,8 @@ final class TagCheck
 	public function ofUndeclaredMethod(string $docComment, ClassReflection $class, string $method): array
 	{
 		$violations = [];
-		foreach ($this->written($docComment, TagPlace::OnMethod) as [$area, $place]) {
-			$violations[] = self::misplaced(
-				$area,
-				$place->getTag(),
+		foreach ($this->written($docComment, PackageTag::OnMethod) as [, $tag]) {
+			$violations[] = $tag->misplaced(
 				$class->getDisplayName() . ' declares no method ' . $method . '()',
 			);
 		}
@@ -153,8 +139,8 @@ final class TagCheck
 	/**
 	 * The tags of a docblock read on such a declaration.
 	 *
-	 * @param TagPlace::OnClass|TagPlace::OnMethod $declaration
-	 * @return list<array{TagChecks, TagPlace, int}> each with the number of its occurrences
+	 * @param PackageTag::OnClass|PackageTag::OnMethod $declaration
+	 * @return list<array{TagChecks, PackageTag, int}> each with the number of its occurrences
 	 */
 	private function written(string $docComment, int $declaration): array
 	{
@@ -168,54 +154,23 @@ final class TagCheck
 		}
 
 		$written = [];
-		foreach ($this->places as $name => [$area, $place]) {
-			if (isset($counts[$name]) && $area->isEnabled() && $place->allows($declaration)) {
-				$written[] = [$area, $place, $counts[$name]];
+		foreach ($this->tags as $name => [$area, $tag]) {
+			if (isset($counts[$name]) && $tag->isEnabled() && ($tag->getTargets() & $declaration) !== 0) {
+				$written[] = [$area, $tag, $counts[$name]];
 			}
 		}
 
 		return $written;
 	}
 
-	private static function elsewhere(WrittenTag $tag, TagPlace $place): ?string
-	{
-		$declaration = $tag->getDeclaration();
-		if ($declaration instanceof ClassMethod) {
-			return $place->allows(TagPlace::OnMethod) ? null : $place->getReason();
-		}
-
-		if ($declaration instanceof Trait_ && $place->allows(TagPlace::OnClass)) {
-			return 'a class does not inherit it from the trait ' . $declaration->name;
-		}
-
-		return $declaration instanceof ClassLike && $place->allows(TagPlace::OnClass) ? null : $place->getReason();
-	}
-
 	/**
 	 * @return list<TagViolation>
 	 */
-	private static function duplicate(TagChecks $area, TagPlace $place, int $count): array
+	private static function repeated(PackageTag $tag, int $count): array
 	{
-		return $count === 1 || $place->isRepeatable()
-			? []
-			: [
-				new TagViolation(
-					$area->getIdentifierPrefix() . '.duplicateTag',
-					sprintf(
-						'%s is written %d times in one docblock; only the first is in effect.',
-						$place->getTag(),
-						$count,
-					),
-				),
-			];
-	}
+		$violation = $tag->repeated($count);
 
-	private static function misplaced(TagChecks $area, string $tag, string $reason): TagViolation
-	{
-		return new TagViolation(
-			$area->getIdentifierPrefix() . '.misplacedTag',
-			sprintf('%s has no effect: %s.', $tag, $reason),
-		);
+		return $violation === null ? [] : [$violation];
 	}
 
 }

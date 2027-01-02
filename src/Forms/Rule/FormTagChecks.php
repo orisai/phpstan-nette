@@ -19,9 +19,10 @@ use OriPhpstan\Nette\Forms\Catalog\Stub\WizardTag;
 use OriPhpstan\Nette\Forms\Catalog\Stub\WriteTypeTag;
 use OriPhpstan\Nette\Support\Tag\TagChecks;
 use OriPhpstan\Nette\Support\Tag\TagOperands;
-use OriPhpstan\Nette\Support\Tag\TagPlace;
-use OriPhpstan\Nette\Support\Tag\TagViolation;
 use OriPhpstan\Trace\Hierarchy\Finality;
+use OriPhpstan\Trace\Support\PackageTag;
+use OriPhpstan\Trace\Support\TagDefinition;
+use OriPhpstan\Trace\Support\TagViolation;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ExtendedMethodReflection;
@@ -64,41 +65,57 @@ final class FormTagChecks implements TagChecks
 		$this->finality = $finality;
 	}
 
-	public function isEnabled(): bool
+	public function getTags(): array
 	{
-		return $this->enabled;
-	}
+		$class = PackageTag::OnClass;
+		$method = PackageTag::OnMethod;
 
-	public function getIdentifierPrefix(): string
-	{
-		return 'orisai.nette.forms';
-	}
-
-	public function getPlaces(): array
-	{
 		return [
-			new TagPlace(ReadTypeTag::Name, TagPlace::OnClass | TagPlace::OnMethod, self::OnControl),
-			new TagPlace(WriteTypeTag::Name, TagPlace::OnClass, self::OnControl),
-			new TagPlace(ChoiceTag::Name, TagPlace::OnClass, self::OnControl),
-			new TagPlace(ChoiceOpenTag::Name, TagPlace::OnClass, self::OnControl),
-			new TagPlace(
+			$this->tag(ReadTypeTag::Name, $class | $method, self::OnControl),
+			$this->tag(WriteTypeTag::Name, $class, self::OnControl),
+			$this->tag(ChoiceTag::Name, $class, self::OnControl),
+			$this->tag(ChoiceOpenTag::Name, $class, self::OnControl),
+			$this->tag(
 				ControlAnnotationValueTypeReader::ADDS_TAG_NAME,
-				TagPlace::OnMethod,
+				$method,
 				'it is read on a method',
+				PackageTag::Inherited,
 				true,
 			),
-			new TagPlace(ModifierTag::Name, TagPlace::OnMethod, 'it is read on a method of a control'),
-			new TagPlace(ReadByArgTag::Name, TagPlace::OnMethod, 'it is read on a method of a control or a catalog'),
-			new TagPlace(DisablerTag::Name, TagPlace::OnMethod, 'it is read on a method of a container'),
-			new TagPlace(
+			$this->tag(ModifierTag::Name, $method, 'it is read on a method of a control'),
+			$this->tag(ReadByArgTag::Name, $method, 'it is read on a method of a control or a catalog'),
+			$this->tag(DisablerTag::Name, $method, 'it is read on a method of a container'),
+			$this->tag(
 				ReplicatorTag::Name,
-				TagPlace::OnClass | TagPlace::OnMethod,
+				$class | $method,
 				'it is read on a container class and on an add method',
 			),
-			new TagPlace(WizardTag::Name, TagPlace::OnClass, 'it is read on a class'),
-			new TagPlace(FormTagViolations::RuleCast, TagPlace::OnMethod, self::InCatalog),
-			new TagPlace(FormTagViolations::WriteSpec, TagPlace::OnMethod, self::InCatalog),
+			$this->tag(WizardTag::Name, $class, 'it is read on a class'),
+			$this->tag(FormTagViolations::RuleCast, $method, self::InCatalog, PackageTag::NotInherited),
+			$this->tag(FormTagViolations::WriteSpec, $method, self::InCatalog, PackageTag::NotInherited),
 		];
+	}
+
+	/**
+	 * @param PackageTag::Inherited|PackageTag::NotInherited $inheritance
+	 */
+	private function tag(
+		string $name,
+		int $targets,
+		string $readOn,
+		string $inheritance = PackageTag::Inherited,
+		bool $repeatable = false
+	): PackageTag
+	{
+		return new TagDefinition(
+			$name,
+			$targets,
+			$inheritance,
+			$readOn,
+			'orisai.nette.forms',
+			$repeatable,
+			$this->enabled,
+		);
 	}
 
 	public function classMisplacement(

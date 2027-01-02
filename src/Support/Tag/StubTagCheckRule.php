@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Support\Tag;
 
 use OriPhpstan\Nette\Support\DeclaredNames;
+use OriPhpstan\Trace\Support\TagViolation;
 use PhpParser\Node;
 use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\NodeFinder;

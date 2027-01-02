@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Support\Tag;
 
+use OriPhpstan\Trace\Support\TagViolation;
 use PhpParser\Node;
 use PhpParser\Node\Stmt\ClassMethod;
 use PHPStan\Analyser\Scope;

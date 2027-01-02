@@ -4,8 +4,9 @@ namespace OriPhpstan\Nette\Latte\Rule;
 
 use OriPhpstan\Nette\Latte\Bridge\Callers\GenericRenders;
 use OriPhpstan\Nette\Support\Tag\TagChecks;
-use OriPhpstan\Nette\Support\Tag\TagPlace;
-use OriPhpstan\Nette\Support\Tag\TagViolation;
+use OriPhpstan\Trace\Support\PackageTag;
+use OriPhpstan\Trace\Support\TagDefinition;
+use OriPhpstan\Trace\Support\TagViolation;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ExtendedMethodReflection;
@@ -26,19 +27,19 @@ final class LatteTagChecks implements TagChecks
 		$this->renders = $renders;
 	}
 
-	public function isEnabled(): bool
+	public function getTags(): array
 	{
-		return $this->enabled;
-	}
-
-	public function getIdentifierPrefix(): string
-	{
-		return 'orisai.nette.latte';
-	}
-
-	public function getPlaces(): array
-	{
-		return [new TagPlace(GenericRenders::TAG, TagPlace::OnMethod, 'it is read on a method', true)];
+		return [
+			new TagDefinition(
+				GenericRenders::TAG,
+				PackageTag::OnMethod,
+				PackageTag::Inherited,
+				'it is read on a method',
+				'orisai.nette.latte',
+				true,
+				$this->enabled,
+			),
+		];
 	}
 
 	public function classMisplacement(
