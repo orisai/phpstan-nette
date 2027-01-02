@@ -1194,12 +1194,12 @@ PHP);
 		}
 
 		self::assertSame([
-			'join.latte $control: Nette\Application\UI\Control',
+			'join.latte $control: JoinControl',
 			'join.latte $count: int',
 			'join.latte $flag: bool',
 			'join.latte $name: string|null',
 			'join.latte $m: mixed',
-			'part.latte $control: Nette\Application\UI\Control',
+			'part.latte $control: JoinControl',
 			'part.latte $n: int',
 		], array_keys($findings));
 	}

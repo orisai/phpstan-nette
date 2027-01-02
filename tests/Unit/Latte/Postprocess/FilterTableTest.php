@@ -11,7 +11,6 @@ use OriPhpstan\Nette\Latte\Postprocess\FilterTable;
 use OriPhpstan\Nette\Latte\Postprocess\RenderTimeCallableSet;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\Version\DefaultCallables;
-use PHPStan\Parser\Parser;
 use PHPStan\Php\PhpVersion;
 use PHPStan\Testing\PHPStanTestCase;
 use stdClass;
@@ -482,10 +481,9 @@ final class FilterTableTest extends BaseTestCase
 
 	private function templateTypeCustoms(): TemplateTypeCustoms
 	{
-		/** @var Parser $parser */
-		$parser = PHPStanTestCase::getContainer()->getService('currentPhpVersionSimpleParser');
+		PHPStanTestCase::getContainer();
 
-		return new TemplateTypeCustoms(new PhpVersion(70400), $parser, TestAdapter::factoryFor('2.11.7.0'));
+		return new TemplateTypeCustoms(new PhpVersion(70400), TestAdapter::factoryFor('2.11.7.0'));
 	}
 
 	public static function fixtureFilterMethod(string $s = ''): string

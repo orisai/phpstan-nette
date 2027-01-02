@@ -2012,10 +2012,9 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 
 	private function templateTypeCustoms(): TemplateTypeCustoms
 	{
-		/** @var Parser $parser */
-		$parser = PHPStanTestCase::getContainer()->getService('currentPhpVersionSimpleParser');
+		PHPStanTestCase::getContainer();
 
-		return new TemplateTypeCustoms(new PhpVersion(70400), $parser, TestAdapter::factoryFor('2.11.7.0'));
+		return new TemplateTypeCustoms(new PhpVersion(70400), TestAdapter::factoryFor('2.11.7.0'));
 	}
 
 	private function rule(string $dir): LatteDebugDumpRule

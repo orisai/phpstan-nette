@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Support\ContainerLoader;
 use OriPhpstan\Nette\Support\ContainerServices;
 use OriPhpstan\Nette\Support\MissingContainerService;
+use OriPhpstan\Nette\Support\ReflectedClasses;
 use OriPhpstan\Trace\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
@@ -22,7 +23,6 @@ use PHPStan\Rules\RuleErrorBuilder;
 use Throwable;
 use function get_class;
 use function implode;
-use function interface_exists;
 use function is_array;
 use function realpath;
 use function sprintf;
@@ -139,7 +139,7 @@ final class ContainerContentsRule implements Rule
 		$needed = [];
 		foreach ($asked as [$file, $type, $leftOut]) {
 			$path = realpath($file);
-			if ($path !== false && interface_exists($type)) {
+			if ($path !== false && ReflectedClasses::isClassOrInterface($type)) {
 				$needed[$path][$type][] = $leftOut;
 			}
 		}

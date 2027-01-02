@@ -137,7 +137,7 @@ PHPStan's editor mode analyses a temporary copy instead of a file
   changed analysed again.
 - `LatteSiteScopeWriterRule` compares the narrowing store with the captures and writes nothing.
 - A copy of a template not named `*.latte` is refused: PHPStan would parse it as PHP.
-- Runtime reflection (containers, `class_exists()`, the engine loader) sees the saved classes.
+- The containers and the engine the configured loaders return run the saved classes.
 
 `EditorModeTest` compares each kind of edited file with the same edit saved, and the runs after with the ones before.
 

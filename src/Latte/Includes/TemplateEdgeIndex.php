@@ -85,7 +85,7 @@ final class TemplateEdgeIndex
 		?TemplateClassProperties $templateClassProperties = null
 	)
 	{
-		$this->templateClassProperties = $templateClassProperties ?? TemplateClassProperties::runtime();
+		$this->templateClassProperties = $templateClassProperties ?? TemplateClassProperties::withoutContainer();
 		$this->universe = $universe;
 		$this->adapterAccessor = $adapterAccessor;
 		$this->cache = $cache;

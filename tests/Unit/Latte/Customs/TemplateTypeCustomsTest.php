@@ -3,7 +3,6 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Customs;
 
 use OriPhpstan\Nette\Latte\Customs\TemplateTypeCustoms;
-use PHPStan\Parser\Parser;
 use PHPStan\Php\PhpVersion;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
@@ -155,10 +154,9 @@ final class TemplateTypeCustomsTest extends BaseTestCase
 
 	private function customs(int $versionId, string $latteVersion = '2.11.7.0'): TemplateTypeCustoms
 	{
-		/** @var Parser $parser */
-		$parser = PHPStanTestCase::getContainer()->getService('currentPhpVersionSimpleParser');
+		PHPStanTestCase::getContainer();
 
-		return new TemplateTypeCustoms(new PhpVersion($versionId), $parser, TestAdapter::factoryFor($latteVersion));
+		return new TemplateTypeCustoms(new PhpVersion($versionId), TestAdapter::factoryFor($latteVersion));
 	}
 
 }

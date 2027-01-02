@@ -15,7 +15,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PHPStan\Reflection\AttributeReflection;
-use ReflectionClass;
+use PHPStan\Type\ObjectType;
 use ReflectionMethod;
 use function array_merge;
 use function implode;
@@ -229,9 +229,11 @@ final class Lifecycle
 	): array
 	{
 		$native = $composer->getEntryClass()->getNativeReflection();
+		$presenter = (new ObjectType(Presenter::class))->getClassReflection();
 		if (
 			$sent === []
-			|| !(new ReflectionClass(Presenter::class))->hasMethod('completeTemplate')
+			|| $presenter === null
+			|| !$presenter->hasNativeMethod('completeTemplate')
 			|| !$native->hasMethod('completeTemplate')
 		) {
 			return $sent;

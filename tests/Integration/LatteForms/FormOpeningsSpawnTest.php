@@ -60,7 +60,7 @@ final class FormOpeningsSpawnTest extends BaseTestCase
 	 */
 	public static function provideOneRenderer(): Generator
 	{
-		$missing = "noSuchComponent Component 'nope' does not exist on Nette\\Application\\UI\\Control. | " . self::NO_FACTORY;
+		$missing = "noSuchComponent Component 'nope' does not exist on Panel. | " . self::NO_FACTORY;
 
 		yield 'a component no factory creates' => [
 			['panel' => "{form nope}{input x}{/form}\n<form n:name=\"nope\"><input n:name=\"x\"></form>\n{formContext nope}{/formContext}"],

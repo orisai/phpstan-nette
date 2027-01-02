@@ -12,8 +12,10 @@ use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Support\Presenter\PresenterNamesFactory;
+use OriPhpstan\Nette\Support\PropertyDefaults;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
+use PHPStan\Reflection\InitializerExprTypeResolver;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
@@ -1254,6 +1256,7 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 				$parser,
 				null,
 				new PresenterNamesFactory(self::createReflectionProvider()),
+				new PropertyDefaults(self::getContainer()->getByType(InitializerExprTypeResolver::class)),
 			),
 			ScopeValueTypers::create(self::getContainer()),
 		);

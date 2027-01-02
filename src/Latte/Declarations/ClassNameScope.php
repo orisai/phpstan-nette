@@ -2,8 +2,8 @@
 
 namespace OriPhpstan\Nette\Latte\Declarations;
 
+use OriPhpstan\Nette\Support\ReflectedClasses;
 use OriPhpstan\Nette\Support\TypeTags;
-use OriPhpstan\Trace\Support\RuntimeClasses;
 use PhpParser\Error;
 use PhpParser\Node;
 use PhpParser\Node\Stmt\ClassLike;
@@ -110,7 +110,7 @@ final class ClassNameScope
 	}
 
 	/**
-	 * @param ReflectionClass<object>|null $leaf
+	 * @param ReflectionClass<covariant object>|null $leaf
 	 */
 	public static function forProperty(ReflectionProperty $property, ?ReflectionClass $leaf = null): self
 	{
@@ -125,9 +125,9 @@ final class ClassNameScope
 	}
 
 	/**
-	 * @param ReflectionClass<object> $source
+	 * @param ReflectionClass<covariant object> $source
 	 * @param array<string, string> $templateTypes
-	 * @param ReflectionClass<object>|null $class
+	 * @param ReflectionClass<covariant object>|null $class
 	 */
 	private static function forClass(
 		ReflectionClass $source,
@@ -149,8 +149,8 @@ final class ClassNameScope
 	}
 
 	/**
-	 * @param ReflectionClass<object> $leaf
-	 * @param ReflectionClass<object> $declaring
+	 * @param ReflectionClass<covariant object> $leaf
+	 * @param ReflectionClass<covariant object> $declaring
 	 * @return array<string, string> what the extends tags from $leaf up bind $declaring's template parameters to, qualified; a parameter none binds is left out
 	 */
 	private static function boundTemplateTypes(ReflectionClass $leaf, ReflectionClass $declaring): array
@@ -188,7 +188,7 @@ final class ClassNameScope
 	}
 
 	/**
-	 * @param ReflectionClass<object> $class
+	 * @param ReflectionClass<covariant object> $class
 	 * @return array<string, list<string>>
 	 */
 	private static function extendsArguments(ReflectionClass $class): array
@@ -266,14 +266,12 @@ final class ClassNameScope
 			return false;
 		}
 
-		$class = $this->namespace . '\\' . $name;
-
-		return RuntimeClasses::isClassOrInterface($class);
+		return ReflectedClasses::isClassOrInterface($this->namespace . '\\' . $name);
 	}
 
 	/**
-	 * @param ReflectionClass<object> $class
-	 * @return ReflectionClass<object>
+	 * @param ReflectionClass<covariant object> $class
+	 * @return ReflectionClass<covariant object>
 	 */
 	private static function sourceOf(ReflectionClass $class, ReflectionProperty $property): ReflectionClass
 	{
@@ -290,7 +288,7 @@ final class ClassNameScope
 	}
 
 	/**
-	 * @param ReflectionClass<object> $class
+	 * @param ReflectionClass<covariant object> $class
 	 * @return array<string, string> the class's template parameters in declaration order, each standing for its bound: a plain class bound qualified in the class's own scope, `mixed` otherwise
 	 */
 	private static function templateTypesOf(ReflectionClass $class): array
@@ -332,7 +330,7 @@ final class ClassNameScope
 	}
 
 	/**
-	 * @param ReflectionClass<object> $class
+	 * @param ReflectionClass<covariant object> $class
 	 * @return FileScope
 	 */
 	private static function fileScopeOf(ReflectionClass $class): array
