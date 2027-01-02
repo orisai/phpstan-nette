@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Dic\Metadata;
 use LogicException;
 use Nette\DI\Container;
 use OriPhpstan\Nette\Dic\Metadata\ContainerMetadataFactory;
+use PHPStan\Testing\PHPStanTestCase;
 use ReflectionProperty;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\ChildService;
@@ -18,6 +19,14 @@ use function property_exists;
 
 final class ContainerMetadataFactoryTest extends BaseTestCase
 {
+
+	/** Classes are asked of PHPStan's reflection, which its container provides. */
+	public static function setUpBeforeClass(): void
+	{
+		parent::setUpBeforeClass();
+
+		PHPStanTestCase::getContainer();
+	}
 
 	public function testServiceTypesMatchRuntime(): void
 	{

@@ -59,12 +59,12 @@ final class FactoryProvidedVarsIntegrationTest extends BaseTestCase
 					. self::possiblyUndefined($relSrc, 2, 'baseUrl', 'string')
 					. self::possiblyUndefined($relSrc, 3, 'basePath', 'string')
 					. "$relSrc/tpl.latte:5:Strict comparison using === between "
-					. "Nette\\Application\\UI\\Control and null will always evaluate to false.\n"
+					. "ScratchFactoryRenderer and null will always evaluate to false.\n"
 					. self::possiblyUndefined($relSrc, 6, 'presenter', 'Nette\\Application\\IPresenter')
 					. "$relSrc/tpl.latte:7:Undefined variable: \$undefinedVar\n"
 					. self::possiblyUndefined($relSrc, 8, 'user', 'Nette\\Security\\User')
 				: "$relSrc/tpl.latte:5:Strict comparison using === between "
-					. "Nette\\Application\\UI\\Control and null will always evaluate to false.\n"
+					. "ScratchFactoryRenderer and null will always evaluate to false.\n"
 					. "$relSrc/tpl.latte:7:Undefined variable: \$undefinedVar\n";
 
 			self::assertSame(

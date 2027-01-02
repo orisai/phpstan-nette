@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Version\Latte2\DeclarationScanner;
 use OriPhpstan\Nette\Latte\Version\Latte2\LatteCompiler;
+use PHPStan\Testing\PHPStanTestCase;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
@@ -32,6 +33,14 @@ use const PHP_BINARY;
  */
 final class ContextResolverTest extends BaseTestCase
 {
+
+	/** Classes are asked of PHPStan's reflection, which its container provides. */
+	public static function setUpBeforeClass(): void
+	{
+		parent::setUpBeforeClass();
+
+		PHPStanTestCase::getContainer();
+	}
 
 	public function testASharedPartialGetsTheUnionOfItsIncludeSites(): void
 	{
