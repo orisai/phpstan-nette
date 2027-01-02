@@ -319,6 +319,13 @@ services:
 			- phpstan.ignoreErrorExtension
 
 	-
+		class: OriPhpstan\Nette\Component\FactoryExceptionCatchIgnoreExtension
+		arguments:
+			parser: @defaultAnalysisParser
+		tags:
+			- phpstan.ignoreErrorExtension
+
+	-
 		class: OriPhpstan\Nette\Component\ComponentExistenceRule
 		arguments:
 			guard: @orisai.nette.configurationGuard

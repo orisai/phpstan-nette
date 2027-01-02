@@ -284,11 +284,8 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 ## Blocked on upstream
 
 - **`catch.neverThrown` on `clone`** — wait for PHPStan (wishlist 13 of phpstan-workarounds.md).
-- **A dead catch around a component read whose factory throws** — `try { $this->getComponent('d'); } catch (Checked $e) {}`
-  is `catch.neverThrown` though `createComponentD()` declares `@throws Checked`, as `getComponent()` declares another
-  exception (`$this['d']` only with `exceptions.implicitThrows: false`). A throw type extension cannot fix it: it is
-  asked per method, not per call, and its answer for every other name either makes a later `catch (Throwable)` dead
-  (an extension's throw point cannot say it may hold any throwable) or hides the implicit throws of the same `try`.
+- **A dead catch in a trait around a component read whose factory throws** — still `catch.neverThrown`: PHPStan reports
+  a catch of a trait after the run, where no scope tells the component an ignore extension would ask.
 - **The error-type gap of dynamic containers** — needs inlined statements or a post-collect pass (wishlist 1 and 7; `TemplateRowsSpawnTest`).
 - **Class values after the rerun rules** — wishlist 7.
 - **The runtime-polyfill fork branch** — prototype exists on a fork, not filed upstream; file it with a reproducer.

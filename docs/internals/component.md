@@ -1532,6 +1532,14 @@ The traces treat the call as any call of a first-party method: the factory's bod
 Known limitations: a factory that both adds what it creates and returns it attaches the child on a direct call too and
 is reported; a callable string (`'Class::createComponentX'`) is not recognised.
 
+## A catch of what a factory throws
+
+`FactoryExceptionCatchIgnoreExtension` drops PHPStan's `catch.neverThrown` where the `try` reads a component whose
+factory declares an exception the catch takes (`Tree\FactoryThrows`, each factory of a path): PHPStan knows only what
+`getComponent()` itself declares. What an earlier catch or a `try` inside takes does not count, nor a read in a closure. A
+throw type extension cannot do it: it is asked per method, and its answer for every other name either makes a later
+`catch (Throwable)` dead or hides the implicit throws of the same `try`.
+
 ## The nullable return types that are not nullable
 
 `getForm(): ?Form`, `getPresenter(): ?Presenter` and `lookupPath(): ?string` describe the call site passing `false`. On
