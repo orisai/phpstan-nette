@@ -2,10 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Declarations;
 
-use OriPhpstan\Trace\Support\RuntimeClasses;
-use function get_parent_class;
-use function is_a;
-use function ltrim;
+use OriPhpstan\Nette\Support\ReflectedClasses;
 
 /**
  * The deepest common class ancestor two disagreeing renderer types widen to; `mixed` for types sharing only an
@@ -26,36 +23,19 @@ final class CommonClassAncestor
 			return $a;
 		}
 
-		$left = ltrim($a, '\\');
-		$right = ltrim($b, '\\');
-
-		if (!RuntimeClasses::isClass($left) || !RuntimeClasses::isClass($right)) {
+		$left = ReflectedClasses::find($a);
+		if ($left === null || !ReflectedClasses::isClass($a) || !ReflectedClasses::isClass($b)) {
 			return self::NO_COMMON_ANCESTOR;
 		}
 
 		// Compiled templates have no namespace, so the name is fully qualified.
-		foreach (self::chain($left) as $candidate) {
-			if (is_a($right, $candidate, true)) {
+		foreach ([$left->getName(), ...$left->getParentClassesNames()] as $candidate) {
+			if (ReflectedClasses::isA($b, $candidate)) {
 				return '\\' . $candidate;
 			}
 		}
 
 		return self::NO_COMMON_ANCESTOR;
-	}
-
-	/**
-	 * @return list<string>
-	 */
-	private static function chain(string $class): array
-	{
-		$chain = [$class];
-
-		$parent = $class;
-		while (($parent = get_parent_class($parent)) !== false) {
-			$chain[] = $parent;
-		}
-
-		return $chain;
 	}
 
 }

@@ -155,7 +155,6 @@ services:
 	latteTemplateTypeCustoms:
 		class: OriPhpstan\Nette\Latte\Customs\TemplateTypeCustoms
 		arguments:
-			phpParser: @currentPhpVersionSimpleDirectParser
 			adapterFactory: @latteVersionAdapterFactory
 		autowired: false
 
@@ -523,6 +522,7 @@ services:
 			containerLoader: @orisai.nette.containerLoader
 			parser: @orisai.trace.sharedRichParser
 			replacement: @orisai.trace.fileReplacement
+			propertyDefaults: @OriPhpstan\Nette\Support\PropertyDefaults
 		autowired: false
 
 	# Per-class render-fact extraction (SP1); template values are typed by latteScopeValueTyper. reflectionProvider is

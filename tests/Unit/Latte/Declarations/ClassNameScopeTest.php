@@ -6,6 +6,7 @@ use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Declarations\ClassNameScope;
 use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
 use OriPhpstan\Nette\Latte\Declarations\PropertyTypeResolver;
+use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
 use ReflectionProperty;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
@@ -28,6 +29,11 @@ use const DIRECTORY_SEPARATOR;
  */
 final class ClassNameScopeTest extends BaseTestCase
 {
+
+	public static function setUpBeforeClass(): void
+	{
+		PHPStanTestCase::getContainer();
+	}
 
 	public function testRecursiveTypeKeywordsAreNoClasses(): void
 	{

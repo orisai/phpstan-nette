@@ -34,6 +34,7 @@ use OriPhpstan\Nette\Support\DeclaredNames;
 use OriPhpstan\Nette\Support\OpenResolutions;
 use OriPhpstan\Nette\Support\OutsideStratum;
 use OriPhpstan\Nette\Support\PassedArguments;
+use OriPhpstan\Nette\Support\ReflectedClasses;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -66,7 +67,6 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\UnionType;
-use ReflectionMethod;
 use function array_key_exists;
 use function array_keys;
 use function array_merge;
@@ -2051,8 +2051,13 @@ final class ContainerModel
 
 	private static function addSubmitTakesAHandler(): bool
 	{
-		return self::$addSubmitTakesAHandler ??= (new ReflectionMethod(NetteContainer::class, 'addSubmit'))
-			->getNumberOfParameters() >= 3;
+		if (self::$addSubmitTakesAHandler === null) {
+			$container = ReflectedClasses::find(NetteContainer::class);
+			self::$addSubmitTakesAHandler = $container !== null
+				&& $container->getNativeReflection()->getMethod('addSubmit')->getNumberOfParameters() >= 3;
+		}
+
+		return self::$addSubmitTakesAHandler;
 	}
 
 	private static function onSubmitArgument(MethodCall $call): ?Node\Expr

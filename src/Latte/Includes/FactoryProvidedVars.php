@@ -26,25 +26,20 @@ use OriPhpstan\Nette\Latte\Declarations\CommonClassAncestor;
 use OriPhpstan\Nette\Latte\Declarations\PropertyTypeResolver;
 use OriPhpstan\Nette\Latte\Declarations\TemplateClassProperties;
 use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
-use OriPhpstan\Trace\Support\RuntimeClasses;
+use OriPhpstan\Nette\Support\PropertyDefaults;
+use OriPhpstan\Nette\Support\ReflectedClasses;
+use PHPStan\BetterReflection\Reflection\Adapter\ReflectionProperty;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\PhpDoc\TypeStringResolver;
-use ReflectionClass;
-use ReflectionException;
-use ReflectionMethod;
 use ReflectionNamedType;
-use ReflectionProperty;
 use ReflectionType;
 use ReflectionUnionType;
 use function array_key_exists;
 use function array_keys;
-use function class_exists;
 use function implode;
 use function in_array;
-use function is_a;
 use function ksort;
 use function ltrim;
-use function method_exists;
 use function preg_replace;
 use function serialize;
 use function sha1;
@@ -547,7 +542,7 @@ final class FactoryProvidedVars
 		$primary = $verdict->getPrimaryClass();
 
 		// A `$template` declaration wider than the class Nette creates is satisfied by it; the created class is read.
-		return $created !== $primary && RuntimeClasses::isA($created, $primary)
+		return $created !== $primary && ReflectedClasses::isA($created, $primary)
 			? $created
 			: $primary;
 	}
@@ -559,13 +554,14 @@ final class FactoryProvidedVars
 	private function createdClassOf(string $rendererClass, PhpRenderFacts $facts): string
 	{
 		$configured = $this->templateFactoryDefault->resolve() ?? DefaultTemplate::class;
-		if (ScriptUnit::is($rendererClass) || !RuntimeClasses::isA($rendererClass, Control::class)) {
+		$renderer = ScriptUnit::is($rendererClass) ? null : ReflectedClasses::find($rendererClass);
+		if ($renderer === null || !ReflectedClasses::isA($rendererClass, Control::class)) {
 			return $configured;
 		}
 
 		foreach (['formatTemplateClass', 'checkTemplateClass'] as $hook) {
 			if (!in_array(
-				(new ReflectionMethod($rendererClass, $hook))->getDeclaringClass()->getName(),
+				$renderer->getNativeReflection()->getMethod($hook)->getDeclaringClass()->getName(),
 				[Control::class, Presenter::class],
 				true,
 			)) {
@@ -573,7 +569,7 @@ final class FactoryProvidedVars
 			}
 		}
 
-		$presenter = is_a($rendererClass, Presenter::class, true);
+		$presenter = ReflectedClasses::isA($rendererClass, Presenter::class);
 		$base = (string) preg_replace($presenter ? '#Presenter$#' : '#Control$#', '', $rendererClass);
 		if ($presenter) {
 			$actions = [];
@@ -599,7 +595,7 @@ final class FactoryProvidedVars
 
 	private static function isTemplateClass(string $class): bool
 	{
-		return RuntimeClasses::isClass($class) && is_a($class, UiTemplate::class, true);
+		return ReflectedClasses::isClass($class) && ReflectedClasses::isA($class, UiTemplate::class);
 	}
 
 	/**
@@ -621,17 +617,13 @@ final class FactoryProvidedVars
 	private function readTemplateClass(string $templateClass, string $rendererClass): array
 	{
 		// Read as DeclaredVarsResolver reads it, so this and `{templateType}` resolve a property's `@var` alike.
-		if (!RuntimeClasses::isClass($templateClass)) {
+		$class = ReflectedClasses::find($templateClass);
+		if ($class === null || $class->isInterface() || $class->isTrait()) {
 			return [];
 		}
 
-		try {
-			$properties = PropertyTypeResolver::resolveAllPublic($templateClass);
-		} catch (ReflectionException $e) { // @codeCoverageIgnoreStart the class exists, checked above
-			return [];
-		} // @codeCoverageIgnoreEnd
-
-		$defaults = (new ReflectionClass($templateClass))->getDefaultProperties();
+		$native = $class->getNativeReflection();
+		$properties = PropertyTypeResolver::resolveAllPublic($native);
 
 		$vars = [];
 		foreach (self::VARIABLES as $name) {
@@ -642,11 +634,10 @@ final class FactoryProvidedVars
 			$fromControlArgument = in_array($name, self::FROM_CONTROL_ARGUMENT, true);
 			$certainty = $fromControlArgument
 				? $this->controlArgumentCertaintyOf($name, $rendererClass)
-				: $this->certaintyOf($name, $defaults[$name] ?? null);
+				: $this->certaintyOf($name, $native->getProperty($name));
 
-			// getDefaultProperties() omits exactly the typed properties with no default, which getParameters() exports
-			// only once written.
-			$initialized = array_key_exists($name, $defaults);
+			// A typed property with no default is exported by getParameters() only once written.
+			$initialized = PropertyDefaults::has($native->getProperty($name));
 			if (!$initialized && $certainty !== Certainty::HAPPENS) {
 				$unknown = $this->unknownWriteOf($name, $rendererClass);
 				if ($unknown !== null) {
@@ -662,7 +653,7 @@ final class FactoryProvidedVars
 				continue;
 			}
 
-			if (!$initialized && !$this->writtenValueFits($templateClass, $name, $rendererClass)) {
+			if (!$initialized && !$this->writtenValueFits($native->getProperty($name), $rendererClass)) {
 				continue;
 			}
 
@@ -698,7 +689,7 @@ final class FactoryProvidedVars
 		}
 
 		// A plain control's presenter is runtime attachment state; a presenter's getPresenterIfExists() returns itself.
-		return $name === self::VAR_CONTROL || RuntimeClasses::isA($rendererClass, Presenter::class)
+		return $name === self::VAR_CONTROL || ReflectedClasses::isA($rendererClass, Presenter::class)
 			? Certainty::HAPPENS
 			: null;
 	}
@@ -747,10 +738,9 @@ final class FactoryProvidedVars
 	}
 
 	/**
-	 * @param mixed $default
 	 * @return Certainty::*
 	 */
-	private function certaintyOf(string $name, $default): string
+	private function certaintyOf(string $name, ReflectionProperty $property): string
 	{
 		$dependency = self::FROM_DEPENDENCY[$name] ?? null;
 		if ($dependency !== null) {
@@ -758,7 +748,8 @@ final class FactoryProvidedVars
 		}
 
 		// A non-null default too, for a template created without the factory.
-		return in_array($name, self::NEVER_NULL_FROM_FACTORY, true) && $default !== null
+		return in_array($name, self::NEVER_NULL_FROM_FACTORY, true)
+			&& $this->container->getByType(PropertyDefaults::class)->typeOf($property)->isNull()->no()
 			? Certainty::HAPPENS
 			: Certainty::MAYBE;
 	}
@@ -790,29 +781,28 @@ final class FactoryProvidedVars
 	{
 		$declaredClass = ltrim($declaredType, '\\');
 
-		return RuntimeClasses::isClassOrInterface($declaredClass)
-			&& RuntimeClasses::isA($class, $declaredClass);
+		return ReflectedClasses::isClassOrInterface($declaredClass)
+			&& ReflectedClasses::isA($class, $declaredClass);
 	}
 
 	/**
 	 * Whether the factory's value fits the property's native type; an unknown value or an unmodelled type fits.
-	 *
-	 * @param class-string $templateClass
 	 */
-	private function writtenValueFits(string $templateClass, string $name, string $rendererClass): bool
+	private function writtenValueFits(ReflectionProperty $property, string $rendererClass): bool
 	{
+		$name = $property->getName();
 		$valueType = in_array($name, self::FROM_CONTROL_ARGUMENT, true)
 			? $rendererClass
 			: self::WRITTEN_VALUE_TYPES[$name] ?? $this->wiredClassOf(TemplateFactoryDefaultResolver::KEY_USER);
 
 		if (
 			$valueType === null
-			|| (!in_array($valueType, self::WRITTEN_VALUE_TYPES, true) && !RuntimeClasses::isClass($valueType))
+			|| (!in_array($valueType, self::WRITTEN_VALUE_TYPES, true) && !ReflectedClasses::isClass($valueType))
 		) {
 			return true;
 		}
 
-		return self::nativeTypeAccepts((new ReflectionProperty($templateClass, $name))->getType(), $valueType);
+		return self::nativeTypeAccepts($property->getType(), $valueType);
 	}
 
 	private static function nativeTypeAccepts(?ReflectionType $type, string $valueType): bool
@@ -834,7 +824,7 @@ final class FactoryProvidedVars
 				|| $typeName === $valueType
 				|| ($valueType === 'array' && $typeName === 'iterable')
 				|| ($isObject && $typeName === 'object')
-				|| ($isObject && !$member->isBuiltin() && RuntimeClasses::isA($valueType, $typeName))
+				|| ($isObject && !$member->isBuiltin() && ReflectedClasses::isA($valueType, $typeName))
 			) {
 				return true;
 			}
@@ -856,17 +846,17 @@ final class FactoryProvidedVars
 		}
 
 		$vars = [];
+		$class = ScriptUnit::is($rendererClass) ? null : ReflectedClasses::find($rendererClass);
 		if (
-			!ScriptUnit::is($rendererClass)
-			&& class_exists(TemplateVariable::class)
-			&& RuntimeClasses::isA($rendererClass, Presenter::class)
+			$class !== null
+			&& ReflectedClasses::isClass(TemplateVariable::class)
+			&& ReflectedClasses::isA($rendererClass, Presenter::class)
 		) {
-			$renderer = new ReflectionClass($rendererClass);
+			$renderer = $class->getNativeReflection();
 			foreach ($renderer->getProperties() as $property) {
 				if (
 					!$property->isPublic()
 					|| $property->isStatic()
-					|| !method_exists($property, 'getAttributes')
 					|| $property->getAttributes(TemplateVariable::class) === []
 				) {
 					continue;

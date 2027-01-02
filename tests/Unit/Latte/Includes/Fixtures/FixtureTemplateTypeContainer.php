@@ -8,10 +8,12 @@ use PHPStan\Testing\PHPStanTestCase;
 use OriPhpstan\Nette\Latte\Declarations\TemplateClassProperties;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\DependencyInjection\ExtensionsCollection;
+use PHPStan\Reflection\InitializerExprTypeResolver;
 use PHPStan\Reflection\ReflectionProvider;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
 use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingJudge;
 use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
+use OriPhpstan\Nette\Support\PropertyDefaults;
 
 /**
  * A container for the record source: getService() pairing the judge and the reflection provider is its only reachable
@@ -71,6 +73,12 @@ final class FixtureTemplateTypeContainer implements Container
 
 		if ($className === TypeStringResolver::class) {
 			return PHPStanTestCase::getContainer()->getByType(TypeStringResolver::class);
+		}
+
+		if ($className === PropertyDefaults::class) {
+			return new PropertyDefaults(
+				PHPStanTestCase::getContainer()->getByType(InitializerExprTypeResolver::class),
+			);
 		}
 
 		if ($className === TemplateClassProperties::class) {

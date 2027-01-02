@@ -83,8 +83,6 @@ use PhpParser\Node\Stmt\Goto_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\Unset_;
 use PHPStan\Analyser\OutOfClassScope;
-use PHPStan\BetterReflection\NodeCompiler\Exception\UnableToCompileNode;
-use PHPStan\BetterReflection\Reflector\Exception\IdentifierNotFound;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\EnumCaseReflection;
 use PHPStan\Reflection\ReflectionProvider;
@@ -107,7 +105,6 @@ use function in_array;
 use function is_array;
 use function is_float;
 use function is_int;
-use function is_object;
 use function is_string;
 use function sha1;
 use function spl_object_id;
@@ -148,6 +145,8 @@ final class ComponentTreeModel
 
 	private ?VendorBoundary $boundary;
 
+	private ConstantValues $constants;
+
 	private EnumCases $enums;
 
 	private MultiplierFactories $multipliers;
@@ -178,6 +177,7 @@ final class ComponentTreeModel
 		$this->lazyReadsYieldLaterAdds = $lazyReadsYieldLaterAdds;
 		$this->types = $boundary === null ? null : $types;
 		$this->boundary = $boundary;
+		$this->constants = new ConstantValues($reflectionProvider);
 		$this->enums = new EnumCases($reflectionProvider, $summaries);
 		$this->multipliers = new MultiplierFactories($reflectionProvider);
 	}
@@ -1996,7 +1996,7 @@ final class ComponentTreeModel
 		if ($expr instanceof ClassConstFetch) {
 			$value = $this->constantValue($expr, $frame);
 
-			return is_array($value) && !self::holdsObject($value)
+			return is_array($value)
 				? self::literalItems(self::literalOfValue($value))
 				: null;
 		}
@@ -2173,20 +2173,6 @@ final class ComponentTreeModel
 	}
 
 	/**
-	 * @param array<mixed> $value
-	 */
-	private static function holdsObject(array $value): bool
-	{
-		foreach ($value as $item) {
-			if (is_object($item) || (is_array($item) && self::holdsObject($item))) {
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	/**
 	 * Each constant array, with every combination of optional keys, PHPStan types the iterated expression as.
 	 *
 	 * @return list<list<array{Expr, Expr|null}>>|null
@@ -2301,7 +2287,7 @@ final class ComponentTreeModel
 		if ($expr instanceof ClassConstFetch) {
 			$value = $this->constantValue($expr, $frame);
 
-			return is_array($value) && !self::holdsObject($value)
+			return is_array($value)
 				? self::literalItems(self::literalOfValue($value))
 				: null;
 		}
@@ -2782,16 +2768,8 @@ final class ComponentTreeModel
 					: ($this->reflectionProvider->hasClass($expr->class->toString())
 						? $this->reflectionProvider->getClass($expr->class->toString())
 						: null)));
-		$native = $reflection === null ? null : $reflection->getNativeReflection();
-		if ($native === null || !$native->hasConstant($expr->name->toString())) {
-			return null;
-		}
 
-		try {
-			return $native->getConstant($expr->name->toString());
-		} catch (IdentifierNotFound | UnableToCompileNode $e) {
-			return null; // The value names a class or a constant that does not exist.
-		}
+		return $reflection === null ? null : $this->constants->of($reflection, $expr->name->toString());
 	}
 
 	/**
