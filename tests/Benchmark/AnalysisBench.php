@@ -62,8 +62,8 @@ final class AnalysisBench
 	}
 
 	#[DataProvider('corpora')]
-	#[ExpectedFor(dataSet: 'L', instructions: '26.32B', cycles: '33.08B', memory: '147.4MiB')]
-	#[ExpectedFor(dataSet: 'LF', instructions: '11.70B', cycles: '14.36B', memory: '97.14MiB')]
+	#[ExpectedFor(dataSet: 'L', instructions: '26.20B', cycles: '32.91B', memory: '138.9MiB')]
+	#[ExpectedFor(dataSet: 'LF', instructions: '11.49B', cycles: '14.01B', memory: '78.42MiB')]
 	#[ExpectedFor(dataSet: 'F1', instructions: '38.53B', cycles: '49.59B', memory: '191.4MiB')]
 	#[ExpectedFor(dataSet: 'F2', instructions: '27.77B', cycles: '35.44B', memory: '125.9MiB')]
 	#[ExpectedFor(dataSet: 'F2-forms-off', instructions: '22.13B', cycles: '27.77B', memory: '97.14MiB')]
