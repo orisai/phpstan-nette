@@ -49,7 +49,9 @@ final class ConstantValues
 	 */
 	private function holdsEnumCase(ClassReflection $class, string $name, array &$visited): bool
 	{
-		if ($class->isEnum() && $class->hasEnumCase($name)) {
+		// ClassReflection::isEnum() knows no enum where PHPStan runs on PHP 7.
+		$constant = $class->getNativeReflection()->getReflectionConstant($name);
+		if ($constant !== false && $constant->isEnumCase()) {
 			return true;
 		}
 
