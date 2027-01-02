@@ -246,7 +246,8 @@ final class IncludeContractChecker
 		// Discovery edges close neither case: the store does not know every renderer, nor every extender of a layout.
 		$basename = basename($projectRelativePath);
 		$unreached = $this->index->incomingEdges($projectRelativePath) === [];
-		if ($unreached || $basename[0] === '@') {
+		$openLayout = $this->index->openLayout($projectRelativePath);
+		if ($unreached || $basename[0] === '@' || $openLayout !== null) {
 			return [
 				new Diagnostic(
 					'orisai.nette.latte.possiblyUnknownBlock',
@@ -255,9 +256,9 @@ final class IncludeContractChecker
 					sprintf(
 						"It is not reachable from '%s', and %s.",
 						$projectRelativePath,
-						$unreached
+						$openLayout ?? ($unreached
 							? 'no include, layout or renderer reaches the template, so the template rendering it is unknown'
-							: 'a layout gets blocks from the templates extending it, which are not all known',
+							: 'a layout gets blocks from the templates extending it, which are not all known'),
 					),
 				),
 			];

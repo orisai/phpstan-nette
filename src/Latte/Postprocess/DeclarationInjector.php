@@ -273,6 +273,12 @@ final class DeclarationInjector
 		$fixed = $isAnyAssigned || ($entries !== [] && $this->headVariables !== [])
 			? $this->fixedTypes($class, $headerParams, $declarations, $relativePath)
 			: [];
+		$embedded = [];
+		foreach (BlockEntryScopes::embedLayers($class) as $methods) {
+			$embedded += array_fill_keys($methods, true);
+		}
+
+		$openLayout = $entries === [] ? null : $this->openLayoutReason($relativePath);
 		$blockNameMap = $this->buildBlockNameMap($declarations->getDefineParams());
 		foreach ($class->stmts as $stmt) {
 			if (!$stmt instanceof ClassMethod || !$this->isBlockMethod($stmt)) {
@@ -285,6 +291,10 @@ final class DeclarationInjector
 			[$blockParams, $this->blockPathVariables, $headOnly] = $blockScopes[$methodName] ?? $scope;
 			if (isset($headless[$methodName])) {
 				$this->blockPathVariables['maybe'] += $headOnly;
+			}
+
+			if ($openLayout !== null && !isset($embedded[$methodName])) {
+				$this->blockPathVariables['open'] ??= $openLayout;
 			}
 
 			$assigned = array_diff_key(
@@ -683,6 +693,15 @@ final class DeclarationInjector
 		return $params;
 	}
 
+	private function openLayoutReason(string $relativePath): ?string
+	{
+		$reason = $this->edgeIndex->openLayout($relativePath);
+
+		return $reason === null
+			? null
+			: $reason . '; the layout may render the block with variables of its own';
+	}
+
 	/**
 	 * The variables the template assigns before the place of each of its blocks.
 	 *
@@ -716,7 +735,7 @@ final class DeclarationInjector
 		}
 
 		$auto = $this->edgeIndex->autoLayoutAncestors($relativePath);
-		if ($auto !== []) {
+		if ($auto !== [] || ($isMainRun === true && $this->edgeIndex->openLayout($relativePath) !== null)) {
 			$isMainRun = null;
 			$layouts = [...$layouts, ...$auto];
 		}

@@ -16,6 +16,7 @@ use function array_keys;
 use function array_map;
 use function array_merge;
 use function array_pop;
+use function array_shift;
 use function array_unique;
 use function array_values;
 use function implode;
@@ -25,6 +26,7 @@ use function serialize;
 use function sha1;
 use function sha1_file;
 use function sort;
+use function sprintf;
 use function usort;
 use const SORT_STRING;
 
@@ -73,6 +75,9 @@ final class TemplateEdgeIndex
 
 	/** @var array<string, list<string>> */
 	private array $autoLayoutAncestors = [];
+
+	/** @var array<string, string> a rendered template => why the automatic layouts of it are not known completely */
+	private array $openAutoLayouts = [];
 
 	/** @var array<string, Declarations> */
 	private array $declarationsByHash = [];
@@ -303,6 +308,58 @@ final class TemplateEdgeIndex
 		}
 
 		return ['origins' => $origins, 'open' => $open];
+	}
+
+	/**
+	 * Why a layout rendering the blocks of the file is not known: one of its layouts, or of the templates importing it.
+	 *
+	 * @return string|null null where every layout is known
+	 */
+	public function openLayout(string $projectRelativePath): ?string
+	{
+		$this->build();
+
+		$visited = [$projectRelativePath => true];
+		$queue = [$projectRelativePath];
+		while (($rel = array_shift($queue)) !== null) {
+			if (isset($this->openAutoLayouts[$rel])) {
+				return $this->openAutoLayouts[$rel];
+			}
+
+			$next = $this->autoLayoutAncestors[$rel] ?? [];
+			$absolute = $this->readableFile($rel);
+			foreach ($absolute === null ? [] : $this->sitesOf($rel, $absolute) as $site) {
+				if (!EdgeScope::isLayoutTag($site->getTag())) {
+					continue;
+				}
+
+				$layout = $site->getKind() === IncludeTarget::KIND_STATIC_FILE ? $site->getResolvedPath() : null;
+				if ($layout === null) {
+					return sprintf("the layout of '%s' is known only at runtime", $rel);
+				}
+
+				if ($this->readableFile($layout) === null) {
+					return sprintf("the layout '%s' is not analysed", $layout);
+				}
+
+				$next[] = $layout;
+			}
+
+			foreach ($this->incomingEdges($rel) as $edge) {
+				if ($edge['site']->getTag() === 'import') {
+					$next[] = $edge['includer'];
+				}
+			}
+
+			foreach ($next as $file) {
+				if (!isset($visited[$file])) {
+					$visited[$file] = true;
+					$queue[] = $file;
+				}
+			}
+		}
+
+		return null;
 	}
 
 	/**
@@ -755,6 +812,12 @@ final class TemplateEdgeIndex
 				}
 			}
 
+			foreach ($this->discoveryStore->openLayoutsForTemplate($rel) as $record) {
+				if ($this->looksForALayout($rel)) {
+					$this->openAutoLayouts[$rel] ??= sprintf('%s sets a layout that is not known', $record['class']);
+				}
+			}
+
 			foreach ($this->discoveryStore->recordsForTemplate($rel) as $record) {
 				// Without the certainty: records differing only in it state the same wiring.
 				$marker = $record['view'] === null ? $record['kind'] : $record['kind'] . ':' . $record['view'];
@@ -791,7 +854,14 @@ final class TemplateEdgeIndex
 		foreach ($renderedByClass as $className => $renderedRels) {
 			foreach (array_keys($layoutsByClass[$className] ?? []) as $layoutRel) {
 				foreach (array_keys($renderedRels) as $renderedRel) {
-					if ($renderedRel === $layoutRel || !$this->autoLayoutApplies($renderedRel, $layoutRel)) {
+					if ($renderedRel === $layoutRel || !$this->looksForALayout($renderedRel)) {
+						continue;
+					}
+
+					$layoutAbsolute = $this->absoluteFor($layoutRel);
+					if ($layoutAbsolute === null || !$this->universe->contains($layoutAbsolute)) {
+						$this->openAutoLayouts[$renderedRel] ??= sprintf("its layout '%s' is not analysed", $layoutRel);
+
 						continue;
 					}
 
@@ -914,19 +984,13 @@ final class TemplateEdgeIndex
 	}
 
 	/**
-	 * Whether the auto-layout applies: always under `{layout auto}`, never under another `{layout}`/`{extends}`, else
+	 * Whether Nette looks for a layout of the rendered template: always under `{layout auto}`, never under another `{layout}`/`{extends}`, else
 	 * only when the template declares a block.
 	 */
-	private function autoLayoutApplies(string $renderedRel, string $layoutRel): bool
+	private function looksForALayout(string $renderedRel): bool
 	{
 		$renderedAbsolute = $this->absoluteFor($renderedRel);
-		$layoutAbsolute = $this->absoluteFor($layoutRel);
-		if (
-			$renderedAbsolute === null
-			|| $layoutAbsolute === null
-			|| !$this->universe->contains($renderedAbsolute)
-			|| !$this->universe->contains($layoutAbsolute)
-		) {
+		if ($renderedAbsolute === null || !$this->universe->contains($renderedAbsolute)) {
 			return false;
 		}
 

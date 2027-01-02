@@ -293,6 +293,7 @@ final class TemplateNeighbourhood
 						sha1(serialize([
 							$this->discoveryStore->recordsForTemplate($member),
 							$this->discoveryStore->bindingsForTemplate($member),
+							$this->discoveryStore->openLayoutsForTemplate($member),
 						])),
 					],
 				);

@@ -36,6 +36,9 @@ final class DiscoveryStore
 	/** A record binding the template to include sites of a component library's template, `binding` its edges. */
 	public const KIND_BINDING = 'binding';
 
+	/** A record of a template whose renderer sets a layout the discovery does not know. */
+	public const KIND_OPEN_LAYOUT = 'openLayout';
+
 	private const INDEX_FILE_NAME = 'class-index.php';
 
 	private const ROOTS_FILE_NAME = 'rendered-roots.php';
@@ -72,7 +75,7 @@ final class DiscoveryStore
 	{
 		$records = [];
 		foreach ($this->entries()[$relPath] ?? [] as $record) {
-			if ($record['kind'] !== self::KIND_BINDING) {
+			if ($record['kind'] !== self::KIND_BINDING && $record['kind'] !== self::KIND_OPEN_LAYOUT) {
 				$records[] = $record;
 			}
 		}
@@ -87,9 +90,27 @@ final class DiscoveryStore
 	 */
 	public function bindingsForTemplate(string $relPath): array
 	{
+		return $this->recordsOf($relPath, self::KIND_BINDING);
+	}
+
+	/**
+	 * The records of the renderers setting a layout the discovery does not know.
+	 *
+	 * @return list<DiscoveryRecord>
+	 */
+	public function openLayoutsForTemplate(string $relPath): array
+	{
+		return $this->recordsOf($relPath, self::KIND_OPEN_LAYOUT);
+	}
+
+	/**
+	 * @return list<DiscoveryRecord>
+	 */
+	private function recordsOf(string $relPath, string $kind): array
+	{
 		$records = [];
 		foreach ($this->entries()[$relPath] ?? [] as $record) {
-			if ($record['kind'] === self::KIND_BINDING) {
+			if ($record['kind'] === $kind) {
 				$records[] = $record;
 			}
 		}

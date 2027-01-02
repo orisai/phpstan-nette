@@ -32,8 +32,10 @@ use PHPStan\Reflection\ClassReflection;
 use ReflectionClass;
 use Throwable;
 use function array_diff_key;
+use function array_map;
 use function array_merge;
 use function array_values;
+use function implode;
 use function in_array;
 use function is_array;
 use function is_dir;
@@ -62,6 +64,9 @@ final class DiscoveryResolver
 	public const ABSTRACT_CONVENTION_REASON = 'abstract convention method ';
 
 	public const DYNAMIC_LAYOUT_REASON = 'setLayout argument is not statically resolvable';
+
+	/** The prefix of a setLayout() naming a layout Nette finds no file for. */
+	public const MISSING_LAYOUT_REASON = 'setLayout names a layout without a file, tried ';
 
 	private const FORMAT_TEMPLATE_FILES_METHOD = 'formatTemplateFiles';
 
@@ -249,14 +254,14 @@ final class DiscoveryResolver
 				);
 				if ($layoutFormula !== null) {
 					// The default layout and each one a setLayout() sets: each its own list, its first existing file chosen.
-					foreach (array_merge(['layout'], $layouts) as $layout) {
+					foreach (array_merge(['layout'], $layouts) as $i => $layout) {
 						if ($layout === null) {
 							$opaques[] = ['reason' => self::DYNAMIC_LAYOUT_REASON, 'line' => null];
 
 							continue;
 						}
 
-						$layoutCandidates = array_merge($layoutCandidates, $this->layoutCandidatePaths(
+						$candidates = $this->layoutCandidatePaths(
 							FormulaVocabulary::layoutCandidates(
 								$classFile,
 								$module,
@@ -266,7 +271,17 @@ final class DiscoveryResolver
 								$layout === '' ? 'layout' : $layout,
 							),
 							$probeFile,
-						));
+						);
+						$layoutCandidates = array_merge($layoutCandidates, $candidates);
+						if ($i > 0 && !self::isAnyChosen($candidates)) {
+							$opaques[] = [
+								'reason' => self::MISSING_LAYOUT_REASON . implode(
+									', ',
+									array_map(static fn (CandidatePath $path): string => $path->getPath(), $candidates),
+								),
+								'line' => null,
+							];
+						}
 					}
 				}
 			}
@@ -301,6 +316,20 @@ final class DiscoveryResolver
 		}
 
 		return new DiscoveryFact($viewCandidates, $layoutCandidates, array_values($distinct), array_values($existence));
+	}
+
+	/**
+	 * @param list<CandidatePath> $candidates
+	 */
+	private static function isAnyChosen(array $candidates): bool
+	{
+		foreach ($candidates as $candidate) {
+			if ($candidate->isChosen()) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

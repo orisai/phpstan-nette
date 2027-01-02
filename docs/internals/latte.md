@@ -535,7 +535,7 @@ block dispatch (the surrounding scope) are separate mechanisms.
 ### Unknown and possibly unknown blocks
 
 Explicit Latte-tag edges do not see Nette's convention wiring (auto-layout, `setFile()`, component render callbacks),
-so `unknownBlock` against a file nothing proves reachable-or-not would be a false positive. Two categories report
+so `unknownBlock` against a file nothing proves reachable-or-not would be a false positive. Three categories report
 `possiblyUnknownBlock` instead:
 
 1. **Files with zero incoming edges** — an `{include #block}` inside could be satisfied by an extender the model does
@@ -544,6 +544,11 @@ so `unknownBlock` against a file nothing proves reachable-or-not would be a fals
 2. **Files whose basename starts with `@`** — Nette's auto-layout attaches extenders to `@`-named templates by
    convention even when they have other incoming edges, and discovery links only part of a real project's files, so a
    layout's extender set is provably incomplete.
+3. **Files with a layout that is not known** (`TemplateEdgeIndex::openLayout()`): a `{layout}` computed at runtime, one
+   whose file is missing or not analysed, a `setLayout()` of the renderer that is dynamic or names no file (a store
+   record of kind `openLayout` on each template the class renders), also of a layout of the layout and of a template
+   importing the file. Such a layout may render any block but one of an `{embed}` with variables of its own, so an
+   undefined variable in a block is possibly undefined; outside the blocks it is certain.
 
 `{include parent}` and `{include this}` name the block they are in: Latte 3 gives the tag its name, Latte 2's is found
 from the tokens (`EnclosingBlocks`). `this` is an include of that block. `parent` is a kind of its own, as the block of
@@ -1145,7 +1150,7 @@ rule is dormant with `orisai.nette.latte.enabled` off: no findings, no walk or c
 
 Discovery answers which `.latte` file a renderer renders. Every walked class resolves a view set, per view a list of
 candidate paths, and its layout candidates (the default layout and every literal `setLayout()` a traced path runs,
-each walked on its own; `setLayout(false)` adds none, a dynamic argument is an opaque hole); the class→file links
+each walked on its own; `setLayout(false)` adds none, a dynamic argument or a layout without a file is an opaque hole); the class→file links
 publish through a derived store and become real incoming edges of the cross-file model. A discovery edge is a marker
 only — a `{renderer class, view, kind}` triple, no variable payload: what a renderer assigns is read off its render
 facts by the consumer.

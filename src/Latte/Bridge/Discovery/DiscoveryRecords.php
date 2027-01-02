@@ -5,7 +5,9 @@ namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
+use function array_keys;
 use function strncmp;
+use function strpos;
 use const DIRECTORY_SEPARATOR;
 
 /**
@@ -51,6 +53,17 @@ final class DiscoveryRecords
 			}
 		}
 
+		if (self::setsAnUnknownLayout($discovery)) {
+			foreach (array_keys($recordsByTemplate) as $relPath) {
+				$recordsByTemplate[$relPath][] = [
+					'class' => $className,
+					'view' => null,
+					'kind' => DiscoveryStore::KIND_OPEN_LAYOUT,
+					'certainty' => Certainty::UNKNOWN,
+				];
+			}
+		}
+
 		if (self::mayReachALayout($discovery, $facts)) {
 			foreach ($discovery->getLayoutCandidates() as $candidate) {
 				// The layout channel is view-independent: no per-class fact proves when it renders.
@@ -77,6 +90,7 @@ final class DiscoveryRecords
 			foreach ($records as $i => $record) {
 				if (
 					$record['kind'] !== DiscoveryStore::KIND_BINDING
+					&& $record['kind'] !== DiscoveryStore::KIND_OPEN_LAYOUT
 					&& RenderContextSelection::isUnrendered($facts, $record['kind'], $record['view'], $relPath)
 				) {
 					$records[$i]['certainty'] = Certainty::NEVER;
@@ -87,6 +101,20 @@ final class DiscoveryRecords
 		}
 
 		return $recordsByTemplate;
+	}
+
+	private static function setsAnUnknownLayout(DiscoveryFact $discovery): bool
+	{
+		foreach ($discovery->getOpaques() as $opaque) {
+			if (
+				$opaque['reason'] === DiscoveryResolver::DYNAMIC_LAYOUT_REASON
+				|| strpos($opaque['reason'], DiscoveryResolver::MISSING_LAYOUT_REASON) === 0
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
