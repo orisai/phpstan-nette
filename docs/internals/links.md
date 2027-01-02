@@ -10,10 +10,21 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   `@alias` from 3.2. A destination it refuses is a `DestinationProblem`.
 - The cases of `tests/Integration/Link/Parity/DestinationCases.php` feed both the grammar's unit test and its parity
   test against the real nette/application, so the model and Nette cannot drift.
-- `Mapping\PresenterMapping` asks the real `PresenterFactory` of each container (`formatPresenterClass()`, the private
-  aliases), and maps a class back to its name by round trip (`Support\PresenterNames`, shared with template discovery;
-  every star of a mask is the same name, `**` from 3.2.3 is `*\*`, and 3.3 maps to `**Presenter` by default). A container whose presenter factory is not Nette's, and a
-  loader that fails, make the mapping unknown.
+- `Support\Presenter\PresenterNames` answers names and classes of one container's presenter factory, for links
+  (`Mapping\PresenterMapping`, which adds the private aliases) and for template discovery. A container without an
+  `IPresenterFactory` and a loader that fails make the mapping unknown.
+- Name → class is always the factory's answer. Nette's `getPresenterClass()` looks for the class of
+  `formatPresenterClass()`, which loads nothing and is asked directly (a subclass overriding it included). Any other
+  `getPresenterClass()` runs under an autoloader of `PresenterClassLookup` put before the others: the first class it
+  asks for that PHPStan reflects as a presenter ends the lookup, so no analysed presenter is loaded; other classes
+  load as usual, as the factory may need them. A refused name whose classes do not exist is answered by the last one
+  asked for. An exception other than `InvalidPresenterException` is no refusal (`presenterClassOpaque`).
+- Class → name has no method in the interface. The candidates are, in this order, the factory's own inverse
+  (`unformatPresenterClass()`, `formatMappedPresenterName()`; not Nette's own one, which is deprecated, triggers an
+  error and is gone since 3.2), the project's `PresenterNaming` services, the masks of Nette's factory
+  (`MaskedPresenterNames`: every star of a mask is the same name, `**` from 3.2.3 is `*\*`, 3.3 maps to `**Presenter`
+  by default) and the class itself. The first one the factory maps back to the class is its name, so a wrong inverse
+  gives no name instead of a wrong one, and a class is a name only for a factory that takes classes.
 - `Target\NetteLinkRuntime` calls Nette's own conversion (`ParameterConverter` from 3.2, `ComponentReflection` on 3.1)
   with sample values; `Target\ArgumentJudge` answers compatible, possible or incompatible per union member.
 
@@ -37,7 +48,7 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   project that accepts a kind ignores its identifier.
 - `null` stays where nothing can be wrong or the user configured the check off: `this` and `*` (any action of the
   current presenter; of `Presenter:*` only the presenter is judged, as Nette resolves it first), an abstract class no concrete subclass extends in a closed project (no object
-  runs the link), an unknown or failing DI loader, a presenter factory other than Nette's, a presenter overriding
+  runs the link), an unknown or failing DI loader, a container without a presenter factory, a presenter overriding
   `formatActionMethod()`, `formatRenderMethod()` or `formatSignalMethod()`, an alias whose target is no action.
   Unjudged arguments (unpacked, an array of unknown keys, a target reading its parameters whole or overriding
   `loadState()`) leave the destination judged and give no finding of their own: a value the target may read is no

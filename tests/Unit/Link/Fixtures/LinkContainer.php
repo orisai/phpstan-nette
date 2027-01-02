@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Link\Fixtures;
 
+use Nette\Application\IPresenterFactory;
 use Nette\Application\PresenterFactory;
 use Nette\DI\Container;
 use function method_exists;
@@ -9,19 +10,28 @@ use function method_exists;
 final class LinkContainer extends Container
 {
 
-	private PresenterFactory $factory;
+	private IPresenterFactory $factory;
 
 	/**
+	 * @param string|IPresenterFactory $mapping
 	 * @param array<string, string> $aliases
 	 */
-	public function __construct(string $mapping, array $aliases = [])
+	public function __construct($mapping, array $aliases = [])
 	{
 		parent::__construct();
-		$this->factory = new PresenterFactory();
-		$this->factory->setMapping(['*' => $mapping]);
-		if ($aliases !== [] && method_exists($this->factory, 'setAliases')) {
-			$this->factory->setAliases($aliases);
+		if ($mapping instanceof IPresenterFactory) {
+			$this->factory = $mapping;
+
+			return;
 		}
+
+		$factory = new PresenterFactory();
+		$factory->setMapping(['*' => $mapping]);
+		if ($aliases !== [] && method_exists($factory, 'setAliases')) {
+			$factory->setAliases($aliases);
+		}
+
+		$this->factory = $factory;
 	}
 
 	public function getByType(string $type, bool $throw = true): ?object

@@ -2,10 +2,9 @@
 
 namespace OriPhpstan\Nette\Link\Mapping;
 
-use Nette\Application\IPresenterFactory;
-use Nette\Application\PresenterFactory;
 use Nette\DI\Container;
 use OriPhpstan\Nette\Support\ContainerLoader;
+use OriPhpstan\Nette\Support\Presenter\PresenterNamesFactory;
 use Throwable;
 use function is_array;
 use function is_file;
@@ -18,6 +17,8 @@ final class PresenterMappings
 
 	private ?string $loaderFile;
 
+	private PresenterNamesFactory $names;
+
 	private ContainerLoader $containerLoader;
 
 	private bool $loaded = false;
@@ -25,15 +26,20 @@ final class PresenterMappings
 	/** @var list<PresenterMapping>|null */
 	private ?array $mappings = null;
 
-	public function __construct(?string $loaderFile, ?ContainerLoader $containerLoader = null)
+	public function __construct(
+		?string $loaderFile,
+		PresenterNamesFactory $names,
+		?ContainerLoader $containerLoader = null
+	)
 	{
+		$this->names = $names;
 		$this->loaderFile = $loaderFile;
 		$this->containerLoader = $containerLoader ?? new ContainerLoader();
 	}
 
 	/**
-	 * @return list<PresenterMapping>|null null where no loader is configured, it fails, or a container has another
-	 *                                     presenter factory than Nette's
+	 * @return list<PresenterMapping>|null null where no loader is configured, it fails, or a container has no
+	 *                                     presenter factory
 	 */
 	public function get(): ?array
 	{
@@ -74,17 +80,12 @@ final class PresenterMappings
 				return null;
 			}
 
-			try {
-				$factory = $container->getByType(IPresenterFactory::class, false);
-			} catch (Throwable $e) {
+			$names = $this->names->ofContainer($container);
+			if ($names === null) {
 				return null;
 			}
 
-			if (!$factory instanceof PresenterFactory) {
-				return null;
-			}
-
-			$mappings[] = new PresenterMapping($factory);
+			$mappings[] = new PresenterMapping($names);
 		}
 
 		return $mappings;

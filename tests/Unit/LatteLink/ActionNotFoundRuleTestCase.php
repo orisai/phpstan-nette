@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Link\Rule\LinkCallRule;
 use OriPhpstan\Nette\Link\Target\ArgumentJudge;
 use OriPhpstan\Nette\Link\Target\LinkTargets;
 use OriPhpstan\Nette\Link\Target\ParameterReads;
+use OriPhpstan\Nette\Support\Presenter\PresenterNamesFactory;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
@@ -54,7 +55,7 @@ abstract class ActionNotFoundRuleTestCase extends RuleTestCase
 				new ParameterReads($container->getService('orisai.trace.sharedRichParser'), $reflectionProvider),
 				$container->getService('orisai.trace.finality'),
 				$this->withPages ? $pages : null,
-			), new PresenterMappings($this->loader)),
+			), new PresenterMappings($this->loader, new PresenterNamesFactory($reflectionProvider))),
 			ApplicationVersion::atLeast('3.2.0'),
 		);
 	}

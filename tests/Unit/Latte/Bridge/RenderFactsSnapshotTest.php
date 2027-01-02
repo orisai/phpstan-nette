@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Support\DeclaredNames;
+use OriPhpstan\Nette\Support\Presenter\PresenterNamesFactory;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\NodeFinder;
@@ -66,7 +67,15 @@ final class RenderFactsSnapshotTest extends PHPStanTestCase
 			new MethodSummaries($this->parser('currentPhpVersionRichParser'), $this->parser('php8Parser'), $roots),
 			$roots,
 			new TemplateFactoryDefaultResolver(null),
-			new DiscoveryResolver($loader, [], dirname($root)),
+			new DiscoveryResolver(
+				$loader,
+				[],
+				dirname($root),
+				null,
+				null,
+				null,
+				new PresenterNamesFactory(self::createReflectionProvider()),
+			),
 			ScopeValueTypers::create(self::getContainer()),
 			[],
 			[new LocatedMailerLocator()],

@@ -4,11 +4,16 @@ namespace Tests\OriPhpstan\Nette\Unit\Link\Mapping;
 
 use Nette\Application\PresenterFactory;
 use OriPhpstan\Nette\Link\Mapping\PresenterMapping;
-use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use OriPhpstan\Nette\Support\Presenter\PresenterClassLookup;
+use OriPhpstan\Nette\Support\Presenter\PresenterNames;
+use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 
-final class PresenterMappingTest extends BaseTestCase
+final class PresenterMappingTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	/** The release since which a double star stands for a directory and a class of the presenter's name. */
 	private const DOUBLE_STAR = '>=3.2.3';
@@ -27,7 +32,7 @@ final class PresenterMappingTest extends BaseTestCase
 
 		$factory = new PresenterFactory();
 		$factory->setMapping($mapping);
-		$presenters = new PresenterMapping($factory);
+		$presenters = self::mapping($factory);
 		foreach ($classes as $name => $class) {
 			self::assertSame($class, $presenters->classOf($name));
 			self::assertSame($name, $presenters->nameOf($class), $class);
@@ -94,7 +99,7 @@ final class PresenterMappingTest extends BaseTestCase
 
 	public function testTheDefaultMappingOfTheInstalledReleaseGivesNames(): void
 	{
-		$presenters = new PresenterMapping(new PresenterFactory());
+		$presenters = self::mapping(new PresenterFactory());
 		foreach (['Home', 'Admin:Home', 'Admin:Shop:Home'] as $name) {
 			self::assertSame($name, $presenters->nameOf((string) $presenters->classOf($name)));
 		}
@@ -104,7 +109,7 @@ final class PresenterMappingTest extends BaseTestCase
 	{
 		$factory = new PresenterFactory();
 		$factory->setMapping(['*' => ['App', '*', '*\*Presenter'], 'One' => ['One', '*', 'OnlyPresenter']]);
-		$presenters = new PresenterMapping($factory);
+		$presenters = self::mapping($factory);
 
 		self::assertNull($presenters->nameOf('App\Home\OtherPresenter'));
 		self::assertNull($presenters->nameOf('App\HomePresenter'));
@@ -115,10 +120,17 @@ final class PresenterMappingTest extends BaseTestCase
 	{
 		$factory = new PresenterFactory();
 		$factory->setMapping(['*' => ['App', 'Modules', '*Presenter']]);
-		$presenters = new PresenterMapping($factory);
+		$presenters = self::mapping($factory);
 
 		self::assertSame('Home', $presenters->nameOf('App\HomePresenter'));
 		self::assertNull($presenters->nameOf('App\Modules\HomePresenter'));
+	}
+
+	private static function mapping(PresenterFactory $factory): PresenterMapping
+	{
+		return new PresenterMapping(
+			new PresenterNames($factory, new PresenterClassLookup(self::createReflectionProvider()), []),
+		);
 	}
 
 }

@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
 use OriPhpstan\Nette\Latte\Rule\LatteDiscoveryRule;
+use OriPhpstan\Nette\Support\Presenter\PresenterNamesFactory;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Rules\Rule;
@@ -86,7 +87,15 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
 
 		$factoryDefault = new TemplateFactoryDefaultResolver(null);
-		$discoveryResolver = new DiscoveryResolver($this->mappingLoader, self::AssignedFormulas, $projectRoot);
+		$discoveryResolver = new DiscoveryResolver(
+			$this->mappingLoader,
+			self::AssignedFormulas,
+			$projectRoot,
+			null,
+			null,
+			null,
+			new PresenterNamesFactory(self::createReflectionProvider()),
+		);
 
 		return new LatteDiscoveryRule(
 			TestGuard::latte(true, false, true, $this->guardLoader),

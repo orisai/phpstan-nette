@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace OriPhpstan\Nette\Support;
+namespace OriPhpstan\Nette\Support\Presenter;
 
 use function array_map;
 use function array_shift;
@@ -16,7 +16,7 @@ use function strtr;
 /**
  * The presenter names of a class under a presenter mapping, the reverse of PresenterFactory::formatPresenterClass().
  */
-final class PresenterNames
+final class MaskedPresenterNames
 {
 
 	/** What the double star of a mask stands for. */

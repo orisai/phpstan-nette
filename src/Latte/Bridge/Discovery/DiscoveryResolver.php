@@ -3,8 +3,6 @@
 namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 
 use Nette\Application\Helpers;
-use Nette\Application\IPresenterFactory;
-use Nette\Application\PresenterFactory;
 use Nette\Application\UI\Presenter as UiPresenter;
 use Nette\DI\Container;
 use OriPhpstan\Nette\Component\Shape\Certainty;
@@ -13,7 +11,8 @@ use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Support\ContainerLoader;
 use OriPhpstan\Nette\Support\NamedPath;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
-use OriPhpstan\Nette\Support\PresenterNames;
+use OriPhpstan\Nette\Support\Presenter\PresenterNames;
+use OriPhpstan\Nette\Support\Presenter\PresenterNamesFactory;
 use OriPhpstan\Trace\Support\FileReplacement;
 use PhpParser\Node;
 use PhpParser\Node\Expr\Assign;
@@ -30,30 +29,24 @@ use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Reflection\ClassReflection;
 use ReflectionClass;
-use ReflectionProperty;
 use Throwable;
 use function array_diff_key;
 use function array_merge;
-use function array_shift;
 use function array_values;
-use function explode;
 use function in_array;
 use function is_array;
 use function is_dir;
 use function is_file;
 use function is_string;
-use function ltrim;
 use function realpath;
 use function strlen;
 use function strncmp;
-use function strtr;
 use function substr;
 use function version_compare;
 use const DIRECTORY_SEPARATOR;
 
 /**
  * @phpstan-type SetFileEntry array{kind: SetFileFact::KIND_*, path: string|null, certainty: Certainty::*, line: int, phase: MutationFact::PHASE_*, effectiveness: MutationFact::EFFECTIVE_*, scope: 'view'|'class'|'open', scopeView: string|null, conventionMethod: string|null, conventionPath: string|null, method: string|null, unreachable?: bool, chosen?: bool}
- * @phpstan-type MappingValue array<string, array{string, string, string}>
  * @phpstan-type EntryCandidate array{scopeView: string|null, path: string|null, fallbackPath: string|null, kind: CandidatePath::KIND_SET_FILE|CandidatePath::KIND_CONVENTION, chosen: bool, unreachable: bool}
  */
 final class DiscoveryResolver
@@ -82,10 +75,11 @@ final class DiscoveryResolver
 
 	private string $projectRootPath;
 
-	private bool $mappingResolved = false;
+	private bool $namesResolved = false;
 
-	/** @var MappingValue|null */
-	private ?array $mapping = null;
+	private ?PresenterNames $names = null;
+
+	private ?PresenterNamesFactory $namesFactory;
 
 	private FileReplacement $replacement;
 
@@ -98,9 +92,11 @@ final class DiscoveryResolver
 		string $projectRootPath,
 		?ContainerLoader $containerLoader = null,
 		?Parser $parser = null,
-		?FileReplacement $replacement = null
+		?FileReplacement $replacement = null,
+		?PresenterNamesFactory $namesFactory = null
 	)
 	{
+		$this->namesFactory = $namesFactory;
 		$this->replacement = $replacement ?? new FileReplacement();
 		$this->parser = $parser;
 		$this->containerLoaderFile = $containerLoaderFile;
@@ -132,18 +128,18 @@ final class DiscoveryResolver
 	}
 
 	/**
-	 * The application's presenter mapping, read through the container loader; the PhpFactsCache envelope compares it.
+	 * The name the application's presenter factory creates a presenter by; the PhpFactsCache envelope compares it.
 	 *
-	 * @return MappingValue|null null where the loader gives no PresenterFactory, making every presenter's discovery opaque
+	 * @return string|null null where no name gives the class, or the loader no presenter factory
 	 */
-	public function resolveMapping(): ?array
+	public function presenterNameOf(string $class): ?string
 	{
-		if (!$this->mappingResolved) {
-			$this->mappingResolved = true;
-			$this->mapping = $this->doResolveMapping();
+		if (!$this->namesResolved) {
+			$this->namesResolved = true;
+			$this->names = $this->resolveNames();
 		}
 
-		return $this->mapping;
+		return $this->names === null ? null : $this->names->nameOf($class);
 	}
 
 	/**
@@ -208,7 +204,7 @@ final class DiscoveryResolver
 		$layoutCandidates = [];
 
 		if ($presenter) {
-			$name = $this->presenterNameFor($entryClass->getName());
+			$name = $this->presenterNameOf($entryClass->getName());
 			if ($name === null) {
 				$opaques[] = [
 					'reason' => self::UNRESOLVED_PRESENTER_REASON . $entryClass->getName(),
@@ -296,7 +292,7 @@ final class DiscoveryResolver
 	public function offeredViews(ClassReflection $entryClass): array
 	{
 		$classFile = $this->projectFileOf($entryClass);
-		$name = $classFile === null ? null : $this->presenterNameFor($entryClass->getName());
+		$name = $classFile === null ? null : $this->presenterNameOf($entryClass->getName());
 		if ($classFile === null || $name === null) {
 			return ['views' => [], 'probes' => []];
 		}
@@ -1067,50 +1063,7 @@ final class DiscoveryResolver
 		return $candidates;
 	}
 
-	/**
-	 * The presenter name of a class, the one the mapping formats back to it.
-	 *
-	 * @return string|null null where the name does not format back to the identical class
-	 */
-	private function presenterNameFor(string $class): ?string
-	{
-		$mapping = $this->resolveMapping();
-		if ($mapping === null) {
-			return null;
-		}
-
-		$class = ltrim($class, '\\');
-
-		foreach (PresenterNames::candidates($class, $mapping) as $name) {
-			if (ltrim(self::formatPresenterClass($name, $mapping), '\\') === $class) {
-				return $name;
-			}
-		}
-
-		return null;
-	}
-
-	/**
-	 * @param MappingValue $mapping
-	 */
-	private static function formatPresenterClass(string $name, array $mapping): string
-	{
-		$parts = explode(':', $name);
-		$mask = isset($parts[1], $mapping[$parts[0]])
-			? $mapping[array_shift($parts)]
-			: ($mapping['*'] ?? ['', '*Module\\', '*Presenter']);
-
-		while (($part = array_shift($parts)) !== null && $part !== '') {
-			$mask[0] .= strtr($mask[$parts === [] ? 2 : 1], ['**' => "$part\\$part", '*' => $part]);
-		}
-
-		return $mask[0];
-	}
-
-	/**
-	 * @return MappingValue|null
-	 */
-	private function doResolveMapping(): ?array
+	private function resolveNames(): ?PresenterNames
 	{
 		if ($this->containerLoaderFile === null || !is_file($this->containerLoaderFile)) {
 			return null;
@@ -1135,34 +1088,13 @@ final class DiscoveryResolver
 				continue;
 			}
 
-			$mapping = self::mappingFromContainer($container);
-			if ($mapping !== null) {
-				return $mapping;
+			$names = $this->namesFactory === null ? null : $this->namesFactory->ofContainer($container);
+			if ($names !== null) {
+				return $names;
 			}
 		}
 
 		return null;
-	}
-
-	/**
-	 * @return MappingValue|null
-	 */
-	private static function mappingFromContainer(Container $container): ?array
-	{
-		try {
-			$factory = $container->getByType(IPresenterFactory::class, false);
-		} catch (Throwable $e) {
-			return null;
-		}
-
-		if (!$factory instanceof PresenterFactory) {
-			return null;
-		}
-
-		$property = new ReflectionProperty(PresenterFactory::class, 'mapping');
-		$property->setAccessible(true);
-
-		return $property->getValue($factory);
 	}
 
 	/**

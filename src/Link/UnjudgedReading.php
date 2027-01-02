@@ -16,6 +16,8 @@ final class UnjudgedReading
 
 	public const PRESENTER_NAME = 'presenterNameOpaque';
 
+	public const PRESENTER_CLASS = 'presenterClassOpaque';
+
 	public const SUBCOMPONENT_SIGNAL = 'subcomponentSignalOpaque';
 
 	private const ABSOLUTE = 'State the destination absolutely (\':Module:Presenter:action\') to check it.';
@@ -118,10 +120,29 @@ final class UnjudgedReading
 				$class,
 			),
 			[
-				'No presenter factory maps the class to a presenter name, so Nette does not create it: map the class, or '
+				'No presenter factory maps the class to a presenter name, so Nette does not create it: map the class, '
+					. 'name it by a PresenterNaming service, or '
 					. 'state the destination absolutely (\':Module:Presenter:action\').',
 			],
 			$class,
+		);
+	}
+
+	/**
+	 * A presenter whose class the project's presenter factory fails to give.
+	 *
+	 * @param string $failure the message of the exception the factory threw
+	 */
+	public static function presenterClass(string $destination, string $presenter, string $failure): self
+	{
+		return new self(
+			self::PRESENTER_CLASS,
+			sprintf(
+				'Link destination \'%s\' names presenter \'%s\', whose class the presenter factory fails to give: the link is not checked.',
+				$destination,
+				$presenter,
+			),
+			[sprintf('The presenter factory of the container threw: %s', $failure)],
 		);
 	}
 

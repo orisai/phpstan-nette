@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Link\Rule\LinkCallRule;
 use OriPhpstan\Nette\Link\Target\ArgumentJudge;
 use OriPhpstan\Nette\Link\Target\LinkTargets;
 use OriPhpstan\Nette\Link\Target\ParameterReads;
+use OriPhpstan\Nette\Support\Presenter\PresenterNamesFactory;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
@@ -52,7 +53,10 @@ abstract class SubclassReadingsCase extends RuleTestCase
 					$reflectionProvider,
 				),
 				$finality,
-			), new PresenterMappings(__DIR__ . '/Fixtures/container-loader.php')),
+			), new PresenterMappings(
+				__DIR__ . '/Fixtures/container-loader.php',
+				new PresenterNamesFactory($reflectionProvider),
+			)),
 			ApplicationVersion::atLeast('3.2.0'),
 		);
 	}

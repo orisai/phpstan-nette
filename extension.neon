@@ -83,6 +83,15 @@ services:
 			bootstrapFilesLoader: @orisai.trace.bootstrapFilesLoader
 		autowired: false
 
+	# The presenter names of the containers' presenter factories; a project names its own with services tagged
+	# orisai.nette.presenterNaming.
+	orisai.nette.presenterNames:
+		class: OriPhpstan\Nette\Support\Presenter\PresenterNamesFactory
+		arguments:
+			reflectionProvider: @reflectionProvider
+			namings: tagged(orisai.nette.presenterNaming)
+		autowired: false
+
 	orisai.nette.configuration:
 		class: OriPhpstan\Nette\Configuration\Configuration
 		arguments:

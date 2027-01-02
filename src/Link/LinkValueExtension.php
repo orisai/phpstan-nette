@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Link;
 
 use OriPhpstan\Nette\Link\Mapping\PresenterMappings;
+use OriPhpstan\Nette\Support\Presenter\UnknownPresenterClass;
 use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
 use OriPhpstan\Trace\Support\SentText;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
@@ -58,7 +59,11 @@ final class LinkValueExtension implements ResultCacheValueExtension
 		$answers = [];
 		foreach ($mappings as $mapping) {
 			if (strncmp($key, self::CLASS_PREFIX, 6) === 0) {
-				$answers[] = $mapping->classOf(substr($key, 6));
+				try {
+					$answers[] = $mapping->classOf(substr($key, 6));
+				} catch (UnknownPresenterClass $e) {
+					$answers[] = ['failure' => $e->getMessage()];
+				}
 			} elseif (strncmp($key, self::NAME_PREFIX, 5) === 0) {
 				$answers[] = $mapping->nameOf(substr($key, 5));
 			} elseif (strncmp($key, self::ALIAS_PREFIX, 6) === 0) {

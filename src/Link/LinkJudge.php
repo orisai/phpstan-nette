@@ -14,6 +14,8 @@ use OriPhpstan\Nette\Link\Target\ArgumentJudge;
 use OriPhpstan\Nette\Link\Target\LinkMethod;
 use OriPhpstan\Nette\Link\Target\LinkTargets;
 use OriPhpstan\Nette\Link\Target\ParameterReads;
+use OriPhpstan\Nette\Support\Presenter\PresenterNames;
+use OriPhpstan\Nette\Support\Presenter\UnknownPresenterClass;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Hierarchy\FinalityAnswer;
 use PHPStan\Analyser\DependencyTracker;
@@ -311,14 +313,24 @@ final class LinkJudge
 			}
 
 			$scope->trackValueDependency(LinkValueExtension::class, LinkValueExtension::classKey($name));
-			$className = $mapping->classOf($name);
+			try {
+				$className = $mapping->classOf($name);
+			} catch (UnknownPresenterClass $e) {
+				return UnjudgedReading::presenterClass($destination, $name, $e->getMessage());
+			}
+
 			if ($className === null) {
+				$reason = PresenterNames::isValidName($name)
+					? 'the presenter factory refuses'
+					: 'is not a valid presenter name';
+
 				return [new LinkFinding(
 					LinkFinding::PRESENTER_NOT_FOUND,
 					sprintf(
-						'Link destination \'%s\' names presenter \'%s\', which is not a valid presenter name.',
+						'Link destination \'%s\' names presenter \'%s\', which %s.',
 						$destination,
 						$name,
+						$reason,
 					),
 				)];
 			}

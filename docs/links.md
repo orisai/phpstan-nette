@@ -17,7 +17,36 @@ installed nette/application reads them. Needs `orisai.nette.link.enabled` (on by
   the parameter types of `action<Action>()`, `render<Action>()` or `handle<Signal>()`
 
 A presenter name is mapped by the presenter factory of every container the DI loader returns, a relative one within the
-module of the linking presenter.
+module of the linking presenter. Any `IPresenterFactory` is asked; a class is a destination only where the factory takes
+one.
+
+### Presenter names of your own factory
+
+A relative destination and the templates of a presenter need the name of its class. Nette's factory and one with a public
+`unformatPresenterClass()` or `formatMappedPresenterName()` need nothing. For another factory implement
+`OriPhpstan\Nette\Support\Presenter\PresenterNaming` and tag the service `orisai.nette.presenterNaming`:
+
+```php
+final class AppPresenterNaming implements PresenterNaming
+{
+
+	public function getPresenterName(string $class, IPresenterFactory $factory): ?string
+	{
+		return $factory instanceof AppPresenterFactory ? $factory->nameOf($class) : null;
+	}
+
+}
+```
+
+```neon
+services:
+	-
+		class: App\PHPStan\AppPresenterNaming
+		tags:
+			- orisai.nette.presenterNaming
+```
+
+A name the factory does not map back to the class is not used. The method must be pure; do not load the class.
 
 ## Findings
 
@@ -38,7 +67,8 @@ module of the linking presenter.
 | A named argument of `{ifCurrent}` on Latte 3 (`{ifCurrent Product:show id => 5}`), which PHP refuses as `isLinkCurrent()` has no such parameter | `orisai.nette.link.ifCurrentNamedArgument` | pass the arguments in an array: `{ifCurrent Product:show [id => 5]}` |
 | A relative destination or an own signal of a class an object of which may be of a subclass the analysis does not know, or a `{link}` of a template no class is known to render, itself or through a template including it | `orisai.nette.link.linkingClassOpaque` | the link is not checked; make the class final, set `projectType: closed` in an application, type the object as its own class or state the destination absolutely |
 | A relative destination or a signal of `{plink}`, `isLinkCurrent()` or `{ifCurrent}` in a template no presenter is known to render (a control's template) | `orisai.nette.link.presenterOpaque` | the link is not checked; state the destination absolutely |
-| A destination relative to the module of a presenter no presenter mapping names | `orisai.nette.link.presenterNameOpaque` | the link is not checked; map the class or state the destination absolutely |
+| A destination relative to the module of a presenter no presenter mapping names | `orisai.nette.link.presenterNameOpaque` | the link is not checked; map the class, [name it](#presenter-names-of-your-own-factory) or state the destination absolutely |
+| A presenter whose class the presenter factory fails to give, throwing another exception than `InvalidPresenterException` | `orisai.nette.link.presenterClassOpaque` | the link is not checked; the tip has the exception's message |
 | A signal of a subcomponent (`'grid:sort!'`, `'grid-sort!'`) | `orisai.nette.link.subcomponentSignalOpaque` | the link is not checked; make it through the subcomponent, `$this['grid']->link('sort!')` |
 
 nette/application converts an argument only without loss, the same way when it makes the link and when it reads the

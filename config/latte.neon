@@ -523,6 +523,7 @@ services:
 			containerLoader: @orisai.nette.containerLoader
 			parser: @orisai.trace.sharedRichParser
 			replacement: @orisai.trace.fileReplacement
+			namesFactory: @orisai.nette.presenterNames
 		autowired: false
 
 	# Per-class render-fact extraction (SP1); template values are typed by latteScopeValueTyper. reflectionProvider is

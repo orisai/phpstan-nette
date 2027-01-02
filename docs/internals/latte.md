@@ -1169,15 +1169,14 @@ extension will not interpret — beyond a single static `return` — so it must 
   default back as `null`, the value that derives a name); a default neither a string nor `null`. An
   `is_file($this->layout)` early return before the derivation is not modelled (the existence gate is invisible per
   class), as with the `$this->file` override gate of the convention formulas.
-- Presenter names come from the application's mapping through `templateFactoryContainerLoader`: Nette has no inverse
-  since 3.2 (`unformatPresenterClass()` is gone and never called), so `Support\PresenterNames` inverts the masks and a
-  forward round trip decides: a class whose name does not format back identically does not reverse-map (opaque, never a
-  wrong name). A presenter factory that is not Nette's gives no mapping, as no loader does. Without a loader every
-  presenter's discovery is opaque (controls need no name). That opaque stays in the cached `DiscoveryFact`;
-  `LatteDiscoveryRule` only suppresses its report without a loader (`ConfigurationGuard::
-  hasTemplateFactoryContainerLoader()`). The suppression must not move into `DiscoveryResolver`: a cached fact
-  depending on configuration the cache envelope does not compare would make warm disagree with cold after a loader
-  change, and `templateMissing` would lose its opaque escape.
+- Presenter names come from the presenter factory of the container `templateFactoryContainerLoader` returns, by the
+  same `Support\Presenter\PresenterNames` links use ([links.md](links.md#model)): a class no name maps back to is
+  opaque, never wrongly named. Without a loader every presenter's discovery is opaque (controls need no name). The
+  facts' envelope holds the name of the facts' class, so a mapping or a naming change recomputes only the presenters
+  whose name moved. That opaque stays in the cached `DiscoveryFact`; `LatteDiscoveryRule` only suppresses its report
+  without a loader (`ConfigurationGuard::hasTemplateFactoryContainerLoader()`). The suppression must not move into
+  `DiscoveryResolver`: a cached fact depending on configuration the cache envelope does not compare would make warm
+  disagree with cold after a loader change, and `templateMissing` would lose its opaque escape.
 - `FormulaParityTest` byte-compares the mirrored path algebra against the real vendor
   `formatTemplateFiles()`/`formatLayoutTemplateFiles()` on fixture presenters, so a vendor upgrade moving a formula
   fails a test.

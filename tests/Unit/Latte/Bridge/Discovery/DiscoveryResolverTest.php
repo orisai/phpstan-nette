@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
+use OriPhpstan\Nette\Support\Presenter\PresenterNamesFactory;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
@@ -1127,7 +1128,15 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 	 */
 	public function testALoaderGivingNoPresenterFactoryResolvesNoMapping(string $loader): void
 	{
-		self::assertNull((new DiscoveryResolver($loader, [], self::fixturesRoot()))->resolveMapping());
+		self::assertNull((new DiscoveryResolver(
+			$loader,
+			[],
+			self::fixturesRoot(),
+			null,
+			null,
+			null,
+			new PresenterNamesFactory(self::createReflectionProvider()),
+		))->presenterNameOf(DiscoveryVendorPresenter::class));
 	}
 
 	public function testNonQualifyingClassHasNullDiscovery(): void
@@ -1237,7 +1246,15 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 			new MethodSummaries($parser),
 			$appRoots,
 			new TemplateFactoryDefaultResolver(null),
-			new DiscoveryResolver($mappingLoaderFile, $formulas, self::fixturesRoot(), null, $parser),
+			new DiscoveryResolver(
+				$mappingLoaderFile,
+				$formulas,
+				self::fixturesRoot(),
+				null,
+				$parser,
+				null,
+				new PresenterNamesFactory(self::createReflectionProvider()),
+			),
 			ScopeValueTypers::create(self::getContainer()),
 		);
 	}

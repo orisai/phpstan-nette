@@ -218,7 +218,7 @@ parameters:
 		-
 			identifier: method.internal
 			message: '#PresenterFactory::formatPresenterClass\(\)#'
-			path: ../src/Link/Mapping/PresenterMapping.php
+			path: ../src/Support/Presenter/PresenterNames.php
 		-
 			identifier: classConstant.internal
 			message: '#Presenter::DefaultAction#'

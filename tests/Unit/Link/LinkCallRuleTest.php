@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Link\Rule\LinkCallRule;
 use OriPhpstan\Nette\Link\Target\ArgumentJudge;
 use OriPhpstan\Nette\Link\Target\LinkTargets;
 use OriPhpstan\Nette\Link\Target\ParameterReads;
+use OriPhpstan\Nette\Support\Presenter\PresenterNamesFactory;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
@@ -22,6 +23,8 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\AbstractPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ContainerReadingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\DelegatingPresenter;
+use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\Named\StartPage;
+use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\Named\TargetPage;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\OutsideReadPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\Presentation\Admin\Detail\DetailPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ProbeControl;
@@ -96,7 +99,7 @@ final class LinkCallRuleTest extends RuleTestCase
 					self::getContainer()->getService('orisai.trace.sharedRichParser'),
 					$reflectionProvider,
 				),
-			), new PresenterMappings($this->loader)),
+			), new PresenterMappings($this->loader, new PresenterNamesFactory($reflectionProvider))),
 			ApplicationVersion::atLeast('3.2.0'),
 		);
 	}
@@ -288,7 +291,8 @@ final class LinkCallRuleTest extends RuleTestCase
 				"Link destination 'Target:show' is relative to the module of " . LostPresenter::class
 					. ', to which no presenter mapping gives a name: the link is not checked.',
 				12,
-				'No presenter factory maps the class to a presenter name, so Nette does not create it: map the class, or '
+				'No presenter factory maps the class to a presenter name, so Nette does not create it: map the class, '
+					. 'name it by a PresenterNaming service, or '
 					. "state the destination absolutely (':Module:Presenter:action').",
 			],
 		]);
@@ -304,6 +308,51 @@ final class LinkCallRuleTest extends RuleTestCase
 		$this->analyse([self::FIXTURES . '/Presentation/Home/HomePresenter.php'], [
 			["Link destination 'Admin:Detail:show' passes no value for \$id, which $show requires.", 13],
 			["Link destination 'Admin:Missing:show' names presenter 'Admin:Missing', but class $missing does not exist.", 14],
+		]);
+	}
+
+	public function testTheProjectsPresenterFactoryDecidesWhetherAClassIsADestination(): void
+	{
+		$this->loader = self::FIXTURES . '/class-naming-container-loader.php';
+		$target = TargetPage::class;
+		$missing = str_replace('\Target', '\Missing', $target);
+		$broken = str_replace('\Target', '\Broken', $target);
+		$this->analyse([self::FIXTURES . '/Named/StartPage.php'], [
+			["Link destination 'Target:show' passes no value for \$id, which $target::actionShow() requires.", 13],
+			["Link destination 'Missing:show' names presenter 'Missing', but class $missing does not exist.", 14],
+			["Link destination ':$target:show' passes no value for \$id, which $target::actionShow() requires.", 15],
+			["Link destination ':Broken:show' names presenter 'Broken', but class $broken does not exist.", 17],
+		]);
+	}
+
+	public function testAClassIsNoDestinationOfNettesPresenterFactory(): void
+	{
+		$target = TargetPage::class;
+		$this->analyse([self::FIXTURES . '/Named/ClassDestinationPresenter.php'], [
+			["Link destination ':$target:show' names presenter '$target', which is not a valid presenter name.", 12],
+		]);
+	}
+
+	public function testAPresenterFactoryFailingForAnotherReasonLeavesTheLinkUnjudged(): void
+	{
+		$this->loader = self::FIXTURES . '/listed-container-loader.php';
+		$target = TargetPage::class;
+		$relative = 'is relative to the module of ' . StartPage::class
+			. ', to which no presenter mapping gives a name: the link is not checked.';
+		$tip = 'No presenter factory maps the class to a presenter name, so Nette does not create it: map the class, '
+			. 'name it by a PresenterNaming service, or '
+			. "state the destination absolutely (':Module:Presenter:action').";
+		$this->analyse([self::FIXTURES . '/Named/StartPage.php'], [
+			["Link destination 'Target:show' $relative", 12, $tip],
+			["Link destination 'Target:show' $relative", 13, $tip],
+			["Link destination 'Missing:show' $relative", 14, $tip],
+			["Link destination ':$target:show' names presenter '$target', which is not a valid presenter name.", 15],
+			["Link destination ':$target:show' names presenter '$target', which is not a valid presenter name.", 16],
+			[
+				"Link destination ':Broken:show' names presenter 'Broken', whose class the presenter factory fails to give: the link is not checked.",
+				17,
+				'The presenter factory of the container threw: The list is not loaded.',
+			],
 		]);
 	}
 

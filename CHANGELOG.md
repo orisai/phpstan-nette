@@ -39,7 +39,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   the signal method, the page of the action, the count, presence, names and types of the arguments
   (`orisai.nette.link.*`, options `link.enabled` and `link.reportUndefinedParameters`; a named argument the target does
   not declare and no followed code reads is `orisai.nette.link.possiblyUndefinedParameter`, as code elsewhere may read
-  it); a link the analysis cannot judge is reported by an identifier of its own (`*Opaque`, `dynamicDestination`)
+  it); a link the analysis cannot judge is reported by an identifier of its own (`*Opaque`, `dynamicDestination`); any
+  `IPresenterFactory` is asked, and a `PresenterNaming` service names the classes of one without an inverse, for links
+  and for the templates of presenters
 - Forms: `getRenderer()` returns the renderer `setRenderer()` set on the traced form (a union with
   `DefaultFormRenderer` where it is set on some paths only), in PHP and in templates
 - Forms: a clone of a form, a container of one or a Kdyby replicator (`clone $form`, PHP 8.5's `clone($form, [...])`) is

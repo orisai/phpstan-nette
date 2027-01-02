@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
+use OriPhpstan\Nette\Support\Presenter\PresenterNamesFactory;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
@@ -265,7 +266,15 @@ final class RenderFactsAssemblerScaleTest extends PHPStanTestCase
 			new MethodSummaries($parser),
 			[$appRoot],
 			new TemplateFactoryDefaultResolver(null),
-			new DiscoveryResolver(self::MappingLoaderFile, $formulas, $appRoot),
+			new DiscoveryResolver(
+				self::MappingLoaderFile,
+				$formulas,
+				$appRoot,
+				null,
+				null,
+				null,
+				new PresenterNamesFactory(self::createReflectionProvider()),
+			),
 			ScopeValueTypers::create(self::getContainer()),
 		);
 	}

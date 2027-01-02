@@ -15,8 +15,10 @@ use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
+use OriPhpstan\Nette\Support\Presenter\PresenterNamesFactory;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PackageType;
+use PHPStan\Reflection\ReflectionProvider;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function glob;
@@ -294,11 +296,12 @@ final class PhpFactsCacheTest extends BaseTestCase
 		self::assertSame(2, $calls);
 	}
 
-	public function testRememberRecomputesWhenTheResolvedMappingChanges(): void
+	public function testRememberRecomputesWhenTheNameOfThePresenterChanges(): void
 	{
 		$classFile = $this->writeFile('ClassFile.php', 'class-m-v1');
 		$facts = new PhpRenderFacts([], [], null, [], [$classFile]);
 
+		$presenter = 'Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\MappedPresenter';
 		$calls = 0;
 		$compute = static function () use (&$calls, $facts): PhpRenderFacts {
 			$calls++;
@@ -307,22 +310,47 @@ final class PhpFactsCacheTest extends BaseTestCase
 		};
 
 		$cache = $this->cache();
-		$cache->remember('App\\MappedPresenter', $compute);
+		$cache->remember($presenter, $compute);
 		self::assertSame(1, $calls);
 
-		// Same resolved mapping (none): still cached.
-		$reopenedSameMapping = $this->cache();
-		$reopenedSameMapping->remember('App\\MappedPresenter', $compute);
+		$sameName = $this->cache();
+		$sameName->remember($presenter, $compute);
 		self::assertSame(1, $calls);
 
-		// The mapping seam appearing flips the resolved value (null -> fixture mapping) while the
-		// read-set is untouched - only the envelope's resolved mapping can catch it.
-		$reopenedChangedMapping = $this->cache(
+		$mapped = new DiscoveryResolver(
+			self::PresenterMappingContainerLoaderFile,
+			[],
+			$this->workDir,
 			null,
-			new DiscoveryResolver(self::PresenterMappingContainerLoaderFile, [], $this->workDir),
+			null,
+			null,
+			new PresenterNamesFactory($this->createMock(ReflectionProvider::class)),
 		);
-		$reopenedChangedMapping->remember('App\\MappedPresenter', $compute);
+		$this->cache(null, $mapped)->remember($presenter, $compute);
 		self::assertSame(2, $calls);
+	}
+
+	public function testRememberKeepsTheFactsOfAClassThatHasNoNameEither(): void
+	{
+		$facts = new PhpRenderFacts([], [], null, [], [$this->writeFile('ClassFile.php', 'class-m-v1')]);
+		$mapped = new DiscoveryResolver(
+			self::PresenterMappingContainerLoaderFile,
+			[],
+			$this->workDir,
+			null,
+			null,
+			null,
+			new PresenterNamesFactory($this->createMock(ReflectionProvider::class)),
+		);
+		$this->cache(null, $mapped)->remember('App\\OtherPresenter', static fn (): PhpRenderFacts => $facts);
+
+		$calls = 0;
+		$this->cache()->remember('App\\OtherPresenter', static function () use (&$calls, $facts): PhpRenderFacts {
+			$calls++;
+
+			return $facts;
+		});
+		self::assertSame(0, $calls);
 	}
 
 	public function testRememberRecomputesWhenARecordedProbeFlipsFromAbsentToPresent(): void

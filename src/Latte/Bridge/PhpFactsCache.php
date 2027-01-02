@@ -34,7 +34,7 @@ final class PhpFactsCache
 {
 
 	/** The version of the facts' shape and meaning: an envelope of any other version is stale. */
-	public const FORMAT_VERSION = 88;
+	public const FORMAT_VERSION = 89;
 
 	private const NAMESPACE_PREFIX = 'phpfacts|';
 
@@ -201,7 +201,7 @@ final class PhpFactsCache
 				'facts' => $factsData,
 				'readSetHashes' => $this->recordsOf($facts->getReadSet(), new PositionedFiles($factsData)),
 				'factoryDefault' => $this->templateFactoryDefault->resolve(),
-				'mapping' => $this->discoveryResolver->resolveMapping(),
+				'presenterName' => $this->discoveryResolver->presenterNameOf($className),
 				'formulas' => $this->discoveryResolver->getFormulas(),
 				'firstPartyPaths' => $this->firstPartyPaths,
 				'templateLocators' => $this->templateLocators,
@@ -225,7 +225,7 @@ final class PhpFactsCache
 		}
 
 		$stored = $this->cache->readContentAddressed(self::ENVELOPE_HASH, self::NAMESPACE_PREFIX . $className);
-		if ($stored === null || !$this->isFresh($stored)) {
+		if ($stored === null || !$this->isFresh($stored, $className)) {
 			return null;
 		}
 
@@ -239,7 +239,7 @@ final class PhpFactsCache
 	/**
 	 * @param array<mixed> $stored
 	 */
-	private function isFresh(array $stored): bool
+	private function isFresh(array $stored, string $className): bool
 	{
 		if (($stored['formatVersion'] ?? null) !== self::FORMAT_VERSION) {
 			return false;
@@ -258,8 +258,8 @@ final class PhpFactsCache
 		}
 
 		if (
-			!array_key_exists('mapping', $stored)
-			|| $stored['mapping'] !== $this->discoveryResolver->resolveMapping()
+			!array_key_exists('presenterName', $stored)
+			|| $stored['presenterName'] !== $this->discoveryResolver->presenterNameOf($className)
 		) {
 			return false;
 		}

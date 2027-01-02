@@ -28,6 +28,7 @@ Design rules, invariants and known limitations for someone changing the code. Ev
 | comments and docs, `make text` | [text-rules.md](text-rules.md) |
 | something that may be slow | [performance.md](performance.md) |
 | open work | [follow-ups.md](follow-ups.md) |
+| a draft of a report for another project | [upstream-reports/](upstream-reports/nette-application-presenter-name.md) |
 
 ## Architecture
 

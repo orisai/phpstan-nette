@@ -11,6 +11,8 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Customs\EngineSource;
 use OriPhpstan\Nette\Link\Mapping\PresenterMappings;
 use OriPhpstan\Nette\Support\ContainerLoader;
+use OriPhpstan\Nette\Support\Presenter\PresenterNamesFactory;
+use PHPStan\Reflection\ReflectionProvider;
 use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
@@ -46,9 +48,12 @@ final class ContainerLoaderTest extends BaseTestCase
 		$loader = new ContainerLoader();
 
 		(new TemplateFactoryDefaultResolver($file, $loader))->resolve();
-		(new DiscoveryResolver($file, [], $this->dir, $loader))->resolveMapping();
+		$names = new PresenterNamesFactory($this->createMock(ReflectionProvider::class));
+		(new DiscoveryResolver($file, [], $this->dir, $loader, null, null, $names))->presenterNameOf(
+			'App\HomePresenter',
+		);
 		(new EngineSource($file, null, $loader))->resolve();
-		(new PresenterMappings($file, $loader))->get();
+		(new PresenterMappings($file, $names, $loader))->get();
 		$loader->load($this->dir . '/../' . FileSystem::read($this->dir . '/name') . '/loader.php');
 
 		self::assertSame(1, $this->runs());
@@ -81,7 +86,8 @@ final class ContainerLoaderTest extends BaseTestCase
 	{
 		$file = $this->loader('throw new LogicException("no container");');
 		$loader = new ContainerLoader();
-		self::assertNull((new PresenterMappings($file, $loader))->get());
+		$names = new PresenterNamesFactory($this->createMock(ReflectionProvider::class));
+		self::assertNull((new PresenterMappings($file, $names, $loader))->get());
 
 		$this->expectException(LogicException::class);
 		$this->expectExceptionMessage('no container');

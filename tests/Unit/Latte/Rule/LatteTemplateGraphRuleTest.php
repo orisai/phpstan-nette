@@ -19,6 +19,7 @@ use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
 use OriPhpstan\Nette\Latte\Rule\LatteAnalyzedFileMarkerCollector;
 use OriPhpstan\Nette\Latte\Rule\LatteConventionNameCollector;
 use OriPhpstan\Nette\Latte\Rule\LatteTemplateGraphRule;
+use OriPhpstan\Nette\Support\Presenter\PresenterNamesFactory;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\DependencyTracker;
@@ -310,7 +311,15 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
 
 		$templateFactoryDefault = new TemplateFactoryDefaultResolver(null);
-		$discoveryResolver = new DiscoveryResolver($mappingLoaderFile, [], $projectRoot ?? $appRoot);
+		$discoveryResolver = new DiscoveryResolver(
+			$mappingLoaderFile,
+			[],
+			$projectRoot ?? $appRoot,
+			null,
+			null,
+			null,
+			new PresenterNamesFactory(self::createReflectionProvider()),
+		);
 
 		return new DiscoveryRecordSource(
 			new PhpFactsCache(new LatteAnalysisCache($dir . '/cache'), $templateFactoryDefault, $discoveryResolver, []),
