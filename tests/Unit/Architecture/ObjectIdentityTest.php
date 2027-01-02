@@ -236,6 +236,7 @@ final class ObjectIdentityTest extends BaseTestCase
 				'under' => 'b',
 			],
 			'Latte/Postprocess/ImplicitBindingPruner.php' => [
+				'chain' => 'bb',
 				'collect' => 'ccac',
 				'expression' => 'b',
 				'leaveNode' => 'bb',

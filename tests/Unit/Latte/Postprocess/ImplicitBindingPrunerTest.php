@@ -241,6 +241,26 @@ PHP)),
 		);
 	}
 
+	public function testABindingACallChainStartsWithEndsTheOneBefore(): void
+	{
+		self::assertSame(
+			EliminatorRun::printed(<<<'PHP'
+        echo $a->b()->c();
+        echo ($ʟ_t = $a->b())->c($ʟ_t->d);
+        echo ($ʟ_t = $a->b())->e?->c();
+        echo $ʟ_t->d();
+        $a->b()->c();
+PHP),
+			EliminatorRun::applyPruned(EliminatorRun::template(<<<'PHP'
+		echo ($ʟ_t = $a->b())->c();
+		echo ($ʟ_t = $a->b())->c($ʟ_t->d);
+		echo ($ʟ_t = $a->b())->e?->c();
+		echo $ʟ_t->d();
+		($ʟ_t = $a->b())->c();
+PHP)),
+		);
+	}
+
 	public function testCounterAClosureCapturesKeepsEveryCounter(): void
 	{
 		self::assertSame(EliminatorRun::printed(<<<'PHP'

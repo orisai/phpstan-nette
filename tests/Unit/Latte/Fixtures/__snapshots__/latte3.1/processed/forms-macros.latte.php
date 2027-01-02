@@ -11,10 +11,10 @@ final class LatteTpl_fixtures_forms_macros_latte_257f81ab extends \Latte\Runtime
         echo '<form';
         echo '>
 	<input';
-        echo ($latteElem = \OriPhpstan\Nette\Latte\Runtime\Helpers::formField('x')->getControlPart())->attributes();
+        echo \OriPhpstan\Nette\Latte\Runtime\Helpers::formField('x')->getControlPart()->attributes();
         echo '>
 	';
-        echo $latteLabel = \OriPhpstan\Nette\Latte\Runtime\Helpers::formField('x')->getLabel();
+        echo \OriPhpstan\Nette\Latte\Runtime\Helpers::formField('x')->getLabel();
         echo '
 	';
         echo \OriPhpstan\Nette\Latte\Runtime\Helpers::formField('x')->getError();

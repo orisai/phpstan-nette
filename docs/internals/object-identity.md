@@ -80,7 +80,7 @@ table below and in the test.
 | `Latte/Postprocess/Eliminator/IteratorEliminator::readsIteratorTemp` ×2, `Latte/Version/Latte2/Latte2EngineReader::macroSets` | nodes, macros | one call | c (dedup, first seen) |
 | `Latte/Postprocess/FormCheckMarker::enterNode`, `leaveNode`, `under`, `check` | nodes | one traversal | b: the tree marked |
 | `Latte/Postprocess/ImplicitBindingPruner::collect` ×4, `readNames` ×4 | nodes | one call | c ×6; a ×2 (`$candidates` keeps the node) |
-| `Latte/Postprocess/ImplicitBindingPruner::leaveNode` ×2, `expression` | nodes | one prune | b: the tree pruned |
+| `Latte/Postprocess/ImplicitBindingPruner::leaveNode` ×2, `expression`, `chain` ×2 | nodes | one prune | b: the tree pruned |
 | `NetteTracing/ComponentTree/ComponentAdds::add` | call | the hooks', trace | a: the entry keeps the call |
 | `NetteTracing/ComponentTree/ComponentTreeModel::definitions`, `writesItems`, `referencesItems`, `stores` ×2 | function-like, statement | the hooks', trace | a |
 | `NetteTracing/ComponentTree/ComponentTreeTraceHooks::construction` | call | trace | b: summaries, the composer |

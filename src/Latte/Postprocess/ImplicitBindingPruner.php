@@ -14,6 +14,7 @@ use PhpParser\Node\Expr\Include_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
@@ -368,6 +369,10 @@ final class ImplicitBindingPruner
 			return $this->expression($stmt->expr, $out);
 		}
 
+		if ($stmt instanceof Echo_ && count($stmt->exprs) === 1) {
+			return $this->chain($stmt->exprs[0], $out) ?? $this->reads($stmt, $out);
+		}
+
 		if ($stmt instanceof Echo_ || $stmt instanceof Return_) {
 			return $this->reads($stmt, $out);
 		}
@@ -494,7 +499,46 @@ final class ImplicitBindingPruner
 			return $this->reads($expr->expr, $live, $out);
 		}
 
-		return $this->reads($expr, $out);
+		return $this->chain($expr, $out) ?? $this->reads($expr, $out);
+	}
+
+	/**
+	 * The variables live before `($name = …)->call(…)->…`, whose assignment runs first; null for another expression.
+	 *
+	 * @param array<string, true> $out
+	 * @return array<string, true>|null
+	 */
+	private function chain(Expr $expr, array $out): ?array
+	{
+		$rest = [];
+		while ($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall || $expr instanceof PropertyFetch) {
+			$rest[] = $expr->name;
+			if (!$expr instanceof PropertyFetch) {
+				$rest[] = $expr->args;
+			}
+
+			$expr = $expr->var;
+		}
+
+		if (
+			$rest === []
+			|| !$expr instanceof Assign
+			|| !$expr->var instanceof Variable
+			|| !is_string($expr->var->name)
+		) {
+			return null;
+		}
+
+		$live = $this->reads($rest, $out);
+		$name = $expr->var->name;
+		if (isset($live[$name], $this->candidates[spl_object_id($expr)])) {
+			$this->live[spl_object_id($expr)] = true;
+		}
+
+		$after = $live;
+		unset($live[$name]);
+
+		return $this->reads($expr->expr, $live, $after);
 	}
 
 	/**

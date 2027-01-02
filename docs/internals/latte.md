@@ -132,7 +132,8 @@ report only what the template writes.
 - The eliminators mark bindings with the `latte.implicitBinding` attribute: `IteratorEliminator` marks Latte 2's
   `$iterations = 0` before every `{foreach}` and the `$iterations++` closing its body and its `{else}` branch
   (*counter*) and the hoisted `$iterator = new CachingIterator(EXPR)` (*statement*); `FormsMacroEliminator` marks the
-  `$form`/`$formContainer` of `{form}`, `{formContainer}` and their dynamic spellings (*value*). Latte forbids `$ʟ_*` in
+  `$form`/`$formContainer` of `{form}`, `{formContainer}` and their dynamic spellings and the `$latteInput`,
+  `$latteLabel` and `$latteElem` a field is kept in (*value*). Latte forbids `$ʟ_*` in
   templates on every line, so a `$ʟ_*` assignment is a *value* binding by its name.
 - A counter is dropped unless the function reads `$iterations`; any other binding is dropped when no read is reachable
   from it — a backward liveness walk over the statement containers that unions both branches of every condition,

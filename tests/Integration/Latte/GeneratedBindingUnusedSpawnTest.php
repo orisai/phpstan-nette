@@ -59,6 +59,20 @@ final class GeneratedBindingUnusedSpawnTest extends BaseTestCase
 {define row}{$item}{/define}
 
 LATTE);
+		$this->project->write('src/form.latte', <<<'LATTE'
+{varType string $name}
+{form form}
+	<label n:name="a" />
+	<input n:name="a">
+	<label n:name="b">b</label>
+	<input n:name="$name">
+	<select n:name="c" title="{$name}"></select>
+	{label a}a{/label}{label a /}{input a}{input $name}
+	<button n:name="send">send</button>
+{/form}
+<form n:name="other"><textarea n:name="text"></textarea></form>
+
+LATTE);
 
 		$result = $this->project->analyse(
 			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [

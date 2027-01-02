@@ -128,6 +128,8 @@ final class FormsMacroEliminator extends EliminatorVisitor
 
 	private const DYNAMIC_FIELD_ATTRIBUTE = 'formsMacroEliminator.dynamicField';
 
+	private const TEMP_ATTRIBUTE = 'formsMacroEliminator.temp';
+
 	private const TEMP_RENAMES = [
 		self::ROLE_INPUT_TEMP => 'latteInput',
 		self::ROLE_LABEL_TEMP => 'latteLabel',
@@ -239,7 +241,7 @@ final class FormsMacroEliminator extends EliminatorVisitor
 		if ($node instanceof Variable && is_string($node->name)) {
 			foreach (self::TEMP_RENAMES as $role => $rename) {
 				if ($this->patterns()->hasName($role, $node->name)) {
-					return new Variable($rename, $node->getAttributes());
+					return new Variable($rename, [self::TEMP_ATTRIBUTE => true] + $node->getAttributes());
 				}
 			}
 
@@ -248,6 +250,10 @@ final class FormsMacroEliminator extends EliminatorVisitor
 
 		if (!$node instanceof Expr) {
 			return null;
+		}
+
+		if ($node instanceof Assign && $node->var->getAttribute(self::TEMP_ATTRIBUTE) === true) {
+			$node->setAttribute(ImplicitBindingPruner::ATTRIBUTE, ImplicitBindingPruner::KIND_VALUE);
 		}
 
 		if ($node instanceof FuncCall || $node instanceof MethodCall) {

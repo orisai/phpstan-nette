@@ -223,6 +223,7 @@ final class ArgumentReadsTest extends BaseTestCase
 			'Latte/Postprocess/FilterRewriter.php::rewriteConvertToCall' => 'Reads the code Latte generates',
 			'Latte/Postprocess/FormCheckMarker.php::enterNode' => 'Reads the code Latte generates',
 			'Latte/Postprocess/GuardedBlockScanner.php::renderedBlock' => 'Reads the code Latte generates',
+			'Latte/Postprocess/ImplicitBindingPruner.php::chain' => 'Collects the variables of whatever the arguments are',
 			'Latte/Rule/IncludeTypeMismatchRule.php::processNode' => 'PHPStan asks it of calls only',
 			'Latte/Rule/IncludeTypeMismatchRule.php::siteOf' => 'PHPStan asks it of calls only',
 			'Latte/Rule/LatteConventionNameCollector.php::processNode' => 'PHPStan asks it of calls only',
