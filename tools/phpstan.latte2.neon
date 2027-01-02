@@ -43,6 +43,21 @@ parameters:
 			message: '#^Class Nette\\Application\\Attributes\\Requires not found\.$#'
 			path: ../src/NetteTracing/Lifecycle.php
 			reportUnmatched: false
+		# #[TemplateVariable] exists since nette/application 3.2; on 3.1 no property has it.
+		-
+			identifier: class.notFound
+			message: '#^Class Nette\\Application\\Attributes\\TemplateVariable not found\.$#'
+			paths:
+				- ../src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php
+				- ../src/Latte/Includes/FactoryProvidedVars.php
+			reportUnmatched: false
+		# What may load a class (ClassLoadingRule): the macros, filters and macro sets of the engine the configured loader
+		# returns are its objects.
+		-
+			identifier: orisai.classLoading
+			paths:
+				- ../src/Latte/Version/Latte2/Latte2EngineReader.php
+				- ../src/Latte/Version/Latte2/LatteCompiler.php
 		# A multiplier's createComponent() gives no null in nette/application 3.1, so its child exists in each check.
 		-
 			identifiers: [argument.type, orisai.nette.component.constantExistenceCheck]
