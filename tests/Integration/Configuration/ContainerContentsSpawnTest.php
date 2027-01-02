@@ -65,6 +65,55 @@ PHP;
 		);
 	}
 
+	public function testAContainerOfAProjectWithoutPresentersNeedsNone(): void
+	{
+		$project = ScratchProject::create('container-contents-di');
+		try {
+			$project->write('src/Service.php', "<?php declare(strict_types = 1);\n\nfinal class Service\n{\n\n}\n");
+			$project->write('empty.php', "<?php declare(strict_types = 1);\n\nreturn new Nette\\DI\\Container();\n");
+			$project->write('several.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+return new class extends Nette\DI\Container {
+
+	public function createServiceFirst(): Nette\Application\PresenterFactory
+	{
+		return new Nette\Application\PresenterFactory();
+	}
+
+	public function createServiceSecond(): Nette\Application\PresenterFactory
+	{
+		return new Nette\Application\PresenterFactory();
+	}
+
+};
+PHP);
+			$findings = [];
+			foreach (['empty.php', 'several.php'] as $loader) {
+				$result = $project->analyse(
+					ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+						'orisai' => ['nette' => ['dic' => ['containerLoader' => $project->path($loader)]]],
+					],
+					['src'],
+				);
+				self::assertSame([], $result['errors'], $result['stderr']);
+				$findings[$loader] = ConfigurationCorpus::messages($result['messages'], 'orisai.nette.');
+			}
+		} finally {
+			$project->cleanup();
+		}
+
+		self::assertSame(
+			[
+				'empty.php' => [],
+				'several.php' => [
+					'The container loader gives no Nette\Application\IPresenterFactory: links to presenters are not checked.',
+				],
+			],
+			$findings,
+		);
+	}
+
 	public function testALoaderThatThrowsIsSaidOnce(): void
 	{
 		self::assertSame(

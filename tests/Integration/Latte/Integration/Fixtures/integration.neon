@@ -8,6 +8,11 @@ parameters:
 			latte:
 				narrowing:
 					enabled: true
+	# The containers of the tests hold only the services a test is about.
+	ignoreErrors:
+		-
+			identifier: orisai.nette.containerLoader.missingService
+			reportUnmatched: false
 	bootstrapFiles:
 		- ../../../../../tests/autoload.php
 	# Support/ classes (e.g. TypedFixtureTemplate, a {templateType} target) exist to be reflected,

@@ -54,7 +54,7 @@ final class InvalidConfigurationTest extends BaseTestCase
 						],
 					],
 					'engineLoader' => $this->project->path('loader.php'),
-					'templateFactoryContainerLoader' => $this->project->path('loader.php'),
+					'templateFactoryContainerLoader' => $this->project->path('container-loader.php'),
 				],
 				'dic' => ['containerLoader' => $this->project->path('container-loader.php')],
 			]],

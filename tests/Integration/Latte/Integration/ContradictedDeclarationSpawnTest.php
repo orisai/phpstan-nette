@@ -635,6 +635,7 @@ PHP);
 				|| strncmp($identifier, 'property.', 9) === 0
 				|| $identifier === 'nullCoalesce.variable'
 				|| $identifier === 'phpDoc.parseError'
+				|| $identifier === 'orisai.nette.containerLoader.missingService'
 			) {
 				continue;
 			}

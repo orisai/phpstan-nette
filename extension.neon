@@ -92,6 +92,11 @@ services:
 			namings: tagged(orisai.nette.presenterNaming)
 		autowired: false
 
+	orisai.nette.presenterCollector:
+		class: OriPhpstan\Nette\Dic\Rule\PresenterCollector
+		tags: [phpstan.collector]
+		autowired: false
+
 	# Once per loader and service, what is left out as no container of the loader gives the service.
 	orisai.nette.containerContentsRule:
 		class: OriPhpstan\Nette\Dic\Rule\ContainerContentsRule

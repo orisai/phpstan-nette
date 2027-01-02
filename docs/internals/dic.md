@@ -32,7 +32,8 @@ hundreds of megabytes.
   service whose `createService<Name>()` returns the type, as a container compiled with `di › export › types: false`
   has no wiring. Several are not guessed. `Dic\Rule\ContainerContentsRule` reports a service no container of a
   loader gives, once per loader and service, at the end of the analysis (never cached); containers without one are
-  fine beside one that has it.
+  fine beside one that has it. Where no container has a service of the type at all, it is reported only if the analysed
+  code has a presenter (`PresenterCollector`): a project using the container alone leaves nothing out.
 - A relative path resolves against the working directory. `Support\ContainerLoader` runs a loader file once per process,
   after the bootstrap files, for every reader of its containers (the registry, the presenter mappings, the Latte
   readers), and hands each reader a shallow copy: a service one reader creates, or a dynamic parameter it reads, is not

@@ -38,8 +38,6 @@ final class TemplatePropertiesAtSiteSpawnTest extends BaseTestCase
 			. ' always assign it.',
 		'MailPresenter.php:23 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 			. ' MailTemplate::$body is not assigned on any render path of MailPresenter.',
-		'MailPresenter.php:8 :: orisai.nette.latte.fileDiscoveryOpaque :: Template file discovery is opaque. |'
-			. ' the presenter factory maps no known name to class MailPresenter.',
 		'MissingControl.php:22 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 			. ' MissingTemplate::$title is not assigned on any render path of MissingControl.',
 		'NewControl.php:22 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'

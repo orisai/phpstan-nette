@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Configuration;
 
+use OriPhpstan\Nette\Dic\Rule\ContainerContentsRule;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 
@@ -88,11 +89,13 @@ final class MinimalConfigurationTest extends BaseTestCase
 		$enabled = $this->project->analyse($parameters, ConfigurationCorpus::PATHS);
 		self::assertSame([], $enabled['errors'], $enabled['stderr']);
 		self::assertSame(
-			[
-				'src/HomePresenter.php:7 orisai.nette.latte.fileDiscoveryOpaque',
-				'src/tpl.latte:2 orisai.nette.latte.unknownFilter',
-			],
+			['src/tpl.latte:2 orisai.nette.latte.unknownFilter'],
 			ConfigurationCorpus::findings($this->project, $enabled['messages'], 'orisai.nette.latte.'),
+		);
+		$missing = 'The container loader gives no Nette\Application\IPresenterFactory: links to presenters are not checked';
+		self::assertContains(
+			$missing . '; templates are not linked to presenters.',
+			ConfigurationCorpus::messages($enabled['messages'], ContainerContentsRule::IDENTIFIER),
 		);
 
 		$parameters['orisai']['nette']['latte']['discovery'] = ['enabled' => false];
@@ -101,6 +104,10 @@ final class MinimalConfigurationTest extends BaseTestCase
 		self::assertSame(
 			['src/tpl.latte:2 orisai.nette.latte.unknownFilter'],
 			ConfigurationCorpus::findings($this->project, $disabled['messages'], 'orisai.nette.latte.'),
+		);
+		self::assertContains(
+			$missing . '.',
+			ConfigurationCorpus::messages($disabled['messages'], ContainerContentsRule::IDENTIFIER),
 		);
 	}
 

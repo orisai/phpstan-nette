@@ -223,6 +223,7 @@ PHP);
 				];
 				if ($loader) {
 					$parameters['orisai']['nette'] = ['dic' => ['containerLoader' => $scratchDir . '/dic/loader.php']];
+					$parameters['ignoreErrors'] = [['identifier' => 'orisai.nette.containerLoader.missingService', 'reportUnmatched' => false]];
 				}
 
 				if ($projectType !== null) {

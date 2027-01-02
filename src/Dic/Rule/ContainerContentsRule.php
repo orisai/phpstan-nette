@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Support\ContainerLoader;
 use OriPhpstan\Nette\Support\ContainerServices;
 use OriPhpstan\Nette\Support\MissingContainerService;
+use OriPhpstan\Trace\Support\SentText;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;
@@ -68,6 +69,7 @@ final class ContainerContentsRule implements Rule
 	public function processNode(Node $node, Scope $scope): array
 	{
 		$errors = [];
+		$hasPresenter = SentText::decode($node->get(PresenterCollector::class)) !== [];
 		foreach ($this->needed() as $file => $services) {
 			try {
 				$containers = $this->containerLoader->load($file);
@@ -84,7 +86,7 @@ final class ContainerContentsRule implements Rule
 
 			$containers = $containers instanceof Container ? ['default' => $containers] : $containers;
 			foreach ($services as $type => $leftOut) {
-				$reasons = self::missing(is_array($containers) ? $containers : [], $type);
+				$reasons = self::missing(is_array($containers) ? $containers : [], $type, $hasPresenter);
 				if ($reasons === null) {
 					continue;
 				}
@@ -162,11 +164,12 @@ final class ContainerContentsRule implements Rule
 	/**
 	 * @param array<mixed> $containers
 	 * @param class-string $type
-	 * @return list<string>|null why each container gives no service of the type, null where one gives it
+	 * @return list<string>|null why each container gives no service of the type, null where one gives it or none is needed
 	 */
-	private static function missing(array $containers, string $type): ?array
+	private static function missing(array $containers, string $type, bool $hasPresenter): ?array
 	{
 		$reasons = [];
+		$absent = true;
 		foreach ($containers as $profile => $container) {
 			if (!$container instanceof Container) {
 				continue;
@@ -177,16 +180,21 @@ final class ContainerContentsRule implements Rule
 				return null;
 			}
 
-			$reasons[] = sprintf("Container '%s': %s.", $profile, $reason);
+			$absent = $absent && $reason->isAbsent();
+			$reasons[] = sprintf("Container '%s': %s.", $profile, $reason->getMessage());
 		}
 
-		return $reasons === [] ? ['The loader returns no Nette\DI\Container.'] : $reasons;
+		if ($reasons === []) {
+			return ['The loader returns no Nette\DI\Container.'];
+		}
+
+		return $absent && !$hasPresenter ? null : $reasons;
 	}
 
 	/**
 	 * @param class-string $type
 	 */
-	private static function reason(Container $container, string $type): ?string
+	private static function reason(Container $container, string $type): ?MissingContainerService
 	{
 		try {
 			$service = ContainerServices::get($container, $type);
@@ -194,13 +202,16 @@ final class ContainerContentsRule implements Rule
 				$service->create();
 			}
 		} catch (MissingContainerService $e) {
-			return $e->getMessage();
+			return $e;
 		} catch (Throwable $e) {
-			return sprintf('%s::create() threw: %s', $type, $e->getMessage());
+			return new MissingContainerService(sprintf('%s::create() threw: %s', $type, $e->getMessage()), false);
 		}
 
 		return $type === TemplateFactory::class && !$service instanceof BridgeTemplateFactory
-			? sprintf('its service is %s, which is not a %s', get_class($service), BridgeTemplateFactory::class)
+			? new MissingContainerService(
+				sprintf('its service is %s, which is not a %s', get_class($service), BridgeTemplateFactory::class),
+				false,
+			)
 			: null;
 	}
 

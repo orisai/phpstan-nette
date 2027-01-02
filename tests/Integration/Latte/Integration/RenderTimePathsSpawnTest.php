@@ -907,7 +907,7 @@ PHP;
 		foreach ($result['messages'] as $message) {
 			if (in_array(
 				$message['identifier'],
-				['method.dynamicName', 'deadCode.unreachable', 'shipmonk.deadMethod'],
+				['method.dynamicName', 'deadCode.unreachable', 'shipmonk.deadMethod', 'orisai.nette.containerLoader.missingService'],
 				true,
 			)) {
 				continue;

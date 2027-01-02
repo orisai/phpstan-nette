@@ -10,6 +10,7 @@ parameters:
 		- identifier: shipmonk.deadProperty.neverRead
 		- identifier: shipmonk.deadProperty.neverWritten
 		- identifier: orisai.nette.latte.orphanTemplate
+		- identifier: orisai.nette.containerLoader.missingService
 	orisai:
 		nette:
 			latte:

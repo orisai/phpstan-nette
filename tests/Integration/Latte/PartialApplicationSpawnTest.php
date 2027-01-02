@@ -105,6 +105,7 @@ PHP);
 				ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
 					'fileExtensions' => ['php', 'latte'],
 					'phpVersion' => 80100,
+					'ignoreErrors' => [['identifier' => 'orisai.nette.containerLoader.missingService']],
 					'orisai' => ['nette' => ['latte' => [
 						'enabled' => true,
 						'discovery' => ['enabled' => true],

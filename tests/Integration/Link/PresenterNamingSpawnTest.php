@@ -103,6 +103,7 @@ return new LinkContainer(new ListedPresenterFactory([
 PHP);
 			$result = $project->analyse(
 				ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+					'ignoreErrors' => [['identifier' => 'orisai.nette.containerLoader.missingService', 'reportUnmatched' => false]],
 					'fileExtensions' => ['php', 'latte'],
 					'scanDirectories' => [$project->path('src')],
 					'orisai' => ['nette' => [

@@ -25,6 +25,7 @@ final class RendererVariablesSpawnTest extends BaseTestCase
 {
 
 	private const UNRELATED_IDENTIFIERS = [
+		'orisai.nette.containerLoader.missingService',
 		'method.dynamicName',
 		'deadCode.unreachable',
 		'shipmonk.deadMethod',

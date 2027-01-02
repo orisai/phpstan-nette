@@ -42,7 +42,8 @@ Links, Latte and template discovery read services of your containers:
 | `latte.templateFactoryContainerLoader` | `Nette\Application\IPresenterFactory` | templates are not linked to presenters |
 
 A service no container gives is reported once, at the loader file (`orisai.nette.containerLoader.missingService`, the
-tip says why), a Latte loader that throws as `orisai.nette.containerLoader.failed`. A container compiled with
+tip says why), a Latte loader that throws as `orisai.nette.containerLoader.failed`. Containers without the service are
+fine where the analysed code has no presenter. A container compiled with
 `di › export › types: false` gives a service that is the only one of its type; for several, export the type
 (`di › export › types: [Nette\Application\IPresenterFactory]`).
 
