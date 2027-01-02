@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Support\Fixtures;
+namespace Tests\OriPhpstan\Nette\Unit\Component\Model\Fixtures;
 
 final class PrefixedReturns
 {

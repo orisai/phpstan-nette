@@ -78,6 +78,7 @@ use OriPhpstan\Trace\Support\InstalledPackages;
 use OriPhpstan\Trace\Support\NamedSymbols;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PackageType;
+use OriPhpstan\Trace\Support\PhpDocTags;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
 use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
 use OriPhpstan\Trace\Support\ProjectInstalledVersions;
@@ -174,6 +175,7 @@ final class TracingApiTest
 				Selector::classname(NamedSymbols::class),
 				Selector::classname(OpenQuestions::class),
 				Selector::classname(PackageType::class),
+				Selector::classname(PhpDocTags::class),
 				Selector::classname(PhpstanConfigSalt::class),
 				Selector::classname(PhpstanRuntimeStubs::class),
 				Selector::classname(ProjectInstalledVersions::class),

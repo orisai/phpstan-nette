@@ -19,7 +19,7 @@ use Nette\Forms\Controls\TextArea;
 use Nette\Forms\Controls\TextInput;
 use Nette\Forms\Controls\UploadControl;
 use Nette\Forms\Form;
-use OriPhpstan\Nette\Support\TypeTags;
+use OriPhpstan\Trace\Support\PhpDocTags;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
@@ -335,7 +335,7 @@ final class FormFactories
 		}
 
 		$returned = '';
-		foreach (TypeTags::matches((string) $method->getDocComment(), TypeTags::Return, '\s+(\S+)') as $match) {
+		foreach (PhpDocTags::matches((string) $method->getDocComment(), PhpDocTags::Return, '\s+(\S+)') as $match) {
 			$returned = $match[1];
 		}
 

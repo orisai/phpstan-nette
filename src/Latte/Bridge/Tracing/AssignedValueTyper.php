@@ -4,7 +4,6 @@ namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use Closure as PhpClosure;
 use OriPhpstan\Nette\Support\PassedArguments;
-use OriPhpstan\Nette\Support\TypeTags;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Facts\Assumptions;
@@ -15,6 +14,7 @@ use OriPhpstan\Trace\Facts\VariableEffects;
 use OriPhpstan\Trace\Includes\IncludeReach;
 use OriPhpstan\Trace\Summary\BodyNodes;
 use OriPhpstan\Trace\Summary\MethodSummaries;
+use OriPhpstan\Trace\Support\PhpDocTags;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
@@ -1112,7 +1112,7 @@ final class AssignedValueTyper
 		) as $stmt) {
 			assert($stmt instanceof Stmt);
 			$doc = $stmt->getDocComment();
-			if ($doc === null || !TypeTags::areIn($doc->getText(), TypeTags::Var)) {
+			if ($doc === null || !PhpDocTags::areIn($doc->getText(), PhpDocTags::Var)) {
 				continue;
 			}
 

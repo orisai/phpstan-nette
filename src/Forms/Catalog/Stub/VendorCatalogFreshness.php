@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Forms\Catalog\Stub;
 
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
+use OriPhpstan\Trace\Support\PhpDocTags;
 use ReflectionClass;
 use ReflectionException;
 use function array_key_exists;
@@ -54,11 +55,6 @@ final class VendorCatalogFreshness
 
 	public const CATALOG_FIX_HINT = 'Re-key the entry in ' . self::CATALOG
 		. ' to the factory Nette declares now, or drop it, then re-run this check.';
-
-	/**
-	 * Member tags a redeclaring stub drops, capturing the member name.
-	 */
-	private const MEMBER_TAGS = '~^@(?:phan-|psalm-|phpstan-)?(property-read|property-write|property|method)(?![\w-])[^$]*(?:\$(\w+)|\b(\w+)\s*\()~';
 
 	/**
 	 * Where the gated files are read from: the project itself, or a test's throwaway copy.
@@ -214,11 +210,22 @@ final class VendorCatalogFreshness
 	{
 		$tags = [];
 		foreach ($this->docLines($doc) as $line) {
-			if (preg_match(self::MEMBER_TAGS, $line, $m) !== 1) {
-				continue;
+			foreach (
+				[
+					'property' => PhpDocTags::Property,
+					'property-read' => PhpDocTags::PropertyRead,
+					'property-write' => PhpDocTags::PropertyWrite,
+					'method' => PhpDocTags::Method,
+				] as $kind => $names
+			) {
+				if (preg_match(
+					'~^' . PhpDocTags::pattern($names) . '[^$]*(?:\$(\w+)|\b(\w+)\s*\()~',
+					$line,
+					$m,
+				) === 1) {
+					$tags[$kind . ' ' . ($m[1] !== '' ? '$' . $m[1] : ($m[2] ?? '') . '()')] = true;
+				}
 			}
-
-			$tags[$m[1] . ' ' . (($m[2] ?? '') !== '' ? '$' . $m[2] : ($m[3] ?? '') . '()')] = true;
 		}
 
 		return $tags;

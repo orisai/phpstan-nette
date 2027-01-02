@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Bridge\TemplateProperties;
 
 use OriPhpstan\Nette\Support\DeclaredNames;
-use OriPhpstan\Nette\Support\TypeTags;
+use OriPhpstan\Trace\Support\PhpDocTags;
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -318,7 +318,7 @@ final class FileUses
 		$this->stored = [];
 		foreach ($node->stmts as $stmt) {
 			if ($stmt instanceof Stmt\Property) {
-				$types = $this->typeOf($stmt->type, $stmt->getDocComment(), TypeTags::Var, null);
+				$types = $this->typeOf($stmt->type, $stmt->getDocComment(), PhpDocTags::Var, null);
 				foreach ($stmt->props as $property) {
 					$this->properties[$property->name->toLowerString()] = $types;
 				}
@@ -326,7 +326,7 @@ final class FileUses
 				$this->methodReturns[$stmt->name->toLowerString()] = $this->typeOf(
 					$stmt->returnType,
 					$stmt->getDocComment(),
-					TypeTags::Return,
+					PhpDocTags::Return,
 					null,
 				);
 				foreach ($stmt->params as $param) {
@@ -334,7 +334,7 @@ final class FileUses
 						$this->properties[strtolower($param->var->name)] = $this->typeOf(
 							$param->type,
 							null,
-							TypeTags::Var,
+							PhpDocTags::Var,
 							null,
 						);
 					}
@@ -403,7 +403,7 @@ final class FileUses
 	): void
 	{
 		$doc = $node->getDocComment();
-		foreach ($this->typeOf($node->getReturnType(), $doc, TypeTags::Return, null) as $returned) {
+		foreach ($this->typeOf($node->getReturnType(), $doc, PhpDocTags::Return, null) as $returned) {
 			if ($method !== null) {
 				$this->returnTypes[] = ['class' => $returned, 'inClass' => $class, 'method' => $method, 'private' => $private];
 			}
@@ -426,7 +426,7 @@ final class FileUses
 
 		foreach ($node->getParams() as $param) {
 			if ($param->var instanceof Expr\Variable && is_string($param->var->name)) {
-				$variables[$param->var->name] = $this->typeOf($param->type, $doc, TypeTags::Param, $param->var->name);
+				$variables[$param->var->name] = $this->typeOf($param->type, $doc, PhpDocTags::Param, $param->var->name);
 				$variables[self::PARAMETER . $param->var->name] = $variables[$param->var->name];
 			}
 		}
@@ -465,7 +465,7 @@ final class FileUses
 
 			foreach ($node->getComments() as $comment) {
 				if ($comment instanceof Doc) {
-					foreach ($this->docTypes($comment->getText(), TypeTags::Var) as $name => $types) {
+					foreach ($this->docTypes($comment->getText(), PhpDocTags::Var) as $name => $types) {
 						$variables[$name] = self::union($variables[$name] ?? [], $types);
 					}
 				}
@@ -1192,7 +1192,7 @@ final class FileUses
 	private function docTypes(string $text, array $tags): array
 	{
 		$types = [];
-		$matches = TypeTags::matches(
+		$matches = PhpDocTags::matches(
 			$text,
 			$tags,
 			'\s+((?:[^\s$<({]|<[^>]*>|\([^)]*\)|\{[^}]*\})+)(?:\s+(?:\.\.\.)?\$(\w+))?',

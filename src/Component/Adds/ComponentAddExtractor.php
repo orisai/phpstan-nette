@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Tree\ComponentRemovals;
 use OriPhpstan\Nette\Support\DeclaredNames;
-use OriPhpstan\Nette\Support\TypeTags;
+use OriPhpstan\Trace\Support\PhpDocTags;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ArrayItem;
@@ -3040,7 +3040,10 @@ final class ComponentAddExtractor
 		$doc = $function->getDocComment();
 
 		return $doc !== null
-			&& TypeTags::areIn($doc->getText(), $return ? [...TypeTags::Param, ...TypeTags::Return] : TypeTags::Param);
+			&& PhpDocTags::areIn(
+				$doc->getText(),
+				$return ? [...PhpDocTags::Param, ...PhpDocTags::Return] : PhpDocTags::Param,
+			);
 	}
 
 	/**
@@ -3162,9 +3165,9 @@ final class ComponentAddExtractor
 		}
 
 		$type = null;
-		foreach (TypeTags::matches(
+		foreach (PhpDocTags::matches(
 			$doc->getText(),
-			TypeTags::Param,
+			PhpDocTags::Param,
 			'\s+(.+?)\s+(?:&\s*)?(?:\.\.\.\s*)?\$' . preg_quote($name, '~') . '(?![\w\x80-\xff])',
 		) as $match) {
 			$type = $match[1];

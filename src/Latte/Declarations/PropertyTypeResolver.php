@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Declarations;
 
-use OriPhpstan\Nette\Support\TypeTags;
+use OriPhpstan\Trace\Support\PhpDocTags;
 use ReflectionClass;
 use ReflectionException;
 use ReflectionNamedType;
@@ -39,11 +39,10 @@ final class PropertyTypeResolver
 		$doc = $property->getDocComment();
 		$documented = null;
 		if ($doc !== false) {
-			foreach (TypeTags::grouped(
+			foreach (PhpDocTags::grouped(
 				$doc,
-				TypeTags::Var,
+				PhpDocTags::Var,
 				'\s+(.+?)(?:\s+\$\w+.*)?\s*(?:\*/)?\s*$',
-				'm',
 			) as $matches) {
 				$documented = $matches[0][1] ?? $documented;
 			}

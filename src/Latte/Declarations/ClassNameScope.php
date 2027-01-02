@@ -2,7 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Declarations;
 
-use OriPhpstan\Nette\Support\TypeTags;
+use OriPhpstan\Trace\Support\PhpDocTags;
 use OriPhpstan\Trace\Support\RuntimeClasses;
 use PhpParser\Error;
 use PhpParser\Node;
@@ -19,25 +19,20 @@ use ReflectionProperty;
 use function array_key_exists;
 use function array_keys;
 use function array_map;
-use function array_search;
 use function array_values;
 use function explode;
 use function file_get_contents;
 use function in_array;
 use function is_file;
 use function ltrim;
-use function preg_match_all;
 use function strpos;
 use function strtolower;
-use const PREG_SET_ORDER;
 
 /**
  * @phpstan-type FileScope array{string, array<string, string>}
  */
 final class ClassNameScope
 {
-
-	private const TEMPLATE_PREFIXES = ['', 'phan-', 'psalm-', 'phpstan-'];
 
 	private const KEYWORDS = [
 		'int',
@@ -199,7 +194,7 @@ final class ClassNameScope
 		}
 
 		$extends = [];
-		foreach (TypeTags::matches($doc, TypeTags::Extends, '\s+(.+?)\s*(?:\*/)?$', 'm') as [, $type]) {
+		foreach (PhpDocTags::matches($doc, PhpDocTags::Extends, '\s+(.+?)\s*(?:\*/)?$') as [, $type]) {
 			$node = PhpDocTypeQualifier::parse($type);
 			if (!$node instanceof GenericTypeNode) {
 				continue;
@@ -300,24 +295,11 @@ final class ClassNameScope
 			return [];
 		}
 
-		preg_match_all(
-			'~@(phan-|psalm-|phpstan-)?template(?:-covariant|-contravariant)?\s+(\w+)(?:\s+(?:of|as)\s+([\\\\\w]+)(?=\s|$))?~m',
-			$doc,
-			$m,
-			PREG_SET_ORDER,
-		);
 		$types = [];
 		$bounds = [];
-		$priorities = [];
-		foreach ($m as $match) {
-			$name = $match[2];
+		foreach (PhpDocTags::templates($doc, '(?:\s+(?:of|as)\s+([\\\\\w]+)(?=\s|$))?') as $name => $match) {
 			$types[$name] = 'mixed';
-			// As FileTypeMapper::chooseTemplateTagValueNodesByPriority().
-			$priority = (int) array_search($match[1], self::TEMPLATE_PREFIXES, true);
-			if (!isset($priorities[$name]) || $priority > $priorities[$name]) {
-				$priorities[$name] = $priority;
-				$bounds[$name] = $match[3] ?? '';
-			}
+			$bounds[$name] = $match[1] ?? '';
 		}
 
 		[$namespace, $uses] = self::fileScopeOf($class);

@@ -873,12 +873,11 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
 
 ## Standard PHPDoc tags
 
-A tag PHPStan reads too is read as PHPStan reads it: from its resolved PHPDoc (`FileTypeMapper`, reflection) where there is
-one, else from the doc comment by `Support\TypeTags`, which holds PHPStan's order of the prefixed tags (`@phpstan-var`
-over `@psalm-var` over `@phan-var` over `@var`, whatever their order in the comment). `@template` differs, the first tag
-of the strongest prefix counts (`ClassNameScope`). Not known from the text: PHPStan skips a `@psalm-` tag whose type it cannot
-resolve. What only the framework reads at runtime (`@inject`, `@persistent`, `@filter`, `@function`, the `@property` tags
-behind `SmartObject`'s `__get()`) has no prefixed form there, so none is read.
+The rule is the tracing core's (its `docs/internals/phpdoc-tags.md`): from PHPStan's resolved PHPDoc where there is one,
+else from the text through `Trace\Support\PhpDocTags`, which holds PHPStan's order of the prefixed tags; a new place that
+matches one by hand fails `PhpDocTagReadsTest`. What only the framework reads at runtime (`@inject`, `@persistent`,
+`@filter`, `@function`, the `@property` tags behind `SmartObject`'s `__get()`) has no prefixed form there, so none is
+read.
 
 ## Soundness
 
