@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Latte\Version\Latte3;
 use Latte\Compiler\Block;
 use Latte\Compiler\PrintContext;
 use Latte\Compiler\TagParser;
+use function str_replace;
 use function substr;
 use function trim;
 
@@ -14,6 +15,14 @@ final class SourceText
 
 	private function __construct()
 	{
+	}
+
+	/**
+	 * The source as Latte's lexer reads it, which the offsets of its positions count in.
+	 */
+	public static function normalized(string $source): string
+	{
+		return str_replace("\r\n", "\n", $source);
 	}
 
 	/**

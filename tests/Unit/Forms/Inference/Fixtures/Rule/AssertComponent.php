@@ -31,4 +31,16 @@ final class AssertComponent
 		$form = new AppForm();
 		assertComponent($form, $dynamic);
 	}
+
+	public function matchesInAFileWithCrlf(): void
+	{
+		$form = new AppForm();
+		$form->addText('a');
+		assertComponent(
+			$form,
+			"Tests\\OriPhpstan\\Nette\\Doubles\\Forms\\Form\\AppForm{\r\n"
+				. "  a: Nette\\Forms\\Controls\\TextInput<bool|float|int|string|Stringable|null, string>,\r\n}",
+		);
+	}
+
 }
