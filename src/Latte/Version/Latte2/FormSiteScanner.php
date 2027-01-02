@@ -81,7 +81,7 @@ final class FormSiteScanner
 	 * Latte\Helpers::$emptyElements, the elements Latte\Compiler::processHtmlTagEnd() closes at their own '>';
 	 * mirrored, as Latte\Helpers is internal.
 	 */
-	private const VOID_ELEMENTS = [
+	public const VOID_ELEMENTS = [
 		'img' => true, 'hr' => true, 'br' => true, 'input' => true, 'meta' => true, 'area' => true,
 		'embed' => true, 'keygen' => true, 'source' => true, 'base' => true, 'col' => true,
 		'link' => true, 'param' => true, 'basefont' => true, 'frame' => true, 'isindex' => true,

@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Latte\Declarations\Declarations;
 use OriPhpstan\Nette\Latte\Declarations\TemplateClassProperties;
 use OriPhpstan\Nette\Latte\Packages\Datagrid\DatagridBinding;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
+use function array_diff;
 use function array_keys;
 use function array_map;
 use function array_merge;
@@ -300,6 +301,53 @@ final class TemplateEdgeIndex
 				}
 			}
 		}
+
+		return ['origins' => $origins, 'open' => $open];
+	}
+
+	/**
+	 * The files a parent of the block may come from: the layouts and imports of the file, of the templates importing it
+	 * and of those it embeds, whose blocks the blocks of the tag extend.
+	 *
+	 * @return array{origins: list<string>, open: bool} `open` as of fileBlockOrigins()
+	 */
+	public function parentBlockOrigins(string $projectRelativePath, string $block): array
+	{
+		$chains = [$projectRelativePath => true];
+		$ownParent = false;
+		$open = false;
+		foreach ($this->outgoingSites($projectRelativePath) as $site) {
+			if ($site->getTag() !== 'embed') {
+				continue;
+			}
+
+			$ownParent = $ownParent || $site->getKind() === IncludeTarget::KIND_STATIC_BLOCK;
+			$open = $open || $site->getKind() === IncludeTarget::KIND_DYNAMIC;
+			if ($site->getResolvedPath() !== null) {
+				$chains[$site->getResolvedPath()] = true;
+			}
+		}
+
+		$importers = [$projectRelativePath];
+		while (($imported = array_pop($importers)) !== null) {
+			foreach ($this->incomingEdges($imported) as $edge) {
+				if ($edge['site']->getTag() === 'import' && !isset($chains[$edge['includer']])) {
+					$chains[$edge['includer']] = true;
+					$importers[] = $edge['includer'];
+				}
+			}
+		}
+
+		$origins = [];
+		foreach (array_map('strval', array_keys($chains)) as $rel) {
+			$table = $this->fileBlockOrigins($rel);
+			$origins = array_merge($origins, $table['origins'][$block] ?? []);
+			$open = $open || $table['open'];
+		}
+
+		// A block embedded from the file itself may hold the parent
+		$origins = array_values(array_unique(array_diff($origins, $ownParent ? [] : [$projectRelativePath])));
+		sort($origins);
 
 		return ['origins' => $origins, 'open' => $open];
 	}

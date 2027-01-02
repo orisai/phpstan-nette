@@ -70,6 +70,7 @@ final class TemplateFactExtractor
 
 		// A {varType} matches the innermost open {block}/{define}'s own top level only, as in DeclarationScanner.
 		$blocks = new BlockBodyTracker();
+		$enclosing = new EnclosingBlocks();
 
 		foreach ($tokens as $index => $token) {
 			$tokenColumn = $column;
@@ -87,11 +88,14 @@ final class TemplateFactExtractor
 
 			// n:attribute pairs emit no MACRO_TAG tokens, so tags inside <div n:if> count as top-level.
 			if ($token->type !== Token::MACRO_TAG) {
+				$enclosing->html($token, $blocks->depth());
+
 				continue;
 			}
 
 			if ($token->closing) {
 				$blocks->closing(MacroPairing::closesBody($token));
+				$enclosing->leave($blocks->depth());
 
 				continue;
 			}
@@ -108,7 +112,7 @@ final class TemplateFactExtractor
 					$layoutMode = $this->layoutModeFor($token);
 				}
 
-				$site = $this->extractIncludeTarget($token, $projectRelativePath);
+				$site = $this->extractIncludeTarget($token, $projectRelativePath, $enclosing->current());
 				if ($site !== null) {
 					$includeSites[] = $site;
 				}
@@ -120,6 +124,7 @@ final class TemplateFactExtractor
 
 				if ($opensBody) {
 					$blocks->enterBlockOrDefine($name);
+					$enclosing->enter($name, $blocks->depth() + 1);
 				}
 			} elseif ($token->name === 'define') {
 				$name = DeclarationScanner::blockName($token->value . $token->modifiers);
@@ -129,6 +134,7 @@ final class TemplateFactExtractor
 
 				if ($opensBody) {
 					$blocks->enterBlockOrDefine($name);
+					$enclosing->enter($name, $blocks->depth() + 1);
 				}
 			} elseif ($token->name === 'var' && $blocks->depth() === 0) {
 				foreach ($this->scanTopLevelVarLiterals($token->value . $token->modifiers) as $varName => $type) {
@@ -185,7 +191,14 @@ final class TemplateFactExtractor
 		return TemplateFacts::LAYOUT_MODE_DECLARED;
 	}
 
-	private function extractIncludeTarget(Token $token, string $projectRelativePath): ?IncludeTarget
+	/**
+	 * @param string|null $enclosingBlock null for one known only at runtime
+	 */
+	private function extractIncludeTarget(
+		Token $token,
+		string $projectRelativePath,
+		?string $enclosingBlock
+	): ?IncludeTarget
 	{
 		$tag = $token->name;
 
@@ -235,6 +248,11 @@ final class TemplateFactExtractor
 				$token->line,
 				$projectRelativePath,
 			);
+		}
+
+		$word = ltrim(trim($name), '#');
+		if ($isBlockMode && $tag === 'include' && in_array($word, IncludeTarget::ENCLOSING_WORDS, true)) {
+			return IncludeTarget::ofEnclosingBlock($tag, $word, $enclosingBlock, $argsSource, $token->line);
 		}
 
 		$patterns = self::patterns(trim($name));

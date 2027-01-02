@@ -12,7 +12,13 @@ final class IncludeTarget
 
 	public const KIND_STATIC_BLOCK = 'block';
 
+	/** The next block of the name of the enclosing one: `{include parent}`. */
+	public const KIND_PARENT_BLOCK = 'parentBlock';
+
 	public const KIND_DYNAMIC = 'dynamic';
+
+	/** What `{include}` renders by the block it is in. */
+	public const ENCLOSING_WORDS = ['parent', 'this'];
 
 	/**
 	 * A PHP-side discovery edge: incoming-only, its includer a renderer class name rather than a template path,
@@ -73,6 +79,29 @@ final class IncludeTarget
 		$this->provided = $provided;
 		$this->patterns = $patterns;
 		$this->possible = $possible;
+	}
+
+	/**
+	 * @param string|null $block the enclosing block, null for one of a name known only at runtime
+	 */
+	public static function ofEnclosingBlock(
+		string $tag,
+		string $word,
+		?string $block,
+		string $argsSource,
+		int $latteLine
+	): self
+	{
+		$kind = $word === 'parent' ? self::KIND_PARENT_BLOCK : self::KIND_STATIC_BLOCK;
+
+		return new self(
+			$tag,
+			$block === null ? self::KIND_DYNAMIC : $kind,
+			$block ?? $word,
+			null,
+			$argsSource,
+			$latteLine,
+		);
 	}
 
 	/**

@@ -540,6 +540,12 @@ so `unknownBlock` against a file nothing proves reachable-or-not would be a fals
    convention even when they have other incoming edges, and discovery links only part of a real project's files, so a
    layout's extender set is provably incomplete.
 
+`{include parent}` and `{include this}` name the block they are in: Latte 3 gives the tag its name, Latte 2's is found
+from the tokens (`EnclosingBlocks`). `this` is an include of that block. `parent` is a kind of its own, as the block of
+the same file is not the one rendered: it exists when a layout (the automatic one too), an import, an importing or an
+embedded template has the block (`TemplateEdgeIndex::parentBlockOrigins()`). A layout needs no exception for its
+unknown extenders, whose blocks come before its own. What the parent takes is not checked.
+
 ### Possibly-undefined names
 
 A name a template uses is reported when nothing provably defines it: certainly undefined with the established

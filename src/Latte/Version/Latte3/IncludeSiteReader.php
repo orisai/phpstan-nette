@@ -82,13 +82,29 @@ final class IncludeSiteReader
 		}
 
 		if ($node instanceof IncludeBlockNode && $node->from !== null) {
-			return self::readBlockFrom($node, $record, $source, $projectRelativePath, $word);
+			return self::readBlockFrom(
+				$node,
+				$record,
+				$source,
+				$projectRelativePath,
+				self::isEnclosingWord($word) ? (string) self::enclosingBlock($node) : $word,
+			);
 		}
 
 		$argsSource = $span === null ? '' : self::argsSource($node, $record, $source, $span[1]);
 
 		if ($node instanceof IncludeFileNode && $node->mode === 'includeblock') {
 			$tag = 'includeblock';
+		}
+
+		if ($node instanceof IncludeBlockNode && self::isEnclosingWord($word)) {
+			return IncludeTarget::ofEnclosingBlock(
+				$tag,
+				ltrim($word, '#'),
+				self::enclosingBlock($node),
+				$argsSource,
+				$record->getLine(),
+			);
 		}
 
 		$isBlockMode = $node instanceof IncludeBlockNode || ($node instanceof EmbedNode && $node->mode === 'block');
@@ -128,6 +144,21 @@ final class IncludeSiteReader
 			$argsSource,
 			$record->getLine(),
 		);
+	}
+
+	private static function isEnclosingWord(string $word): bool
+	{
+		return in_array(ltrim($word, '#'), IncludeTarget::ENCLOSING_WORDS, true);
+	}
+
+	/**
+	 * The name Latte gave `{include parent}` or `{include this}`: of the block the tag is in.
+	 */
+	private static function enclosingBlock(IncludeBlockNode $node): ?string
+	{
+		$patterns = self::patterns($node->name);
+
+		return PathPattern::exact($patterns);
 	}
 
 	/**

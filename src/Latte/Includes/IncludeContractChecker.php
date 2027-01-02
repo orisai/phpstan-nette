@@ -141,6 +141,10 @@ final class IncludeContractChecker
 			);
 		}
 
+		if ($site->getKind() === IncludeTarget::KIND_PARENT_BLOCK) {
+			return $this->checkParentBlock($projectRelativePath, $site);
+		}
+
 		if ($this->index->headerFile($site) === null) {
 			return [
 				new Diagnostic(
@@ -268,6 +272,49 @@ final class IncludeContractChecker
 					$projectRelativePath,
 				),
 				$site->getLatteLine(),
+			),
+		];
+	}
+
+	/**
+	 * Checks `{include parent}`: a block of the name of the enclosing one, of a layout or an imported template.
+	 *
+	 * @return list<Diagnostic>
+	 */
+	private function checkParentBlock(string $projectRelativePath, IncludeTarget $site): array
+	{
+		$parents = $this->index->parentBlockOrigins($projectRelativePath, $site->getRawTarget());
+		if ($parents['origins'] !== []) {
+			return [];
+		}
+
+		$unreached = $this->index->incomingEdges($projectRelativePath) === [];
+		if (!$parents['open'] && !$unreached) {
+			return [
+				new Diagnostic(
+					'orisai.nette.latte.unknownBlock',
+					sprintf(
+						"Block '%s' of '%s' has no parent: no layout or imported template defines it.",
+						$site->getRawTarget(),
+						$projectRelativePath,
+					),
+					$site->getLatteLine(),
+				),
+			];
+		}
+
+		return [
+			new Diagnostic(
+				'orisai.nette.latte.possiblyUnknownBlock',
+				sprintf("Block '%s' might have no parent.", $site->getRawTarget()),
+				$site->getLatteLine(),
+				sprintf(
+					"No layout or imported template of '%s' defines it, and %s.",
+					$projectRelativePath,
+					$parents['open']
+						? 'it takes blocks from a template known only at runtime'
+						: 'no include, layout or renderer reaches the template, so the template rendering it is unknown',
+				),
 			),
 		];
 	}
