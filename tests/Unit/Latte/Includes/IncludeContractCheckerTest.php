@@ -4,7 +4,6 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Includes;
 
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
-use OriPhpstan\Nette\Latte\Compile\ProjectRelativePath;
 use OriPhpstan\Nette\Latte\Includes\CapturedOverlay;
 use OriPhpstan\Nette\Latte\Includes\ContextResolver;
 use OriPhpstan\Nette\Latte\Includes\IncludeContractChecker;
@@ -12,6 +11,7 @@ use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
+use OriPhpstan\Trace\Support\FilePaths;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
@@ -858,7 +858,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 
 	private function rel(string $basename): string
 	{
-		return ProjectRelativePath::relativize(dirname(__DIR__, 3), $this->treeDir() . '/' . $basename);
+		return FilePaths::relative(dirname(__DIR__, 3), $this->treeDir() . '/' . $basename);
 	}
 
 }

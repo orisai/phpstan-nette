@@ -230,6 +230,45 @@ jobs:
           path: "var/log"
           if-no-files-found: "ignore"
 
+  # The tests of what depends on the operating system, those of the group windows.
+  tests-windows:
+    name: "Tests - Windows (PHP ${{ matrix.php-version }})"
+    runs-on: "${{ matrix.operating-system }}"
+
+    if: |
+      github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - operating-system: "windows-latest"
+            php-version: "8.4"
+
+    steps:
+      - name: "Keep line endings"
+        run: "git config --global core.autocrlf false"
+
+      - name: "Checkout"
+        uses: "actions/checkout@v7"
+
+      - name: "PHP"
+        uses: "orisai/github-workflows/.github/actions/setup-php@v1"
+        with:
+          version: "${{ matrix.php-version }}"
+          extensions: "fileinfo, intl, json, mbstring"
+          token: "${{ secrets.GITHUB_TOKEN }}"
+
+      - name: "Composer"
+        uses: "orisai/github-workflows/.github/actions/setup-composer@v1"
+        with:
+          command: "composer update --no-interaction --no-progress --prefer-dist"
+
+      - name: "PHPUnit"
+        shell: "bash"
+        run: "php vendor/bin/phpunit -c tools/phpunit.xml --group windows"
+
   tests-profile:
     name: "Tests - ${{ matrix.profile }}"
     runs-on: "${{ matrix.operating-system }}"
@@ -413,7 +452,7 @@ jobs:
   status-check:
     name: "Status check - ${{ github.workflow }}"
     runs-on: "ubuntu-latest"
-    needs: [ "coding-standard", "lint", "static-analysis", "static-analysis-profile", "tests", "tests-profile", "corpus", "coverage-backlog", "text" ]
+    needs: [ "coding-standard", "lint", "static-analysis", "static-analysis-profile", "tests", "tests-windows", "tests-profile", "corpus", "coverage-backlog", "text" ]
 
     if: "${{ always() }}"
 

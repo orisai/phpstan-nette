@@ -29,6 +29,7 @@
 			<directory>../tests/Integration/LatteForms</directory>
 			<directory>../tests/Integration/LatteLink</directory>
 			<directory>../tests/Integration/Link</directory>
+			<directory>../tests/Integration/Portability</directory>
 			<directory>../tests/Unit/Configuration</directory>
 			<directory>../tests/Unit/Latte</directory>
 			<directory>../tests/Unit/LatteComponent</directory>

@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingVerdict;
 use OriPhpstan\Nette\Latte\Bridge\Qualification;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
+use OriPhpstan\Trace\Support\FilePaths;
 use OriPhpstan\Trace\VendorBoundary;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\Reflection\ReflectionProvider;
@@ -26,7 +27,6 @@ use function ksort;
 use function lcfirst;
 use function sort;
 use function sprintf;
-use function strncmp;
 use function strrpos;
 use function substr;
 use const SORT_STRING;
@@ -158,7 +158,7 @@ final class TemplateTypeChecker
 
 		$findings = [];
 		foreach (array_keys($templates) as $relPath) {
-			$file = $this->universe->projectRoot() . '/' . $relPath;
+			$file = $this->universe->projectPath($relPath);
 
 			$declaration = $declarationsByPath[$relPath] ?? null;
 			if ($declaration !== null) {
@@ -435,7 +435,7 @@ final class TemplateTypeChecker
 			foreach ($candidateLists as $candidates) {
 				foreach ($candidates as $candidate) {
 					$path = $candidate->getPath();
-					if (!$candidate->exists() || strncmp($path, '/', 1) === 0) {
+					if (!$candidate->exists() || FilePaths::isAbsolute($path)) {
 						continue;
 					}
 
@@ -473,7 +473,7 @@ final class TemplateTypeChecker
 					$path = $candidate->getPath();
 					if (
 						$candidate->getKind() !== CandidatePath::KIND_CONVENTION
-						|| strncmp($path, '/', 1) === 0
+						|| FilePaths::isAbsolute($path)
 						|| basename($path) !== $defaultBasename
 					) {
 						continue;
@@ -482,7 +482,7 @@ final class TemplateTypeChecker
 					$directory = dirname($path);
 					$override = $directory === '.' ? $overrideBasename : $directory . '/' . $overrideBasename;
 
-					if ($this->universe->contains($this->universe->projectRoot() . '/' . $override)) {
+					if ($this->universe->contains($this->universe->projectPath($override))) {
 						$roots[$override] = true;
 					}
 				}
@@ -541,7 +541,7 @@ final class TemplateTypeChecker
 	private function inAppScope(string $projectRelativePath): bool
 	{
 		return $this->boundary->isFirstParty(
-			$this->universe->projectRoot() . '/' . $projectRelativePath,
+			$this->universe->projectPath($projectRelativePath),
 		);
 	}
 

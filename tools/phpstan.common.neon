@@ -132,10 +132,6 @@ parameters:
 		-
 			identifier: cast.useless
 			count: 1
-			path: ../src/Latte/Bridge/Discovery/DiscoveryResolver.php
-		-
-			identifier: cast.useless
-			count: 1
 			path: ../src/Latte/Bridge/Discovery/FormulaVocabulary.php
 		-
 			identifier: cast.useless

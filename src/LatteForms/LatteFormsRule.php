@@ -186,7 +186,7 @@ final class LatteFormsRule implements Rule
 
 		$errors = [];
 		foreach ($this->analysedTemplates($node) as $relPath) {
-			$file = $this->universe->projectRoot() . '/' . $relPath;
+			$file = $this->universe->projectPath($relPath);
 
 			$openings = $this->openForms->openingsOf($relPath);
 			$checks = TagChecks::of(

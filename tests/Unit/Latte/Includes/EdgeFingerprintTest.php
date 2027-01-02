@@ -3,11 +3,11 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Includes;
 
 use Nette\Utils\FileSystem;
-use OriPhpstan\Nette\Latte\Compile\ProjectRelativePath;
 use OriPhpstan\Nette\Latte\Includes\EdgeFingerprint;
 use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
+use OriPhpstan\Trace\Support\FilePaths;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
@@ -252,7 +252,7 @@ final class EdgeFingerprintTest extends BaseTestCase
 		// proves the contract from disk, not merely from a memoized in-process value.
 		$universe = new LatteUniverse([$dir], $projectRoot);
 		$index = new TemplateEdgeIndex($universe, TestAdapter::accessor());
-		$rel = ProjectRelativePath::relativize($projectRoot, $dir . '/' . $basename);
+		$rel = FilePaths::relative($projectRoot, $dir . '/' . $basename);
 		$absolute = $dir . '/' . $basename;
 		$sites = $index->outgoingSites($rel);
 		$facts = $index->factsFor($absolute);

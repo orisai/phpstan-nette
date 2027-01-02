@@ -16,6 +16,7 @@ use function file_get_contents;
 use function realpath;
 use function strpos;
 use function strtolower;
+use const DIRECTORY_SEPARATOR;
 
 /**
  * Whether a file of a class or of a class it extends, implements or uses spells a tag at all, its own file or a stub
@@ -96,7 +97,7 @@ final class TagFiles
 	 */
 	public function getTaggedStubs(bool $withShipped): array
 	{
-		$shipped = dirname(__DIR__, 3) . '/stubs/';
+		$shipped = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'stubs' . DIRECTORY_SEPARATOR;
 		$stubs = [];
 		foreach ($this->taggedStubFiles() as $file) {
 			if ($withShipped || strpos((string) realpath($file), $shipped) !== 0) {

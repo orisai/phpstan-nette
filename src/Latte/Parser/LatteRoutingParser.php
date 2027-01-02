@@ -5,7 +5,6 @@ namespace OriPhpstan\Nette\Latte\Parser;
 use Nette\IOException;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRefResolver;
-use OriPhpstan\Nette\Latte\Compile\ProjectRelativePath;
 use OriPhpstan\Nette\Latte\Compile\TemplateClassName;
 use OriPhpstan\Nette\Latte\Customs\HarvestProblemReporter;
 use OriPhpstan\Nette\Latte\Declarations\Declarations;
@@ -27,6 +26,7 @@ use OriPhpstan\Nette\Latte\Postprocess\RichAttributeDecorator;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
 use OriPhpstan\Trace\Support\BootstrapFilesLoader;
+use OriPhpstan\Trace\Support\FilePaths;
 use OriPhpstan\Trace\Support\FileReplacement;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use PhpParser\Comment\Doc;
@@ -209,7 +209,7 @@ final class LatteRoutingParser implements Parser
 			$this->questions->computing('template parse');
 		}
 
-		$relativePath = ProjectRelativePath::relativize(
+		$relativePath = FilePaths::relative(
 			$this->projectRoot,
 			$this->replacement->toProject($file),
 		);
@@ -397,7 +397,7 @@ final class LatteRoutingParser implements Parser
 
 		try {
 			$source = FileSystem::read(
-				$this->replacement->toAnalysed($this->projectRoot . '/' . $relativePath),
+				$this->replacement->toAnalysed(FilePaths::absolute($this->projectRoot, $relativePath)),
 			);
 		} catch (IOException $e) { // @codeCoverageIgnore a template the edge index saw vanishing during the analysis
 			return $this->declarationsCache[$relativePath] = null; // @codeCoverageIgnore a template the edge index saw vanishing during the analysis

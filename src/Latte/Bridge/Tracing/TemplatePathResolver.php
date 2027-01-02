@@ -51,9 +51,11 @@ use function strlen;
 use function strpos;
 use function strrpos;
 use function strtolower;
+use function strtr;
 use function substr;
 use function ucfirst;
 use function usort;
+use const DIRECTORY_SEPARATOR;
 use const PREG_SPLIT_DELIM_CAPTURE;
 
 /**
@@ -152,6 +154,7 @@ final class TemplatePathResolver
 			return ['kind' => self::LITERAL, 'path' => NamedPath::real($part) ?? $part];
 		}
 
+		$part = strtr($part, DIRECTORY_SEPARATOR, '/');
 		$slash = strrpos($part, '/');
 		$directory = $slash === false ? '' : substr($part, 0, $slash);
 		if ($directory === '' || strpos($directory, self::WILDCARD) !== false) {

@@ -2,9 +2,9 @@
 
 namespace OriPhpstan\Nette\Latte\Cache;
 
-use OriPhpstan\Nette\Latte\Compile\ProjectRelativePath;
 use OriPhpstan\Nette\Latte\Compile\TemplateClassName;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use OriPhpstan\Trace\Support\FilePaths;
 use OriPhpstan\Trace\Support\FileReplacement;
 use PHPStan\Cache\CacheStorage;
 use function preg_match;
@@ -64,10 +64,7 @@ final class LatteReflectionCacheBypass implements CacheStorage
 			return null;
 		}
 
-		$relativePath = ProjectRelativePath::relativize(
-			$this->projectRoot,
-			$this->replacement->toProject($match[1]),
-		);
+		$relativePath = FilePaths::relative($this->projectRoot, $this->replacement->toProject($match[1]));
 
 		return [
 			'classes' => [strtolower(TemplateClassName::forPath($relativePath)) => true],

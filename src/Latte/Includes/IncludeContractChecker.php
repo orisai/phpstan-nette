@@ -203,7 +203,7 @@ final class IncludeContractChecker
 	private function unknownIncludeMessage(IncludeTarget $site): string
 	{
 		$resolvedPath = (string) $site->getResolvedPath();
-		$absolute = $this->universe->projectRoot() . '/' . $resolvedPath;
+		$absolute = $this->universe->projectPath($resolvedPath);
 
 		if (file_exists($absolute) && $this->universe->isExcluded($absolute)) {
 			return sprintf("Include target '%s' is excluded from the analysis.", $resolvedPath);

@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Latte\Includes;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
+use OriPhpstan\Trace\Support\FilePaths;
 use OriPhpstan\Trace\VendorBoundary;
 use function array_key_exists;
 use function array_keys;
@@ -13,7 +14,6 @@ use function basename;
 use function dirname;
 use function lcfirst;
 use function sort;
-use function strncmp;
 use function strrpos;
 use function substr;
 use const SORT_STRING;
@@ -75,7 +75,7 @@ final class OrphanTemplates
 			foreach ($candidateLists as $candidates) {
 				foreach ($candidates as $candidate) {
 					$path = $candidate->getPath();
-					if (strncmp($path, '/', 1) === 0) {
+					if (FilePaths::isAbsolute($path)) {
 						continue;
 					}
 
@@ -118,7 +118,7 @@ final class OrphanTemplates
 	{
 		if (
 			!$this->enabled
-			|| !$this->boundary->isFirstParty($this->universe->projectRoot() . '/' . $projectRelativePath)
+			|| !$this->boundary->isFirstParty($this->universe->projectPath($projectRelativePath))
 		) {
 			return false;
 		}
