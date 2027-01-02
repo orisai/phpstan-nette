@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Declarations;
 
 use OriPhpstan\Nette\Latte\Declarations\CommonClassAncestor;
+use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Unit\Latte\Declarations\Fixtures\AncestorContract;
 use Tests\OriPhpstan\Nette\Unit\Latte\Declarations\Fixtures\AncestorLeft;
@@ -14,6 +15,11 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Declarations\Fixtures\AncestorUnrelated;
 /** The widening the multi-renderer merge folds with: the deepest common class ancestor. */
 final class CommonClassAncestorTest extends BaseTestCase
 {
+
+	public static function setUpBeforeClass(): void
+	{
+		PHPStanTestCase::getContainer();
+	}
 
 	public function testEqualTypesAreReturnedVerbatim(): void
 	{

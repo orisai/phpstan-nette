@@ -191,7 +191,7 @@ PHP;
 !{input @}
 {/if}
 {if $control->on}
-!{input @}
+{input @}
 {/if}
 # after both branches
 {if $control->on}

@@ -5,7 +5,6 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\RuntimeParity;
 use Latte\Engine;
 use OriPhpstan\Nette\Latte\Customs\TemplateTypeCustoms;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
-use PHPStan\Parser\Parser;
 use PHPStan\Php\PhpVersion;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionMethod;
@@ -149,10 +148,9 @@ final class ProcessParamsQualificationParityTest extends BaseTestCase
 
 	private function model(): TemplateTypeCustoms
 	{
-		/** @var Parser $parser */
-		$parser = PHPStanTestCase::getContainer()->getService('currentPhpVersionSimpleParser');
+		PHPStanTestCase::getContainer();
 
-		return new TemplateTypeCustoms(new PhpVersion(PHP_VERSION_ID), $parser, TestAdapter::factory());
+		return new TemplateTypeCustoms(new PhpVersion(PHP_VERSION_ID), TestAdapter::factory());
 	}
 
 }

@@ -362,7 +362,7 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 	private function missingForm(int $line, string $component): string
 	{
 		return self::TEMPLATE . ":$line :: orisai.nette.component.noSuchComponent :: Component '$component'"
-			. ' does not exist on Nette\Application\UI\Control.';
+			. ' does not exist on ' . self::CONTROL_CLASS . '.';
 	}
 
 	private function possiblyMissingForm(int $line, string $component): string

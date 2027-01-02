@@ -41,7 +41,6 @@ use function array_slice;
 use function array_unique;
 use function array_values;
 use function basename;
-use function class_exists;
 use function count;
 use function file;
 use function implode;
@@ -1687,7 +1686,7 @@ final class TemplatePropertyJudge
 		if (
 			$sent
 			&& $presenter
-			&& class_exists(TemplateVariable::class)
+			&& $this->reflectionProvider->hasClass(TemplateVariable::class)
 			&& $rendererReflection->hasNativeProperty($property)
 			&& $rendererReflection->getNativeReflection()->getProperty($property)->getAttributes(
 				TemplateVariable::class,

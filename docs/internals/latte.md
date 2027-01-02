@@ -1607,9 +1607,9 @@ template no renderer with a known template class reaches gets none. A static `X:
 only when `X` is a template class. Types fold pairwise (`FactoryProvidedVars::intersect()`, `CommonClassAncestor::of()`):
 
 - equal type strings are returned verbatim;
-- types sharing a class ancestor widen to the deepest one (`CommonClassAncestor::chain()` walks `get_parent_class()`
-  outward; the result is symmetric, `testArgumentOrderDoesNotMatter`);
-- otherwise `mixed` — including types sharing only an interface (`class_exists()` is false for one) and non-class
+- types sharing a class ancestor widen to the deepest one (the parents outward; the result is symmetric,
+  `testArgumentOrderDoesNotMatter`);
+- otherwise `mixed` — including types sharing only an interface (no common class) and non-class
   disagreements.
 
 Each side is a sound bound on its own renderer (a refinement only replaces a declared `@var` by something it admits),
@@ -2449,11 +2449,13 @@ autoloader, a class-local `@phpstan-type` alias resolves instead of being qualif
 generics bind as PHPStan binds them. Pinned by `TemplateClassVariablesSpawnTest` (a class the autoloader refuses:
 alias, PHPDoc-only, static, trait, `@property`, an unknown class).
 
-**What still needs PHP to load the class**: the class's methods as `{templateType}` customs (`TemplateTypeCustoms`,
-a runtime `class_exists()` at parse time) and the factory variables' runtime gates
-(`FactoryProvidedVars::readTemplateClass()`: defaults, native types). PHPStan 2.2 defers `bootstrapFiles` to right
-before the analysis, but `ResultCacheManager::restore()` parses every changed file first to diff exported nodes — for
-a changed `.latte` the whole pipeline — before any bootstrap autoloader exists; the memoised answer would then report
+The class's methods as `{templateType}` customs (`TemplateTypeCustoms`) and the defaults and native types of the factory
+variables (`FactoryProvidedVars::readTemplateClass()`) are asked of the same reflection, so no template class is loaded.
+
+**Bootstrap autoloaders at parse time.** Reflection finds a class outside the analysed paths through the autoloaders of
+the bootstrap files. PHPStan 2.2 defers `bootstrapFiles` to right before the analysis, but
+`ResultCacheManager::restore()` parses every changed file first to diff exported nodes — for a changed `.latte` the
+whole pipeline — before any bootstrap autoloader exists; the memoised answer would then report
 `unknownType` where a cold run does not. `BootstrapFilesLoader` runs `%bootstrapFiles%` (with PHPStan's `$container`
 in scope, as `CommandHelper::executeBootstrapFile()` does) before the first `.latte` parse in a process and publishes
 their autoloaders through `BootstrapFilesRunner::mergeNewAutoloadFunctions()`; PHPStan's later run of the same files
@@ -2470,8 +2472,7 @@ early load the main process reads "no factory" while a spawned worker reads the 
 and every renderer's facts differ on every run, every warm run re-analyses everything, and the `PhpFactsCache`
 envelopes storing the factory default are rewritten by each side in turn (a forked worker inherits the memoised "no
 factory" and analyses the whole run with it). So every warm run with Latte on runs the bootstrap files in the main
-process before the fork when a loader is configured. Resolving `{templateType}` customs at analysis time through the
-reflection provider would leave the early load to the container loaders only.
+process before the fork when a loader is configured.
 
 ## Operational notes
 

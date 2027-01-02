@@ -22,7 +22,9 @@ final class TemplateClassPropertiesTest extends PHPStanTestCase
 	{
 		$properties = new TemplateClassProperties(self::getContainer());
 
-		self::assertNull(TemplateClassProperties::runtime()->methodReturn(Throwable::class, 'getMessage', false));
+		self::assertNull(
+			TemplateClassProperties::withoutContainer()->methodReturn(Throwable::class, 'getMessage', false),
+		);
 		self::assertNull($properties->methodReturn('Scratch\\Absent', 'getMessage', false));
 		self::assertNull($properties->methodReturn(Throwable::class, 'absent', false));
 		self::assertNull($properties->methodReturn(Throwable::class, 'getMessage', true));
